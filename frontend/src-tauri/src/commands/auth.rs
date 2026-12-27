@@ -1,13 +1,14 @@
-use keyring::{Entry};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use keyring::Entry;
+use rand::distr::Alphanumeric;
+use rand::RngExt;
 use serde::{Deserialize, Serialize};
-use std::sync::{Arc, Mutex};
+use sha2::{Digest, Sha256};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_store::StoreExt;
 use tiny_http::{Response, Server};
-use sha2::{Sha256, Digest};
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use rand::RngExt;
-use rand::distr::Alphanumeric;
 
 const STORE_FILE: &str = "connection.json";
 const USER_INFO_KEY: &str = "user_info";
@@ -31,12 +32,15 @@ fn get_keyring_entry() -> Result<Entry, String> {
     if std::env::var("STIRLING_PDF_TEST_FORCE_AUTH_KEYRING_FAIL").is_ok() {
         return Err("Forced keyring failure for tests".to_string());
     }
-    log::debug!("Creating keyring entry with service='{}' username='{}'", KEYRING_SERVICE, KEYRING_TOKEN_KEY);
-    let entry = Entry::new(KEYRING_SERVICE, KEYRING_TOKEN_KEY)
-        .map_err(|e| {
-            log::error!("Failed to create keyring entry: {}", e);
-            format!("Failed to access keyring: {}", e)
-        })?;
+    log::debug!(
+        "Creating keyring entry with service='{}' username='{}'",
+        KEYRING_SERVICE,
+        KEYRING_TOKEN_KEY
+    );
+    let entry = Entry::new(KEYRING_SERVICE, KEYRING_TOKEN_KEY).map_err(|e| {
+        log::error!("Failed to create keyring entry: {}", e);
+        format!("Failed to access keyring: {}", e)
+    })?;
     log::debug!("Keyring entry created successfully");
     Ok(entry)
 }
@@ -97,16 +101,24 @@ pub async fn save_auth_token(app_handle: AppHandle, token: String) -> Result<(),
                         return Ok(());
                     }
                     _ => {
-                        log::info!("Keyring did not persist auth token - using Tauri Store fallback");
+                        log::info!(
+                            "Keyring did not persist auth token - using Tauri Store fallback"
+                        );
                     }
                 }
             }
             Err(e) => {
-                log::info!("Keyring set failed for auth token: {} - using Tauri Store fallback", e);
+                log::info!(
+                    "Keyring set failed for auth token: {} - using Tauri Store fallback",
+                    e
+                );
             }
         },
         Err(e) => {
-            log::info!("Keyring entry unavailable for auth token: {} - using Tauri Store fallback", e);
+            log::info!(
+                "Keyring entry unavailable for auth token: {} - using Tauri Store fallback",
+                e
+            );
         }
     }
 
@@ -117,8 +129,7 @@ pub async fn save_auth_token(app_handle: AppHandle, token: String) -> Result<(),
 
     store.set(
         AUTH_TOKEN_STORE_KEY,
-        serde_json::to_value(trimmed)
-            .map_err(|e| format!("Failed to serialize token: {}", e))?,
+        serde_json::to_value(trimmed).map_err(|e| format!("Failed to serialize token: {}", e))?,
     );
 
     store
@@ -140,11 +151,17 @@ pub async fn get_auth_token(app_handle: AppHandle) -> Result<Option<String>, Str
                 log::debug!("No auth token in keyring, trying Tauri Store");
             }
             Err(e) => {
-                log::warn!("Keyring error reading auth token: {} - trying Tauri Store", e);
+                log::warn!(
+                    "Keyring error reading auth token: {} - trying Tauri Store",
+                    e
+                );
             }
         },
         Err(e) => {
-            log::warn!("Keyring entry unavailable for auth token: {} - trying Tauri Store", e);
+            log::warn!(
+                "Keyring entry unavailable for auth token: {} - trying Tauri Store",
+                e
+            );
         }
     }
 
@@ -195,7 +212,10 @@ pub async fn clear_auth_token(app_handle: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn save_refresh_token<R: Runtime>(app_handle: AppHandle<R>, token: String) -> Result<(), String> {
+pub async fn save_refresh_token<R: Runtime>(
+    app_handle: AppHandle<R>,
+    token: String,
+) -> Result<(), String> {
     log::info!("Saving refresh token - trying keyring first");
 
     match try_save_refresh_token_to_keyring(&token) {
@@ -214,7 +234,10 @@ pub async fn save_refresh_token<R: Runtime>(app_handle: AppHandle<R>, token: Str
             log::info!("Keyring did not persist refresh token - using Tauri Store fallback");
         }
         Err(e) => {
-            log::info!("Keyring error for refresh token: {} - using Tauri Store fallback", e);
+            log::info!(
+                "Keyring error for refresh token: {} - using Tauri Store fallback",
+                e
+            );
         }
     }
 
@@ -225,8 +248,7 @@ pub async fn save_refresh_token<R: Runtime>(app_handle: AppHandle<R>, token: Str
 
     store.set(
         REFRESH_TOKEN_STORE_KEY,
-        serde_json::to_value(&token)
-            .map_err(|e| format!("Failed to serialize token: {}", e))?,
+        serde_json::to_value(&token).map_err(|e| format!("Failed to serialize token: {}", e))?,
     );
 
     store
@@ -238,7 +260,9 @@ pub async fn save_refresh_token<R: Runtime>(app_handle: AppHandle<R>, token: Str
 }
 
 #[tauri::command]
-pub async fn get_refresh_token<R: Runtime>(app_handle: AppHandle<R>) -> Result<Option<String>, String> {
+pub async fn get_refresh_token<R: Runtime>(
+    app_handle: AppHandle<R>,
+) -> Result<Option<String>, String> {
     // Try keyring first (production / unrestricted environments). Any failure -
     // including entry creation - falls through to the Tauri Store fallback below.
     match get_refresh_token_keyring_entry() {
@@ -251,11 +275,17 @@ pub async fn get_refresh_token<R: Runtime>(app_handle: AppHandle<R>) -> Result<O
                 log::debug!("No refresh token in keyring, trying Tauri Store");
             }
             Err(e) => {
-                log::warn!("Keyring error reading refresh token: {} - trying Tauri Store", e);
+                log::warn!(
+                    "Keyring error reading refresh token: {} - trying Tauri Store",
+                    e
+                );
             }
         },
         Err(e) => {
-            log::warn!("Keyring entry unavailable for refresh token: {} - trying Tauri Store", e);
+            log::warn!(
+                "Keyring entry unavailable for refresh token: {} - trying Tauri Store",
+                e
+            );
         }
     }
 
@@ -441,7 +471,10 @@ pub async fn login(
 
     if is_supabase {
         // Supabase authentication flow
-        let login_url = format!("{}/auth/v1/token?grant_type=password", server_url.trim_end_matches('/'));
+        let login_url = format!(
+            "{}/auth/v1/token?grant_type=password",
+            server_url.trim_end_matches('/')
+        );
 
         let request_body = serde_json::json!({
             "email": username,
@@ -484,7 +517,11 @@ pub async fn login(
                 .text()
                 .await
                 .unwrap_or_else(|_| "Unknown error".to_string());
-            log::error!("Supabase login failed with status {}: {}", status, error_text);
+            log::error!(
+                "Supabase login failed with status {}: {}",
+                status,
+                error_text
+            );
 
             return Err(if status.as_u16() == 400 || status.as_u16() == 401 {
                 "Invalid username or password".to_string()
@@ -502,7 +539,9 @@ pub async fn login(
             .map_err(|e| format!("Failed to parse Supabase response: {}", e))?;
 
         let email = login_response.user.email.clone();
-        let username = login_response.user.user_metadata
+        let username = login_response
+            .user
+            .user_metadata
             .as_ref()
             .and_then(|m| m.full_name.clone())
             .or_else(|| email.clone())
@@ -579,7 +618,11 @@ pub async fn login(
                 .text()
                 .await
                 .unwrap_or_else(|_| "Unknown error".to_string());
-            log::error!("Spring Boot login failed with status {}: {}", status, error_text);
+            log::error!(
+                "Spring Boot login failed with status {}: {}",
+                status,
+                error_text
+            );
 
             if let Ok(error_json) = serde_json::from_str::<serde_json::Value>(&error_text) {
                 let error_code = error_json
@@ -637,9 +680,123 @@ fn generate_code_challenge(code_verifier: &str) -> String {
     URL_SAFE_NO_PAD.encode(hash)
 }
 
-/// Opens the system browser for OAuth authentication with localhost callback server
-/// Uses 127.0.0.1 (loopback) which is supported by Google OAuth with any port
-/// Implements PKCE (Proof Key for Code Exchange) for secure OAuth flow
+/// Returned when the user cancels, or starts another sign-in; the renderer matches this text.
+const BROWSER_LOGIN_CANCELLED: &str = "browser_login_cancelled";
+
+/// Identifies the browser sign-in being waited for. Any other value stops an older wait.
+static BROWSER_LOGIN: AtomicU64 = AtomicU64::new(0);
+
+/// A loopback callback server bound before the browser opens, with this sign-in's PKCE verifier.
+struct BrowserLogin {
+    server: Server,
+    callback_url: String,
+    code_verifier: String,
+    id: u64,
+}
+
+impl BrowserLogin {
+    /// Port 0 lets the OS assign a free port. Supabase accepts any loopback IP redirect.
+    fn bind() -> Result<Self, String> {
+        let server = Server::http("127.0.0.1:0")
+            .map_err(|e| format!("Failed to create OAuth callback server: {}", e))?;
+        let port = match server.server_addr() {
+            tiny_http::ListenAddr::IP(addr) => addr.port(),
+            #[cfg(unix)]
+            tiny_http::ListenAddr::Unix(_) => {
+                return Err(
+                    "OAuth callback server bound to Unix socket instead of TCP port".to_string(),
+                )
+            }
+        };
+        Ok(Self {
+            server,
+            callback_url: format!("http://127.0.0.1:{}/callback", port),
+            code_verifier: generate_code_verifier(),
+            id: BROWSER_LOGIN.fetch_add(1, Ordering::SeqCst) + 1,
+        })
+    }
+
+    /// Opens the sign-in page, waits for the callback and exchanges its code for tokens.
+    async fn complete(
+        self,
+        login_url: &str,
+        timeout: Duration,
+        auth_server_url: &str,
+        supabase_key: &str,
+        success_html: String,
+        error_html: String,
+    ) -> Result<OAuthCallbackResult, String> {
+        tauri_plugin_opener::open_url(login_url, None::<&str>).map_err(|e| {
+            log::error!("Failed to open browser: {}", e);
+            format!("Failed to open browser: {}", e)
+        })?;
+
+        let Self {
+            server,
+            code_verifier,
+            id,
+            ..
+        } = self;
+        let callback = tauri::async_runtime::spawn_blocking(move || {
+            wait_for_callback(&server, id, timeout, &success_html, &error_html)
+        })
+        .await
+        .map_err(|_| "OAuth callback server thread panicked".to_string())??;
+
+        let OAuthCallbackData::Code { code, redirect_uri } = callback;
+        exchange_code_for_token(
+            auth_server_url,
+            &code,
+            &redirect_uri,
+            &code_verifier,
+            supabase_key,
+        )
+        .await
+    }
+}
+
+fn wait_for_callback(
+    server: &Server,
+    id: u64,
+    timeout: Duration,
+    success_html: &str,
+    error_html: &str,
+) -> Result<OAuthCallbackData, String> {
+    let deadline = Instant::now() + timeout;
+    while Instant::now() < deadline {
+        if BROWSER_LOGIN.load(Ordering::SeqCst) != id {
+            return Err(BROWSER_LOGIN_CANCELLED.to_string());
+        }
+        let Ok(Some(request)) = server.recv_timeout(Duration::from_millis(500)) else {
+            continue;
+        };
+        let callback = parse_oauth_callback(&format!("http://127.0.0.1{}", request.url()));
+        let html = match &callback {
+            Ok(_) => success_html.to_string(),
+            Err(message) => error_html.replace("{error}", message),
+        };
+        let response = Response::from_string(html)
+            .with_header(
+                tiny_http::Header::from_bytes(
+                    &b"Content-Type"[..],
+                    &b"text/html; charset=utf-8"[..],
+                )
+                .unwrap(),
+            )
+            .with_header(tiny_http::Header::from_bytes(&b"Connection"[..], &b"close"[..]).unwrap());
+        let _ = request.respond(response);
+        return callback;
+    }
+    Err("OAuth callback timeout - no response received".to_string())
+}
+
+/// Stops waiting for a browser sign-in the user abandoned.
+#[tauri::command]
+pub fn cancel_browser_login() {
+    BROWSER_LOGIN.fetch_add(1, Ordering::SeqCst);
+}
+
+/// Signs in through the system browser with a social provider, using PKCE and a loopback callback.
 #[tauri::command]
 pub async fn start_oauth_login(
     _app_handle: AppHandle,
@@ -649,111 +806,114 @@ pub async fn start_oauth_login(
     success_html: String,
     error_html: String,
 ) -> Result<OAuthCallbackResult, String> {
-    log::info!("Starting OAuth login for provider: {} with auth server: {}", provider, auth_server_url);
+    log::info!(
+        "Starting OAuth login for provider: {} with auth server: {}",
+        provider,
+        auth_server_url
+    );
+    let login = BrowserLogin::bind()?;
 
-    // Generate PKCE code_verifier and code_challenge
-    let code_verifier = generate_code_verifier();
-    let code_challenge = generate_code_challenge(&code_verifier);
-
-    log::debug!("PKCE code_verifier generated: {} chars", code_verifier.len());
-    log::debug!("PKCE code_challenge: {}", code_challenge);
-
-    // Use port 0 to let OS assign an available port (avoids port reuse issues)
-    // Supabase allows any localhost port via redirect_to parameter
-    let server = Server::http("127.0.0.1:0")
-        .map_err(|e| format!("Failed to create OAuth callback server: {}", e))?;
-
-    let port = match server.server_addr() {
-        tiny_http::ListenAddr::IP(addr) => addr.port(),
-        #[cfg(unix)]
-        tiny_http::ListenAddr::Unix(_) => {
-            return Err("OAuth callback server bound to Unix socket instead of TCP port".to_string())
-        }
-    };
-
-    let callback_url = format!("http://127.0.0.1:{}/callback", port);
-    log::info!("OAuth callback URL: {}", callback_url);
-
-    // Build OAuth URL with authorization code flow + PKCE
-    // Note: Use redirect_to (not redirect_uri) to tell Supabase where to redirect after processing
-    // Supabase handles its own /auth/v1/callback internally
-    // prompt=select_account forces Google to show account picker every time
+    // Supabase reads redirect_to, not redirect_uri, and handles its own /auth/v1/callback.
+    // prompt=select_account makes Google show the account picker every time.
     let oauth_url = format!(
         "{}/auth/v1/authorize?provider={}&redirect_to={}&code_challenge={}&code_challenge_method=S256&prompt=select_account",
         auth_server_url.trim_end_matches('/'),
         provider,
-        urlencoding::encode(&callback_url),
-        urlencoding::encode(&code_challenge)
+        urlencoding::encode(&login.callback_url),
+        urlencoding::encode(&generate_code_challenge(&login.code_verifier))
     );
+    login
+        .complete(
+            &oauth_url,
+            Duration::from_secs(120),
+            &auth_server_url,
+            &supabase_key,
+            success_html,
+            error_html,
+        )
+        .await
+}
 
-    log::info!("Full OAuth URL: {}", oauth_url);
-    log::info!("========================================");
+/// Signs in through a company's SAML provider in the system browser.
+///
+/// The returned session has no access until the backend admits it, so callers must not store it
+/// before then.
+#[tauri::command]
+pub async fn start_company_sso_login(
+    provider_id: String,
+    auth_server_url: String,
+    supabase_key: String,
+    success_html: String,
+    error_html: String,
+) -> Result<OAuthCallbackResult, String> {
+    log::info!("Starting company SSO login");
+    let login = BrowserLogin::bind()?;
+    let login_url = request_sso_url(
+        &auth_server_url,
+        &supabase_key,
+        &provider_id,
+        &login.callback_url,
+        &generate_code_challenge(&login.code_verifier),
+    )
+    .await?;
+    login
+        .complete(
+            &login_url,
+            // The server's sign-in attempt expires after ten minutes; MFA can use most of that.
+            Duration::from_secs(600),
+            &auth_server_url,
+            &supabase_key,
+            success_html,
+            error_html,
+        )
+        .await
+}
 
-    // Open system browser
-    if let Err(e) = tauri_plugin_opener::open_url(&oauth_url, None::<&str>) {
-        log::error!("Failed to open browser: {}", e);
-        return Err(format!("Failed to open browser: {}", e));
+async fn request_sso_url(
+    auth_server_url: &str,
+    supabase_key: &str,
+    provider_id: &str,
+    callback_url: &str,
+    code_challenge: &str,
+) -> Result<String, String> {
+    let response = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .user_agent("StirlingPDF-Desktop/1.0 Tauri")
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?
+        .post(format!(
+            "{}/auth/v1/sso",
+            auth_server_url.trim_end_matches('/')
+        ))
+        .header("apikey", supabase_key)
+        .json(&serde_json::json!({
+            "provider_id": provider_id,
+            "redirect_to": callback_url,
+            "skip_http_redirect": true,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "s256",
+        }))
+        .send()
+        .await
+        .map_err(|e| format!("Failed to start company SSO: {}", e))?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(format!("Failed to start company SSO: {}", status));
     }
+    let body: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse company SSO response: {}", e))?;
+    browser_url(body.get("url").and_then(|v| v.as_str()))
+}
 
-    // Wait for OAuth callback with timeout
-    let result = Arc::new(Mutex::new(None));
-    let result_clone = Arc::clone(&result);
-
-    // Spawn server handling in blocking thread
-    let server_handle = std::thread::spawn(move || {
-        log::info!("Waiting for OAuth callback...");
-
-        // Wait for callback (with timeout)
-        for _ in 0..120 { // 2 minute timeout
-            if let Ok(Some(request)) = server.recv_timeout(std::time::Duration::from_secs(1)) {
-                let url_str = format!("http://127.0.0.1{}", request.url());
-                log::debug!("Received OAuth callback: {}", url_str);
-
-                // Parse the authorization code from URL
-                let callback_data = parse_oauth_callback(&url_str);
-
-                // Respond with appropriate HTML based on result
-                let html_response = match &callback_data {
-                    Ok(_) => {
-                        log::info!("Successfully extracted authorization code");
-                        success_html.clone()
-                    }
-                    Err(error_msg) => {
-                        log::warn!("OAuth callback error: {}", error_msg);
-                        // Replace {error} placeholder with actual error message
-                        error_html.replace("{error}", error_msg)
-                    }
-                };
-
-                let response = Response::from_string(html_response)
-                    .with_header(tiny_http::Header::from_bytes(&b"Content-Type"[..], &b"text/html; charset=utf-8"[..]).unwrap())
-                    .with_header(tiny_http::Header::from_bytes(&b"Connection"[..], &b"close"[..]).unwrap());
-
-                let _ = request.respond(response);
-
-                // Store result and exit loop
-                let mut result_lock = result_clone.lock().unwrap();
-                *result_lock = Some(callback_data);
-                break;
-            }
-        }
-    });
-
-    // Wait for server thread to complete
-    server_handle.join()
-        .map_err(|_| "OAuth callback server thread panicked".to_string())?;
-
-    // Get result
-    let callback_data = result.lock().unwrap().take()
-        .ok_or_else(|| "OAuth callback timeout - no response received".to_string())?;
-
-    // Handle the callback data - exchange authorization code for tokens
-    match callback_data? {
-        OAuthCallbackData::Code { code, redirect_uri } => {
-            log::info!("OAuth completed with authorization code flow, exchanging code...");
-            exchange_code_for_token(&auth_server_url, &code, &redirect_uri, &code_verifier, &supabase_key).await
-        }
-    }
+/// Only web pages are handed to the OS; another scheme could launch a local program.
+fn browser_url(url: Option<&str>) -> Result<String, String> {
+    url.filter(|url| {
+        url::Url::parse(url).is_ok_and(|parsed| matches!(parsed.scheme(), "https" | "http"))
+    })
+    .map(str::to_string)
+    .ok_or_else(|| "The identity provider did not return a sign-in URL.".to_string())
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -789,7 +949,10 @@ async fn exchange_code_for_token(
             format!("Failed to create HTTP client: {}", e)
         })?;
     // grant_type goes in query string, not body!
-    let token_url = format!("{}/auth/v1/token?grant_type=pkce", auth_server_url.trim_end_matches('/'));
+    let token_url = format!(
+        "{}/auth/v1/token?grant_type=pkce",
+        auth_server_url.trim_end_matches('/')
+    );
 
     // Body should be JSON with auth_code and code_verifier
     let body = serde_json::json!({
@@ -833,7 +996,11 @@ async fn exchange_code_for_token(
             .text()
             .await
             .unwrap_or_else(|_| "Unknown error".to_string());
-        log::error!("Token exchange failed with status {}: {}", status, error_text);
+        log::error!(
+            "Token exchange failed with status {}: {}",
+            status,
+            error_text
+        );
         return Err(format!("Token exchange failed: {}", error_text));
     }
 
@@ -856,9 +1023,7 @@ async fn exchange_code_for_token(
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
 
-    let expires_in = token_response
-        .get("expires_in")
-        .and_then(|v| v.as_i64());
+    let expires_in = token_response.get("expires_in").and_then(|v| v.as_i64());
 
     Ok(OAuthCallbackResult {
         access_token,
@@ -869,8 +1034,8 @@ async fn exchange_code_for_token(
 
 fn parse_oauth_callback(url_str: &str) -> Result<OAuthCallbackData, String> {
     // Parse URL to extract authorization code or error
-    let parsed_url = url::Url::parse(url_str)
-        .map_err(|e| format!("Failed to parse callback URL: {}", e))?;
+    let parsed_url =
+        url::Url::parse(url_str).map_err(|e| format!("Failed to parse callback URL: {}", e))?;
 
     // Check for OAuth error first (error responses take precedence)
     let mut error = None;
@@ -889,7 +1054,10 @@ fn parse_oauth_callback(url_str: &str) -> Result<OAuthCallbackData, String> {
     // If OAuth provider returned an error, fail immediately
     if let Some(error_code) = error {
         let error_msg = if let Some(description) = error_description {
-            format!("OAuth authentication failed: {} - {}", error_code, description)
+            format!(
+                "OAuth authentication failed: {} - {}",
+                error_code, description
+            )
         } else {
             format!("OAuth authentication failed: {}", error_code)
         };
@@ -903,14 +1071,16 @@ fn parse_oauth_callback(url_str: &str) -> Result<OAuthCallbackData, String> {
 
         // Reconstruct the redirect_uri (without query params) for token exchange
         let redirect_uri = if let Some(port) = parsed_url.port() {
-            format!("{}://{}:{}{}",
+            format!(
+                "{}://{}:{}{}",
                 parsed_url.scheme(),
                 parsed_url.host_str().unwrap_or("127.0.0.1"),
                 port,
                 parsed_url.path()
             )
         } else {
-            format!("{}://{}{}",
+            format!(
+                "{}://{}{}",
                 parsed_url.scheme(),
                 parsed_url.host_str().unwrap_or("127.0.0.1"),
                 parsed_url.path()
@@ -925,4 +1095,68 @@ fn parse_oauth_callback(url_str: &str) -> Result<OAuthCallbackData, String> {
 
     // No authorization code or error found
     Err("No authorization code or error found in OAuth callback".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+    use std::sync::Mutex;
+
+    /// Browser sign-ins share one process-wide ID, so tests that wait must not overlap.
+    static SERIAL: Mutex<()> = Mutex::new(());
+
+    fn wait(login: BrowserLogin) -> std::thread::JoinHandle<Result<OAuthCallbackData, String>> {
+        std::thread::spawn(move || {
+            wait_for_callback(
+                &login.server,
+                login.id,
+                Duration::from_secs(10),
+                "ok",
+                "{error}",
+            )
+        })
+    }
+
+    #[test]
+    fn callback_returns_the_code() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        let login = BrowserLogin::bind().unwrap();
+        let address = url::Url::parse(&login.callback_url).unwrap();
+        let waiting = wait(login);
+        let mut stream = TcpStream::connect(("127.0.0.1", address.port().unwrap())).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        stream
+            .write_all(
+                b"GET /callback?code=abc HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n",
+            )
+            .unwrap();
+        let mut page = String::new();
+        stream.read_to_string(&mut page).unwrap();
+        assert!(page.ends_with("ok"));
+        let OAuthCallbackData::Code { code, .. } = waiting.join().unwrap().unwrap();
+        assert_eq!(code, "abc");
+    }
+
+    #[test]
+    fn cancelling_or_starting_again_stops_the_wait() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        let first = wait(BrowserLogin::bind().unwrap());
+        let second = BrowserLogin::bind().unwrap();
+        assert_eq!(first.join().unwrap().unwrap_err(), BROWSER_LOGIN_CANCELLED);
+        let second = wait(second);
+        cancel_browser_login();
+        assert_eq!(second.join().unwrap().unwrap_err(), BROWSER_LOGIN_CANCELLED);
+    }
+
+    #[test]
+    fn only_web_pages_open_in_the_browser() {
+        assert!(browser_url(Some("https://idp.example.com/sso?SAMLRequest=x")).is_ok());
+        assert!(browser_url(Some("file:///C:/Windows/System32/calc.exe")).is_err());
+        assert!(browser_url(Some("ms-settings:")).is_err());
+        assert!(browser_url(None).is_err());
+    }
 }

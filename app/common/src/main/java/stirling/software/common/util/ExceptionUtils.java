@@ -646,6 +646,12 @@ public class ExceptionUtils {
         return new ComplianceNotMetException(message, ErrorCode.COMPLIANCE_NOT_MET.getCode());
     }
 
+    /** detail may name files and owners; PolicyFailureRecorder drops it, so keep it out of logs. */
+    public static RightsManagedInputException createRightsManagedInputException(String detail) {
+        String message = getMessage(ErrorCode.RIGHTS_MANAGED_INPUT, detail);
+        return new RightsManagedInputException(message, ErrorCode.RIGHTS_MANAGED_INPUT.getCode());
+    }
+
     /** Raised once every available repair tool has tried the document and declined it. */
     public static PdfUnrepairableException createPdfUnrepairableException() {
         return new PdfUnrepairableException(
@@ -707,16 +713,6 @@ public class ExceptionUtils {
                         ErrorCode.GHOSTSCRIPT_REQUIRED.getDefaultMessage(),
                         operation);
         return new ToolRequiredException(message, ErrorCode.GHOSTSCRIPT_REQUIRED.getCode());
-    }
-
-    public static ToolRequiredException createLibreOfficeRequiredException(String extension) {
-        requireNonNull(extension, "extension");
-        String message =
-                getMessage(
-                        ErrorCode.LIBREOFFICE_REQUIRED.getMessageKey(),
-                        ErrorCode.LIBREOFFICE_REQUIRED.getDefaultMessage(),
-                        extension);
-        return new ToolRequiredException(message, ErrorCode.LIBREOFFICE_REQUIRED.getCode());
     }
 
     public static ToolRequiredException createPythonRequiredForWebpException() {
@@ -1265,10 +1261,6 @@ public class ExceptionUtils {
                 "E064",
                 "error.ghostscriptRequired",
                 "Ghostscript must be installed for {0}. Install Ghostscript and ensure it is available on the system PATH."),
-        LIBREOFFICE_REQUIRED(
-                "E082",
-                "error.libreOfficeRequired",
-                "LibreOffice is needed to convert .{0} files but is not available. Install LibreOffice and ensure it is on the system PATH, or ask an administrator to re-enable the LibreOffice tool group."),
 
         // Validation errors
         INVALID_ARGUMENT("E070", "error.invalidArgument", "Invalid argument ''{0}'': {1}"),
@@ -1278,6 +1270,8 @@ public class ExceptionUtils {
         // Compliance errors. The caller builds the whole sentence: only it knows the standard,
         // profile and failing rules.
         COMPLIANCE_NOT_MET("E074", "error.complianceNotMet", "{0}"),
+
+        RIGHTS_MANAGED_INPUT("E088", "error.rightsManagedInput", "{0}"),
 
         // Every repair strategy declined it. Distinct from PDF_CORRUPTED, which says a document
         // is damaged: this says the damage has already survived the tools that fix damage.
@@ -1392,6 +1386,13 @@ public class ExceptionUtils {
     /** Exception thrown when every repair strategy has declined a damaged document. */
     public static class PdfUnrepairableException extends BaseAppException {
         public PdfUnrepairableException(String message, String errorCode) {
+            super(message, null, errorCode);
+        }
+    }
+
+    /** A Purview protected PDF that a run cannot process under its protection. */
+    public static class RightsManagedInputException extends BaseAppException {
+        public RightsManagedInputException(String message, String errorCode) {
             super(message, null, errorCode);
         }
     }

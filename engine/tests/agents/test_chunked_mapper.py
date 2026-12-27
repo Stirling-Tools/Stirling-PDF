@@ -4,7 +4,7 @@ The mapper is the per-chunk fan-out machinery extracted from
 ``ChunkedReasoner``: char-budgeted slicing, parallel scheduling under a
 semaphore, time-bounded extraction with cancellation, progress events, and
 worker-failure tolerance. These tests drive it with a stubbed
-``Agent[None, T]`` so the model boundary stays patched out.
+``Agent[object, T]`` so the model boundary stays patched out.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _build_mapper(
     worker_timeout_seconds: float | None = None,
 ) -> ChunkedMapper[_Extracted]:
     """Build a mapper wrapping a real ``Agent`` whose ``.run`` is patched per test."""
-    extractor: Agent[None, _Extracted] = Agent(
+    extractor: Agent[object, _Extracted] = Agent(
         model=runtime.fast_model,
         output_type=_Extracted,
         model_settings=runtime.fast_model_settings,
@@ -303,7 +303,7 @@ class TestSummaryCounts:
             captured.append(output)
             return (3, 7)
 
-        extractor: Agent[None, _Extracted] = Agent(
+        extractor: Agent[object, _Extracted] = Agent(
             model=runtime.fast_model,
             output_type=_Extracted,
             model_settings=runtime.fast_model_settings,

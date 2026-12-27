@@ -1,24 +1,31 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Box, Center, Group, Stack, Tabs, Text } from "@mantine/core";
+import { memo, type ReactNode } from "react";
+import { Box, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
-import { useBulkTagging } from "@editor/tools/pdfTextEditor/hooks/useBulkTagging";
-import { useHeadingOutline } from "@editor/tools/pdfTextEditor/hooks/useHeadingOutline";
-import { useDocumentLanguage } from "@editor/tools/pdfTextEditor/hooks/useDocumentLanguage";
+import { Button } from "@editor/ui/Button";
+import { Chip } from "@editor/ui/Chip";
+import { ProgressBar } from "@editor/ui/ProgressBar";
+import { Spinner } from "@editor/ui/Spinner";
+import { useStirlingFileStub } from "@editor/contexts/FileContext";
+import { useLazyThumbnail } from "@editor/hooks/useLazyThumbnail";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+import type { FileId } from "@editor/types/file";
+import { CreateNewPdfButton } from "@editor/components/createPdf/CreateNewPdfButton";
 import { useToolbarController } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
 import { useSelectionGeometry } from "@editor/tools/pdfTextEditor/hooks/useSelectionGeometry";
 import { DocumentInspector } from "@editor/tools/pdfTextEditor/components/inspector/DocumentInspector";
+import { EditorPanelTools } from "@editor/tools/pdfTextEditor/components/EditorPanelTools";
 import { LanguagesInUse } from "@editor/tools/pdfTextEditor/components/inspector/languagesInUse";
 import { SelectionInspector } from "@editor/tools/pdfTextEditor/components/inspector/SelectionInspector";
-import { analyzePageFonts } from "@editor/tools/pdfTextEditor/util/pageFonts";
-import { readAllPagesInBackground } from "@editor/tools/pdfTextEditor/hooks/useDocumentLoader";
-import { SetMarkedTaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetMarkedTaggedCommand";
-import { ACCESSIBILITY_EDITING } from "@editor/constants/featureFlags";
+import { useSelectionNote } from "@editor/tools/pdfTextEditor/hooks/useSelectedFontNote";
 import {
   ScanHint,
   type ScanHintProps,
 } from "@editor/tools/pdfTextEditor/components/ScanHint";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+import "@editor/tools/pdfTextEditor/components/EditorSidebar.css";
+import { useScanFontMatch } from "@editor/tools/pdfTextEditor/hooks/useScanFontMatch";
+import { ScanFontMatchModal } from "@editor/tools/pdfTextEditor/components/inspector/ScanFontMatchModal";
 import type {
   EditorViewState,
   LoadProgress,
@@ -29,7 +36,7 @@ import type {
   WidthMode,
 } from "@editor/tools/pdfTextEditor/types";
 
-interface SidebarProps extends Omit<ScanHintProps, "pages"> {
+export interface SidebarProps extends Omit<ScanHintProps, "pages"> {
   store: EditorStore;
   state: EditorViewState;
   selection: SelectionState;
@@ -40,12 +47,21 @@ interface SidebarProps extends Omit<ScanHintProps, "pages"> {
   onSetGroupingMode: (mode: GroupingMode) => void;
   onSetWidthMode: (mode: WidthMode) => void;
   onSetShowRulers: (show: boolean) => void;
-  initialTab?: SidebarTab;
+  /**
+   * Desktop: the panel's head shows the insert tools, and the floating
+   * selection bar carries everything about the selection, so the panel holds
+   * only the document. Elsewhere the selection's details lead the panel.
+   */
+  desktop?: boolean;
+  /** The workbench file being opened or edited, shown while it loads. */
+  fileId?: FileId | null;
+  fileName?: string | null;
 }
 
-export type SidebarTab = "selected" | "document";
+/** The position and size fields' height: a heading and two rows of inputs. */
+const NOTHING_SELECTED_HEIGHT = "5.77rem";
 
-export function EditorSidebar({
+export const EditorSidebar = memo(function EditorSidebar({
   store,
   state,
   selection,
@@ -61,254 +77,422 @@ export function EditorSidebar({
   ocrAvailable,
   ocrBlockedReason,
   onRemovePassword,
-  initialTab = "selected",
+  desktop = false,
+  fileId = null,
+  fileName = null,
 }: SidebarProps) {
-  const { t } = useTranslation();
   const controller = useToolbarController(store, state, selection);
-  const geometry = useSelectionGeometry(store, state, selection);
-  const documentLanguage = useDocumentLanguage(store, state);
   const hasSelection =
     selection.runIds.length > 0 ||
     selection.imageIds.length > 0 ||
-    selection.shapeIds.length > 0;
-  const [tab, setTab] = useState<SidebarTab>(initialTab);
-
-  // Picking something on the page is a request to see its properties, so the
-  // panel follows. Clearing does NOT yank the tab back - a user who opened
-  // Document then clicked bare page should stay where they were.
-  useEffect(() => {
-    if (hasSelection) setTab("selected");
-  }, [hasSelection]);
-
-  const fontNote = useSelectedFontNote(state, selection);
-
-  const editorDocument = store.document;
-  const reviewingAccessibility = useMemo(
-    () => ACCESSIBILITY_EDITING && !!editorDocument?.treatAsTagged(),
-    [editorDocument],
-  );
-  const imageSelected = controller.imageAccessibility !== null;
-  const artifactTextSelected = controller.textTag?.kind === "artifact";
-  // Counts and Next cover only pages already read, which is just the first few
-  // until the rest scroll into view; so do an artifact's matches on other pages.
-  useEffect(() => {
-    const reviewing =
-      reviewingAccessibility && (tab === "document" || imageSelected);
-    if (!reviewing && !(ACCESSIBILITY_EDITING && artifactTextSelected)) return;
-    return readAllPagesInBackground(store);
-  }, [reviewingAccessibility, tab, imageSelected, artifactTextSelected, store]);
-  const setMarkedTagged = useCallback(
-    (marked: boolean) => store.dispatch(new SetMarkedTaggedCommand(marked)),
-    [store],
-  );
-  const headings = useHeadingOutline(
-    store,
-    state,
-    reviewingAccessibility && tab === "document",
-  );
-
-  const bulkTagging = useBulkTagging(
-    store,
-    state,
-    reviewingAccessibility && tab === "document",
-  );
-
-  // Following the selection only catches one appearing, so moving from one
-  // selected image to the next would leave the new one's description hidden.
-  const selectNextImageToReview = () => {
-    if (controller.onSelectNextImageToReview()) setTab("selected");
-  };
+    selection.shapeIds.length > 0 ||
+    selection.annotationId !== null;
 
   if (!state.hasDocument) {
     return (
       <Box p="md" style={{ flex: 1, overflow: "auto" }}>
-        <EmptySidebar progress={state.progress} loading={state.loading} />
+        <EmptySidebar
+          fileId={fileId}
+          fileName={fileName}
+          progress={state.progress}
+          loading={state.loading}
+        />
       </Box>
     );
   }
 
+  const scanHint = {
+    pages: state.pages,
+    onRunOcr,
+    ocrRunning,
+    ocrAvailable,
+    ocrBlockedReason,
+    onRemovePassword,
+  };
   return (
-    <Tabs
-      value={tab}
-      onChange={(next) => setTab((next as SidebarTab | null) ?? "selected")}
-      data-testid="pdf-editor-sidebar-status"
-    >
-      <Group
-        gap={0}
-        wrap="nowrap"
-        px="xs"
-        // Sticky for the same reason the footer is: the outer ScrollArea owns
-        // the scrolling, so the tabs must hold themselves in place.
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 2,
-          background: "var(--c-bg-raised)",
-          borderBottom: "1px solid var(--mantine-color-default-border)",
-        }}
-      >
-        <Tabs.List style={{ flex: 1, borderBottom: "none" }}>
-          <Tabs.Tab value="selected" data-testid="pdf-editor-tab-selected">
-            {t("pdfTextEditor.inspector.tabSelected", "Selected")}
-          </Tabs.Tab>
-          <Tabs.Tab value="document" data-testid="pdf-editor-tab-document">
-            {t("pdfTextEditor.inspector.tabDocument", "Document")}
-          </Tabs.Tab>
-        </Tabs.List>
-      </Group>
-
-      <LanguagesInUse.Provider value={state.languagesInUse}>
-        <Box>
-          <Tabs.Panel value="selected">
-            {hasSelection ? (
-              <SelectionInspector
-                controller={controller}
-                selection={selection}
-                geometry={geometry}
-                fontNote={fontNote}
-                canGroup={canGroup}
-                canUngroup={canUngroup}
-                onGroup={onGroup}
-                onUngroup={onUngroup}
-              />
-            ) : (
-              <NothingSelected
-                pages={state.pages}
-                onRunOcr={onRunOcr}
-                ocrRunning={ocrRunning}
-                ocrAvailable={ocrAvailable}
-                ocrBlockedReason={ocrBlockedReason}
-                onRemovePassword={onRemovePassword}
-              />
-            )}
-          </Tabs.Panel>
-          <Tabs.Panel value="document">
-            <DocumentInspector
-              pages={state.pages}
-              groupingMode={state.groupingMode}
-              widthMode={state.widthMode}
-              showRulers={state.showRulers}
-              onSetGroupingMode={onSetGroupingMode}
-              onSetWidthMode={onSetWidthMode}
-              onSetShowRulers={onSetShowRulers}
-              imageReview={
-                reviewingAccessibility ? controller.imageReview : null
-              }
-              onSelectNextImageToReview={selectNextImageToReview}
-              untaggedPages={bulkTagging.untaggedPages}
-              onTagUntaggedContent={bulkTagging.tagAll}
-              markedTagged={
-                editorDocument?.canSetMarkedTagged()
-                  ? editorDocument.markedTagged()
-                  : null
-              }
-              onSetMarkedTagged={setMarkedTagged}
-              hasTags={!!editorDocument?.hasStructureTree()}
-              headingOutline={headings.outline}
-              onSelectHeading={headings.selectHeading}
-              documentLanguage={documentLanguage}
-            />
-          </Tabs.Panel>
+    <Stack gap={0} data-testid="pdf-editor-sidebar-status">
+      {desktop && (
+        <Box
+          // Sticky because the outer ScrollArea owns the scrolling, so the
+          // insert tools must hold themselves in place.
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 2,
+            background: "var(--c-bg-raised)",
+            borderBottom: "1px solid var(--mantine-color-default-border)",
+          }}
+        >
+          <EditorPanelTools store={store} state={state} />
         </Box>
+      )}
+      <LanguagesInUse.Provider value={state.languagesInUse}>
+        <SelectionSlot
+          desktop={desktop}
+          hasSelection={hasSelection}
+          scanHint={scanHint}
+          store={store}
+          state={state}
+          selection={selection}
+          controller={controller}
+          canGroup={canGroup}
+          canUngroup={canUngroup}
+          onGroup={onGroup}
+          onUngroup={onUngroup}
+        />
+        <DocumentInspector
+          store={store}
+          pages={state.pages}
+          groupingMode={state.groupingMode}
+          widthMode={state.widthMode}
+          showRulers={state.showRulers}
+          onSetGroupingMode={onSetGroupingMode}
+          onSetWidthMode={onSetWidthMode}
+          onSetShowRulers={onSetShowRulers}
+        />
       </LanguagesInUse.Provider>
-    </Tabs>
+    </Stack>
+  );
+});
+
+type SelectionPanelProps = Pick<
+  SidebarProps,
+  | "store"
+  | "state"
+  | "selection"
+  | "canGroup"
+  | "canUngroup"
+  | "onGroup"
+  | "onUngroup"
+> & { controller: ReturnType<typeof useToolbarController> };
+
+function SelectionSlot({
+  desktop,
+  hasSelection,
+  scanHint,
+  store,
+  state,
+  selection,
+  controller,
+  canGroup,
+  canUngroup,
+  onGroup,
+  onUngroup,
+}: SelectionPanelProps & {
+  desktop: boolean;
+  hasSelection: boolean;
+  scanHint: ScanHintProps;
+}) {
+  if (desktop) {
+    return (
+      <div className="pdf-editor-panel-hint">
+        <ScanHint {...scanHint} />
+      </div>
+    );
+  }
+  if (hasSelection) {
+    return (
+      <SelectionPanel
+        store={store}
+        state={state}
+        selection={selection}
+        controller={controller}
+        canGroup={canGroup}
+        canUngroup={canUngroup}
+        onGroup={onGroup}
+        onUngroup={onUngroup}
+      />
+    );
+  }
+  return <NothingSelected {...scanHint} />;
+}
+
+/** The selection's details where no floating bar carries them. */
+function SelectionPanel({
+  store,
+  state,
+  selection,
+  controller,
+  canGroup,
+  canUngroup,
+  onGroup,
+  onUngroup,
+}: SelectionPanelProps) {
+  const geometry = useSelectionGeometry(store, state, selection);
+  const fontNote = useSelectionNote(store, state, selection);
+  const scanFontMatch = useScanFontMatch(store, state, selection);
+  return (
+    <>
+      <SelectionInspector
+        controller={controller}
+        selection={selection}
+        geometry={geometry}
+        fontNote={fontNote}
+        scanFontMatch={scanFontMatch}
+        canGroup={canGroup}
+        canUngroup={canUngroup}
+        onGroup={onGroup}
+        onUngroup={onUngroup}
+      />
+      {scanFontMatch && <ScanFontMatchModal match={scanFontMatch} />}
+    </>
   );
 }
 
-/** What the Selected tab shows before the user has picked anything. */
+/** A single quiet line where a selection's properties would go. */
 function NothingSelected(props: ScanHintProps) {
   const { t } = useTranslation();
   return (
-    <Center p="xl" data-testid="pdf-editor-nothing-selected">
-      <Stack align="center" gap={6}>
+    <Box px="md" py="md" data-testid="pdf-editor-nothing-selected">
+      {/* As tall as the position and size fields a selection brings, so
+          picking something does not shift the settings below. */}
+      <Stack
+        align="center"
+        justify="center"
+        gap={4}
+        px="md"
+        style={{
+          height: NOTHING_SELECTED_HEIGHT,
+          border: "1px dashed var(--c-border)",
+          borderRadius: "var(--mantine-radius-md)",
+          textAlign: "center",
+        }}
+      >
         <Icon
           name="square-dashed"
-          size={34}
-          style={{ color: "var(--mantine-color-dimmed)", opacity: 0.5 }}
+          size={18}
+          style={{ color: "var(--c-text-muted)" }}
         />
-        <Text size="sm" fw={500} c="dimmed">
+        <Text size="sm" fw={500}>
           {t("pdfTextEditor.inspector.nothingSelected", "Nothing selected")}
         </Text>
-        <Text size="xs" c="dimmed" ta="center">
+        <Text size="xs" c="dimmed">
           {t(
             "pdfTextEditor.inspector.nothingSelectedHint",
-            "Click any text, image or shape on the page to edit it here.",
+            "Click any text, image or shape on the page to edit it.",
           )}
         </Text>
-        <ScanHint {...props} />
       </Stack>
-    </Center>
+      <ScanHint {...props} />
+    </Box>
   );
 }
 
 /**
- * One line about the selected runs' font - or nothing at all.
- *
- * It speaks only when a character the user types might not survive: a missing
- * glyph, or an embedded face whose coverage we could not read. A font that can
- * render everything says nothing, because "all fine" is not worth a line.
+ * Stands in for the inspector while another view (Active Files, say) covers
+ * the pages: selection and document details would describe something the
+ * user cannot see. The document and its edits stay loaded.
  */
-function useSelectedFontNote(
-  state: EditorViewState,
-  selection: SelectionState,
-): string | null {
+export function EditorAwaySidebar({
+  fileId,
+  fileName,
+  dirty,
+  onReturn,
+}: {
+  fileId: FileId | null;
+  fileName: string | null;
+  dirty: boolean;
+  onReturn: () => void;
+}) {
   const { t } = useTranslation();
-  return useMemo(() => {
-    if (selection.runIds.length === 0) return null;
-    const picked = new Set(selection.runIds);
-    const fontIds = new Set<string>();
-    let scanned = 0;
-    for (const page of state.pages)
-      for (const run of page.runs)
-        if (picked.has(run.id)) {
-          fontIds.add(run.fontId);
-          if (run.renderMode === 3) scanned++;
-        }
-    if (fontIds.size === 0) return null;
-    // OCR text is invisible; its font says nothing about what an edit draws.
-    if (scanned === selection.runIds.length)
-      return t(
-        "pdfTextEditor.inspector.scannedText",
-        "Scanned text · changed words are covered and redrawn in a matching font.",
-      );
+  const backLabel = t(
+    "pdfTextEditor.sidebar.backToDocument",
+    "Back to document",
+  );
+  return (
+    <Box p="md" style={{ flex: 1, overflow: "auto" }}>
+      <div
+        className="pdf-editor-sidebar-card"
+        data-testid="pdf-editor-sidebar-away"
+      >
+        <DocumentHead
+          fileId={fileId}
+          open={{ label: backLabel, onClick: onReturn }}
+          title={
+            fileName ?? t("pdfTextEditor.sidebar.awayUntitled", "Your document")
+          }
+          meta={
+            dirty ? (
+              <Chip accent="warning" size="xs">
+                {t("pdfTextEditor.sidebar.unsaved", "Unsaved changes")}
+              </Chip>
+            ) : null
+          }
+        />
+        <p className="pdf-editor-sidebar-card__copy">
+          {dirty
+            ? t(
+                "pdfTextEditor.sidebar.awayHintUnsaved",
+                "Editing paused while another view is open. Your changes are kept until you save or discard them.",
+              )
+            : t(
+                "pdfTextEditor.sidebar.awayHint",
+                "Editing paused while another view is open.",
+              )}
+        </p>
+        <Button
+          variant="primary"
+          fullWidth
+          onClick={onReturn}
+          data-testid="pdf-editor-back-to-document"
+        >
+          {backLabel}
+        </Button>
+      </div>
+    </Box>
+  );
+}
 
-    const fonts = analyzePageFonts(state.pages).filter((f) =>
-      // analyzePageFonts keys by display name + status, so match on the names
-      // the selected runs' fonts resolve to.
-      Array.from(fontIds).some((id) => id.endsWith(f.name)),
-    );
-    if (fonts.length !== 1) return null;
-    const font = fonts[0];
-    const gaps = font.coverage.known ? font.coverage.missing : [];
-    if (gaps.length > 0) {
-      return t(
-        "pdfTextEditor.inspector.fontGap",
-        "{{name}} · missing {{glyphs}} - typing those falls back to Helvetica.",
-        {
-          name: font.name,
-          glyphs: gaps.slice(0, 6).join(" "),
-        },
-      );
-    }
-    // Silent when the font can render anything the user types: a standard
-    // base-14 face, or an embedded one whose cmap we read and found complete.
-    if (font.status === "standard") return null;
-    if (font.coverage.known) return null;
-    return t(
-      "pdfTextEditor.inspector.fontEmbedded",
-      "Embedded font · a character it lacks falls back to Helvetica.",
-    );
-  }, [state.pages, selection.runIds, t]);
+/** Thumbnail with the title and an optional status line beneath: the shared top of the sidebar's document cards. */
+function DocumentHead({
+  fileId,
+  busy = false,
+  open,
+  title,
+  meta,
+}: {
+  fileId: FileId | null;
+  busy?: boolean;
+  /** Makes the thumbnail a button, for when the document can be returned to. */
+  open?: { label: string; onClick: () => void };
+  title: string;
+  meta: ReactNode;
+}) {
+  const thumbnail = fileId ? (
+    <WorkbenchThumbnail fileId={fileId} busy={busy} />
+  ) : (
+    <Thumbnail busy={busy} />
+  );
+  return (
+    <div className="pdf-editor-sidebar-card__head">
+      {open ? (
+        <button
+          type="button"
+          className="pdf-editor-sidebar-card__thumb-button"
+          aria-label={open.label}
+          onClick={open.onClick}
+          data-testid="pdf-editor-thumbnail-back"
+        >
+          {thumbnail}
+        </button>
+      ) : (
+        thumbnail
+      )}
+      <div className="pdf-editor-sidebar-card__heading">
+        <span
+          className={`pdf-editor-sidebar-card__title ${privateContentClassName}`}
+        >
+          {title}
+        </span>
+        <span className="pdf-editor-sidebar-card__meta">{meta}</span>
+      </div>
+    </div>
+  );
+}
+
+/** The workbench file's first-page thumbnail, the same one the file list shows. */
+function WorkbenchThumbnail({
+  fileId,
+  busy,
+}: {
+  fileId: FileId;
+  busy: boolean;
+}) {
+  const { record } = useStirlingFileStub(fileId);
+  const src = useLazyThumbnail(
+    fileId,
+    record?.size ?? 0,
+    record?.thumbnailUrl,
+    record?.processedFile?.isEncrypted,
+  );
+  return <Thumbnail src={src} busy={busy} />;
+}
+
+function Thumbnail({ src, busy }: { src?: string; busy: boolean }) {
+  return (
+    <span
+      className={`pdf-editor-sidebar-card__thumb ${privateContentClassName}`}
+      aria-hidden
+    >
+      {src ? <img src={src} alt="" /> : <Icon name="file-text" size={28} />}
+      {busy && (
+        <span className="pdf-editor-sidebar-card__thumb-busy">
+          <Spinner size="lg" />
+        </span>
+      )}
+    </span>
+  );
+}
+
+function OpeningCard({
+  fileId,
+  fileName,
+  progress,
+}: {
+  fileId: FileId | null;
+  fileName: string | null;
+  progress: LoadProgress | null;
+}) {
+  const { t } = useTranslation();
+  // Page counts arrive only after the file is parsed; until then the bar
+  // runs indeterminate rather than sitting at a misleading 0%.
+  const pages = progress && progress.total > 0 ? progress : null;
+  const label = t("pdfTextEditor.sidebar.opening", "Opening document...");
+  return (
+    <div
+      className="pdf-editor-sidebar-card"
+      data-testid="pdf-editor-loading"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <DocumentHead
+        fileId={fileId}
+        busy
+        title={fileName ?? label}
+        meta={fileName ? label : null}
+      />
+      <div className="pdf-editor-sidebar-card__progress">
+        {pages ? (
+          <ProgressBar value={pages.current / pages.total} label={label} />
+        ) : (
+          <div
+            className="pdf-editor-sidebar-card__indeterminate"
+            role="progressbar"
+            aria-label={label}
+          />
+        )}
+        {pages && (
+          <span className="pdf-editor-sidebar-card__caption">
+            {t(
+              "pdfTextEditor.sidebar.pagesRead",
+              "{{current}} of {{total}} pages read",
+              { current: pages.current, total: pages.total },
+            )}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function EmptySidebar({
+  fileId,
+  fileName,
   loading,
   progress,
 }: {
+  fileId: FileId | null;
+  fileName: string | null;
   loading: boolean;
   progress: LoadProgress | null;
 }) {
   const { t } = useTranslation();
+  // A file is on its way in (often handed over from the viewer), so telling
+  // the user to pick one would read as if the handover failed.
+  if (loading)
+    return (
+      <OpeningCard fileId={fileId} fileName={fileName} progress={progress} />
+    );
   return (
     <Stack gap="xs" data-testid="pdf-editor-sidebar-empty">
       <Text size="sm" fw={500}>
@@ -320,19 +504,7 @@ function EmptySidebar({
           "Pick a PDF from the Files panel on the left, or drop one in. The editor will open it automatically.",
         )}
       </Text>
-      {loading && (
-        <Stack gap={4} data-testid="pdf-editor-loading">
-          <Text size="xs" c="dimmed">
-            {progress?.stage ??
-              t("pdfTextEditor.sidebar.opening", "Opening document...")}
-          </Text>
-          {progress && progress.total > 0 && (
-            <Text size="xs" c="dimmed">
-              {progress.current} / {progress.total}
-            </Text>
-          )}
-        </Stack>
-      )}
+      <CreateNewPdfButton />
     </Stack>
   );
 }

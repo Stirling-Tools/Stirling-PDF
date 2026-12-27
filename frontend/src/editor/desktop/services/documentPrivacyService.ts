@@ -3,14 +3,19 @@ import { connectionModeService } from "@editor/services/connectionModeService";
 import { tauriBackendService } from "@editor/services/tauriBackendService";
 import { STIRLING_SAAS_BACKEND_API_URL } from "@editor/constants/connection";
 
-/** These endpoints can send document data onward even from the bundled backend. */
+/** These endpoints can send document data onward even from the bundled backend.
+ * Hardware signing discovery reads this device's certificate stores and tokens,
+ * certificate-info only describes an uploaded certificate, and the signature logo never
+ * leaves this device, so they stay. */
 export function requiresOffDeviceProcessing(endpoint: string): boolean {
   const path = decodeURIComponent(new URL(endpoint, "http://local").pathname);
   return (
     /^\/api\/v1\/(?:ai|storage|sharing|share|signing|workflow|policies|processing-folders|automation|pipeline|mobile-scanner)(?:\/|$)/.test(
       path,
     ) ||
-    /^\/api\/v1\/security\/(?:timestamp-pdf(?:\/|$)|cert-sign\/)/.test(path)
+    /^\/api\/v1\/security\/(?:timestamp-pdf(?:\/|$)|cert-sign\/(?!hardware\/|logo$|certificate-info$))/.test(
+      path,
+    )
   );
 }
 
@@ -64,9 +69,8 @@ export async function enforceDocumentPrivacy(
     .filter((base): base is string => Boolean(base))
     .some((base) => isWithinBase(target, base));
   const path = decodeURIComponent(target.pathname);
-  const accountApi = /^\/api\/v1\/(?:auth|team|payg|user|admin)(?:\/|$)/.test(
-    path,
-  );
+  const accountApi =
+    /^\/api\/v1\/(?:auth|company-sso|team|payg|user|admin)(?:\/|$)/.test(path);
   const metadata =
     method === "GET" &&
     /^\/api\/v1\/(?:config|info|proprietary\/ui-data)(?:\/|$)/.test(path);

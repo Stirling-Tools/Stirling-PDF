@@ -9,6 +9,7 @@ static OPENED_FILES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 // Add an opened file path
 pub fn add_opened_file(file_path: String) {
+    crate::commands::file_lock::lock_launch_file(&file_path);
     let mut opened_files = OPENED_FILES.lock().unwrap();
     opened_files.push(file_path.clone());
     add_log(format!("📂 File stored for later retrieval: {}", file_path));
@@ -178,7 +179,7 @@ fn publish_processing_file_at(temporary: &Path, path: &Path) -> std::io::Result<
     if source_parent != target_parent
         || temporary
             .extension()
-            .map_or(true, |extension| extension != "tmp")
+            .is_none_or(|extension| extension != "tmp")
         || !std::fs::symlink_metadata(temporary)?.file_type().is_file()
     {
         return Err(invalid());

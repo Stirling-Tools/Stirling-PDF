@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { useLocalProcessingOnly } from "@editor/hooks/useLocalProcessingOnly";
 import { Dropdown, type DropdownTriggerProps } from "@editor/ui/Dropdown";
-import type { QuickNavToolReasons } from "@editor/contexts/QuickNavHostContext";
+import type {
+  QuickNavEntryId,
+  QuickNavToolReasons,
+} from "@editor/contexts/QuickNavHostContext";
 import type { ToolId } from "@editor/types/toolId";
 import type { SigningIntent } from "@editor/utils/pendingSigningIntent";
 import type { SigningMenuItem } from "@editor/utils/signingItems";
@@ -17,8 +20,12 @@ interface SignMenuProps {
   onSelect: (tool: ToolId) => void;
   onOpenSigning: (intent: SigningIntent) => void;
   reasons: QuickNavToolReasons;
+  /** Entries the hide-unavailable-tools setting leaves out. */
+  hidden?: QuickNavEntryId[];
   items: SigningMenuItem[];
 }
+
+const NO_HIDDEN: QuickNavEntryId[] = [];
 
 /** The global rail cannot depend on either app's file, authentication or Mantine providers. */
 export function SignMenu({
@@ -28,6 +35,7 @@ export function SignMenu({
   onSelect,
   onOpenSigning,
   reasons,
+  hidden = NO_HIDDEN,
   items,
 }: SignMenuProps) {
   const { t } = useTranslation();
@@ -59,8 +67,12 @@ export function SignMenu({
         ariaLabel={t("signMenu.title", "Sign")}
         placement="side"
       >
-        <SignMenuPersonalSection reasons={reasons} onSelectTool={selectTool} />
-        {!localOnly && (
+        <SignMenuPersonalSection
+          reasons={reasons}
+          hidden={hidden}
+          onSelectTool={selectTool}
+        />
+        {!localOnly && !hidden.includes("sharedSign") && (
           <SignMenuSessionsSection
             sessions={sessions}
             unavailableReason={reasons.sharedSign}

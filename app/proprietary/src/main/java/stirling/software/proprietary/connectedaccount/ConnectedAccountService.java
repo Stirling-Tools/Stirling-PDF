@@ -127,9 +127,20 @@ public class ConnectedAccountService {
         return accounts.findByOwnerUserIdOrderByCreatedAtAsc(user.getId());
     }
 
+    public List<ConnectedAccount> list(User user, CloudProvider provider) {
+        return list(user).stream()
+                .filter(account -> provider.id().equals(account.getProvider()))
+                .toList();
+    }
+
     public Optional<ConnectedAccount> findOwned(User user, long accountId) {
         return accounts.findById(accountId)
                 .filter(account -> account.getOwnerUserId().equals(user.getId()));
+    }
+
+    public Optional<ConnectedAccount> findOwned(User user, long accountId, CloudProvider provider) {
+        return findOwned(user, accountId)
+                .filter(account -> provider.id().equals(account.getProvider()));
     }
 
     public Optional<ConnectedAccount> find(long accountId) {
@@ -209,7 +220,11 @@ public class ConnectedAccountService {
             try {
                 tokens = client.refresh(account.getRefreshToken(), scopes);
             } catch (OAuthException e) {
-                if (e.isRevoked()) {
+                // Signing in again cannot grant a scope the app was never given, and the
+                // account still works for the scopes it was connected with.
+                boolean extraScopeRefused =
+                        scopes != null && !scopes.isEmpty() && e.isConsentRequired();
+                if (e.isRevoked() && !extraScopeRefused) {
                     account.setStatus(ConnectedAccount.STATUS_NEEDS_RECONNECT);
                     account.setLastError(e.getMessage());
                     accounts.save(account);

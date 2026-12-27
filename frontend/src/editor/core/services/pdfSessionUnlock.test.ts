@@ -1,3 +1,8 @@
+// @vitest-environment jsdom
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import apiClient from "@editor/services/apiClient";
 import axios from "axios";
@@ -9,11 +14,13 @@ import {
   forgetPdfAccess,
   getPdfAccess,
   rememberPdfAccess,
+  setSignedPdfEditPolicy,
   type PdfAccess,
 } from "@editor/services/pdfAccessService";
 import {
   hasPdfPermissionOverride,
   pdfAllows,
+  pdfEditingLocked,
 } from "@editor/services/pdfPermissions";
 import {
   prepareUnlockedFile,
@@ -21,8 +28,10 @@ import {
   assertPdfSessionEditable,
   preflightPdfOperation,
   changePdfSecurity,
+  signedPdfEditRefused,
 } from "@editor/services/pdfSessionUnlock";
 import { PdfPermissionFlag } from "@embedpdf/models";
+import { toolAcceptsFile } from "@editor/utils/toolIOCompat";
 
 vi.mock("@editor/services/apiClient", () => ({ default: { post: vi.fn() } }));
 const post = vi.mocked(apiClient.post);
@@ -435,6 +444,66 @@ describe("session PDF access", () => {
     },
   );
 
+  describe("tools added by Purview protection", () => {
+    beforeEach(turnPurviewOn);
+    afterEach(turnPurviewOff);
+
+    it.each([
+      ["/api/v1/security/add-watermark", PdfPermissionFlag.ModifyContents],
+      ["/api/v1/misc/ocr-pdf", PdfPermissionFlag.ModifyContents],
+      ["/api/v1/misc/update-metadata", PdfPermissionFlag.ModifyContents],
+      ["/api/v1/misc/flatten", PdfPermissionFlag.ModifyAnnotations],
+      [
+        "/api/v1/general/booklet-imposition",
+        PdfPermissionFlag.AssembleDocument,
+      ],
+      [
+        "/api/v1/general/booklet-imposition",
+        PdfPermissionFlag.ModifyAnnotations,
+      ],
+      [
+        "/api/v1/general/pdf-to-single-page",
+        PdfPermissionFlag.ModifyAnnotations,
+      ],
+      ["/api/v1/general/scale-pages", PdfPermissionFlag.ModifyAnnotations],
+      ["/api/v1/general/crop", PdfPermissionFlag.ModifyAnnotations],
+      ["/api/v1/general/split-pdf-by-chapters", PdfPermissionFlag.CopyContents],
+      [
+        "/api/v1/general/multi-page-layout",
+        PdfPermissionFlag.ModifyAnnotations,
+      ],
+      ["/api/v1/misc/remove-blanks", PdfPermissionFlag.CopyContents],
+      ["/api/v1/misc/auto-rename", PdfPermissionFlag.CopyContents],
+      [
+        "/api/v1/misc/batch-process-attachments",
+        PdfPermissionFlag.ModifyContents,
+      ],
+      ["/api/v1/misc/extract-attachments", PdfPermissionFlag.CopyContents],
+    ])(
+      "asks for the permissions password when %s needs a forbidden permission",
+      async (endpoint, forbidden) => {
+        const file = createStirlingFile(new File(["encrypted"], "locked.pdf"));
+        rememberPdfAccess(file, { ...access, permissions: -4 & ~forbidden });
+        const requestOwner = vi.fn(async () => false);
+        expect(
+          await preflightPdfOperation([file], endpoint, false, requestOwner),
+        ).toBe(false);
+        expect(requestOwner).toHaveBeenCalledWith(file);
+        await expect(prepareUnlockedFile(file, endpoint)).rejects.toThrow(
+          "permissions password",
+        );
+
+        rememberPdfAccess(file, access);
+        requestOwner.mockClear();
+        expect(
+          await preflightPdfOperation([file], endpoint, false, requestOwner),
+        ).toBe(true);
+        expect(requestOwner).not.toHaveBeenCalled();
+        expect(post).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   it("rejects mixed protected inputs without admitting an output", async () => {
     const first = createStirlingFile(new File(["a"], "first.pdf"));
     const second = createStirlingFile(new File(["b"], "second.pdf"));
@@ -600,5 +669,85 @@ describe("protected split archives", () => {
       protectUnlockedResults([output], [source], rotate),
     ).rejects.toThrow("No unprotected result was saved");
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe("signed PDF edit policy", () => {
+  const signedAccess: PdfAccess = {
+    ...access,
+    password: "",
+    encrypted: false,
+    signed: true,
+  };
+
+  function signedPdf() {
+    const file = createStirlingFile(new File(["%PDF-1.7"], "signed.pdf"));
+    rememberPdfAccess(file, signedAccess);
+    return file;
+  }
+
+  const stub = (file: File & { fileId: string }) => ({
+    id: file.fileId,
+    name: file.name,
+    type: "application/pdf",
+  });
+
+  afterEach(() => setSignedPdfEditPolicy(false));
+
+  it("leaves signed PDFs editable while the setting is off", async () => {
+    const file = signedPdf();
+    expect(await preflightPdfOperation([file], rotate, false, vi.fn())).toBe(
+      true,
+    );
+    await expect(prepareUnlockedFile(file, rotate)).resolves.toBe(file);
+    expect(pdfEditingLocked(signedAccess)).toBe(false);
+    expect(signedPdfEditRefused(signedAccess, rotate)).toBe(false);
+  });
+
+  it("refuses every way of rewriting a signed PDF while it is on", async () => {
+    setSignedPdfEditPolicy(true);
+    const file = signedPdf();
+    await expect(
+      preflightPdfOperation([file], rotate, false, vi.fn()),
+    ).rejects.toThrow("digitally signed");
+    await expect(
+      prepareUnlockedFile(file, "/api/v1/general/rearrange-pages"),
+    ).rejects.toThrow("digitally signed");
+    expect(() => assertPdfSessionEditable(signedAccess)).toThrow(
+      "digitally signed",
+    );
+    expect(pdfEditingLocked(signedAccess)).toBe(true);
+    expect(signedPdfEditRefused(signedAccess, rotate)).toBe(true);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "/api/v1/security/cert-sign",
+    "/api/v1/security/remove-cert-sign",
+    "/api/v1/convert/pdf/img",
+  ])("still allows %s on a signed PDF", async (endpoint) => {
+    setSignedPdfEditPolicy(true);
+    const file = signedPdf();
+    expect(await preflightPdfOperation([file], endpoint, false, vi.fn())).toBe(
+      true,
+    );
+    await expect(prepareUnlockedFile(file, endpoint)).resolves.toBe(file);
+    expect(signedPdfEditRefused(signedAccess, endpoint)).toBe(false);
+    expect(toolAcceptsFile(endpoint, stub(file))).toBe(true);
+  });
+
+  it("leaves signed PDFs out of tools that rewrite them", () => {
+    setSignedPdfEditPolicy(true);
+    const file = signedPdf();
+    expect(toolAcceptsFile(rotate, stub(file))).toBe(false);
+  });
+
+  it("does not block unsigned PDFs", async () => {
+    setSignedPdfEditPolicy(true);
+    const file = createStirlingFile(new File(["%PDF-1.7"], "plain.pdf"));
+    rememberPdfAccess(file, { ...signedAccess, signed: false });
+    expect(await preflightPdfOperation([file], rotate, false, vi.fn())).toBe(
+      true,
+    );
   });
 });

@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -58,6 +59,7 @@ import stirling.software.saas.accountlink.DeviceCredentialAuthenticationFilter;
 import stirling.software.saas.controller.OpenAiAppsChallengeController;
 import stirling.software.saas.service.SaasTeamService;
 import stirling.software.saas.service.SupabaseUserService;
+import stirling.software.saas.sso.CompanySsoClaims;
 
 /** Stateless Supabase-JWT security chain. */
 @Slf4j
@@ -76,6 +78,9 @@ public class SupabaseSecurityConfig {
     private final ApplicationProperties applicationProperties;
     private final ApiKeyAuthenticationService apiKeyAuthenticationService;
     private final Environment environment;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private stirling.software.saas.sso.CompanySsoPolicy companySsoPolicy;
 
     @Value("${app.supabase.issuer:}")
     private String issuer;
@@ -116,6 +121,8 @@ public class SupabaseSecurityConfig {
                                                 "/api/v1/config/**",
                                                 OpenAiAppsChallengeController.PATH)
                                         .permitAll()
+                                        .requestMatchers("/api/v1/company-sso/**")
+                                        .permitAll()
                                         // Account-link connect handshake: an instance calls these
                                         // before it holds any credential, so there is nothing to
                                         // authenticate with yet. Neither grants anything on its
@@ -126,6 +133,14 @@ public class SupabaseSecurityConfig {
                                                 HttpMethod.POST,
                                                 "/api/v1/account-link/connect/request",
                                                 "/api/v1/account-link/connect/claim")
+                                        .permitAll()
+                                        // These tracking endpoints verify a license proof or a
+                                        // scoped registration secret without creating a user
+                                        // session.
+                                        .requestMatchers(
+                                                HttpMethod.POST,
+                                                "/api/v1/server-license/registrations",
+                                                "/api/v1/server-license/registrations/sync")
                                         .permitAll()
                                         // Static legal documents, read before agreeing to them,
                                         // which can be before the reader has an account.
@@ -149,12 +164,13 @@ public class SupabaseSecurityConfig {
                                         .authenticated())
                 .addFilterBefore(
                         new SupabaseAuthenticationFilter(
-                                teamService,
-                                userService,
-                                supabaseUserService,
-                                saasTeamService,
-                                jwtDecoder,
-                                apiKeyAuthenticationService),
+                                        teamService,
+                                        userService,
+                                        supabaseUserService,
+                                        saasTeamService,
+                                        jwtDecoder,
+                                        apiKeyAuthenticationService)
+                                .withCompanySsoPolicy(companySsoPolicy),
                         BearerTokenAuthenticationFilter.class)
                 .exceptionHandling(
                         ex ->
@@ -184,6 +200,16 @@ public class SupabaseSecurityConfig {
 
     @Bean
     JwtDecoder jwtDecoder() {
+        return supabaseDecoder(false);
+    }
+
+    @Bean(defaultCandidate = false)
+    @ConditionalOnProperty(name = "mcp.enabled", havingValue = "true")
+    JwtDecoder supabaseMcpDecoder() {
+        return supabaseDecoder(true);
+    }
+
+    private JwtDecoder supabaseDecoder(boolean mcp) {
         String issuerError = validateIssuer(issuer);
         if (issuerError != null) {
             log.warn(
@@ -204,13 +230,13 @@ public class SupabaseSecurityConfig {
                         .jwsAlgorithm(SignatureAlgorithm.RS256)
                         .jwsAlgorithm(SignatureAlgorithm.ES256)
                         .build();
-        // Defence-in-depth: signature verification already binds the token to this Supabase
-        // project's JWKS, but enforcing iss/exp/aud explicitly catches tokens that smuggle
-        // through (e.g. JWKS reuse across projects, clock-skew abuse, missing aud).
-        decoder.setJwtValidator(
+        var validator =
                 new SupabaseTokenValidator(
-                        issuer, expectedAud, Duration.ofSeconds(clockSkewSeconds)));
-        if (expectedAud == null || expectedAud.isBlank()) {
+                        issuer, expectedAud, Duration.ofSeconds(clockSkewSeconds));
+        decoder.setJwtValidator(mcp ? validator::validateMcp : validator);
+        if (mcp) {
+            log.info("MCP validates its own audience and binds accounts to issuer='{}'", issuer);
+        } else if (expectedAud == null || expectedAud.isBlank()) {
             log.info(
                     "JWT validation: enforcing issuer='{}' and exp (skew={}s); aud check disabled",
                     issuer,
@@ -267,6 +293,23 @@ public class SupabaseSecurityConfig {
 
         @Override
         public OAuth2TokenValidatorResult validate(Jwt token) {
+            return validate(token, false);
+        }
+
+        OAuth2TokenValidatorResult validateMcp(Jwt token) {
+            return validate(token, true);
+        }
+
+        private OAuth2TokenValidatorResult validate(Jwt token, boolean mcp) {
+            String clientId = token.getClaimAsString("client_id");
+            boolean connectedApp = clientId != null && !clientId.isBlank();
+            if (!mcp && connectedApp) {
+                return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error(
+                                "invalid_token",
+                                "App tokens are only valid for MCP; use an API key or sign in",
+                                null));
+            }
             List<OAuth2Error> errors = new ArrayList<>();
 
             String iss = token.getIssuer() != null ? token.getIssuer().toString() : null;
@@ -281,7 +324,10 @@ public class SupabaseSecurityConfig {
                 errors.add(new OAuth2Error("invalid_token", "Token expired at " + exp, null));
             }
 
-            if (expectedAudienceOrNull != null) {
+            // MCP already checked its resource audience. Only SAML browser tokens are forwarded
+            // to the web API, where the web audience must also match.
+            if (expectedAudienceOrNull != null
+                    && (!mcp || (!connectedApp && CompanySsoClaims.isSaml(token)))) {
                 List<String> aud = token.getAudience();
                 if (aud == null || !aud.contains(expectedAudienceOrNull)) {
                     errors.add(
@@ -405,10 +451,16 @@ public class SupabaseSecurityConfig {
                         "Accept",
                         "Origin",
                         "X-API-KEY",
-                        "X-Browser-Id"));
+                        "X-Browser-Id",
+                        // MCP Streamable HTTP headers, for browser-based MCP clients
+                        "MCP-Protocol-Version",
+                        "Mcp-Method",
+                        "Mcp-Name",
+                        "Mcp-Session-Id"));
         cfg.setExposedHeaders(
                 List.of(
                         "WWW-Authenticate",
+                        "Mcp-Session-Id",
                         "X-Stirling-Skipped-Field-Edits",
                         "X-Stirling-Skipped-Field-Edits-Total",
                         "X-Stirling-Detected-Fields"));
@@ -510,6 +562,11 @@ public class SupabaseSecurityConfig {
                 && enhanced.getPrincipal() instanceof User existingUser) {
             user = existingUser;
         }
-        return new EnhancedJwtAuthenticationToken(jwt, authorities, email, supabaseId, user);
+        return new EnhancedJwtAuthenticationToken(
+                jwt,
+                user == null ? authorities : user.getAuthorities(),
+                user == null ? email : user.getUsername(),
+                supabaseId,
+                user);
     }
 }

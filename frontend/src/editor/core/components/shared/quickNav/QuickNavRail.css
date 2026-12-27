@@ -150,30 +150,23 @@
   border-radius: var(--radius-md);
 }
 
+/* Shared with the reader's rail. On a dark ground full ink is white, so mix the
+   block back toward the surface. */
+:root {
+  --rail-pressed-bg: var(--c-text);
+}
+
+[data-theme="dark"],
+html[data-app-theme="midnight"],
+[data-mantine-color-scheme="dark"] {
+  --rail-pressed-bg: color-mix(in srgb, var(--c-text) 80%, var(--c-surface));
+}
+
 /* The "on" state: a solid block with the glyph knocked out, hover owning the tints. */
 .quick-nav-rail-item[aria-current="true"],
 .quick-nav-rail-item[aria-current="true"]:hover,
 .quick-nav-rail-item[aria-pressed="true"],
 .quick-nav-rail-item[aria-pressed="true"]:hover {
-  background: var(--c-text);
-  color: var(--c-surface);
-}
-
-/* On a dark ground full ink is white, so mix the block back toward the surface. */
-[data-theme="dark"] .quick-nav-rail-item[aria-current="true"],
-[data-theme="dark"] .quick-nav-rail-item[aria-current="true"]:hover,
-[data-theme="dark"] .quick-nav-rail-item[aria-pressed="true"],
-[data-theme="dark"] .quick-nav-rail-item[aria-pressed="true"]:hover,
-html[data-app-theme="midnight"] .quick-nav-rail-item[aria-current="true"],
-html[data-app-theme="midnight"] .quick-nav-rail-item[aria-current="true"]:hover,
-html[data-app-theme="midnight"] .quick-nav-rail-item[aria-pressed="true"],
-html[data-app-theme="midnight"] .quick-nav-rail-item[aria-pressed="true"]:hover,
-[data-mantine-color-scheme="dark"] .quick-nav-rail-item[aria-current="true"],
-[data-mantine-color-scheme="dark"]
-  .quick-nav-rail-item[aria-current="true"]:hover,
-[data-mantine-color-scheme="dark"] .quick-nav-rail-item[aria-pressed="true"],
-[data-mantine-color-scheme="dark"]
-  .quick-nav-rail-item[aria-pressed="true"]:hover {
-  background: color-mix(in srgb, var(--c-text) 80%, var(--c-surface));
+  background: var(--rail-pressed-bg);
   color: var(--c-surface);
 }

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 vi.mock("@editor/ui/ActionIcon", () => ({
   ActionIcon: ({
     children,
@@ -207,6 +208,29 @@ describe("combined checkout for plans without capacity", () => {
       expect(screen.queryByText(/Capacity:/)).not.toBeInTheDocument();
     },
   );
+});
+
+it("starts a first per-user purchase at 100 users", async () => {
+  render(
+    <StripeCheckout
+      opened
+      onClose={() => {}}
+      planGroup={{
+        ...planGroup,
+        monthly: { ...planGroup.monthly!, userBlockSize: 1 },
+      }}
+      combinedChoose
+      minimumSeats={3}
+      capacity={{
+        freeUsers: 5,
+        purchasedUsers: 0,
+        userBlockSize: 1,
+        interval: null,
+        maxQuantity: 999999,
+      }}
+    />,
+  );
+  expect(await screen.findByText(/Capacity: 95 blocks/)).toBeInTheDocument();
 });
 
 it("starts at held capacity and lets payment return to those choices", async () => {

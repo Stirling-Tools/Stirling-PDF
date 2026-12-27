@@ -1,15 +1,27 @@
 package stirling.software.SPDF.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.cert.X509Certificate;
+import java.util.Collections;
+import java.util.List;
 
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.DEROctetString;
+import org.bouncycastle.asn1.x509.CertificatePolicies;
+import org.bouncycastle.asn1.x509.PolicyInformation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -58,6 +70,7 @@ class HardwareKeyStoreServiceTest {
         HardwareSigningCapabilities caps = service("Server-jar").capabilities();
         assertFalse(caps.desktop());
         assertFalse(caps.windowsStoreSupported());
+        assertFalse(caps.macKeychainSupported());
         assertFalse(caps.pkcs11Supported());
         assertTrue(caps.detectedLibraries().isEmpty());
     }
@@ -142,5 +155,259 @@ class HardwareKeyStoreServiceTest {
                 System.setProperty(PKCS11_PROP, previous);
             }
         }
+    }
+
+    @Test
+    void offersCertificatesWhoseKeyUsageAllowsSigning() {
+        assertTrue(HardwareKeyStoreService.canSign(withKeyUsage(null)));
+        assertTrue(HardwareKeyStoreService.canSign(withKeyUsage(usage(0))));
+        assertTrue(HardwareKeyStoreService.canSign(withKeyUsage(usage(1))));
+    }
+
+    @Test
+    void hidesEncryptionOnlyCertificates() {
+        assertFalse(HardwareKeyStoreService.canSign(withKeyUsage(usage(2))));
+        assertFalse(HardwareKeyStoreService.canSign(withKeyUsage(usage(3))));
+    }
+
+    @Test
+    void resolvesExactDriverPathsOnlyWhenTheFileExists(@TempDir Path dir) throws Exception {
+        Path driver = Files.createFile(dir.resolve("vendor.dll"));
+        assertEquals(
+                driver.toString(),
+                HardwareKeyStoreService.resolveCandidate(driver.toString()).orElseThrow());
+        assertTrue(
+                HardwareKeyStoreService.resolveCandidate(dir.resolve("missing.dll").toString())
+                        .isEmpty());
+    }
+
+    @Test
+    void resolvesVersionedDriverNamesToTheHighestMatchInThatFolder(@TempDir Path dir)
+            throws Exception {
+        Files.createFile(dir.resolve("TRUSTKEYP11_ND_v33.dll"));
+        Path newest = Files.createFile(dir.resolve("TRUSTKEYP11_ND_v34.dll"));
+        Files.createFile(dir.resolve("other.dll"));
+        Files.createDirectory(dir.resolve("TRUSTKEYP11_dir.dll"));
+        String pattern = dir + java.io.File.separator + "TRUSTKEYP11*.dll";
+        assertEquals(
+                newest.toString(), HardwareKeyStoreService.resolveCandidate(pattern).orElseThrow());
+        assertTrue(
+                HardwareKeyStoreService.resolveCandidate(
+                                dir + java.io.File.separator + "nothing*.dll")
+                        .isEmpty());
+    }
+
+    @Test
+    void marksPivAuthenticationPolicyAsLogin() throws Exception {
+        X509Certificate cert = loginCandidate(usage(0), null, "2.16.840.1.101.3.2.1.3.13");
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void marksPivICardAuthenticationAsLogin() throws Exception {
+        X509Certificate byPolicy = loginCandidate(usage(0), null, "2.16.840.1.101.3.2.1.3.19");
+        X509Certificate byUsage = loginCandidate(usage(0), List.of("2.16.840.1.101.3.6.8"));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(byPolicy));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(byUsage));
+    }
+
+    @Test
+    void keepsDocumentSigningPurposeAsSigning() throws Exception {
+        X509Certificate cert =
+                loginCandidate(usage(0), List.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.5.5.7.3.36"));
+        assertFalse(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void keepsPivSignaturePolicyAsSigning() throws Exception {
+        X509Certificate cert = loginCandidate(usage(1), null, "2.16.840.1.101.3.2.1.3.7");
+        assertFalse(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void marksSmartcardLogonWithoutSigningPurposeAsLogin() throws Exception {
+        X509Certificate cert =
+                loginCandidate(usage(0), List.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.4.1.311.20.2.2"));
+        assertTrue(HardwareKeyStoreService.isLoginCertificate(cert));
+    }
+
+    @Test
+    void keepsCertsWithASigningPurposeOrNonRepudiationAsSigning() throws Exception {
+        assertFalse(
+                HardwareKeyStoreService.isLoginCertificate(
+                        loginCandidate(
+                                usage(0), List.of("1.3.6.1.5.5.7.3.2", "1.3.6.1.5.5.7.3.4"))));
+        assertFalse(
+                HardwareKeyStoreService.isLoginCertificate(
+                        loginCandidate(usage(1), List.of("1.3.6.1.5.5.7.3.2"))));
+        assertFalse(HardwareKeyStoreService.isLoginCertificate(loginCandidate(null, null)));
+    }
+
+    private static X509Certificate loginCandidate(
+            boolean[] keyUsage, List<String> extendedUsages, String... policies) throws Exception {
+        X509Certificate cert = mock(X509Certificate.class);
+        lenient().when(cert.getKeyUsage()).thenReturn(keyUsage);
+        lenient().when(cert.getExtendedKeyUsage()).thenReturn(extendedUsages);
+        if (policies.length > 0) {
+            PolicyInformation[] info = new PolicyInformation[policies.length];
+            for (int i = 0; i < policies.length; i++) {
+                info[i] = new PolicyInformation(new ASN1ObjectIdentifier(policies[i]));
+            }
+            byte[] value = new DEROctetString(new CertificatePolicies(info)).getEncoded();
+            lenient().when(cert.getExtensionValue("2.5.29.32")).thenReturn(value);
+        }
+        return cert;
+    }
+
+    private static boolean[] usage(int bit) {
+        boolean[] keyUsage = new boolean[9];
+        keyUsage[bit] = true;
+        return keyUsage;
+    }
+
+    private static X509Certificate withKeyUsage(boolean[] keyUsage) {
+        return withKey(keyUsage, "RSA");
+    }
+
+    private static X509Certificate withKey(boolean[] keyUsage, String algorithm) {
+        X509Certificate cert = mock(X509Certificate.class);
+        PublicKey key = mock(PublicKey.class);
+        lenient().when(key.getAlgorithm()).thenReturn(algorithm);
+        lenient().when(cert.getPublicKey()).thenReturn(key);
+        when(cert.getKeyUsage()).thenReturn(keyUsage);
+        return cert;
+    }
+
+    @Test
+    void storeSigningRefusesABlankAlias() throws Exception {
+        KeyStore ks = keyStore(List.of("only"), List.of(withKeyUsage(null)));
+        for (String source :
+                List.of(
+                        HardwareKeyStoreService.SOURCE_WINDOWS_STORE,
+                        HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN)) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service(null).resolveSigningAlias(ks, " ", source, false));
+        }
+    }
+
+    @Test
+    void tokenSigningPicksTheOnlySigningCertificate() throws Exception {
+        KeyStore ks =
+                keyStore(
+                        List.of("encrypt", "sign"),
+                        List.of(withKeyUsage(usage(2)), withKeyUsage(usage(0))));
+        assertEquals(
+                "sign",
+                service(null)
+                        .resolveSigningAlias(
+                                ks, null, HardwareKeyStoreService.SOURCE_PKCS11, false));
+    }
+
+    @Test
+    void tokenSigningRefusesToGuessBetweenSigningCertificates() throws Exception {
+        KeyStore ks =
+                keyStore(List.of("a", "b"), List.of(withKeyUsage(null), withKeyUsage(usage(1))));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service(null)
+                                .resolveSigningAlias(
+                                        ks, null, HardwareKeyStoreService.SOURCE_PKCS11, false));
+    }
+
+    @Test
+    void refusesAnAliasThatCannotSign() throws Exception {
+        KeyStore ks =
+                keyStore(
+                        List.of("encrypt", "sign"),
+                        List.of(withKeyUsage(usage(2)), withKeyUsage(usage(0))));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service(null)
+                                .resolveSigningAlias(
+                                        ks,
+                                        "encrypt",
+                                        HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
+                                        false));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service(null)
+                                .resolveSigningAlias(
+                                        ks,
+                                        "missing",
+                                        HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
+                                        false));
+        assertEquals(
+                "sign",
+                service(null)
+                        .resolveSigningAlias(
+                                ks, "sign", HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN, false));
+    }
+
+    @Test
+    void theKeychainOffersOnlyRsaAndEcIdentities() throws Exception {
+        KeyStore ks =
+                keyStore(
+                        List.of("rsa", "ec", "dsa", "eddsa"),
+                        List.of(
+                                withKey(null, "RSA"),
+                                withKey(null, "EC"),
+                                withKey(null, "DSA"),
+                                withKey(null, "EdDSA")));
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        service(null)
+                                .resolveSigningAlias(
+                                        ks,
+                                        "dsa",
+                                        HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
+                                        false));
+        assertEquals(
+                "ec",
+                service(null)
+                        .resolveSigningAlias(
+                                ks, "ec", HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN, false));
+        assertEquals(
+                "dsa",
+                service(null)
+                        .resolveSigningAlias(
+                                ks, "dsa", HardwareKeyStoreService.SOURCE_PKCS11, false));
+    }
+
+    @Test
+    void aKeychainIdentityThatMustBeOnATokenIsRefusedOnceItIsNot() throws Exception {
+        KeyStore ks = keyStore(List.of("id"), List.of(withKeyUsage(null)));
+        when(ks.getKey("id", null)).thenReturn(mock(PrivateKey.class));
+        IllegalArgumentException error =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                service(null)
+                                        .resolveSigningAlias(
+                                                ks,
+                                                "id",
+                                                HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN,
+                                                true));
+        assertTrue(error.getMessage().contains("not connected"), error.getMessage());
+        assertEquals(
+                "id",
+                service(null)
+                        .resolveSigningAlias(
+                                ks, "id", HardwareKeyStoreService.SOURCE_MACOS_KEYCHAIN, false));
+    }
+
+    private static KeyStore keyStore(List<String> aliases, List<X509Certificate> certs)
+            throws Exception {
+        KeyStore ks = mock(KeyStore.class);
+        when(ks.aliases()).thenAnswer(invocation -> Collections.enumeration(aliases));
+        for (int i = 0; i < aliases.size(); i++) {
+            when(ks.isKeyEntry(aliases.get(i))).thenReturn(true);
+            when(ks.getCertificate(aliases.get(i))).thenReturn(certs.get(i));
+        }
+        return ks;
     }
 }

@@ -29,6 +29,7 @@ vi.mock("@editor/services/tauriHttpClient", () => ({
 }));
 vi.mock("@editor/constants/connection", () => ({
   STIRLING_SAAS_URL: "https://cloud.example.org",
+  STIRLING_SAAS_BACKEND_API_URL: "https://api.example.org",
   SUPABASE_KEY: "public-key",
   DESKTOP_DEEP_LINK_CALLBACK: "stirlingpdf://auth",
 }));
@@ -40,11 +41,12 @@ vi.mock("axios", async (importOriginal) => {
   };
 });
 
-function token(expiresIn: number) {
-  return `header.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + expiresIn }))}.signature`;
+function token(expiresIn: number, claims: object = {}) {
+  return `header.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + expiresIn, ...claims }))}.signature`;
 }
 
 beforeEach(() => {
+  vi.unstubAllGlobals();
   vi.resetAllMocks();
   localStorage.clear();
   state.getConfig.mockResolvedValue({
@@ -216,4 +218,144 @@ it("checks policy before accepting self-hosted SSO tokens", async () => {
   ).rejects.toThrow("Cloud required");
   expect(state.get).not.toHaveBeenCalled();
   expect(state.invoke).not.toHaveBeenCalled();
+});
+
+const company = { connectionId: "company", providerId: "provider" };
+const samlToken = (provider = company.providerId) =>
+  token(3600, {
+    amr: [{ method: "totp" }, { method: "sso/saml", provider }],
+  });
+
+function lockToCompany(stored: string) {
+  state.getConfig.mockResolvedValue({
+    mode: "saas",
+    require_sign_in: true,
+    cloud_only: true,
+    company_sso_connection: company.connectionId,
+  });
+  let current: string | null = null;
+  state.invoke.mockImplementation(async (command, args) => {
+    if (command === "start_company_sso_login")
+      return { access_token: stored, refresh_token: "refresh" };
+    if (command === "save_auth_token") current = args.token;
+    if (command === "get_auth_token") return current;
+    return null;
+  });
+}
+
+it("stores a company session only after the server admits it", async () => {
+  vi.stubGlobal("window", new EventTarget());
+  lockToCompany(samlToken());
+  state.post.mockResolvedValueOnce({
+    data: { attempt: "attempt", providerId: company.providerId },
+  });
+  state.post.mockImplementationOnce(async () => {
+    expect(state.invoke).not.toHaveBeenCalledWith(
+      "save_auth_token",
+      expect.anything(),
+    );
+    return { data: { active: true } };
+  });
+  const service = new AuthService();
+  await service.loginWithCompanySso(company.connectionId, "ok", "error");
+  expect(state.post).toHaveBeenLastCalledWith(
+    "https://api.example.org/api/v1/company-sso/complete",
+    { attempt: "attempt" },
+    { headers: { Authorization: `Bearer ${samlToken()}` } },
+  );
+  expect(await service.hasManagedSession()).toBe(true);
+});
+
+it("reports why the server refused and keeps no session", async () => {
+  lockToCompany(samlToken());
+  state.post
+    .mockResolvedValueOnce({
+      data: { attempt: "attempt", providerId: company.providerId },
+    })
+    .mockRejectedValueOnce(
+      Object.assign(new AxiosError("Bad request"), {
+        response: {
+          status: 400,
+          data: { code: "ACCOUNT_CONNECTION_REQUIRED", message: "Connect" },
+        },
+      }),
+    );
+  await expect(
+    new AuthService().loginWithCompanySso("company", "ok", "error"),
+  ).rejects.toMatchObject({
+    code: "ACCOUNT_CONNECTION_REQUIRED",
+    message: "Connect",
+  });
+  expect(state.invoke).not.toHaveBeenCalledWith(
+    "save_auth_token",
+    expect.anything(),
+  );
+});
+
+it.each([
+  ["an ordinary session", token(3600), company],
+  ["another provider", samlToken("other"), company],
+  ["a previous company", samlToken(), { ...company, connectionId: "previous" }],
+  ["an unknown sign-in", samlToken(), null],
+])("rejects %s once locked to a company", async (_name, stored, saved) => {
+  lockToCompany(stored);
+  localStorage.setItem("stirling_jwt", stored);
+  if (saved)
+    localStorage.setItem(
+      "stirling-company-sso-provider",
+      JSON.stringify(saved),
+    );
+  expect(await new AuthService().hasManagedSession()).toBe(false);
+  expect(state.get).not.toHaveBeenCalled();
+});
+
+it("refuses every other sign-in method once locked to a company", async () => {
+  lockToCompany(samlToken());
+  const service = new AuthService();
+  const cloud = "https://cloud.example.org";
+  for (const attempt of [
+    () => service.login(cloud, "user", "password"),
+    () => service.loginWithOAuth("google", cloud, "ok", "error"),
+    () => service.signUpSaas("user@example.org", "password"),
+    () => service.completeSupabaseSession(token(3600), cloud),
+  ])
+    await expect(attempt()).rejects.toThrow("company single sign-on");
+  expect(state.invoke).not.toHaveBeenCalled();
+  expect(state.post).not.toHaveBeenCalled();
+});
+
+it("finds a company by work email and passes on the server's advice", async () => {
+  state.post.mockResolvedValueOnce({ data: { connectionId: "company" } });
+  const service = new AuthService();
+  expect(await service.discoverCompanySso("user@example.org")).toBe("company");
+  expect(state.post).toHaveBeenCalledWith(
+    "https://api.example.org/api/v1/company-sso/discover",
+    { email: "user@example.org" },
+  );
+  state.post.mockRejectedValueOnce(
+    Object.assign(new AxiosError("Bad request"), {
+      response: {
+        status: 400,
+        data: { code: "COMPANY_NOT_FOUND", message: "Use the link" },
+      },
+    }),
+  );
+  await expect(service.discoverCompanySso("x@y.z")).rejects.toThrow(
+    "Use the link",
+  );
+});
+
+it("names the account that company sign-in replaced, but not a company session", async () => {
+  state.invoke.mockResolvedValue({
+    username: "user",
+    email: "user@example.org",
+  });
+  const replaced = () =>
+    new AuthService().accountReplacedByCompanySso(company.connectionId);
+  expect(await replaced()).toBe("user@example.org");
+  localStorage.setItem(
+    "stirling-company-sso-provider",
+    JSON.stringify(company),
+  );
+  expect(await replaced()).toBeNull();
 });

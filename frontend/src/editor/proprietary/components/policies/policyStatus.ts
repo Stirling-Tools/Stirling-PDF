@@ -6,7 +6,6 @@ export const ROW_ACCENT: Record<string, IconBadgeAccent> = {
   security: "neutral",
   compliance: "neutral",
   routing: "neutral",
-  retention: "neutral",
 };
 
 /** Per-category colour for the file badges + enforcement overlay. Separate from
@@ -18,7 +17,6 @@ const BADGE_ACCENT: Record<string, string> = {
   security: "purple",
   compliance: "green",
   routing: "amber",
-  retention: "red",
 };
 
 /**

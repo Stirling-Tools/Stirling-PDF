@@ -6,23 +6,25 @@ interface SubcategoryHeaderProps {
   mb?: string | number;
 }
 
+/** The heading over a group of tools in a tool list, e.g. "Signing". */
 export const SubcategoryHeader: React.FC<SubcategoryHeaderProps> = ({
   label,
-  mt = "1rem",
-  mb = "0.25rem",
+  mt = 0,
+  mb = 0,
 }) => (
   <div
-    className="tool-subcategory-row"
     style={{
-      marginLeft: "1rem",
-      marginRight: "1rem",
       marginTop: mt,
       marginBottom: mb,
+      padding: "0.25rem 0 0.35rem 0.5rem",
+      fontSize: "0.68rem",
+      fontWeight: 600,
+      textTransform: "uppercase",
+      letterSpacing: "0.06em",
+      color: "var(--c-text-subtle)",
     }}
   >
-    <div className="tool-subcategory-row-rule" />
-    <span className="tool-subcategory-row-title">{label}</span>
-    <div className="tool-subcategory-row-rule" />
+    {label}
   </div>
 );
 

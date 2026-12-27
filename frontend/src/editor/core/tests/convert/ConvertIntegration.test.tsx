@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Integration tests for Convert Tool - Tests actual conversion functionality
  *
@@ -114,6 +115,7 @@ vi.mock("../../services/thumbnailGenerationService", () => ({
       .mockResolvedValue("data:image/png;base64,fake-thumbnail"),
     cleanup: vi.fn(),
     destroy: vi.fn(),
+    forgetFile: vi.fn(),
   },
 }));
 
@@ -378,6 +380,71 @@ describe("Convert Tool Integration Tests", () => {
     );
   });
 
+  test("a PDF with no tables is left in place and does not flag the others as failed", async () => {
+    const thumbnail = {
+      thumbnail: "data:image/png;base64,fake-thumbnail",
+      pageCount: 1,
+    };
+    vi.spyOn(
+      thumbnailUtils,
+      "generateThumbnailPairWithMetadata",
+    ).mockResolvedValue({ unrotated: thumbnail, rotated: thumbnail });
+    vi.spyOn(thumbnailUtils, "generateThumbnailForFile").mockResolvedValue(
+      thumbnail.thumbnail,
+    );
+    const table = () => ({
+      data: new Blob(["a,b\n1,2\n"], { type: "text/csv" }),
+      status: 200,
+      headers: { "content-type": "text/csv" },
+    });
+    mockedApiClient.post
+      .mockResolvedValueOnce(table())
+      .mockResolvedValueOnce({ data: new Blob([]), status: 204, headers: {} })
+      .mockResolvedValueOnce(table());
+    const { result } = renderHook(
+      () => ({
+        convert: useConvertOperation(),
+        context: useFileActions(),
+        ...useFileState(),
+      }),
+      { wrapper: TestWrapper },
+    );
+    const [first, noTables, last] = ["first", "no-tables", "last"].map((name) =>
+      createTestStirlingFile(`${name}.pdf`, "%PDF-1.4"),
+    );
+    const files = [first, noTables, last];
+    await act(async () => {
+      result.current.context.dispatch({
+        type: "ADD_FILES",
+        payload: {
+          stirlingFileStubs: files.map((file) =>
+            createNewStirlingFileStub(file, file.fileId),
+          ),
+        },
+      });
+    });
+
+    await act(async () => {
+      await result.current.convert.executeOperation(
+        { ...defaultParameters, fromExtension: "pdf", toExtension: "csv" },
+        files,
+      );
+    });
+
+    expect(mockedApiClient.post).toHaveBeenCalledTimes(3);
+    expect(result.current.convert.errorMessage).toBe(null);
+    expect(result.current.convert.files.map((file) => file.size)).toEqual([
+      8, 8,
+    ]);
+    expect(result.current.state.ui.errorFileIds).toEqual([]);
+    expect(fileStorage.persistVersionedOutputs).toHaveBeenLastCalledWith(
+      [first.fileId, last.fileId],
+      expect.any(Array),
+      expect.any(Array),
+    );
+    expect(result.current.state.files.byId[noTables.fileId].isLeaf).toBe(true);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     // Setup default apiClient mock
@@ -424,10 +491,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -436,6 +499,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -450,6 +519,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -537,10 +609,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -549,6 +617,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -563,6 +637,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -608,10 +685,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -620,6 +693,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -634,6 +713,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -685,10 +767,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -697,6 +775,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -711,6 +795,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -768,10 +855,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -780,6 +863,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -794,6 +883,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -815,6 +907,7 @@ describe("Convert Tool Integration Tests", () => {
       const formDataCall = (mockedApiClient.post as Mock).mock
         .calls[0][1] as FormData;
       expect(formDataCall.get("pageNumbers")).toBe("all"); // Always "all" for simplified workflow
+      expect(formDataCall.get("singleFile")).toBe("false");
       expect(formDataCall.get("fileInput")).toBe(testFile);
 
       // Verify hook state updates correctly
@@ -852,10 +945,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -864,6 +953,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -878,6 +973,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -938,10 +1036,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -950,6 +1044,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -964,6 +1064,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1010,10 +1113,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1022,6 +1121,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1036,6 +1141,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1088,10 +1196,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1100,6 +1204,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1114,6 +1224,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1160,10 +1273,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1172,6 +1281,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1186,6 +1301,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1237,10 +1355,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1249,6 +1363,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1263,6 +1383,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 
@@ -1314,10 +1437,6 @@ describe("Convert Tool Integration Tests", () => {
           downloadHtml: false,
           includeAllRecipients: false,
         },
-        pdfaOptions: {
-          outputFormat: "",
-          strict: false,
-        },
         pdfxOptions: {
           outputFormat: "pdfx",
         },
@@ -1326,6 +1445,12 @@ describe("Convert Tool Integration Tests", () => {
         },
         pdfToCbrOptions: {
           dpi: 150,
+        },
+        pdfToCsvOptions: {
+          singleFile: false,
+        },
+        tableOptions: {
+          detection: "BALANCED",
         },
         cbzOptions: {
           optimizeForEbook: false,
@@ -1340,6 +1465,9 @@ describe("Convert Tool Integration Tests", () => {
         },
         cbzOutputOptions: {
           dpi: 150,
+        },
+        pdfToExcelOptions: {
+          sheetLayout: "TABLE",
         },
       };
 

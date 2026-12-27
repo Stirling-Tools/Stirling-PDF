@@ -478,6 +478,7 @@ class MathAuditorAgent:
 
         logger.info("[math-auditor-agent] extracting figures from page %d (%d chars)", folio.page, len(text))
         prompt = f"Page {folio.page + 1} text:\n{text}"
+        figures: list[ExtractedFigure] = []
         try:
             result = await self._figure_extractor.run(prompt)
             figures = result.output.figures
@@ -487,7 +488,6 @@ class MathAuditorAgent:
                 folio.page,
                 exc_info=True,
             )
-            figures = []
 
         logger.debug(
             "TOOL (extract_figures)\nArgs: %s\nResult: %s",
@@ -544,7 +544,5 @@ class MathAuditorAgent:
             if warning_count:
                 parts.append(f"Found {warning_count} warning{'s' if warning_count != 1 else ''}.")
         if unauditable_pages:
-            parts.append(
-                f"Pages {', '.join(str(p + 1) for p in unauditable_pages)} could not be audited (OCR unavailable)."
-            )
+            parts.append(f"Pages {', '.join(str(p + 1) for p in unauditable_pages)} could not be audited.")
         return " ".join(parts)

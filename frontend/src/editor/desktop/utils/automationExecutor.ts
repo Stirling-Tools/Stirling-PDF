@@ -14,6 +14,8 @@ import type { BackendPipelineStep } from "@editor/services/policyPipeline";
 import type { ToolId } from "@editor/types/toolId";
 import { ToolType } from "@editor/hooks/tools/shared/useToolOperation";
 import { objectToFormData } from "@editor/hooks/tools/shared/toolApiMapping";
+import { assertSignedPdfsEditable } from "@editor/services/pdfSessionUnlock";
+import { toolIOFor } from "@editor/types/toolIO";
 
 /** Desktop automation executes as one server pipeline, including locally available tools. */
 export const executeAutomationSequence: typeof CoreExecuteAutomationSequence =
@@ -24,6 +26,7 @@ export const executeAutomationSequence: typeof CoreExecuteAutomationSequence =
     onStepStart,
     onStepComplete,
     onStepError,
+    signal,
   ) => {
     const session = await getServerAutomationSession();
     if (!automation.operations.length || !files.length)
@@ -77,35 +80,62 @@ export const executeAutomationSequence: typeof CoreExecuteAutomationSequence =
       },
     );
     let currentStep = -1;
+    // The step a failure is shown on: the signed-PDF check blames the step that
+    // would rewrite the file, then the step the server reports. Upload and
+    // submit failures have no step, so the run view shows them under the list.
+    let blamedStep = -1;
     try {
+      for (const [index, step] of steps.entries()) {
+        blamedStep = index;
+        await assertSignedPdfsEditable(files, step.operation, false);
+        const produces = toolIOFor(step.operation)?.produces;
+        if (produces !== "PDF" && produces !== "PDF_ENCRYPTED") break;
+      }
+      blamedStep = -1;
+      // Submitting starts a metered server run; a cancel before then must not.
+      signal?.throwIfAborted();
       const runId = await submitServerPipeline(
         session,
         automation.name,
         steps,
         files,
         assets,
+        signal,
       );
-      const run = await waitForServerPipeline(session, runId, (progress) => {
-        const reportedStep = Math.min(progress.currentStep, steps.length - 1);
-        while (currentStep < reportedStep) {
-          if (currentStep >= 0) onStepComplete?.(currentStep, []);
-          currentStep++;
-          onStepStart?.(
-            currentStep,
-            automation.operations[currentStep].operation,
-          );
-        }
-      });
+      // No endpoint cancels an ad-hoc server run, so cancelling stops waiting
+      // for it and drops its outputs; the server still finishes the run.
+      const run = await waitForServerPipeline(
+        session,
+        runId,
+        (progress) => {
+          const reportedStep = Math.min(progress.currentStep, steps.length - 1);
+          while (currentStep < reportedStep) {
+            if (currentStep >= 0) onStepComplete?.(currentStep, []);
+            currentStep++;
+            blamedStep = currentStep;
+            onStepStart?.(
+              currentStep,
+              automation.operations[currentStep].operation,
+            );
+          }
+        },
+        signal,
+      );
       const outputs: File[] = [];
-      for (const output of run.outputs)
+      for (const output of run.outputs) {
+        signal?.throwIfAborted();
         outputs.push(await downloadServerPipelineOutput(session, output));
+      }
       onStepComplete?.(steps.length - 1, outputs);
       return outputs;
     } catch (error) {
-      onStepError?.(
-        Math.max(currentStep, 0),
-        error instanceof Error ? error.message : String(error),
-      );
+      if (signal?.aborted) throw signal.reason;
+      if (blamedStep >= 0) {
+        onStepError?.(
+          blamedStep,
+          error instanceof Error ? error.message : String(error),
+        );
+      }
       throw error;
     }
   };

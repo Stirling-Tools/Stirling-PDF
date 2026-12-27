@@ -3,6 +3,7 @@ package stirling.software.SPDF.controller.api.security;
 import java.beans.PropertyEditorSupport;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.PKIXCertPathBuilderResult;
@@ -42,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.config.swagger.JsonDataResponse;
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
+import stirling.software.SPDF.pdf.signature.DistinguishedNames;
 import stirling.software.SPDF.service.CertificateValidationService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.SecurityApi;
@@ -107,7 +109,8 @@ public class ValidateSignatureController {
             }
         }
 
-        try (PDDocument document = pdfDocumentFactory.load(file.getInputStream())) {
+        try (InputStream in = file.getInputStream();
+                PDDocument document = pdfDocumentFactory.load(in)) {
             List<PDSignature> signatures = document.getSignatureDictionaries();
 
             // Detect content appended outside every signature's ByteRange (added after signing). A
@@ -133,8 +136,16 @@ public class ValidateSignatureController {
                 result.setCoversEntireDocument(documentCovered);
 
                 try {
-                    byte[] signedContent = sig.getSignedContent(file.getInputStream());
-                    byte[] signatureBytes = sig.getContents(file.getInputStream());
+                    // Opened one after the other: an S3 stream left unread while the other is
+                    // consumed can be aborted by the SDK's idle timeout.
+                    byte[] signedContent;
+                    try (InputStream signedIn = file.getInputStream()) {
+                        signedContent = sig.getSignedContent(signedIn);
+                    }
+                    byte[] signatureBytes;
+                    try (InputStream contentsIn = file.getInputStream()) {
+                        signatureBytes = sig.getContents(contentsIn);
+                    }
 
                     // An RFC 3161 document timestamp (PAdES-LTV) carries its signed content
                     // *inside* the CMS - a TSTInfo - rather than being detached over the document.
@@ -281,7 +292,7 @@ public class ValidateSignatureController {
                         }
 
                         // Set basic signature info
-                        result.setSignerName(sig.getName());
+                        result.setSignerName(signerName(sig.getName(), signerCert));
                         // A DocTimeStamp has no /M entry; its date is the TSA's genTime.
                         result.setSignatureDate(
                                 timeStampGenTime != null
@@ -366,5 +377,14 @@ public class ValidateSignatureController {
             out.write(signedContent);
         }
         return java.util.Arrays.equals(digest.getDigest(), info.getMessageImprintDigest());
+    }
+
+    // ISO 32000-1 12.8.1: /Name is only for when the certificate cannot name the signer, so most
+    // signatures leave it out and the certificate's common name is the signer.
+    static String signerName(String signatureName, X509Certificate signerCert) {
+        if (signatureName != null && !signatureName.isBlank()) {
+            return signatureName;
+        }
+        return DistinguishedNames.commonName(signerCert.getSubjectX500Principal());
     }
 }

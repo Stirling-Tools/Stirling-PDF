@@ -505,9 +505,7 @@ Note: UPLOAD, PEM, PKCS12, PFX are available on the authenticated (`sign-request
 ### Participant Workflow Components
 
 1. **SignRequestWorkbenchView** - Main signing interface
-2. **SignatureSettingsInput** - Certificate selection and configuration
-3. **WetSignatureInput** - Draw/type/upload signature overlay
-4. **SignatureSettingsDisplay** - Preview of signature settings
+2. **SignRequestCertificateStep** - Certificate, stamp and placement choices
 
 ### Shared Components
 

@@ -16,7 +16,7 @@
  * subscribe to their specific field via useFieldValue() + useSyncExternalStore,
  * so only the active widget re-renders when its value changes.
  *
- * The UI components (FormFieldOverlay, FormFill, FormFieldSidebar) consume
+ * The UI components (FormFieldOverlay, FormFill) consume
  * this context regardless of which provider is active.
  */
 import React, {
@@ -30,8 +30,9 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { isAxiosError } from "axios";
+import { useTranslation } from "react-i18next";
 import { applyStagedGeometry } from "@editor/tools/formFill/formCoordinateUtils";
+import { resolveToolErrorMessage } from "@editor/utils/toolErrorHandler";
 import type {
   FormField,
   FormFillState,
@@ -396,6 +397,11 @@ export function FormFillProvider({
   const providerRef = useRef(provider);
   providerRef.current = provider;
 
+  const { t } = useTranslation();
+  const requiredMessage = t(
+    "formFill.fieldRequiredError",
+    "This field is required.",
+  );
   const [state, dispatch] = useReducer(reducer, initialState);
   const fieldsRef = useRef<FormField[]>([]);
   fieldsRef.current = state.fields;
@@ -627,13 +633,8 @@ export function FormFillProvider({
           dispatch({ type: "MARK_DIRTY" });
         }
       } catch (err) {
+        const msg = await resolveToolErrorMessage(err);
         if (fetchVersionRef.current !== version) return; // stale
-        const msg =
-          (isAxiosError<{ message?: string }>(err)
-            ? err.response?.data?.message
-            : undefined) ||
-          (err instanceof Error ? err.message : undefined) ||
-          "Failed to fetch form fields";
         dispatch({ type: "FETCH_ERROR", error: msg });
       }
     },
@@ -650,7 +651,7 @@ export function FormFillProvider({
         type: "SET_VALIDATION_ERRORS",
         errors: {
           ...state.validationErrors,
-          [fieldName]: `${field.label} is required`,
+          [fieldName]: requiredMessage,
         },
       });
     } else {
@@ -663,12 +664,12 @@ export function FormFillProvider({
     for (const field of fieldsRef.current) {
       const val = valuesStore.getValue(field.name);
       if (field.required && (!val || val.trim() === "" || val === "Off")) {
-        errors[field.name] = `${field.label} is required`;
+        errors[field.name] = requiredMessage;
       }
     }
     dispatch({ type: "SET_VALIDATION_ERRORS", errors });
     return Object.keys(errors).length === 0;
-  }, [valuesStore]);
+  }, [valuesStore, requiredMessage]);
 
   const setValue = useCallback(
     (fieldName: string, value: string) => {

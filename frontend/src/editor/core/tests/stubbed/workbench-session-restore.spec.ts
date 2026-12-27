@@ -73,6 +73,10 @@ test.describe("Workbench survives the editor/processor switch", () => {
     await expect(
       page.getByRole("radio", { name: /Active Files/i }),
     ).toBeChecked();
+    // The sidebar lists files as they arrive; the grid only once all have.
+    await expect(page.locator("[data-file-id]")).toHaveCount(SAMPLES.length, {
+      timeout: 15000,
+    });
 
     // Out through the rail's processor mark, the only chrome that offers the switch.
     const processorMark = page.getByRole("button", { name: /^Processor$/i });
@@ -84,20 +88,31 @@ test.describe("Workbench survives the editor/processor switch", () => {
     await expect(page).toHaveURL(/\/processor/, { timeout: 15000 });
 
     // Split the two halves of the feature: if this fails the writer is at fault,
-    // if it passes but the view below is wrong the seeding is.
-    expect(
-      await page.evaluate(() => ({
-        session: JSON.parse(
-          sessionStorage.getItem("stirling.workbench.session") ?? "{}",
-        ),
-        returnPath: sessionStorage.getItem(
-          "stirling.workbench.editorReturnPath",
-        ),
-      })),
-    ).toMatchObject({
-      session: { workbench: "fileEditor" },
-      returnPath: "/editor",
-    });
+    // if it passes but the view below is wrong the seeding is. Polled: the URL
+    // changes as the switch starts, but the editor only unmounts and flushes the
+    // record once the processor has loaded.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const session = JSON.parse(
+              sessionStorage.getItem("stirling.workbench.session") ?? "{}",
+            );
+            return {
+              workbench: session.workbench,
+              fileCount: session.fileIds?.length ?? 0,
+              returnPath: sessionStorage.getItem(
+                "stirling.workbench.editorReturnPath",
+              ),
+            };
+          }),
+        { timeout: 15000 },
+      )
+      .toEqual({
+        workbench: "fileEditor",
+        fileCount: SAMPLES.length,
+        returnPath: "/editor",
+      });
 
     // Load the editor cold. Every provider mounts from nothing here, which is
     // the loss the restore has to cover on the way back.

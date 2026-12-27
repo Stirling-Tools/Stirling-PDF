@@ -43,6 +43,7 @@ import stirling.software.saas.billing.repository.BillingSubscriptionRepository;
 import stirling.software.saas.config.SupabaseConfigurationProperties;
 import stirling.software.saas.model.TeamInvitation;
 import stirling.software.saas.repository.SaasTeamExtensionsRepository;
+import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.repository.TeamInvitationRepository;
 
 /**
@@ -83,6 +84,7 @@ class SaasTeamServiceTest {
     @Mock private SaasUserExtensionService saasUserExtensionService;
     @Mock private LinkedInstanceRepository linkedInstanceRepository;
     @Mock private stirling.software.proprietary.security.service.UserService userService;
+    @Mock private SupabaseUserRepository supabaseUserRepository;
 
     @InjectMocks private SaasTeamService service;
 
@@ -118,6 +120,69 @@ class SaasTeamServiceTest {
         m.setUser(user);
         m.setRole(role);
         return m;
+    }
+
+    // =============================================================================================
+    @Nested
+    @DisplayName("provisionUser")
+    class ProvisionUser {
+
+        private User newAccount() {
+            User u = user(null, "new@x.com", "new@x.com");
+            u.setSupabaseId(SUPABASE_ID);
+            return u;
+        }
+
+        @Test
+        @DisplayName("adopts a row a parallel request committed instead of inserting again")
+        void committedRow_adoptedWithoutInsert() {
+            User committed = user(7L, "new@x.com", "new@x.com");
+            when(userRepository.findBySupabaseId(SUPABASE_ID)).thenReturn(Optional.of(committed));
+
+            User result = service.provisionUser(newAccount(), true);
+
+            assertThat(result).isSameAs(committed);
+            org.mockito.InOrder order =
+                    org.mockito.Mockito.inOrder(supabaseUserRepository, userRepository);
+            order.verify(supabaseUserRepository).lockById(SUPABASE_ID);
+            order.verify(userRepository).findBySupabaseId(SUPABASE_ID);
+            verify(userService, never()).saveUser(any());
+            verify(teamRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("first request saves the account with a personal team")
+        void firstRequest_savesWithPersonalTeam() {
+            User account = newAccount();
+            when(userRepository.findBySupabaseId(SUPABASE_ID)).thenReturn(Optional.empty());
+            when(userService.saveUser(account))
+                    .thenAnswer(
+                            i -> {
+                                account.setId(7L);
+                                return account;
+                            });
+            when(userRepository.findById(7L)).thenReturn(Optional.of(account));
+            stubTeamSave(70L);
+
+            User result = service.provisionUser(account, true);
+
+            assertThat(result.getTeam().getId()).isEqualTo(70L);
+            verify(supabaseUserRepository).lockById(SUPABASE_ID);
+        }
+
+        @Test
+        @DisplayName("guest accounts are saved without a team")
+        void guest_savedWithoutTeam() {
+            User account = newAccount();
+            when(userRepository.findBySupabaseId(SUPABASE_ID)).thenReturn(Optional.empty());
+            when(userService.saveUser(account)).thenReturn(account);
+
+            User result = service.provisionUser(account, false);
+
+            assertThat(result).isSameAs(account);
+            verify(supabaseUserRepository).lockById(SUPABASE_ID);
+            verify(teamRepository, never()).save(any());
+        }
     }
 
     // =============================================================================================
@@ -173,6 +238,23 @@ class SaasTeamServiceTest {
     @DisplayName("createPersonalTeam")
     class CreatePersonalTeam {
 
+        @org.junit.jupiter.api.BeforeEach
+        void ownerSeat() {
+            org.mockito.Mockito.lenient()
+                    .when(saasTeamExtensionsRepository.incrementSeatsUsed(50L))
+                    .thenReturn(1);
+        }
+
+        @Test
+        void failedOwnerClaimCannotCreateAnUncountedMember() {
+            User u = user(1L, "a@x.com", "alice");
+            when(userRepository.findById(1L)).thenReturn(Optional.of(u));
+            when(teamRepository.save(any(Team.class))).thenReturn(team(51L, "My Team"));
+            assertThatThrownBy(() -> service.createPersonalTeam(u))
+                    .isInstanceOf(IllegalStateException.class);
+            verify(membershipRepository, never()).save(any());
+        }
+
         @Test
         @DisplayName("builds a 'My Team', wires extensions, membership and user team-ref")
         void happyPath() {
@@ -192,7 +274,9 @@ class SaasTeamServiceTest {
                             UserLicenseSettingsService.DEFAULT_USER_LIMIT,
                             UserLicenseSettingsService.DEFAULT_USER_LIMIT);
             verify(saasTeamExtensionService).setCreatedByUserId(saved, 1L);
-            verify(saasTeamExtensionsRepository).incrementSeatsUsed(50L);
+            var order = org.mockito.Mockito.inOrder(saasTeamExtensionsRepository);
+            order.verify(saasTeamExtensionsRepository).flush();
+            order.verify(saasTeamExtensionsRepository).incrementSeatsUsed(50L);
 
             ArgumentCaptor<TeamMembership> mcap = ArgumentCaptor.forClass(TeamMembership.class);
             verify(membershipRepository).save(mcap.capture());
@@ -1435,8 +1519,8 @@ class SaasTeamServiceTest {
         stubTeamSave(newTeamId);
     }
 
-    // Stubs only teamRepository.save (assigns an id), for callers that stub findById themselves.
     private void stubTeamSave(long newTeamId) {
+        when(saasTeamExtensionsRepository.incrementSeatsUsed(newTeamId)).thenReturn(1);
         when(teamRepository.save(any(Team.class)))
                 .thenAnswer(
                         inv -> {

@@ -20,6 +20,10 @@ export const Z_INDEX_AUTOMATE_MODAL = 1100;
 // Dropdowns/Popovers inside automation modals need to be above the modal
 export const Z_INDEX_AUTOMATE_DROPDOWN = 1150;
 
+// Over the accessibility review's card and the menus it opens: keep above
+// every z-index in the review's review.css.
+export const Z_INDEX_OVER_REVIEW = 200;
+
 // page editor Zindexes
 export const Z_INDEX_HOVER_ACTION_MENU = 100;
 export const Z_INDEX_SELECTION_BOX = 1000;
@@ -43,6 +47,8 @@ export const Z_INDEX_SIGN_IN_MODAL = 9000;
 export const Z_INDEX_VIEWER_FLOATING_MENU = 10000;
 
 export const Z_INDEX_TOAST = 10001;
+// A warning raised while the unsaved-changes prompt, which sits at the toast layer, waits on it.
+export const Z_INDEX_OVER_UNSAVED_PROMPT = 10002;
 
 export const Z_INDEX_SIGNATURE_OVERLAY = 1000;
 export const Z_INDEX_SIGNATURE_OVERLAY_HANDLE = 1001;

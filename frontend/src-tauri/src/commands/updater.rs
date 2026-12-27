@@ -1,9 +1,10 @@
-use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::commands::connection::{read_update_mode, UpdateMode};
+use crate::commands::license::license_blocks_update;
 use crate::utils::add_log;
 
 /// Information about an available update.
@@ -52,14 +53,27 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, Stri
     let updater = match app.updater() {
         Ok(u) => u,
         Err(e) => {
-            add_log(format!("⚠️ Updater not available (plugin not configured?): {}", e));
+            add_log(format!(
+                "⚠️ Updater not available (plugin not configured?): {}",
+                e
+            ));
             return Ok(None);
         }
     };
 
     match updater.check().await {
+        Ok(Some(update)) if license_blocks_update(&app, &update.version).is_some() => {
+            add_log(format!(
+                "🔒 Update {} skipped — outside the provisioned licence's versions",
+                update.version
+            ));
+            Ok(None)
+        }
         Ok(Some(update)) => {
-            add_log(format!("✅ Update available: {} → {}", current_version, update.version));
+            add_log(format!(
+                "✅ Update available: {} → {}",
+                current_version, update.version
+            ));
             Ok(Some(UpdateInfo {
                 version: update.version.clone(),
                 current_version,
@@ -106,6 +120,10 @@ pub async fn download_and_install_update(app: AppHandle) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "No update is currently available".to_string())?;
+    if let Some(reason) = license_blocks_update(&app, &update.version) {
+        add_log(format!("🔒 Update {} refused: {}", update.version, reason));
+        return Err(reason);
+    }
 
     add_log(format!("📥 Downloading version {}...", update.version));
 

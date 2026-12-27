@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOSpec;
@@ -73,6 +75,7 @@ class ToolIODeclarationCoverageTest {
                     // signing tool itself is /api/v1/security/cert-sign, which is declared.
                     "/api/v1/security/cert-sign/sessions",
                     "/api/v1/security/cert-sign/validate-certificate",
+                    "/api/v1/security/cert-sign/certificate-info",
                     "/api/v1/security/cert-sign/hardware",
                     // Releases finished jobs and their stored files; server maintenance, takes and
                     // returns no document.
@@ -96,6 +99,33 @@ class ToolIODeclarationCoverageTest {
                         "These tool endpoints are missing a @ToolIO declaration. Add one so a"
                                 + " pipeline containing them can be checked before it runs, or"
                                 + " exempt them in EXEMPT with a reason:\n  "
+                                + String.join("\n  ", missing));
+    }
+
+    /** The desktop app hides or refuses any tool the availability map does not name. */
+    @Test
+    void everyToolEndpointIsInTheAvailabilityMap() {
+        Set<String> reported =
+                new EndpointConfiguration(new ApplicationProperties(), false, null, null)
+                        .getAllEndpoints();
+        List<String> missing =
+                Stream.concat(
+                                SCAN.required().stream(),
+                                Stream.of(
+                                        "/api/v1/security/prepare-pdf-session",
+                                        "/api/v1/security/restore-pdf-protection"))
+                        .filter(path -> !path.startsWith("/api/v1/integration/"))
+                        .filter(path -> !path.startsWith("/api/v1/form/"))
+                        .map(EndpointConfiguration::endpointKeyForUri)
+                        .filter(key -> !reported.contains(key))
+                        .distinct()
+                        .sorted()
+                        .toList();
+        assertTrue(
+                missing.isEmpty(),
+                () ->
+                        "Add these endpoints to EndpointConfiguration.init(), or the desktop app"
+                                + " treats them as unsupported:\n  "
                                 + String.join("\n  ", missing));
     }
 
@@ -220,33 +250,6 @@ class ToolIODeclarationCoverageTest {
     void markdownToPdfTakesAZipOfMarkdownAndImages() {
         assertTrue(spec("/api/v1/convert/markdown/pdf").acceptsFormat(ToolFormat.ZIP));
         assertTrue(spec("/api/v1/convert/markdown/pdf").acceptsFormat(ToolFormat.MARKDOWN));
-    }
-
-    @Test
-    void vectorExportDeclaresEveryOutputFormat() {
-        // Every value the request permits must resolve to what it actually emits. "eps" is the
-        // default and is an image extension; the other three are not, and would otherwise fall
-        // through to IMAGE and pass a chain that fails at run time.
-        ToolIOSpec spec = spec("/api/v1/convert/pdf/vector");
-        assertEquals(ToolFormat.IMAGE, spec.resolveOutput(Map.of("outputFormat", "eps")).format());
-        assertEquals(
-                ToolFormat.POSTSCRIPT, spec.resolveOutput(Map.of("outputFormat", "ps")).format());
-        assertEquals(ToolFormat.PCL, spec.resolveOutput(Map.of("outputFormat", "pcl")).format());
-        assertEquals(ToolFormat.XPS, spec.resolveOutput(Map.of("outputFormat", "xps")).format());
-        // The request pattern accepts any casing, so the declaration must too.
-        assertEquals(
-                ToolFormat.POSTSCRIPT, spec.resolveOutput(Map.of("outputFormat", "PS")).format());
-    }
-
-    @Test
-    void everyVectorOutputFormatHasACase() {
-        // Guards the list above against a new allowableValue being added without a declaration.
-        Set<String> declared =
-                spec("/api/v1/convert/pdf/vector").cases().stream()
-                        .flatMap(rule -> rule.when().stream())
-                        .flatMap(when -> when.matches().stream())
-                        .collect(java.util.stream.Collectors.toSet());
-        assertEquals(Set.of("ps", "pcl", "xps"), declared);
     }
 
     @Test

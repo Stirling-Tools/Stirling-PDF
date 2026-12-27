@@ -16,6 +16,7 @@ import { createQuickKey, isStirlingFile } from "@editor/types/fileContext";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { PdfAttachmentObject } from "@embedpdf/models";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { SidebarBase } from "@editor/components/viewer/SidebarBase";
 import { detectNonPdfFileType, isPdfFile } from "@editor/utils/fileUtils";
 import { readPortfolioMemberBytes } from "@editor/utils/portfolioMembers";
@@ -25,13 +26,12 @@ import { privateContentClassName } from "@editor/components/shared/privateConten
 
 interface AttachmentSidebarProps {
   visible: boolean;
-  thumbnailVisible: boolean;
-  bookmarkVisible: boolean;
   documentCacheKey?: string;
   preloadCacheKeys?: string[];
   /** Set for an Adobe PDF Portfolio: renders the richer collection experience
    * (type icons, open-in-place) from the portfolio rather than the open document. */
   portfolio?: PortfolioView | null;
+  contentLocked?: boolean;
 }
 
 export interface PortfolioView {
@@ -124,6 +124,20 @@ const canPreviewMember = (attachment: PdfAttachmentObject): boolean => {
   return isPdfFile(probe) || detectNonPdfFileType(probe) !== "unknown";
 };
 
+function attachmentRowTitle(
+  t: TFunction,
+  attachment: PdfAttachmentObject,
+  isPortfolio: boolean,
+): string {
+  if (!isPortfolio) {
+    return attachment.name || t("viewer.attachments.untitled", "Untitled");
+  }
+  if (canPreviewMember(attachment)) {
+    return t("viewer.portfolio.preview", "Preview");
+  }
+  return t("viewer.attachments.download", "Download attachment");
+}
+
 interface AttachmentCacheEntry {
   status: "idle" | "loading" | "success" | "error";
   attachments: PdfAttachmentObject[] | null;
@@ -143,11 +157,10 @@ const createEntry = (
 
 export const AttachmentSidebar = ({
   visible,
-  thumbnailVisible,
-  bookmarkVisible,
   documentCacheKey,
   preloadCacheKeys = [],
   portfolio = null,
+  contentLocked = false,
 }: AttachmentSidebarProps) => {
   const isPortfolio = portfolio !== null;
   const { t } = useTranslation();
@@ -374,6 +387,7 @@ export const AttachmentSidebar = ({
     event: React.SyntheticEvent,
   ) => {
     event.stopPropagation();
+    if (contentLocked) return;
     if (portfolio) {
       void saveMember(attachment);
       return;
@@ -585,7 +599,7 @@ export const AttachmentSidebar = ({
   }, [portfolio?.members, activeEntry.attachments, searchTerm]);
 
   const formatFileSize = (bytes?: number) => {
-    if (bytes === undefined) return "";
+    if (bytes === undefined || bytes < 0) return "";
     if (bytes === 0) return "0 B";
     const k = 1024;
     const sizes = ["B", "KB", "MB", "GB"];
@@ -596,6 +610,7 @@ export const AttachmentSidebar = ({
   const renderAttachments = (attachments: PdfAttachmentObject[]) => {
     return attachments.map((attachment, index) => {
       const rowClick = (event: React.SyntheticEvent) => {
+        if (contentLocked) return;
         if (isPortfolio) {
           event.stopPropagation();
           void previewMember(attachment);
@@ -625,27 +640,29 @@ export const AttachmentSidebar = ({
                 : "attachment-item"
             } ${privateContentClassName}`}
             onClick={rowClick}
-            role="button"
-            tabIndex={0}
-            aria-current={isCurrent ? "true" : undefined}
-            title={
-              isPortfolio
-                ? canPreviewMember(attachment)
-                  ? t("viewer.portfolio.preview", "Preview")
-                  : t("viewer.attachments.download", "Download attachment")
-                : attachment.name ||
-                  t("viewer.attachments.untitled", "Untitled")
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                rowClick(event);
-              }
-            }}
           >
             {isPortfolio &&
               (MEMBER_ICONS[memberIconKey(attachment)] ?? MEMBER_ICONS.default)}
-            <div className="attachment-item__content">
+            {/* The row holds its own buttons, so it cannot be one itself;
+                its name and details are the keyboard's way in. */}
+            <div
+              className="attachment-item__content"
+              role="button"
+              tabIndex={contentLocked ? -1 : 0}
+              aria-disabled={contentLocked || undefined}
+              aria-current={isCurrent ? "true" : undefined}
+              title={
+                contentLocked
+                  ? undefined
+                  : attachmentRowTitle(t, attachment, isPortfolio)
+              }
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  rowClick(event);
+                }
+              }}
+            >
               <Text
                 size="sm"
                 fw={500}
@@ -664,43 +681,47 @@ export const AttachmentSidebar = ({
                 </Text>
               )}
             </div>
-            {isOpening ? (
-              <Loader size="xs" />
-            ) : (
-              <>
-                {isPortfolio && canPreviewMember(attachment) && (
+            {!contentLocked &&
+              (isOpening ? (
+                <Loader size="xs" />
+              ) : (
+                <>
+                  {isPortfolio && canPreviewMember(attachment) && (
+                    <ActionIcon
+                      variant="tertiary"
+                      size="sm"
+                      className="attachment-item__download-icon"
+                      aria-label={t(
+                        "viewer.portfolio.import",
+                        "Import into Stirling",
+                      )}
+                      title={t(
+                        "viewer.portfolio.import",
+                        "Import into Stirling",
+                      )}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void importMember(attachment);
+                      }}
+                    >
+                      <Icon name="import" size={"1.2rem"} />
+                    </ActionIcon>
+                  )}
                   <ActionIcon
                     variant="tertiary"
                     size="sm"
                     className="attachment-item__download-icon"
                     aria-label={t(
-                      "viewer.portfolio.import",
-                      "Import into Stirling",
+                      "viewer.attachments.download",
+                      "Download attachment",
                     )}
-                    title={t("viewer.portfolio.import", "Import into Stirling")}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void importMember(attachment);
-                    }}
+                    title={t("viewer.attachments.download", "Download")}
+                    onClick={(event) => handleDownload(attachment, event)}
                   >
-                    <Icon name="import" size={"1.2rem"} />
+                    <Icon name="download" size={"1.2rem"} />
                   </ActionIcon>
-                )}
-                <ActionIcon
-                  variant="tertiary"
-                  size="sm"
-                  className="attachment-item__download-icon"
-                  aria-label={t(
-                    "viewer.attachments.download",
-                    "Download attachment",
-                  )}
-                  title={t("viewer.attachments.download", "Download")}
-                  onClick={(event) => handleDownload(attachment, event)}
-                >
-                  <Icon name="download" size={"1.2rem"} />
-                </ActionIcon>
-              </>
-            )}
+                </>
+              ))}
           </div>
         </div>
       );
@@ -751,7 +772,6 @@ export const AttachmentSidebar = ({
           : t("viewer.attachments.title", "Attachments")
       }
       icon={isPortfolio ? <Icon name="library" /> : <Icon name="paperclip" />}
-      rightOffset={`${(thumbnailVisible ? 15 : 0) + (bookmarkVisible ? 15 : 0)}rem`}
       visible={visible}
       onClose={toggleAttachmentSidebar}
       closeLabel={t(
@@ -842,14 +862,16 @@ export const AttachmentSidebar = ({
           <Text size="sm" c="dimmed" ta="center">
             {t("viewer.attachments.empty", "No attachments in this document")}
           </Text>
-          <Button
-            variant="tertiary"
-            size="sm"
-            onClick={handleAddAttachment}
-            leftSection={<Icon name="plus" size="1rem" />}
-          >
-            {t("viewer.attachments.addAttachment", "Add attachment")}
-          </Button>
+          {!contentLocked && (
+            <Button
+              variant="tertiary"
+              size="sm"
+              onClick={handleAddAttachment}
+              leftSection={<Icon name="plus" size="1rem" />}
+            >
+              {t("viewer.attachments.addAttachment", "Add attachment")}
+            </Button>
+          )}
         </Stack>
       )}
 
@@ -864,19 +886,28 @@ export const AttachmentSidebar = ({
               })}
             </Text>
           )}
-          <Button
-            variant="tertiary"
-            size="sm"
-            fullWidth
-            justify="start"
-            onClick={handleAddAttachment}
-            leftSection={<Icon name="plus" size="0.9rem" />}
-            style={{ marginBottom: "var(--space-xs)" }}
-          >
-            {isPortfolio
-              ? t("viewer.portfolio.addFile", "Add file")
-              : t("viewer.attachments.addAttachment", "Add attachment")}
-          </Button>
+          {contentLocked ? (
+            <Text size="xs" c="dimmed" mb="xs">
+              {t(
+                "viewer.attachments.protectedContent",
+                "Attachments of a Microsoft Purview protected PDF can't be saved or changed.",
+              )}
+            </Text>
+          ) : (
+            <Button
+              variant="tertiary"
+              size="sm"
+              fullWidth
+              justify="start"
+              onClick={handleAddAttachment}
+              leftSection={<Icon name="plus" size="0.9rem" />}
+              style={{ marginBottom: "var(--space-xs)" }}
+            >
+              {isPortfolio
+                ? t("viewer.portfolio.addFile", "Add file")
+                : t("viewer.attachments.addAttachment", "Add attachment")}
+            </Button>
+          )}
           <div className="attachment-list">
             {renderAttachments(filteredAttachments)}
           </div>

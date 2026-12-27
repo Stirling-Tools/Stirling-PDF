@@ -49,7 +49,7 @@ jobs:
       proprietary: ${{ steps.changes.outputs.proprietary }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
       - name: Checkout repository
@@ -82,10 +82,10 @@ jobs:
     # Boots the current bootJar against H2 fixtures captured from past
     # releases (v2.0.0 / v2.5.0 / v2.10.0) and verifies admin login still
     # works after Hibernate's ddl-auto=update migrates the schema. Gated on
-    # the `project` filter so doc-only PRs skip this ~5-minute job.
+    # the `backend` filter: the bootJar it boots holds no frontend.
     if: |
       !cancelled() &&
-      needs.files-changed.outputs.project == 'true' &&
+      needs.files-changed.outputs.backend == 'true' &&
       contains(fromJSON('["success", "skipped"]'), needs.gradle-cache-prime.result)
     needs: [files-changed, gradle-cache-prime]
     permissions:
@@ -320,7 +320,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
 

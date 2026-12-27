@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import {
   analyzePageFonts,
@@ -41,6 +40,16 @@ describe("analyzePageFonts", () => {
       ]),
     ]);
     expect(fonts.every((f) => f.status === "standard")).toBe(true);
+  });
+
+  it("reads a comma before the style, as Windows PDFs name Arial and Times", () => {
+    const fonts = analyzePageFonts([
+      mkPage(0, [
+        mkRun("a", "pdf:11:Arial,Bold"),
+        mkRun("b", "pdf:12:TimesNewRoman,BoldItalic"),
+      ]),
+    ]);
+    expect(fonts.map((f) => f.status)).toEqual(["standard", "standard"]);
   });
 
   it("classifies a fully embedded non-subset font as embedded", () => {
@@ -101,6 +110,23 @@ describe("analyzePageFonts", () => {
     ]);
     expect(fonts).toHaveLength(1);
     expect(fonts[0].pages).toEqual([1, 3]);
+  });
+
+  it("names a run drawn in a server or device face by its family", () => {
+    const fonts = analyzePageFonts([
+      mkPage(0, [mkRun("a", "device:Liberation Serif")]),
+    ]);
+    expect(fonts).toHaveLength(1);
+    expect(fonts[0].name).toBe("Liberation Serif");
+    expect(fonts[0].status).toBe("embedded");
+  });
+
+  it("counts a device face with a standard family name as embedded", () => {
+    const fonts = analyzePageFonts([
+      mkPage(0, [mkRun("a", "device:Times New Roman")]),
+    ]);
+    expect(fonts[0].status).toBe("embedded");
+    expect(fonts[0].coverage.known).toBe(false);
   });
 
   it("returns nothing when there are no runs", () => {

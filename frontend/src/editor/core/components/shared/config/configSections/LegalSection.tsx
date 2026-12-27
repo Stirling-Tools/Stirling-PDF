@@ -38,14 +38,14 @@ const LegalSection: React.FC = () => {
       label: t("legal.privacy", "Privacy Policy"),
       href: isValidLink(privacyPolicy)
         ? privacyPolicy!
-        : "https://www.stirling.com/privacy",
+        : "https://www.stirling.com/privacy-policy",
     },
     {
       key: "terms",
       label: t("legal.terms", "Terms and Conditions"),
       href: isValidLink(termsAndConditions)
         ? termsAndConditions!
-        : "https://www.stirling.com/terms",
+        : "https://www.stirling.com/terms-conditions",
     },
     ...(isValidLink(accessibilityStatement)
       ? [

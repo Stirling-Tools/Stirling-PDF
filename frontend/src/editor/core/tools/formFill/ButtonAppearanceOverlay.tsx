@@ -15,7 +15,7 @@ import {
   type SignatureFieldAppearance,
 } from "@editor/services/pdfiumService";
 import { getDocumentBytes } from "@editor/services/documentBytesCache";
-import { documentHasFormFields } from "@editor/services/documentFormProbe";
+import { sourceHasFormFields } from "@editor/services/documentFormProbe";
 import { runPdfiumScan } from "@editor/services/pdfiumScanQueue";
 
 interface ButtonAppearanceOverlayProps {
@@ -23,6 +23,8 @@ interface ButtonAppearanceOverlayProps {
   pdfSource: File | Blob | null;
   pageWidth: number;
   pageHeight: number;
+  /** CSS filter matching the page render mode (dark, sepia). */
+  renderFilter?: string;
 }
 let _cachedSource: File | Blob | null = null;
 let _cachePromise: Promise<SignatureFieldAppearance[]> | null = null;
@@ -32,10 +34,11 @@ async function resolveButtonAppearances(
 ): Promise<SignatureFieldAppearance[]> {
   if (source === _cachedSource && _cachePromise) return _cachePromise;
   _cachedSource = source;
-  _cachePromise = getDocumentBytes(source).then(async (buf) => {
-    if (!(await documentHasFormFields(buf, source.size))) return [];
+  _cachePromise = (async () => {
+    if (!(await sourceHasFormFields(source))) return [];
+    const buf = await getDocumentBytes(source);
     return runPdfiumScan(() => renderButtonFieldAppearances(buf));
-  });
+  })();
   return _cachePromise;
 }
 function ButtonBitmapCanvas({
@@ -70,6 +73,7 @@ function ButtonAppearanceOverlayInner({
   pdfSource,
   pageWidth,
   pageHeight,
+  renderFilter,
 }: ButtonAppearanceOverlayProps) {
   const staleNames = useStaleBakedFieldNames();
   const [appearances, setAppearances] = useState<SignatureFieldAppearance[]>(
@@ -114,6 +118,7 @@ function ButtonAppearanceOverlayInner({
         height: "100%",
         pointerEvents: "none",
         zIndex: 4,
+        filter: renderFilter,
       }}
       data-button-appearance-page={pageIndex}
     >

@@ -20,6 +20,8 @@ import {
   useIsFullscreenExpanded,
 } from "@editor/components/tools/FullscreenToolPanel";
 import { useToolPanelGeometry } from "@editor/hooks/tools/useToolPanelGeometry";
+import { useToolPanelWidth } from "@editor/hooks/useToolPanelSize";
+import { useWorkbenchFileDrop } from "@editor/components/layout/useWorkbenchFileDrop";
 import "@editor/components/tools/ToolPanel.css";
 
 /**
@@ -104,7 +106,12 @@ export default function RightSidebar() {
     transitionProperty: "transform",
   };
 
-  const expandedWidth = "18.5rem";
+  const expandedWidth = useToolPanelWidth();
+
+  // Shares the workbench's drop target, as the file sidebar does, so files
+  // dropped on the panel open too. Off while the fullscreen tool picker covers
+  // the workbench, as the drop overlay the workbench draws would be hidden.
+  const dropHandlers = useWorkbenchFileDrop(!fullscreenExpanded);
 
   return (
     <div
@@ -116,6 +123,7 @@ export default function RightSidebar() {
         width: isMobile ? "100%" : expandedWidth,
         padding: "0",
       }}
+      {...dropHandlers}
     >
       {!fullscreenExpanded && (
         <div
@@ -123,7 +131,9 @@ export default function RightSidebar() {
             opacity: 1,
             transition: "opacity 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
             height: "100%",
-            width: isMobile ? "100%" : expandedWidth,
+            // Fills the panel rather than matching its width, so content reflows as the
+            // panel animates between sizes instead of snapping to the target first.
+            width: "100%",
             maxWidth: isMobile ? "44rem" : undefined,
             marginInline: isMobile ? "auto" : undefined,
             flexShrink: 0,
@@ -191,6 +201,7 @@ export default function RightSidebar() {
                           />
                         }
                         title={activeTool.name}
+                        description={activeTool.description}
                         onClose={handleClose}
                         closeLabel={t(
                           "toolPanel.backToAllTools",

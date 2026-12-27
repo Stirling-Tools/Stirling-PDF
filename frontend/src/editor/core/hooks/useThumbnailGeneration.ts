@@ -3,7 +3,6 @@ import {
   thumbnailGenerationService,
   type ThumbnailResult,
 } from "@editor/services/thumbnailGenerationService";
-import { getDocumentBytes } from "@editor/services/documentBytesCache";
 import { createQuickKey, isStirlingFile } from "@editor/types/fileContext";
 import { FileId } from "@editor/types/file";
 
@@ -12,6 +11,8 @@ interface ThumbnailRequest {
   pageId: string;
   file: File;
   pageNumber: number;
+  /** Workbench file the page belongs to, when it is read from a decrypted copy. */
+  ownerId?: FileId;
   resolve: (thumbnail: string | null) => void;
   reject: (error: Error) => void;
 }
@@ -75,9 +76,6 @@ async function processRequestQueue() {
         try {
           const pageNumbers = requests.map((req) => req.pageNumber);
 
-          // Share the cached buffer instead of minting a second copy.
-          const arrayBuffer = await getDocumentBytes(file);
-
           // Use quickKey for PDF document caching (same metadata, consistent format)
           const fileId = isStirlingFile(file)
             ? file.fileId
@@ -85,7 +83,7 @@ async function processRequestQueue() {
 
           const results = await thumbnailGenerationService.generateThumbnails(
             fileId,
-            arrayBuffer,
+            file,
             pageNumbers,
             { scale: 1.0, quality: 0.8, batchSize: BATCH_SIZE },
             (_progress) => {
@@ -103,6 +101,7 @@ async function processRequestQueue() {
               thumbnailGenerationService.addThumbnailToCache(
                 request.pageId,
                 result.thumbnail,
+                request.ownerId ?? fileId,
               );
               request.resolve(result.thumbnail);
             } else {
@@ -133,7 +132,7 @@ export function useThumbnailGeneration() {
   const generateThumbnails = useCallback(
     async (
       fileId: FileId,
-      pdfArrayBuffer: ArrayBuffer,
+      source: Blob | ArrayBuffer,
       pageNumbers: number[],
       options: {
         scale?: number;
@@ -149,7 +148,7 @@ export function useThumbnailGeneration() {
     ) => {
       return thumbnailGenerationService.generateThumbnails(
         fileId,
-        pdfArrayBuffer,
+        source,
         pageNumbers,
         options,
         onProgress,
@@ -159,8 +158,8 @@ export function useThumbnailGeneration() {
   );
 
   const addThumbnailToCache = useCallback(
-    (pageId: string, thumbnail: string) => {
-      thumbnailGenerationService.addThumbnailToCache(pageId, thumbnail);
+    (pageId: string, thumbnail: string, fileId?: string) => {
+      thumbnailGenerationService.addThumbnailToCache(pageId, thumbnail, fileId);
     },
     [],
   );
@@ -201,6 +200,7 @@ export function useThumbnailGeneration() {
       pageId: string,
       file: File,
       pageNumber: number,
+      ownerId?: FileId,
     ): Promise<string | null> => {
       // Check cache first for immediate return
       const cached = thumbnailGenerationService.getThumbnailFromCache(pageId);
@@ -220,6 +220,7 @@ export function useThumbnailGeneration() {
           pageId,
           file,
           pageNumber,
+          ownerId,
           resolve: (result: string | null) => {
             activeRequests.delete(pageId);
             resolve(result);

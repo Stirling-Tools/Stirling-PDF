@@ -28,19 +28,30 @@ import { useViewer } from "@editor/contexts/ViewerContext";
 import { LocalEmbedPDF } from "@editor/components/viewer/LocalEmbedPDF";
 import { PdfProtectionStatus } from "@editor/components/viewer/PdfProtectionStatus";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
-import { canPrintPdf } from "@editor/services/pdfPermissions";
+import { canPrintPdf, pdfEditingLocked } from "@editor/services/pdfPermissions";
 import { PdfPreviewUnlockGate } from "@editor/components/viewer/PdfPreviewUnlockGate";
 import { PdfViewerToolbar } from "@editor/components/viewer/PdfViewerToolbar";
-import { ThumbnailSidebar } from "@editor/components/viewer/ThumbnailSidebar";
+import {
+  ThumbnailSidebar,
+  THUMBNAIL_SIDEBAR_WIDTH_REM,
+} from "@editor/components/viewer/ThumbnailSidebar";
+import { usePreferences } from "@editor/contexts/PreferencesContext";
+import { defaultZoomLevel } from "@editor/components/viewer/defaultZoom";
 import { BookmarkSidebar } from "@editor/components/viewer/BookmarkSidebar";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
 import { LayerSidebar } from "@editor/components/viewer/LayerSidebar";
+import { ReaderDocumentTitle } from "@editor/components/viewer/readerRail/ReaderDocumentTitle";
+import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import {
   useNavigationGuard,
   useNavigationState,
 } from "@editor/contexts/NavigationContext";
 import { useSignature } from "@editor/contexts/SignatureContext";
 import { useRedaction } from "@editor/contexts/RedactionContext";
+import {
+  RedactionSaveCancelledError,
+  useConfirmRedactionSave,
+} from "@editor/components/viewer/useConfirmRedactionSave";
 import type { RedactionPendingTrackerAPI } from "@editor/components/viewer/RedactionPendingTracker";
 import type {
   SignaturePreview,
@@ -48,6 +59,7 @@ import type {
 } from "@editor/components/viewer/viewerTypes";
 import { createStirlingFilesAndStubs } from "@editor/services/fileStubHelpers";
 import { rememberPlainPdfExport } from "@editor/services/pdfAccessService";
+import { assertSignedPdfsEditable } from "@editor/services/pdfSessionUnlock";
 import { hasUnsavedWork } from "@editor/services/unsavedWork";
 import {
   isStirlingFile,
@@ -76,8 +88,32 @@ import { ScaleCalibrationDialog } from "@editor/components/viewer/ScaleCalibrati
 import { usePolicyFileBadges } from "@editor/hooks/usePolicyFileBadges";
 import { alert } from "@editor/components/toast";
 import { useDamagedFileRepair } from "@editor/contexts/DamagedFileRepairContext";
+import {
+  useRightsManagedExport,
+  useRightsManagedPdf,
+} from "@editor/hooks/useRightsManagedPdf";
+import { useViewerPageTool } from "@editor/contexts/viewer/ViewerPageTool";
+import {
+  PAGES_PAST_INSET_ATTR,
+  usePagesPastInset,
+} from "@editor/components/viewer/usePagesPastInset";
+import { shouldRefitOnResize } from "@editor/components/viewer/refitOnResize";
+import { registerFeedbackTagObstacle } from "@editor/components/feedback/feedbackTagObstacle";
+import "@editor/components/viewer/viewerPages.css";
 
 // ──────────────────────────────────────────────────────────────────────────────
+
+/** Waits out the margin transition (0.3s) before refitting, so it fits the final width. */
+const FIT_WIDTH_SETTLE_MS = 350;
+
+/** The widest page the viewer has mounted in `area`, in CSS pixels; 0 when none. */
+function widestPage(area: HTMLElement): number {
+  let widest = 0;
+  for (const page of area.querySelectorAll("[data-page-index]")) {
+    widest = Math.max(widest, page.getBoundingClientRect().width);
+  }
+  return widest;
+}
 
 export interface EmbedPdfViewerProps {
   onClose?: () => void;
@@ -123,6 +159,81 @@ const findScrollableAncestor = (el: HTMLElement | null): HTMLElement | null => {
   return null;
 };
 
+function viewerFileName(
+  previewFile: File | null | undefined,
+  currentFile: File | null,
+  effectiveFile: { file: File | Blob } | null,
+): string | undefined {
+  if (previewFile) return previewFile.name;
+  if (currentFile && isStirlingFile(currentFile)) return currentFile.name;
+  if (effectiveFile?.file instanceof File) return effectiveFile.file.name;
+  return undefined;
+}
+
+const RightsManagedPdfPanel = React.lazy(() =>
+  import("@editor/components/viewer/RightsManagedPdfPanel").then((module) => ({
+    default: module.RightsManagedPdfPanel,
+  })),
+);
+const RightsManagedPdfBanner = React.lazy(() =>
+  import("@editor/components/viewer/RightsManagedPdfBanner").then((module) => ({
+    default: module.RightsManagedPdfBanner,
+  })),
+);
+
+/** The missing-file error wins over the Purview panel, which wins over the lock prompt. */
+function ViewerUnavailable({
+  hasFile,
+  rightsLockedFile,
+  onCloseRightsLocked,
+  onUnlock,
+}: {
+  hasFile: boolean;
+  rightsLockedFile: File | null;
+  onCloseRightsLocked?: () => void;
+  onUnlock: () => void;
+}) {
+  const { t } = useTranslation();
+  if (!hasFile) {
+    return (
+      <Center style={{ flex: 1 }}>
+        <Text c="var(--color-red-dark)">
+          {t(
+            "viewer.error.noFileProvided",
+            "Error: No file provided to viewer",
+          )}
+        </Text>
+      </Center>
+    );
+  }
+  if (rightsLockedFile) {
+    return (
+      <React.Suspense fallback={null}>
+        <RightsManagedPdfPanel
+          file={rightsLockedFile}
+          onClose={onCloseRightsLocked}
+        />
+      </React.Suspense>
+    );
+  }
+  return (
+    <Center style={{ flex: 1 }}>
+      <Stack align="center" gap="md">
+        <Icon name="lock" size={48} style={{ opacity: 0.5 }} />
+        <Text fw={500}>
+          {t(
+            "encryptedPdfUnlock.viewerLocked",
+            "This PDF is password-protected",
+          )}
+        </Text>
+        <Button onClick={onUnlock}>
+          {t("encryptedPdfUnlock.viewerUnlock", "Unlock")}
+        </Button>
+      </Stack>
+    </Center>
+  );
+}
+
 const EmbedPdfViewerContent = ({
   onClose,
   previewFile,
@@ -141,7 +252,11 @@ const EmbedPdfViewerContent = ({
   const damagedRepair = useDamagedFileRepair();
   const viewerRef = React.useRef<HTMLDivElement>(null);
   const pdfContainerRef = useRef<HTMLDivElement>(null);
-  const [isViewerHovered, setIsViewerHovered] = React.useState(false);
+  // Read only by the keydown handler; a ref avoids re-rendering on hover.
+  const isViewerHoveredRef = React.useRef(false);
+  // The pages' scrollbar, which the page bar stops short of to centre on them.
+  const [scrollbarWidth, setScrollbarWidth] = useState(0);
+  const registeredPageTool = useViewerPageTool();
 
   const {
     isThumbnailSidebarVisible,
@@ -155,12 +270,13 @@ const EmbedPdfViewerContent = ({
     searchInterfaceActions,
     zoomActions,
     scrollActions,
-    panActions: _panActions,
+    panActions,
     rotationActions,
     getScrollState,
     getSpreadState,
     getZoomState,
     registerImmediateZoomUpdate,
+    registerImmediateRotationUpdate,
     getRotationState,
     zoomRestorePendingRef,
     notifyZoomRestoreSettled,
@@ -520,13 +636,16 @@ const EmbedPdfViewerContent = ({
     redactionsAppliedRef.current = redactionsApplied;
   }, [redactionsApplied]);
 
+  const { confirmRedactionSave, redactionSaveWarning } =
+    useConfirmRedactionSave();
+
   // Ref for redaction pending tracker API
   const redactionTrackerRef = useRef<RedactionPendingTrackerAPI>(null);
 
   // Get current file from FileContext
   const selectors = useFileSelectors();
   const { actions } = useFileActions();
-  const { files: activeFiles } = useAllFiles();
+  const { files: activeFiles, fileStubs: activeFileStubs } = useAllFiles();
   const activeFilesRef = useRef(activeFiles);
   activeFilesRef.current = activeFiles;
   const activeFileIds = activeFiles.map((f) => f.fileId);
@@ -541,6 +660,7 @@ const EmbedPdfViewerContent = ({
   } = useNavigationGuard();
 
   const { selectedTool } = useNavigationState();
+  const { readerMode } = useToolWorkflow();
 
   useEffect(() => {
     if (selectedTool !== "redact") {
@@ -568,6 +688,9 @@ const EmbedPdfViewerContent = ({
 
   // FormFill tool mode — uses PDFBox backend for full-fidelity form handling
   const isFormFillToolActive = (selectedTool as string) === "formFill";
+
+  const pageTool = previewFile ? null : registeredPageTool;
+  const pageToolActive = pageTool != null;
 
   // Form overlays are shown in BOTH modes:
   // - Normal viewer: form overlays visible (PDFium WASM, frontend-only)
@@ -693,6 +816,26 @@ const EmbedPdfViewerContent = ({
     setActiveFileId,
   ]);
   const fileWithUrl = useFileWithUrl(currentFile, currentFileId);
+  const viewedFile = previewFile ?? currentFile;
+  const rightsManaged = useRightsManagedPdf(viewedFile);
+  const rightsLockedFile =
+    rightsManaged.status === "locked" ? viewedFile : null;
+  const rightsManagedOpened =
+    rightsManaged.status === "opened" ? rightsManaged.opened : null;
+  const rightsManagedExport = useRightsManagedExport(rightsManagedOpened);
+  const versionFile = useCallback(
+    async (source: File, contents: Blob) => {
+      const plain = new File([contents], source.name || "document.pdf", {
+        type: "application/pdf",
+      });
+      const file = rightsManagedExport
+        ? await rightsManagedExport.protectFile(plain)
+        : plain;
+      rememberPlainPdfExport(source, file);
+      return file;
+    },
+    [rightsManagedExport],
+  );
 
   // Lineage root of the open document: saves and tool outputs add a child record,
   // so mounting on the root keeps the engine alive across reloads.
@@ -701,14 +844,50 @@ const EmbedPdfViewerContent = ({
       return `preview-${previewFile.name}|${previewFile.size}|${previewFile.lastModified}`;
     }
     if (currentFile && isStirlingFile(currentFile)) {
-      const stub = selectors.getStirlingFileStub(currentFile.fileId);
+      const stub = activeFileStubs.find(({ id }) => id === currentFile.fileId);
       return stub?.originalFileId ?? stub?.id ?? currentFile.fileId;
     }
     return currentFileId;
-  }, [previewFile, currentFile, currentFileId, selectors]);
+  }, [previewFile, currentFile, currentFileId, activeFileStubs]);
+
+  // A page tool draws in the page's own orientation, so a view rotation would
+  // leave its layers off the page content. The rotation comes back when the
+  // tool closes, if the same document is still open.
+  const heldRotationRef = useRef<{ rootId: string | null; rotation: number }>(
+    null,
+  );
+  useEffect(() => {
+    if (!pageToolActive) return;
+    heldRotationRef.current ??= {
+      rootId: currentFileRootId ?? null,
+      rotation: getRotationState().rotation,
+    };
+    const straighten = (rotation: number) => {
+      if (rotation !== 0) rotationActions.setRotation(0);
+    };
+    straighten(getRotationState().rotation);
+    return registerImmediateRotationUpdate(straighten);
+  }, [
+    pageToolActive,
+    currentFileRootId,
+    rotationActions,
+    getRotationState,
+    registerImmediateRotationUpdate,
+  ]);
+  useEffect(() => {
+    if (pageToolActive) return;
+    const held = heldRotationRef.current;
+    heldRotationRef.current = null;
+    if (held?.rotation && held.rootId === (currentFileRootId ?? null)) {
+      rotationActions.setRotation(held.rotation);
+    }
+  }, [pageToolActive, currentFileRootId, rotationActions]);
 
   // Determine the effective file to display
   const effectiveFile = React.useMemo(() => {
+    if (rightsManagedOpened) {
+      return { file: rightsManagedOpened.plaintext, url: null };
+    }
     if (previewFile) {
       // In preview mode, show the preview file
       if (previewFile.size === 0) {
@@ -718,7 +897,7 @@ const EmbedPdfViewerContent = ({
     } else {
       return fileWithUrl;
     }
-  }, [previewFile, fileWithUrl]);
+  }, [rightsManagedOpened, previewFile, fileWithUrl]);
 
   // Check if the current file is encrypted (gate the viewer to prevent PDFium crash)
   const isStoredFileEncrypted = useFileSelector((s) =>
@@ -726,7 +905,7 @@ const EmbedPdfViewerContent = ({
       ? s.files.byId[currentFile.fileId]?.processedFile?.isEncrypted === true
       : false,
   );
-  const pdfAccess = usePdfAccess(previewFile ?? currentFile);
+  const pdfAccess = usePdfAccess(rightsManagedOpened?.plaintext ?? viewedFile);
   const isCurrentFileEncrypted =
     isStoredFileEncrypted || Boolean(pdfAccess?.encrypted);
   const isCurrentFileLocked = isCurrentFileEncrypted && !pdfAccess;
@@ -775,6 +954,30 @@ const EmbedPdfViewerContent = ({
 
   const viewerKeyCommand = useViewerKeyCommand();
 
+  // Ctrl +, - and 0 zoom the document while it has the user's attention: from
+  // opening, and after a click on the pages. A click on the bars, panels or
+  // anything else hands them back to the browser, which resizes the whole UI.
+  const keyZoomOnPagesRef = useRef(true);
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      // The comments panel and the form save bar render inside the pages
+      // area, but a click on either is a click on the bars, not the pages.
+      keyZoomOnPagesRef.current = Boolean(
+        target?.closest?.("[data-viewer-pages]") &&
+        !target.closest(".sidebar-base, .form-save-bar"),
+      );
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", onPointerDown, true);
+  }, []);
+  const { preferences } = usePreferences();
+  const defaultZoomRef = useRef(
+    defaultZoomLevel(preferences.defaultViewerZoom),
+  );
+  defaultZoomRef.current = defaultZoomLevel(preferences.defaultViewerZoom);
+
   const policyFileBadges = usePolicyFileBadges();
   const policyEnforcing =
     !!activeFileId &&
@@ -816,6 +1019,7 @@ const EmbedPdfViewerContent = ({
                 return;
               case "a":
               case "A":
+                if (pageToolActive) return;
                 // Intercept unconditionally so the browser can't blanket-select the surrounding UI chrome.
                 event.preventDefault();
                 {
@@ -827,17 +1031,21 @@ const EmbedPdfViewerContent = ({
                 return;
               case "=":
               case "+":
+                if (!keyZoomOnPagesRef.current) return;
                 event.preventDefault();
                 zoomActions.zoomIn();
                 return;
               case "-":
               case "_":
+                if (!keyZoomOnPagesRef.current) return;
                 event.preventDefault();
                 zoomActions.zoomOut();
                 return;
               case "0":
+                // Back to the default zoom, as the page bar's reset is.
+                if (!keyZoomOnPagesRef.current) return;
                 event.preventDefault();
-                zoomActions.requestZoom(ZoomMode.FitWidth);
+                zoomActions.requestZoom(defaultZoomRef.current);
                 return;
             }
           }
@@ -846,8 +1054,8 @@ const EmbedPdfViewerContent = ({
 
       // All remaining shortcuts require the viewer to be hovered so they
       // don't conflict with the rest of the UI when the viewer is mounted
-      // but not the active focus target.
-      if (!isViewerHovered) return;
+      // but not the active focus target. A page tool binds its own.
+      if (!isViewerHoveredRef.current || pageToolActive) return;
 
       // Modifier key shortcuts (Ctrl/Cmd + key)
       if (mod) {
@@ -868,7 +1076,8 @@ const EmbedPdfViewerContent = ({
             if (!event.shiftKey) {
               event.preventDefault();
               if (viewerApplyChanges && hasUnsavedWork()) {
-                viewerApplyChanges();
+                // The viewer reports its own save failures.
+                viewerApplyChanges().catch(() => {});
               }
             }
             return;
@@ -931,7 +1140,7 @@ const EmbedPdfViewerContent = ({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [
-    isViewerHovered,
+    pageToolActive,
     isSearchInterfaceVisible,
     zoomActions,
     searchInterfaceActions,
@@ -1067,7 +1276,7 @@ const EmbedPdfViewerContent = ({
     registerUnsavedChangesChecker(checkForChanges);
 
     return () => {
-      unregisterUnsavedChangesChecker();
+      unregisterUnsavedChangesChecker(checkForChanges);
     };
   }, [
     historyApiRef,
@@ -1089,13 +1298,19 @@ const EmbedPdfViewerContent = ({
     const applySignatures = applySignaturesRef.current;
 
     const saveChanges = async () => {
-      console.log(
-        "[Viewer] Applying changes - exporting PDF with annotations/redactions",
-      );
-
       // Step 0: Commit any pending redactions before export
       const hadPendingRedactions =
         (redactionTrackerRef.current?.getPendingCount() ?? 0) > 0;
+
+      // Asked here rather than in the redact panel, because the toolbar, the
+      // shortcut and Save & Leave all commit redactions through this save too.
+      if (hadPendingRedactions || redactionsAppliedRef.current) {
+        await confirmRedactionSave();
+      }
+
+      console.log(
+        "[Viewer] Applying changes - exporting PDF with annotations/redactions",
+      );
 
       // Mark redactions as applied BEFORE committing, so the button stays enabled during the save process
       // This ensures the button doesn't become disabled when pendingCount becomes 0
@@ -1171,6 +1386,7 @@ const EmbedPdfViewerContent = ({
 
     const savePromise = saveChanges()
       .catch((error) => {
+        if (error instanceof RedactionSaveCancelledError) throw error;
         suppressHistoryDirtyRef.current = false;
         console.error("Apply changes failed:", error);
         alert({
@@ -1202,6 +1418,7 @@ const EmbedPdfViewerContent = ({
     historyApiRef,
     setHasUnsavedChanges,
     setRedactionsApplied,
+    confirmRedactionSave,
     rotationState.rotation,
     t,
   ]);
@@ -1221,12 +1438,7 @@ const EmbedPdfViewerContent = ({
           "[Viewer] Applying form fill changes - reloading filled PDF",
         );
 
-        // Convert Blob to File
-        const filename = currentFile.name || "document.pdf";
-        const file = new File([filledBlob], filename, {
-          type: "application/pdf",
-        });
-        rememberPlainPdfExport(currentFile, file);
+        const file = await versionFile(currentFile, filledBlob);
 
         // Get current file info for creating the updated version
         const currentFileId = currentFileStableId;
@@ -1255,8 +1467,9 @@ const EmbedPdfViewerContent = ({
             .then(() => {
               // Selecting an unpersisted ID falls back to another open PDF and remounts the viewer.
               setActiveFileId(newFileId);
+              // The saved file may be protected; its fields are in the readable copy.
               return fetchFormFields(
-                stirlingFiles[0],
+                rightsManagedExport ? filledBlob : stirlingFiles[0],
                 getFormFillFileId(stirlingFiles[0]) ?? undefined,
               );
             }),
@@ -1273,6 +1486,7 @@ const EmbedPdfViewerContent = ({
       }
     },
     [
+      versionFile,
       currentFile,
       currentFileStableId,
       selectedTool,
@@ -1307,11 +1521,8 @@ const EmbedPdfViewerContent = ({
 
       layerApplyInProgressRef.current = true;
       try {
-        const filename = currentFile.name || "document.pdf";
-        const file = new File([modifiedBlob], filename, {
-          type: "application/pdf",
-        });
-        rememberPlainPdfExport(currentFile, file);
+        await assertSignedPdfsEditable([currentFile], undefined, true);
+        const file = await versionFile(currentFile, modifiedBlob);
 
         const currentFileId = currentFileStableId;
         if (!currentFileId) throw new Error("Current file ID not found");
@@ -1331,17 +1542,33 @@ const EmbedPdfViewerContent = ({
         await actions.consumeFiles([currentFileId], stirlingFiles, stubs);
       } catch (error) {
         console.error("[Viewer] Apply layer changes failed:", error);
+        if (!rightsManagedExport) return;
+        alert({
+          title: t("viewer.saveChangesErrorTitle", "Could not save changes"),
+          body:
+            error instanceof Error && error.message
+              ? error.message
+              : t(
+                  "viewer.saveChangesErrorBody",
+                  "The document could not be saved. Try again.",
+                ),
+          alertType: "error",
+        });
+        throw error;
       } finally {
         layerApplyInProgressRef.current = false;
       }
     },
     [
+      versionFile,
       currentFile,
       activeFiles,
       actions,
       selectors,
       activeFileIds.length,
       rotationState.rotation,
+      rightsManagedExport,
+      t,
     ],
   );
 
@@ -1412,6 +1639,16 @@ const EmbedPdfViewerContent = ({
   // Register navigation warning handlers so the global modal can call our save/discard logic
   useEffect(() => {
     if (previewFile || isFormFillToolActive) return;
+    // The guard holds one set of handlers: while a page tool owns the pages,
+    // its discard is the one that matters.
+    if (pageTool) {
+      const discard = pageTool.onDiscard;
+      registerNavigationWarningHandlers({
+        onApplyAndContinue: pageTool.onSave,
+        onDiscardAndContinue: async () => discard?.(),
+      });
+      return () => unregisterNavigationWarningHandlers();
+    }
 
     registerNavigationWarningHandlers({
       onApplyAndContinue: async () => {
@@ -1434,6 +1671,7 @@ const EmbedPdfViewerContent = ({
   }, [
     previewFile,
     isFormFillToolActive,
+    pageTool,
     applyChanges,
     discardAndSaveApplied,
     registerNavigationWarningHandlers,
@@ -1791,6 +2029,15 @@ const EmbedPdfViewerContent = ({
     rulerOverlayRef,
   });
 
+  // A page tool takes the pages' pointer input and draws its own find, so the
+  // viewer's ruler, pan and search stand down while it is open.
+  useEffect(() => {
+    if (!pageToolActive) return;
+    setIsRulerActive(false);
+    panActions.disablePan();
+    searchInterfaceActions.close();
+  }, [pageToolActive, setIsRulerActive, panActions, searchInterfaceActions]);
+
   // Register workbench bar buttons for the viewer
   useViewerWorkbenchBarButtons(
     isRulerActive,
@@ -1808,6 +2055,8 @@ const EmbedPdfViewerContent = ({
   // In formFill tool mode, this uses PDFBox (backend).
   const formFillFileIdRef = useRef<string | null>(null);
   const formFillProviderRef = useRef(isFormFillToolActive);
+  const formFillOpenedRef = useRef<Blob | null>(null);
+  const openedPlaintext = rightsManagedOpened?.plaintext ?? null;
 
   // Generate a unique identifier for the current file to detect file changes
   useEffect(() => {
@@ -1815,6 +2064,9 @@ const EmbedPdfViewerContent = ({
     const providerChanged =
       formFillProviderRef.current !== isFormFillToolActive;
     formFillProviderRef.current = isFormFillToolActive;
+    // Opening a Purview file keeps its id but makes its fields readable.
+    const openedChanged = formFillOpenedRef.current !== openedPlaintext;
+    formFillOpenedRef.current = openedPlaintext;
 
     if (fileChanged) {
       console.log(
@@ -1832,12 +2084,15 @@ const EmbedPdfViewerContent = ({
 
     if (
       currentFile &&
-      !isCurrentFileEncrypted &&
+      (openedPlaintext || !isCurrentFileEncrypted) &&
       !formApplyInProgressRef.current &&
-      (fileChanged || providerChanged)
+      (fileChanged || providerChanged || openedChanged)
     ) {
       console.log("[FormFill] Fetching form fields for:", currentFileId);
-      fetchFormFields(currentFile, currentFileId ?? undefined);
+      fetchFormFields(
+        openedPlaintext ?? currentFile,
+        currentFileId ?? undefined,
+      );
     }
   }, [
     isFormFillToolActive,
@@ -1845,22 +2100,73 @@ const EmbedPdfViewerContent = ({
     currentFileId,
     fetchFormFields,
     isCurrentFileEncrypted,
+    openedPlaintext,
   ]);
 
-  const sidebarWidthRem = 15;
-  const commentsSidebarWidthRem = 15;
+  const hasPages = !!effectiveFile;
+  // A sidebar or a page tool's column narrows the pages area without a window resize.
+  useEffect(() => {
+    const area = pdfContainerRef.current;
+    if (!area) return;
+    let width = area.clientWidth;
+    // The margin animates, so the observer sees every width in between; compare
+    // against the width before the change began, not the last frame of it.
+    let settledWidth = width;
+    let settle: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (Math.abs(area.clientWidth - width) < 1) return;
+      width = area.clientWidth;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        const before = settledWidth;
+        settledWidth = area.clientWidth;
+        const { level } = getZoomState();
+        const refit = shouldRefitOnResize({
+          fitting: level === ZoomMode.FitWidth || level === ZoomMode.Automatic,
+          before,
+          after: settledWidth,
+          widestPage: widestPage(area),
+        });
+        if (refit) zoomActions.requestZoom(ZoomMode.FitWidth);
+      }, FIT_WIDTH_SETTLE_MS);
+    });
+    observer.observe(area);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(settle);
+    };
+  }, [hasPages, getZoomState, zoomActions]);
+
+  // One content panel at most, against the edge, with the thumbnails strip
+  // to its left.
+  const contentPanelWidthRem =
+    isBookmarkSidebarVisible ||
+    isAttachmentSidebarVisible ||
+    isLayerSidebarVisible ||
+    isCommentsSidebarVisible
+      ? 15
+      : 0;
+  const sidebarsMarginRem =
+    contentPanelWidthRem +
+    (isThumbnailSidebarVisible ? THUMBNAIL_SIDEBAR_WIDTH_REM : 0);
+  const rightInsetRem = pageTool?.rightInsetRem ?? 0;
+  const pagesPastInset = usePagesPastInset(
+    pdfContainerRef,
+    rightInsetRem,
+    sidebarsMarginRem,
+  );
   const totalRightMargin =
-    (isThumbnailSidebarVisible ? sidebarWidthRem : 0) +
-    (isBookmarkSidebarVisible ? sidebarWidthRem : 0) +
-    (isAttachmentSidebarVisible ? sidebarWidthRem : 0) +
-    (isLayerSidebarVisible ? sidebarWidthRem : 0) +
-    (isCommentsSidebarVisible ? commentsSidebarWidthRem : 0);
+    sidebarsMarginRem + (pagesPastInset ? 0 : rightInsetRem);
 
   return (
     <Box
       ref={viewerRef}
-      onMouseEnter={() => setIsViewerHovered(true)}
-      onMouseLeave={() => setIsViewerHovered(false)}
+      onMouseEnter={() => {
+        isViewerHoveredRef.current = true;
+      }}
+      onMouseLeave={() => {
+        isViewerHoveredRef.current = false;
+      }}
       style={{
         position: "relative",
         height: "100%",
@@ -1871,6 +2177,7 @@ const EmbedPdfViewerContent = ({
         pointerEvents: isApplyingSignatures ? "none" : undefined,
       }}
     >
+      {redactionSaveWarning}
       {/* Close Button - Only show in preview mode */}
       {onClose && previewFile && (
         <ActionIcon
@@ -1889,58 +2196,53 @@ const EmbedPdfViewerContent = ({
         </ActionIcon>
       )}
 
-      {!effectiveFile ? (
-        <Center style={{ flex: 1 }}>
-          <Text c="var(--color-red-dark)">
-            {t(
-              "viewer.error.noFileProvided",
-              "Error: No file provided to viewer",
-            )}
-          </Text>
-        </Center>
-      ) : isCurrentFileLocked ? (
-        <Center style={{ flex: 1 }}>
-          <Stack align="center" gap="md">
-            <Icon name="lock" size={48} style={{ opacity: 0.5 }} />
-            <Text fw={500}>
-              {t(
-                "encryptedPdfUnlock.viewerLocked",
-                "This PDF is password-protected",
-              )}
-            </Text>
-            <Button
-              onClick={() => {
-                if (currentFile && isStirlingFile(currentFile)) {
-                  actions.openEncryptedUnlockPrompt(currentFile.fileId);
-                }
-              }}
-            >
-              {t("encryptedPdfUnlock.viewerUnlock", "Unlock")}
-            </Button>
-          </Stack>
-        </Center>
+      {!effectiveFile || rightsLockedFile || isCurrentFileLocked ? (
+        <ViewerUnavailable
+          hasFile={Boolean(effectiveFile)}
+          rightsLockedFile={rightsLockedFile}
+          onCloseRightsLocked={previewFile ? onClose : undefined}
+          onUnlock={() => {
+            if (currentFile && isStirlingFile(currentFile)) {
+              actions.openEncryptedUnlockPrompt(currentFile.fileId);
+            }
+          }}
+        />
       ) : (
         <>
           {currentFile && isStirlingFile(currentFile) && (
             <PdfProtectionStatus key={currentFile.fileId} file={currentFile} />
           )}
+          {rightsManagedOpened && (
+            <React.Suspense fallback={null}>
+              <RightsManagedPdfBanner
+                protection={rightsManagedOpened.protection}
+                fileName={rightsManagedOpened.original.name}
+              />
+            </React.Suspense>
+          )}
+          {pageTool && <pageTool.Toolbar />}
           {/* EmbedPDF Viewer */}
           <Box
             ref={pdfContainerRef}
+            data-viewer-pages
+            {...{ [PAGES_PAST_INSET_ATTR]: pagesPastInset || undefined }}
             style={{
+              ["--viewer-right-inset" as string]: `${rightInsetRem}rem`,
               position: "relative",
               flex: 1,
               overflow: "hidden",
               minHeight: 0,
               minWidth: 0,
               marginRight: `${totalRightMargin}rem`,
-              transition: "margin-right 0.3s ease",
+              // The card in the inset tracks this box's edge; animating the margin would slide it.
+              transition: rightInsetRem ? undefined : "margin-right 0.3s ease",
             }}
           >
             <LocalEmbedPDF
               key={currentFileRootId || "no-file"}
               shouldSkipBytes={shouldSkipBytes}
               onPageLayout={handleViewerPageLayout}
+              onScrollbarWidthChange={setScrollbarWidth}
               onDocumentSwapped={handleDocumentSwapped}
               onDocumentSwapFailed={handleDocumentSwapFailed}
               onDocumentReady={documentReady}
@@ -1954,27 +2256,27 @@ const EmbedPdfViewerContent = ({
               pdfRenderMode={pdfRenderMode}
               file={effectiveFile.file}
               url={effectiveFile.url}
-              fileName={
-                previewFile
-                  ? previewFile.name
-                  : currentFile && isStirlingFile(currentFile)
-                    ? currentFile.name
-                    : effectiveFile?.file instanceof File
-                      ? effectiveFile.file.name
-                      : undefined
-              }
+              exportOriginal={rightsManagedOpened?.original}
+              exportProtect={rightsManagedExport?.protectBytes}
+              fileName={viewerFileName(previewFile, currentFile, effectiveFile)}
               enableAnnotations={
-                shouldEnableAnnotations && !!pdfAccess && !pdfAccess.encrypted
+                shouldEnableAnnotations && !pdfEditingLocked(pdfAccess)
               }
               isSignMode={selectedTool === "sign"}
               showBakedAnnotations={isAnnotationsVisible}
               enableRedaction={
-                shouldEnableRedaction && !!pdfAccess && !pdfAccess.encrypted
+                shouldEnableRedaction && !pdfEditingLocked(pdfAccess)
               }
               enableFormFill={
-                shouldEnableFormFill && !!pdfAccess && !pdfAccess.encrypted
+                shouldEnableFormFill && !pdfEditingLocked(pdfAccess)
               }
+              pdfAccessPending={!pdfAccess}
               formEditingActive={isFormFillToolActive}
+              pageLayer={
+                pageTool && pageTool.fileId === currentFileStableId
+                  ? pageTool.PageLayer
+                  : null
+              }
               isManualRedactionMode={isManualRedactMode}
               signatureApiRef={signatureApiRef}
               annotationApiRef={annotationApiRef}
@@ -1984,7 +2286,6 @@ const EmbedPdfViewerContent = ({
               }
               fileId={currentFileId}
               isCommentsSidebarVisible={isCommentsSidebarVisible}
-              commentsSidebarRightOffset={`${(isThumbnailSidebarVisible ? sidebarWidthRem : 0) + (isBookmarkSidebarVisible ? sidebarWidthRem : 0) + (isAttachmentSidebarVisible ? sidebarWidthRem : 0) + (isLayerSidebarVisible ? sidebarWidthRem : 0)}rem`}
               onSignatureAdded={() => {
                 // Handle signature added - for debugging, enable console logs as needed
                 // Future: Handle signature completion
@@ -2002,6 +2303,7 @@ const EmbedPdfViewerContent = ({
             <FormSaveBar
               file={currentFile ?? null}
               isFormFillToolActive={isFormFillToolActive}
+              hidden={!!pageTool?.hidesFormNotice}
               onApply={handleFormApply}
               policyEnforcing={policyEnforcing}
             />
@@ -2021,6 +2323,7 @@ const EmbedPdfViewerContent = ({
               onCalibrationMeasure={handleScaleCalibrationMeasurement}
             />
           </Box>
+          {pageTool?.BottomBar && <pageTool.BottomBar />}
           <ScaleCalibrationDialog
             opened={!!scaleCalibrationMeasurement}
             measurement={scaleCalibrationMeasurement}
@@ -2031,65 +2334,81 @@ const EmbedPdfViewerContent = ({
         </>
       )}
 
-      {/* Bottom Toolbar Overlay */}
-      {effectiveFile && (
-        <div
-          className="pdf-viewer-toolbar-dock"
-          style={{
-            position: "fixed",
-            // Gutter matching the workbench rails, so the bar reads as a
-            // floating card rather than one welded to the viewport edge.
-            bottom: "0.5rem",
-            left: 0,
-            right: 0,
-            zIndex: 50,
-            display: "flex",
-            justifyContent: "center",
-            pointerEvents: "none",
-            background: "transparent",
-          }}
-        >
-          <div style={{ pointerEvents: "auto" }}>
-            <PdfViewerToolbar
-              currentPage={scrollState.currentPage}
-              totalPages={scrollState.totalPages}
-            />
-          </div>
-        </div>
+      {readerMode && currentFile && !previewFile && (
+        <ReaderDocumentTitle
+          name={currentFile.name}
+          rightMarginRem={totalRightMargin}
+          scrollbarWidth={scrollbarWidth}
+        />
       )}
+
+      {/* Bottom Toolbar Overlay */}
+      {effectiveFile &&
+        rightsManaged.status !== "locked" &&
+        !pageTool?.BottomBar && (
+          <div
+            className="pdf-viewer-toolbar-dock"
+            style={{
+              position: "fixed",
+              // Gutter matching the workbench rails, so the bar reads as a
+              // floating card rather than one welded to the viewport edge.
+              bottom: "0.5rem",
+              left: 0,
+              // Centres on the pages: clear of the side panels (always on the
+              // right) and the scrollbar (on the inline end, so left in RTL). As
+              // the toolbar's size container, a narrow dock drops controls
+              // rather than overlapping a panel.
+              right: `${totalRightMargin}rem`,
+              paddingInlineEnd: `${scrollbarWidth}px`,
+              transition: "right 0.3s ease",
+              zIndex: 50,
+              display: "flex",
+              justifyContent: "center",
+              pointerEvents: "none",
+              background: "transparent",
+            }}
+          >
+            <div
+              ref={registerFeedbackTagObstacle}
+              style={{ pointerEvents: "auto" }}
+            >
+              <PdfViewerToolbar
+                currentPage={scrollState.currentPage}
+                totalPages={scrollState.totalPages}
+              />
+            </div>
+          </div>
+        )}
 
       {/* Thumbnail Sidebar */}
       <ThumbnailSidebar
         visible={isThumbnailSidebarVisible}
         onToggle={toggleThumbnailSidebar}
         activeFileId={activeFileId}
+        rightOffsetRem={contentPanelWidthRem}
       />
       <BookmarkSidebar
         visible={isBookmarkSidebarVisible}
-        thumbnailVisible={isThumbnailSidebarVisible}
         documentCacheKey={bookmarkCacheKey}
         preloadCacheKeys={allBookmarkCacheKeys}
       />
       {!portfolioPinned && (
         <AttachmentSidebar
           visible={isAttachmentSidebarVisible}
-          thumbnailVisible={isThumbnailSidebarVisible}
-          bookmarkVisible={isBookmarkSidebarVisible}
           documentCacheKey={bookmarkCacheKey}
           preloadCacheKeys={allBookmarkCacheKeys}
+          contentLocked={rightsManagedOpened !== null}
         />
       )}
       <LayerSidebar
         visible={isLayerSidebarVisible}
-        rightOffset={
-          (isThumbnailSidebarVisible ? sidebarWidthRem : 0) +
-          (isBookmarkSidebarVisible ? sidebarWidthRem : 0) +
-          (isAttachmentSidebarVisible ? sidebarWidthRem : 0)
-        }
         file={effectiveFile?.file ?? null}
-        documentCacheKey={bookmarkCacheKey}
+        documentCacheKey={
+          rightsManagedOpened ? `${bookmarkCacheKey}:opened` : bookmarkCacheKey
+        }
         onApplyLayers={handleLayerApply}
         onLayersDetected={setHasLayers}
+        readOnly={pdfEditingLocked(pdfAccess)}
       />
     </Box>
   );

@@ -33,6 +33,7 @@ import org.apache.pdfbox.io.RandomAccessStreamCache.StreamCacheCreateFunction;
 import org.apache.pdfbox.io.ScratchFile;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -139,7 +140,27 @@ public class CustomPDFDocumentFactory {
         MemorySnapshot mem = MemorySnapshot.capture();
         // Use the overridable method so that test spies (SpyPDFDocumentFactory) can intercept.
         StreamCacheCreateFunction cache = getStreamCacheFunction(size, mem);
-        // Non-destructive — caller's file is never deleted
+        return loadInPlace(file, cache, size > LARGE_FILE_THRESHOLD || mem.isLow(), readOnly);
+    }
+
+    /**
+     * Loads a PDF that the caller will grow by far more than its own size, such as by replacing
+     * every page with a scan. Streams beyond {@link #MIXED_MODE_MEMORY_LIMIT} go to a temp file
+     * whatever the file's size, so what is added does not have to fit in the heap.
+     */
+    public PDDocument loadForGrowth(File file) throws IOException {
+        if (file == null) throw ExceptionUtils.createNullArgumentException("File");
+        return loadInPlace(
+                file,
+                scratchCache(MemoryUsageSetting.setupMixed(MIXED_MODE_MEMORY_LIMIT)),
+                true,
+                false);
+    }
+
+    // Non-destructive: the caller's file is read in place and never deleted.
+    private PDDocument loadInPlace(
+            File file, StreamCacheCreateFunction cache, boolean noResourceCache, boolean readOnly)
+            throws IOException {
         RandomAccessReadBufferedFile raf = new RandomAccessReadBufferedFile(file);
         PDDocument doc;
         try {
@@ -153,7 +174,7 @@ public class CustomPDFDocumentFactory {
             ExceptionUtils.logException("PDF loading from file", e);
             throw ExceptionUtils.handlePdfException(e);
         }
-        if (size > LARGE_FILE_THRESHOLD || mem.isLow()) {
+        if (noResourceCache) {
             doc.setResourceCache(null);
         }
         try {
@@ -240,7 +261,7 @@ public class CustomPDFDocumentFactory {
         if (size > 0 && size <= SMALL_FILE_THRESHOLD) {
             return load(pdfFile.getBytes(), readOnly);
         }
-        return streamToTemp(pdfFile.getInputStream(), null, readOnly);
+        return streamToTemp(pdfFile, true, null, readOnly);
     }
 
     public PDDocument load(MultipartFile fileInput, String password) throws IOException {
@@ -249,7 +270,7 @@ public class CustomPDFDocumentFactory {
 
     public PDDocument load(MultipartFile fileInput, String password, boolean readOnly)
             throws IOException {
-        return streamToTemp(fileInput.getInputStream(), password, readOnly);
+        return streamToTemp(fileInput, true, password, readOnly);
     }
 
     /**
@@ -334,6 +355,7 @@ public class CustomPDFDocumentFactory {
         try {
             pdfMetadataService.setMetadataToPdf(
                     document, pdfMetadataService.extractMetadataFromPdf(oldDocument), true);
+            PdfMetadataService.copyCustomInfo(oldDocument, document);
             return document;
         } catch (RuntimeException ex) {
             document.close();
@@ -550,10 +572,27 @@ public class CustomPDFDocumentFactory {
     /** Buffers an {@link InputStream} to a managed temp file then delegates to the core loader. */
     private PDDocument streamToTemp(InputStream input, String password, boolean readOnly)
             throws IOException {
+        return streamToTemp(() -> input, false, password, readOnly);
+    }
+
+    /**
+     * With {@code closeInput}, the stream is closed once buffered and before parsing, so a failed
+     * close cannot strand an already-loaded document.
+     */
+    private PDDocument streamToTemp(
+            InputStreamSource source, boolean closeInput, String password, boolean readOnly)
+            throws IOException {
         Path tempFile = createTempFilePath("pdf-stream-");
         boolean success = false;
         try {
-            Files.copy(input, tempFile, StandardCopyOption.REPLACE_EXISTING);
+            InputStream input = source.getInputStream();
+            if (closeInput) {
+                try (input) {
+                    Files.copy(input, tempFile, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } else {
+                Files.copy(input, tempFile, StandardCopyOption.REPLACE_EXISTING);
+            }
             PDDocument doc = loadAdaptively(tempFile.toFile(), Files.size(tempFile), password);
             try {
                 PDDocument result = maybePostProcess(doc, readOnly);

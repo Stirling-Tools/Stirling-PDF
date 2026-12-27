@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import apiClient from "@editor/services/apiClient";
+import { prepareReadOnlyInput } from "@editor/services/pdfSessionUnlock";
 import type { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import type { StirlingFile } from "@editor/types/fileContext";
-import { extractErrorMessage } from "@editor/utils/toolErrorHandler";
+import { resolveToolErrorMessage } from "@editor/utils/toolErrorHandler";
 import type { ShowJSParameters } from "@editor/hooks/tools/showJS/useShowJSParameters";
 
 export interface ShowJSOperationHook extends ToolOperationHook<ShowJSParameters> {
@@ -65,8 +66,12 @@ export const useShowJSOperation = (): ShowJSOperationHook => {
 
       try {
         const file = selectedFiles[0];
+        const input = await prepareReadOnlyInput(
+          file,
+          "/api/v1/misc/show-javascript",
+        );
         const formData = new FormData();
-        formData.append("fileInput", file);
+        formData.append("fileInput", input.file);
 
         const response = await apiClient.post(
           "/api/v1/misc/show-javascript",
@@ -96,7 +101,7 @@ export const useShowJSOperation = (): ShowJSOperationHook => {
 
         setStatus(t("showJS.done", "JavaScript extracted"));
       } catch (error: unknown) {
-        setErrorMessage(extractErrorMessage(error));
+        setErrorMessage(await resolveToolErrorMessage(error));
         setStatus("");
       } finally {
         setIsLoading(false);

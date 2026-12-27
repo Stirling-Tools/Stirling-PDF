@@ -53,6 +53,39 @@ class SamlRedirectTest {
                 .isEqualTo("/logout?saml2RequiresLicense=true");
     }
 
+    @Test
+    void desktopRelayStateGetsTheDesktopTokenLifetime() throws Exception {
+        var properties = new ApplicationProperties();
+        var eligibility = mock(UserLicenseSettingsService.class);
+        when(eligibility.isSamlEligible(any())).thenReturn(true);
+        var jwt = mock(JwtServiceInterface.class);
+        when(jwt.isJwtEnabled()).thenReturn(true);
+        when(jwt.generateToken(eq("verified-user"), anyMap(), eq(43200))).thenReturn("desktop");
+        var users = mock(UserService.class);
+        when(users.usernameExistsIgnoreCase("verified-user")).thenReturn(true);
+        var handler =
+                new CustomSaml2AuthenticationSuccessHandler(
+                        mock(LoginAttemptService.class),
+                        properties.getSecurity().getSaml2(),
+                        users,
+                        jwt,
+                        eligibility,
+                        properties);
+        var principal =
+                new CustomSaml2AuthenticatedPrincipal(
+                        "verified-user", Map.of(), "name", List.of(), "signed-response");
+        var authentication =
+                UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of());
+        // The system browser completes desktop SSO, so the User-Agent is not Tauri
+        var request = new MockHttpServletRequest();
+        request.addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0) Edg/131.0");
+        request.setParameter("RelayState", "tauri:nonce123");
+        var response = new MockHttpServletResponse();
+        handler.onAuthenticationSuccess(request, response, authentication);
+        assertThat(response.getRedirectedUrl()).contains("access_token=desktop");
+        verify(jwt, never()).generateToken(any(Authentication.class), anyMap());
+    }
+
     private String login(String frontend, String path, boolean denied) throws Exception {
         var properties = new ApplicationProperties();
         properties.getSystem().setFrontendUrl(frontend);

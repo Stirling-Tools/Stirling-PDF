@@ -104,7 +104,7 @@ class AddPageNumbersParams(ApiModel):
     )
     starting_number: int = Field(1, description="Starting number for page numbering", ge=1)
     zero_pad: int = Field(
-        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0
+        0, description="Zero-padding width for page numbers (Bates Stamping). Set to 0 to disable padding", ge=0, le=32
     )
 
 
@@ -288,7 +288,7 @@ class AddWatermarkParams(ApiModel):
 
 class AutoRedactParams(ApiModel):
     """
-    Removes matched page text and covers its location. Verification failures in native word/regex removal reject the request. Other native failures fall back to region content removal or rasterization. convertPDFToImage=true rasterizes every output page. Input:PDF Output:PDF Type:SISO
+    Removes matched page text and covers its location. Any failure in native word/regex removal rejects the request rather than returning a weaker redaction. convertPDFToImage=true rasterizes every output page. Input:PDF Output:PDF Type:SISO
     """
 
     case_sensitive: bool = Field(
@@ -413,7 +413,7 @@ class CbzToPdfParams(ApiModel):
 
 class LineArtEdgeLevel(IntEnum):
     """
-    Edge detection strength to use for line art conversion (1-3). This maps to ImageMagick's -edge radius.
+    Edge detection strength to use for line art conversion (1-3): the radius of the edge filter applied before thresholding.
     """
 
     integer_1 = 1
@@ -449,11 +449,11 @@ class CompressPdfParams(ApiModel):
     )
     grayscale: bool = Field(False, description="Whether to convert the PDF to grayscale. Default is false.")
     line_art: bool = Field(
-        False, description="Whether to convert images to high-contrast line art using ImageMagick. Default is false."
+        False, description="Whether to convert images to high-contrast black and white line art. Default is false."
     )
     line_art_edge_level: LineArtEdgeLevel = Field(
         LineArtEdgeLevel.integer_1,
-        description="Edge detection strength to use for line art conversion (1-3). This maps to ImageMagick's -edge radius.",
+        description="Edge detection strength to use for line art conversion (1-3): the radius of the edge filter applied before thresholding.",
     )
     line_art_threshold: float = Field(55, description="Threshold to use for line art conversion (0-100).")
     linearize: bool = Field(False, description="Whether to linearize the PDF for faster web viewing. Default is false.")
@@ -501,15 +501,6 @@ class DeleteAttachmentParams(ApiModel):
     attachment_name: str = Field(..., description="The name of the attachment to delete")
 
 
-class EmbedAllFonts(Enum):
-    """
-    Embed all fonts from the eBook into the generated PDF
-    """
-
-    boolean_true = True
-    boolean_false = False
-
-
 class IncludePageNumbers(Enum):
     """
     Add page numbers to the generated PDF
@@ -539,12 +530,9 @@ class OptimizeForEbook(Enum):
 
 class EbookToPdfParams(ApiModel):
     """
-    This endpoint converts common eBook formats (EPUB, MOBI, AZW3, FB2, TXT, DOCX) to PDF using Calibre or Stirling Office Convert. Input:EBOOK Output:PDF Type:SISO
+    This endpoint converts common eBook formats (EPUB, MOBI, AZW3, FB2, TXT, DOCX) to PDF using Stirling Office Convert. Input:EBOOK Output:PDF Type:SISO
     """
 
-    embed_all_fonts: EmbedAllFonts = Field(
-        EmbedAllFonts.boolean_false, description="Embed all fonts from the eBook into the generated PDF"
-    )
     include_page_numbers: IncludePageNumbers = Field(
         IncludePageNumbers.boolean_false, description="Add page numbers to the generated PDF"
     )
@@ -554,9 +542,6 @@ class EbookToPdfParams(ApiModel):
     optimize_for_ebook: OptimizeForEbook = Field(
         OptimizeForEbook.boolean_false,
         description="Optimize the PDF for eBook reading (smaller file size, better rendering on eInk devices)",
-    )
-    use_stirling_office_convert: bool | None = Field(
-        None, description="Use Stirling Office Convert; when omitted, follow the server setting"
     )
 
 
@@ -579,6 +564,12 @@ class EditTableOfContentsParams(ApiModel):
     )
 
 
+class EmbedFontsParams(ApiModel):
+    """
+    Embeds every font the document uses but does not include, drawn from an installed font at the original character widths, so the layout does not move. Page content and tags are left untouched. Fails without changing anything if no installed font has every character a font uses. Input:PDF Output:PDF Type:SISO
+    """
+
+
 class EmlToPdfParams(ApiModel):
     """
     This endpoint converts EML (email) and MSG (Outlook) files to PDF format with extensive customization options. Features include font settings, image constraints, display modes, attachment handling, and HTML debug output. or MSG file, or HTML file. Input:EMAIL Output:PDF Type:SISO
@@ -599,9 +590,6 @@ class EmlToPdfParams(ApiModel):
         examples=[10],
         ge=1,
         le=100,
-    )
-    use_stirling_office_convert: bool | None = Field(
-        None, description="Use Stirling Office Convert; when omitted, follow the server setting"
     )
 
 
@@ -651,10 +639,8 @@ class ExtractSingleAttachmentParams(ApiModel):
 
 class FileToPdfParams(ApiModel):
     """
-    Converts Word, Excel, PowerPoint, OpenDocument, RTF, CSV and text files with LibreOffice, or Stirling Office Convert when useStirlingOfficeConvert=true or the admin setting is on. For web pages use html-to-pdf. Input:ANY Output:PDF Type:SISO
+    Converts Word, Excel, PowerPoint, OpenDocument, RTF, CSV and text files with Stirling Office Convert. For web pages use html-to-pdf. Input:ANY Output:PDF Type:SISO
     """
-
-    use_stirling_office_convert: bool | None = None
 
 
 class FlattenParams(ApiModel):
@@ -681,9 +667,6 @@ class HtmlToPdfParams(ApiModel):
     This endpoint takes an HTML or ZIP file input and converts it to a PDF format. Input:HTML/ZIP Output:PDF Type:SISO
     """
 
-    use_stirling_office_convert: bool | None = Field(
-        None, description="Use Stirling Office Convert; when omitted, follow the server setting"
-    )
     zoom: float = Field(1, description="Zoom level for displaying the website. Default is '1'.")
 
 
@@ -739,8 +722,6 @@ class MarkdownToPdfParams(ApiModel):
     This endpoint takes a Markdown file or ZIP (containing Markdown + images) input, converts it to HTML, and then to PDF format. Input:MARKDOWN/ZIP Output:PDF Type:SISO
     """
 
-    use_stirling_office_convert: bool | None = None
-
 
 class SortType(StrEnum):
     """
@@ -763,9 +744,17 @@ class MergePdfsParams(ApiModel):
         None, description="JSON array of client-provided IDs for each uploaded file (same order as fileInput)"
     )
     file_order: str | None = None
-    generate_toc: bool = Field(
+    generate_bookmarks: bool = Field(
         False,
         description="Flag indicating whether to generate a table of contents for the merged PDF. If true, a table of contents will be created using the input filenames as chapter names.",
+    )
+    generate_toc: bool | None = Field(
+        None,
+        description="Deprecated. Use generateBookmarks instead. Still accepted so that existing requests keep generating bookmarks.",
+    )
+    generate_toc_page: bool = Field(
+        False,
+        description="Flag indicating whether to generate a table of contents page for the merged PDF. If true, the table of contents page will be generated as the first page of the document.",
     )
     remove_cert_sign: bool = Field(
         True,
@@ -937,14 +926,32 @@ class PdfToCbzParams(ApiModel):
     dpi: int = Field(..., description="The DPI (Dots Per Inch) for rendering PDF pages as images", examples=[150])
 
 
+class TableDetection(StrEnum):
+    """
+    How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.
+    """
+
+    strict = "STRICT"
+    balanced = "BALANCED"
+    lenient = "LENIENT"
+
+
 class PdfToCsvParams(ApiModel):
     """
-    This operation takes an input PDF file and returns CSV file of whole page. Input:PDF Output:CSV Type:SIMO
+    Extracts the tables from the selected pages of a PDF. By default each table is its own CSV, zipped when there is more than one; with singleFile, every table goes in one CSV with a blank line between tables. Tables are found with or without ruled borders, and a table that continues across pages stays one table. Scanned pages need OCR first. Input:PDF Output:CSV Type:SIMO
     """
 
     page_numbers: str = Field(
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
+    )
+    single_file: bool = Field(
+        False,
+        description="Return every table in one CSV file, separated by a blank line, instead of one CSV per table (zipped when there is more than one)",
+    )
+    table_detection: TableDetection = Field(
+        TableDetection.balanced,
+        description="How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.",
     )
 
 
@@ -981,7 +988,7 @@ class TargetDevice(StrEnum):
 
 class PdfToEpubParams(ApiModel):
     """
-    Convert a PDF file to an EPUB or AZW3 ebook using Calibre or Stirling Office Convert. Input:PDF Output:EBOOK Type:SISO
+    Convert a PDF file to an EPUB or AZW3 ebook using Stirling Office Convert. Input:PDF Output:EBOOK Type:SISO
     """
 
     detect_chapters: DetectChapters = Field(
@@ -991,17 +998,12 @@ class PdfToEpubParams(ApiModel):
     target_device: TargetDevice = Field(
         TargetDevice.tablet_phone_images, description="Choose an output profile optimized for the reader device."
     )
-    use_stirling_office_convert: bool | None = Field(
-        None, description="Use Stirling Office Convert; when omitted, follow the server setting"
-    )
 
 
 class PdfToHtmlParams(ApiModel):
     """
     This endpoint converts a PDF file to HTML format. Input:PDF Output:ZIP Type:SISO
     """
-
-    use_stirling_office_convert: bool | None = None
 
 
 class ImageFormat(StrEnum):
@@ -1049,8 +1051,6 @@ class PdfToMarkdownParams(ApiModel):
     This endpoint converts a PDF file to Markdown format. Input:PDF Output:MARKDOWN Type:SISO
     """
 
-    use_stirling_office_convert: bool | None = None
-
 
 class OutputFormat1(StrEnum):
     """
@@ -1071,7 +1071,7 @@ class OutputFormat1(StrEnum):
 
 class PdfToPdfaParams(ApiModel):
     """
-    This endpoint converts a PDF file to PDF/A using Stirling Office Convert, or to a PDF/A or PDF/X file using Ghostscript (preferred) or PDFBox/LibreOffice (fallback). PDF/A is a format designed for long-term archiving, while PDF/X is optimized for print production. Input:PDF Output:PDF Type:SISO
+    This endpoint converts a PDF file to PDF/A using Stirling Office Convert, or to PDF/X using Ghostscript. PDF/A is a format designed for long-term archiving, while PDF/X is optimized for print production. Input:PDF Output:PDF Type:SISO
     """
 
     output_format: OutputFormat1 = Field(
@@ -1084,9 +1084,6 @@ class PdfToPdfaParams(ApiModel):
     )
     strict: bool | None = Field(
         None, description="If true, the conversion will fail if the output is not perfectly compliant"
-    )
-    use_stirling_office_convert: bool | None = Field(
-        None, description="Use Stirling Office Convert; when omitted, follow the server setting"
     )
 
 
@@ -1106,7 +1103,6 @@ class PdfToPresentationParams(ApiModel):
     """
 
     output_format: OutputFormat2 = Field(..., description="The output Presentation format")
-    use_stirling_office_convert: bool | None = None
 
 
 class PdfToSinglePageParams(ApiModel):
@@ -1130,7 +1126,6 @@ class PdfToTextParams(ApiModel):
     """
 
     output_format: OutputFormat3 = Field(..., description="The output Text or RTF format")
-    use_stirling_office_convert: bool | None = None
 
 
 class ExistingTags(StrEnum):
@@ -1198,39 +1193,9 @@ class PdfToUaParams(ApiModel):
 
 class OutputFormat4(StrEnum):
     """
-    Target vector format extension
-    """
-
-    eps = "eps"
-    ps = "ps"
-    pcl = "pcl"
-    xps = "xps"
-
-
-class Prepress(Enum):
-    """
-    Apply Ghostscript prepress settings
-    """
-
-    boolean_true = True
-    boolean_false = False
-
-
-class PdfToVectorParams(ApiModel):
-    """
-    Converts PDF to Ghostscript vector formats (EPS, PS, PCL, or XPS). Input:PDF Output:IMAGE Type:SISO
-    """
-
-    output_format: OutputFormat4 = Field(OutputFormat4.eps, description="Target vector format extension")
-    prepress: Prepress = Field(Prepress.boolean_false, description="Apply Ghostscript prepress settings")
-
-
-class OutputFormat5(StrEnum):
-    """
     The output Word document format
     """
 
-    doc = "doc"
     docx = "docx"
     odt = "odt"
 
@@ -1240,28 +1205,42 @@ class PdfToWordParams(ApiModel):
     This endpoint converts a given PDF file to a Word document format. Input:PDF Output:WORD Type:SISO
     """
 
-    output_format: OutputFormat5 = Field(..., description="The output Word document format")
-    use_stirling_office_convert: bool | None = None
+    output_format: OutputFormat4 = Field(..., description="The output Word document format")
+
+
+class SheetLayout(StrEnum):
+    """
+    How the workbook is split into sheets. TABLE puts each table on its own sheet; PAGE puts each page on its own sheet; SINGLE puts the whole document on one sheet.
+    """
+
+    table = "TABLE"
+    page = "PAGE"
+    single = "SINGLE"
 
 
 class PdfToXlsxParams(ApiModel):
     """
-    Extracts tabular data from each page of a PDF and writes it into an Excel workbook, one sheet per table. Input:PDF Output:EXCEL Type:SISO
+    Extracts tabular data from each page of a PDF and writes it into an Excel workbook: one sheet per table by default, or one sheet per page, or everything on one sheet. Tables are found with or without ruled borders, and a table that continues across pages stays on one sheet. Scanned pages need OCR first. Input:PDF Output:EXCEL Type:SISO
     """
 
     page_numbers: str = Field(
         "all",
         description="The pages to select, Supports ranges (e.g., '1,3,5-9'), or 'all' or functions in the format 'an+b' where 'a' is the multiplier of the page number 'n', and 'b' is a constant (e.g., '2n+1', '3n', '6n-5')",
     )
-    use_stirling_office_convert: bool | None = None
+    sheet_layout: SheetLayout = Field(
+        SheetLayout.table,
+        description="How the workbook is split into sheets. TABLE puts each table on its own sheet; PAGE puts each page on its own sheet; SINGLE puts the whole document on one sheet.",
+    )
+    table_detection: TableDetection = Field(
+        TableDetection.balanced,
+        description="How sure a grid must look to count as a table. STRICT leaves out the most page headers, letterheads and chart labels, and the odd small table; LENIENT keeps nearly every table, and more of those; BALANCED is between.",
+    )
 
 
 class PdfToXmlParams(ApiModel):
     """
     This endpoint converts a PDF file to an XML file. Input:PDF Output:XML Type:SISO
     """
-
-    use_stirling_office_convert: bool | None = None
 
 
 class CustomMode(StrEnum):
@@ -1319,19 +1298,6 @@ class Style(ApiModel):
         Strategy.auto,
         description="AUTO removes covered page content and may rasterize affected pages. OVERLAY_ONLY draws text/range/image boxes without removal. IMAGE_FINALIZE rasterizes every output page. Whole-page wipes remove page content in every strategy; convertToImage also controls final rasterization independently.",
     )
-
-
-class RedactionArea(ApiModel):
-    """
-    Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points
-    """
-
-    color: str | None = Field(None, description="The color used to redact the specified area.")
-    height: float | None = Field(None, description="The height of the area to be redacted.")
-    page: int | None = Field(None, description="The page on which the area should be redacted.")
-    width: float | None = Field(None, description="The width of the area to be redacted.")
-    x: float | None = Field(None, description="The left edge point of the area to be redacted.")
-    y: float | None = Field(None, description="The top edge point of the area to be redacted.")
 
 
 class RemoveBlanksParams(ApiModel):
@@ -1403,7 +1369,7 @@ class RenameAttachmentParams(ApiModel):
 
 class RepairParams(ApiModel):
     """
-    This endpoint repairs a given PDF file by running Ghostscript (primary), qpdf (fallback), or PDFBox (if no external tools available). The PDF is first saved to a temporary location, repaired, read back, and then returned as a response. Input:PDF Output:PDF Type:SISO
+    This endpoint repairs a given PDF file in-process with Office Convert, falling back to JPDFium (qpdf-based), then PDFBox, and Ghostscript only when it is installed. No external tool is required. Input:PDF Output:PDF Type:SISO
     """
 
 
@@ -1493,9 +1459,19 @@ class SanitizePdfParams(ApiModel):
     remove_xmp_metadata: bool = Field(False, description="Remove XMP metadata from the PDF")
 
 
+class CustomUnit(StrEnum):
+    """
+    Unit of customWidth and customHeight.
+    """
+
+    mm = "mm"
+    cm = "cm"
+    in_ = "in"
+
+
 class Orientation1(StrEnum):
     """
-    Orientation to apply to the target page size. Ignored when pageSize is KEEP.
+    Orientation to apply to the target page size. Ignored when pageSize is KEEP or CUSTOM.
     """
 
     portrait = "PORTRAIT"
@@ -1504,7 +1480,7 @@ class Orientation1(StrEnum):
 
 class PageSize(StrEnum):
     """
-    The scale of pages in the output PDF. Acceptable values are A0-A6, LETTER, LEGAL, KEEP. KEEP keeps each page's own size.
+    The scale of pages in the output PDF. Acceptable values are A0-A6, LETTER, LEGAL, KEEP, CUSTOM. KEEP keeps each page's own size.
     """
 
     a0 = "A0"
@@ -1517,6 +1493,7 @@ class PageSize(StrEnum):
     letter = "LETTER"
     legal = "LEGAL"
     keep = "KEEP"
+    custom = "CUSTOM"
 
 
 class ScalePagesParams(ApiModel):
@@ -1524,13 +1501,24 @@ class ScalePagesParams(ApiModel):
     This operation takes an input PDF file and the size to scale the pages to in the output PDF file. Input:PDF Output:PDF Type:SISO
     """
 
+    custom_height: float | None = Field(
+        None,
+        description="Height of the output pages in customUnit. Required when pageSize is CUSTOM; between 3 points (about 1.06 mm) and 200 inches.",
+        gt=0.0,
+    )
+    custom_unit: CustomUnit = Field(CustomUnit.mm, description="Unit of customWidth and customHeight.")
+    custom_width: float | None = Field(
+        None,
+        description="Width of the output pages in customUnit. Required when pageSize is CUSTOM; between 3 points (about 1.06 mm) and 200 inches.",
+        gt=0.0,
+    )
     orientation: Orientation1 = Field(
         Orientation1.portrait,
-        description="Orientation to apply to the target page size. Ignored when pageSize is KEEP.",
+        description="Orientation to apply to the target page size. Ignored when pageSize is KEEP or CUSTOM.",
     )
     page_size: PageSize = Field(
         PageSize.keep,
-        description="The scale of pages in the output PDF. Acceptable values are A0-A6, LETTER, LEGAL, KEEP. KEEP keeps each page's own size.",
+        description="The scale of pages in the output PDF. Acceptable values are A0-A6, LETTER, LEGAL, KEEP, CUSTOM. KEEP keeps each page's own size.",
     )
     scale_factor: float = Field(
         1, description="The scale of the content on the pages of the output PDF. Acceptable values are floats.", ge=0.0
@@ -1756,7 +1744,7 @@ class UnlockPdfFormsParams(ApiModel):
 
 class Trapped(StrEnum):
     """
-    The trapped status of the document. Omit to remove it, which readers treat as Unknown.
+    The trapped status of the document. Omit to remove it unless keepOmitted=true; readers treat a missing value as Unknown.
     """
 
     true = "True"
@@ -1766,44 +1754,60 @@ class Trapped(StrEnum):
 
 class UpdateMetadataParams(ApiModel):
     """
-    Standard fields left out are cleared, so send the current values of the others too (see get-info-on-pdf). Dates use yyyy/MM/dd HH:mm:ss. deleteAll=true removes all metadata. Input:PDF Output:PDF Type:SISO
+    Standard fields left out are cleared unless keepOmitted=true, so otherwise send the current values of the others too (see get-info-on-pdf). Dates use yyyy/MM/dd HH:mm:ss. deleteAll=true removes all metadata. Input:PDF Output:PDF Type:SISO
     """
 
     all_request_params: dict[str, str] | None = Field(
         None,
         description='Custom metadata to add or update, e.g. {"Department":"Finance"}. Existing custom keys are kept. customKeyN/customValueN pairs also work.',
     )
-    author: str | None = Field(None, description="The author of the document. Omit to remove it.", examples=["author"])
+    author: str | None = Field(
+        None, description="The author of the document. Omit to remove it unless keepOmitted=true.", examples=["author"]
+    )
     creation_date: str | None = Field(
         None,
-        description="The creation date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it.",
+        description="The creation date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it unless keepOmitted=true.",
         examples=["2023/10/01 12:00:00"],
         pattern="yyyy/MM/dd HH:mm:ss",
     )
     creator: str | None = Field(
-        None, description="The creator of the document. Omit to remove it.", examples=["creator"]
+        None,
+        description="The creator of the document. Omit to remove it unless keepOmitted=true.",
+        examples=["creator"],
     )
     delete_all: bool = Field(
         False, description="True removes all metadata, including XMP, and ignores the other fields"
     )
+    keep_omitted: bool = Field(
+        False, description="True keeps the current value of every standard field left out, instead of removing it"
+    )
     keywords: str | None = Field(
-        None, description="The keywords for the document. Omit to remove it.", examples=["keywords"]
+        None,
+        description="The keywords for the document. Omit to remove it unless keepOmitted=true.",
+        examples=["keywords"],
     )
     modification_date: str | None = Field(
         None,
-        description="The modification date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it.",
+        description="The modification date of the document (format: yyyy/MM/dd HH:mm:ss). Omit to remove it unless keepOmitted=true.",
         examples=["2023/10/01 12:00:00"],
         pattern="yyyy/MM/dd HH:mm:ss",
     )
     producer: str | None = Field(
-        None, description="The producer of the document. Omit to remove it.", examples=["producer"]
+        None,
+        description="The producer of the document. Omit to remove it unless keepOmitted=true.",
+        examples=["producer"],
     )
     subject: str | None = Field(
-        None, description="The subject of the document. Omit to remove it.", examples=["subject"]
+        None,
+        description="The subject of the document. Omit to remove it unless keepOmitted=true.",
+        examples=["subject"],
     )
-    title: str | None = Field(None, description="The title of the document. Omit to remove it.", examples=["title"])
+    title: str | None = Field(
+        None, description="The title of the document. Omit to remove it unless keepOmitted=true.", examples=["title"]
+    )
     trapped: Trapped | None = Field(
-        None, description="The trapped status of the document. Omit to remove it, which readers treat as Unknown."
+        None,
+        description="The trapped status of the document. Omit to remove it unless keepOmitted=true; readers treat a missing value as Unknown.",
     )
 
 
@@ -1813,26 +1817,6 @@ class UrlToPdfParams(ApiModel):
     """
 
     url_input: str = Field(..., description="The input URL to be converted to a PDF file")
-
-
-class OutputFormat6(StrEnum):
-    """
-    Target vector format extension
-    """
-
-    eps = "eps"
-    ps = "ps"
-    pcl = "pcl"
-    xps = "xps"
-
-
-class VectorToPdfParams(ApiModel):
-    """
-    Converts PS, EPS and EPSF with Ghostscript; outputFormat is ignored. XPS and PCL are not supported. Input:POSTSCRIPT Output:PDF Type:SISO
-    """
-
-    output_format: OutputFormat6 = Field(OutputFormat6.eps, description="Target vector format extension")
-    prepress: Prepress = Field(Prepress.boolean_false, description="Apply Ghostscript prepress settings")
 
 
 class AutoRotatePdfParams(ApiModel):
@@ -1894,25 +1878,6 @@ class RedactExecuteParams(ApiModel):
     )
 
 
-class RedactParams(ApiModel):
-    """
-    Removes covered page content from selected areas and wipes selected whole pages. An affected page may be rasterized if native region removal cannot safely clear it. convertPDFToImage=true rasterizes every output page. Input:PDF Output:PDF Type:SISO
-    """
-
-    convert_pdf_to_image: bool = Field(
-        False,
-        description="Rasterize every output page, making page text unselectable. Redaction areas already remove covered page content by default.",
-    )
-    page_numbers: str | None = Field(
-        None, description="Pages to wipe completely, e.g. '1,3-5'. Omit to redact only the listed areas."
-    )
-    page_redaction_color: str = Field("#000000", description="The color used to fully redact certain pages")
-    redactions: list[RedactionArea] = Field(
-        ...,
-        description="Areas whose covered page content is removed: page (from 1), x and y of the top-left corner from the page's top-left, width and height, in points",
-    )
-
-
 class Model(
     RootModel[
         CbrToPdfParams
@@ -1934,13 +1899,11 @@ class Model(
         | PdfToPresentationParams
         | PdfToTextParams
         | PdfToUaParams
-        | PdfToVectorParams
         | PdfToWordParams
         | PdfToXlsxParams
         | PdfToXmlParams
         | SvgToPdfParams
         | UrlToPdfParams
-        | VectorToPdfParams
         | BookletImpositionParams
         | CropParams
         | EditTableOfContentsParams
@@ -1967,6 +1930,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -1985,7 +1949,6 @@ class Model(
         | AddPasswordParams
         | AddWatermarkParams
         | AutoRedactParams
-        | RedactParams
         | RedactExecuteParams
         | RemoveCertSignParams
         | RemovePasswordParams
@@ -2013,13 +1976,11 @@ class Model(
         | PdfToPresentationParams
         | PdfToTextParams
         | PdfToUaParams
-        | PdfToVectorParams
         | PdfToWordParams
         | PdfToXlsxParams
         | PdfToXmlParams
         | SvgToPdfParams
         | UrlToPdfParams
-        | VectorToPdfParams
         | BookletImpositionParams
         | CropParams
         | EditTableOfContentsParams
@@ -2046,6 +2007,7 @@ class Model(
         | CompressPdfParams
         | CreatePortfolioParams
         | DeleteAttachmentParams
+        | EmbedFontsParams
         | ExtractAttachmentsParams
         | ExtractImageScansParams
         | ExtractImagesParams
@@ -2064,7 +2026,6 @@ class Model(
         | AddPasswordParams
         | AddWatermarkParams
         | AutoRedactParams
-        | RedactParams
         | RedactExecuteParams
         | RemoveCertSignParams
         | RemovePasswordParams
@@ -2093,13 +2054,11 @@ type ParamToolModel = (
     | PdfToPresentationParams
     | PdfToTextParams
     | PdfToUaParams
-    | PdfToVectorParams
     | PdfToWordParams
     | PdfToXlsxParams
     | PdfToXmlParams
     | SvgToPdfParams
     | UrlToPdfParams
-    | VectorToPdfParams
     | BookletImpositionParams
     | CropParams
     | EditTableOfContentsParams
@@ -2126,6 +2085,7 @@ type ParamToolModel = (
     | CompressPdfParams
     | CreatePortfolioParams
     | DeleteAttachmentParams
+    | EmbedFontsParams
     | ExtractAttachmentsParams
     | ExtractImageScansParams
     | ExtractImagesParams
@@ -2144,7 +2104,6 @@ type ParamToolModel = (
     | AddPasswordParams
     | AddWatermarkParams
     | AutoRedactParams
-    | RedactParams
     | RedactExecuteParams
     | RemoveCertSignParams
     | RemovePasswordParams
@@ -2174,13 +2133,11 @@ class ToolEndpoint(StrEnum):
     PDF_TO_PRESENTATION = "/api/v1/convert/pdf/presentation"
     PDF_TO_TEXT = "/api/v1/convert/pdf/text"
     PDF_TO_UA = "/api/v1/convert/pdf/ua"
-    PDF_TO_VECTOR = "/api/v1/convert/pdf/vector"
     PDF_TO_WORD = "/api/v1/convert/pdf/word"
     PDF_TO_XLSX = "/api/v1/convert/pdf/xlsx"
     PDF_TO_XML = "/api/v1/convert/pdf/xml"
     SVG_TO_PDF = "/api/v1/convert/svg/pdf"
     URL_TO_PDF = "/api/v1/convert/url/pdf"
-    VECTOR_TO_PDF = "/api/v1/convert/vector/pdf"
     BOOKLET_IMPOSITION = "/api/v1/general/booklet-imposition"
     CROP = "/api/v1/general/crop"
     EDIT_TABLE_OF_CONTENTS = "/api/v1/general/edit-table-of-contents"
@@ -2207,6 +2164,7 @@ class ToolEndpoint(StrEnum):
     COMPRESS_PDF = "/api/v1/misc/compress-pdf"
     CREATE_PORTFOLIO = "/api/v1/misc/create-portfolio"
     DELETE_ATTACHMENT = "/api/v1/misc/delete-attachment"
+    EMBED_FONTS = "/api/v1/misc/embed-fonts"
     EXTRACT_ATTACHMENTS = "/api/v1/misc/extract-attachments"
     EXTRACT_IMAGE_SCANS = "/api/v1/misc/extract-image-scans"
     EXTRACT_IMAGES = "/api/v1/misc/extract-images"
@@ -2225,7 +2183,6 @@ class ToolEndpoint(StrEnum):
     ADD_PASSWORD = "/api/v1/security/add-password"
     ADD_WATERMARK = "/api/v1/security/add-watermark"
     AUTO_REDACT = "/api/v1/security/auto-redact"
-    REDACT = "/api/v1/security/redact"
     REDACT_EXECUTE = "/api/v1/security/redact-execute"
     REMOVE_CERT_SIGN = "/api/v1/security/remove-cert-sign"
     REMOVE_PASSWORD = "/api/v1/security/remove-password"
@@ -2253,13 +2210,11 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.PDF_TO_PRESENTATION: PdfToPresentationParams,
     ToolEndpoint.PDF_TO_TEXT: PdfToTextParams,
     ToolEndpoint.PDF_TO_UA: PdfToUaParams,
-    ToolEndpoint.PDF_TO_VECTOR: PdfToVectorParams,
     ToolEndpoint.PDF_TO_WORD: PdfToWordParams,
     ToolEndpoint.PDF_TO_XLSX: PdfToXlsxParams,
     ToolEndpoint.PDF_TO_XML: PdfToXmlParams,
     ToolEndpoint.SVG_TO_PDF: SvgToPdfParams,
     ToolEndpoint.URL_TO_PDF: UrlToPdfParams,
-    ToolEndpoint.VECTOR_TO_PDF: VectorToPdfParams,
     ToolEndpoint.BOOKLET_IMPOSITION: BookletImpositionParams,
     ToolEndpoint.CROP: CropParams,
     ToolEndpoint.EDIT_TABLE_OF_CONTENTS: EditTableOfContentsParams,
@@ -2286,6 +2241,7 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.COMPRESS_PDF: CompressPdfParams,
     ToolEndpoint.CREATE_PORTFOLIO: CreatePortfolioParams,
     ToolEndpoint.DELETE_ATTACHMENT: DeleteAttachmentParams,
+    ToolEndpoint.EMBED_FONTS: EmbedFontsParams,
     ToolEndpoint.EXTRACT_ATTACHMENTS: ExtractAttachmentsParams,
     ToolEndpoint.EXTRACT_IMAGE_SCANS: ExtractImageScansParams,
     ToolEndpoint.EXTRACT_IMAGES: ExtractImagesParams,
@@ -2304,7 +2260,6 @@ OPERATIONS: dict[ToolEndpoint, ParamToolModelType] = {
     ToolEndpoint.ADD_PASSWORD: AddPasswordParams,
     ToolEndpoint.ADD_WATERMARK: AddWatermarkParams,
     ToolEndpoint.AUTO_REDACT: AutoRedactParams,
-    ToolEndpoint.REDACT: RedactParams,
     ToolEndpoint.REDACT_EXECUTE: RedactExecuteParams,
     ToolEndpoint.REMOVE_CERT_SIGN: RemoveCertSignParams,
     ToolEndpoint.REMOVE_PASSWORD: RemovePasswordParams,

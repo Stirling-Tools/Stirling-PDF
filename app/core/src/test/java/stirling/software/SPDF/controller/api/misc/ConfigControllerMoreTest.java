@@ -110,7 +110,7 @@ class ConfigControllerMoreTest {
 
             assertThat(body).containsEntry("storageEnabled", expectedStorage);
             assertThat(body).containsEntry("storageGroupSigningEnabled", expectedSigning);
-            assertThat(body).containsEntry("storageSharingEnabled", false);
+            assertThat(body).containsEntry("storageSharingEnabled", expectedStorage);
         }
 
         @Test
@@ -218,21 +218,68 @@ class ConfigControllerMoreTest {
         }
 
         @Test
-        @DisplayName("gates Microsoft account connections and never exposes the secret")
-        void microsoftAccountConnections() {
+        @DisplayName(
+                "exposes the Microsoft app but never its secret, and gates account connections")
+        void microsoftEnabled() {
             ApplicationProperties.Premium.ProFeatures.Microsoft microsoft =
                     applicationProperties.getPremium().getProFeatures().getMicrosoft();
             microsoft.setClientId("app-id");
             microsoft.setClientSecret("server-only");
             HttpServletRequest request = mock(HttpServletRequest.class);
             assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("microsoftClientId")
                     .containsEntry("microsoftAccountConnections", false);
 
             microsoft.setEnabled(true);
+            microsoft.setTenant("organizations");
             Map<String, Object> body = bodyOf(newController().getAppConfig(request));
 
-            assertThat(body).containsKey("microsoftAccountConnections");
+            assertThat(body).containsEntry("microsoftEnabled", true);
+            assertThat(body).containsEntry("microsoftClientId", "app-id");
+            assertThat(body).containsEntry("microsoftTenant", "organizations");
+            assertThat(body).containsEntry("microsoftAllowEditorSaves", true);
             assertThat(body.values()).doesNotContain("server-only");
+        }
+
+        @Test
+        @DisplayName("mentions Purview protection only when the server has it on")
+        void purviewProtection() {
+            ApplicationProperties.Premium.ProFeatures.Microsoft microsoft =
+                    applicationProperties.getPremium().getProFeatures().getMicrosoft();
+            HttpServletRequest request = mock(HttpServletRequest.class);
+            applicationProperties.getSecurity().setEnableLogin(true);
+            microsoft.setEnabled(true);
+            microsoft.setClientId("app-id");
+            microsoft.setClientSecret("server-only");
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
+
+            microsoft.getRightsManagement().setEnabled(true);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .containsEntry("purviewProtectionEnabled", true);
+
+            microsoft.setEnabled(false);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
+        }
+
+        @Test
+        @DisplayName("does not offer Purview protection where no account can be connected")
+        void purviewProtectionNeedsAccounts() {
+            ApplicationProperties.Premium.ProFeatures.Microsoft microsoft =
+                    applicationProperties.getPremium().getProFeatures().getMicrosoft();
+            HttpServletRequest request = mock(HttpServletRequest.class);
+            microsoft.setEnabled(true);
+            microsoft.getRightsManagement().setEnabled(true);
+            applicationProperties.getSecurity().setEnableLogin(true);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
+
+            microsoft.setClientId("app-id");
+            microsoft.setClientSecret("server-only");
+            applicationProperties.getSecurity().setEnableLogin(false);
+            assertThat(bodyOf(newController().getAppConfig(request)))
+                    .doesNotContainKey("purviewProtectionEnabled");
         }
 
         @Test

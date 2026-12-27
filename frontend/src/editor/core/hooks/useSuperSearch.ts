@@ -16,6 +16,8 @@ import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { ViewerContext } from "@editor/contexts/ViewerContext";
 import { usePortalAccess } from "@editor/hooks/usePortalAccess";
+import { isProcessorGateOpen } from "@editor/hooks/processorSearchGate";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useFileActions } from "@editor/contexts/file/fileHooks";
 import { fileStorage } from "@editor/services/fileStorage";
@@ -29,6 +31,7 @@ import {
   FUZZY_MIN_SCORE,
 } from "@editor/utils/fuzzySearch";
 import type { StirlingFileStub } from "@editor/types/fileContext";
+import type { FileId } from "@editor/types/file";
 import type { ToolId } from "@editor/types/toolId";
 import {
   isComingSoonTool,
@@ -46,6 +49,15 @@ import {
   type ProcessorSearchEntry,
 } from "@editor/data/processorSearchIndex";
 import { useProcessorEntityGroups } from "@editor/data/processorEntitySearch";
+import {
+  ACCESSIBILITY_SEARCH_INDEX,
+  type AccessibilitySearchAction,
+} from "@editor/data/accessibilitySearchIndex";
+import { reportFocus } from "@editor/hooks/tools/checkAccessibility/reportFocus";
+import {
+  useEditOrReview,
+  useCanOpenReview,
+} from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import {
   PORTAL_ENTITY_SCOPE_DEFS,
   PORTAL_DOCS_SCOPE_ID,
@@ -84,18 +96,6 @@ const GROUP_ORDER: SuperSearchGroupId[] = [
   "processor",
 ];
 
-/**
- * Whether the current user can enter the Processor at all: explicit portal
- * access, admin, or single-user mode with login disabled. Null gates (config
- * still loading) stay closed.
- */
-export function isProcessorGateOpen(gates: SuperSearchGates | null): boolean {
-  return (
-    !!gates &&
-    (gates.portalAccessible === true || gates.isAdmin || !gates.loginEnabled)
-  );
-}
-
 /** The editor's visibility gates, from app config + the session's flags. */
 export function useSuperSearchGates(): SuperSearchGates | null {
   const authState = useAuth();
@@ -103,6 +103,7 @@ export function useSuperSearchGates(): SuperSearchGates | null {
   // Through the seam, not authState: on SaaS the editor's Supabase session
   // carries no permission flags, so reading it here hid every processor lane.
   const portalAccessible = usePortalAccess();
+  const offlineLicensed = useOfflineLicensed();
   return useMemo(
     () =>
       config
@@ -112,9 +113,17 @@ export function useSuperSearchGates(): SuperSearchGates | null {
             portalAccessible,
             isAnonymous: authState.isAnonymous,
             showSettingsWhenNoLogin: config.showSettingsWhenNoLogin ?? true,
+            mcpEnabled: config.mcpEnabled ?? false,
+            offlineLicensed,
           }
         : null,
-    [authState.isAdmin, authState.isAnonymous, portalAccessible, config],
+    [
+      authState.isAdmin,
+      authState.isAnonymous,
+      portalAccessible,
+      offlineLicensed,
+      config,
+    ],
   );
 }
 
@@ -278,15 +287,19 @@ export function rankToolResults(
 ): SuperSearchResult[] {
   if (!trimmed) return [];
   // Coming-soon placeholders are listed in the catalogue but can't open —
-  // selecting one would land on the "tool not found" panel.
+  // selecting one would land on the "tool not found" panel. Tools kept out of
+  // the tool list have nothing usable to open either.
   const entries = (
     Object.entries(registry) as [ToolId, ToolRegistry[ToolId] | undefined][]
-  ).filter(([id, tool]) => tool && !isComingSoonTool(id, tool));
+  ).filter(
+    ([id, tool]) =>
+      tool && !tool.hiddenFromToolList && !isComingSoonTool(id, tool),
+  );
   return rankByFuzzy(entries, trimmed, [
     ([id]) => idToWords(id),
     ([, v]) => v?.name ?? "",
     ([, v]) => v?.description ?? "",
-    ([, v]) => v?.synonyms?.join(" ") ?? "",
+    ([, v]) => v?.synonyms ?? [],
   ])
     .slice(0, limit)
     .map(({ item: [id, tool], score }) => ({
@@ -333,6 +346,8 @@ export function rankSettingsResults(
     // The processor's own sections mirror its nav builder's portalAccess gate.
     if (s.requiresPortalAccess && gates?.portalAccessible !== true)
       return false;
+    if (s.hiddenWhenOfflineLicensed && gates?.offlineLicensed) return false;
+    if (s.requiresMcp && gates?.mcpEnabled !== true) return false;
     return true;
   });
   // Row context: the display label of the section the row lives in.
@@ -420,6 +435,31 @@ export function rankSettingsResults(
   return [...rows, ...sections, ...contentMatches]
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
+}
+
+export function rankAccessibilityResults(
+  trimmed: string,
+  t: TFunction,
+  openAccessibility: (action: AccessibilitySearchAction) => void,
+  limit = GROUP_RESULT_CEILING,
+): SuperSearchResult[] {
+  if (!trimmed) return [];
+  const toolName = t("home.checkAccessibility.title", "PDF accessibility");
+  return rankByFuzzy(ACCESSIBILITY_SEARCH_INDEX, trimmed, [
+    (e) => t(e.labelKey, e.labelFallback),
+    (e) => e.labelFallback,
+    (e) => e.keywords,
+  ])
+    .slice(0, limit)
+    .map(({ item, score }) => ({
+      key: `accessibility:${item.id}`,
+      group: "tools",
+      title: t(item.labelKey, item.labelFallback),
+      subtitle: toolName,
+      iconName: item.iconName,
+      score,
+      onSelect: () => openAccessibility(item.opens),
+    }));
 }
 
 export function rankProcessorResults(
@@ -573,6 +613,32 @@ export function useSuperSearch(
     [navigate],
   );
 
+  const { startReview } = useEditOrReview();
+  const openAccessibility = useCallback(
+    (action: AccessibilitySearchAction) => {
+      const activeFileId = viewerRef.current?.activeFileId;
+      // With no file to review, the tool asks for one.
+      if (!activeFileId) {
+        openTool("checkAccessibility");
+        return;
+      }
+      const fileId = activeFileId as FileId;
+      if (action.kind === "report") {
+        reportFocus.set({ fileId, control: action.control });
+        openTool("checkAccessibility");
+        return;
+      }
+      startReview({
+        fileId,
+        pageIndex: 0,
+        target: action.start,
+        autoTag: action.autoTag,
+      });
+    },
+    [openTool, startReview],
+  );
+  const accessibilityAvailable = useCanOpenReview();
+
   // --- Assemble ----------------------------------------------------------
   const gates = useSuperSearchGates();
 
@@ -595,7 +661,14 @@ export function useSuperSearch(
           ? rankFileResults(stubs, trimmed, openFile)
           : [],
         tools: scopeEnabled("tools")
-          ? rankToolResults(toolRegistry, trimmed, openTool)
+          ? [
+              ...rankToolResults(toolRegistry, trimmed, openTool),
+              ...(accessibilityAvailable
+                ? rankAccessibilityResults(trimmed, t, openAccessibility)
+                : []),
+            ]
+              .sort((a, b) => b.score - a.score)
+              .slice(0, GROUP_RESULT_CEILING)
           : [],
         settings: scopeEnabled("settings")
           ? rankSettingsResults(trimmed, t, gates, openSettings)
@@ -635,6 +708,8 @@ export function useSuperSearch(
     openFile,
     toolRegistry,
     openTool,
+    accessibilityAvailable,
+    openAccessibility,
     gates,
     openSettings,
     selectProcessorEntry,

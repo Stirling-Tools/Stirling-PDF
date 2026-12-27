@@ -2,6 +2,8 @@ package stirling.software.saas.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockFilterChain;
@@ -117,6 +121,20 @@ class SupabaseAuthenticationFilterTest {
     }
 
     @Test
+    void mixedCredentialsCannotInstallADifferentBearerIdentity() throws Exception {
+        request.setRequestURI("/api/v1/something");
+        request.setMethod("POST");
+        request.addHeader("X-API-KEY", "api-key-123");
+        request.addHeader("Authorization", "bEaReR token");
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(401);
+        verify(apiKeyAuthenticationService, never()).authenticate(any());
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
     void invalidApiKeyTriggers401() throws Exception {
         when(apiKeyAuthenticationService.authenticate("nope")).thenReturn(Optional.empty());
 
@@ -177,7 +195,7 @@ class SupabaseAuthenticationFilterTest {
         assertThat(response.getStatus()).isEqualTo(401);
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         verify(userService, never()).saveUser(any());
-        verify(saasTeamService, never()).saveUserWithPersonalTeam(any());
+        verify(saasTeamService, never()).provisionUser(any(), anyBoolean());
     }
 
     @Test
@@ -189,7 +207,8 @@ class SupabaseAuthenticationFilterTest {
         when(supabaseUserService.getUser(supabaseId))
                 .thenReturn(supabaseUserMatching(supabaseId, "bob@example.com", false));
         when(supabaseUserService.findLinkedUser(supabaseId)).thenReturn(Optional.empty());
-        when(saasTeamService.saveUserWithPersonalTeam(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(saasTeamService.provisionUser(any(User.class), eq(true)))
+                .thenAnswer(inv -> inv.getArgument(0));
 
         request.setRequestURI("/api/v1/something");
         request.setMethod("POST");
@@ -199,7 +218,7 @@ class SupabaseAuthenticationFilterTest {
 
         verify(supabaseUserService).createSupabaseUser(supabaseId, "bob@example.com", false);
         // Own personal team, never the shared Default team, written with the user.
-        verify(saasTeamService, times(1)).saveUserWithPersonalTeam(any(User.class));
+        verify(saasTeamService, times(1)).provisionUser(any(User.class), eq(true));
         verify(teamService, never()).getOrCreateDefaultTeam();
         assertThat(SecurityContextHolder.getContext().getAuthentication())
                 .isInstanceOf(EnhancedJwtAuthenticationToken.class);
@@ -214,7 +233,7 @@ class SupabaseAuthenticationFilterTest {
         when(supabaseUserService.getUser(supabaseId))
                 .thenReturn(supabaseUserMatching(supabaseId, "carol@example.com", false));
         when(supabaseUserService.findLinkedUser(supabaseId)).thenReturn(Optional.empty());
-        when(saasTeamService.saveUserWithPersonalTeam(any(User.class)))
+        when(saasTeamService.provisionUser(any(User.class), eq(true)))
                 .thenAnswer(
                         inv -> {
                             User u = inv.getArgument(0);
@@ -230,7 +249,7 @@ class SupabaseAuthenticationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        verify(saasTeamService, times(1)).saveUserWithPersonalTeam(any(User.class));
+        verify(saasTeamService, times(1)).provisionUser(any(User.class), eq(true));
     }
 
     @Test
@@ -242,7 +261,7 @@ class SupabaseAuthenticationFilterTest {
         when(supabaseUserService.getUser(supabaseId))
                 .thenReturn(supabaseUserMatching(supabaseId, "dave@example.com", false));
         when(supabaseUserService.findLinkedUser(supabaseId)).thenReturn(Optional.empty());
-        when(saasTeamService.saveUserWithPersonalTeam(any(User.class)))
+        when(saasTeamService.provisionUser(any(User.class), eq(true)))
                 .thenAnswer(
                         inv -> {
                             User u = inv.getArgument(0);
@@ -258,7 +277,7 @@ class SupabaseAuthenticationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        verify(saasTeamService, times(1)).saveUserWithPersonalTeam(any(User.class));
+        verify(saasTeamService, times(1)).provisionUser(any(User.class), eq(true));
     }
 
     @Test
@@ -270,7 +289,7 @@ class SupabaseAuthenticationFilterTest {
         when(supabaseUserService.getUser(supabaseId))
                 .thenReturn(supabaseUserMatching(supabaseId, "eve@example.com", false));
         when(supabaseUserService.findLinkedUser(supabaseId)).thenReturn(Optional.empty());
-        when(saasTeamService.saveUserWithPersonalTeam(any(User.class)))
+        when(saasTeamService.provisionUser(any(User.class), eq(true)))
                 .thenAnswer(
                         inv -> {
                             User u = inv.getArgument(0);
@@ -286,7 +305,7 @@ class SupabaseAuthenticationFilterTest {
 
         filter.doFilter(request, response, chain);
 
-        verify(saasTeamService, times(1)).saveUserWithPersonalTeam(any(User.class));
+        verify(saasTeamService, times(1)).provisionUser(any(User.class), eq(true));
     }
 
     @Test
@@ -337,7 +356,56 @@ class SupabaseAuthenticationFilterTest {
         verify(jwtDecoder, never()).decode(any());
     }
 
-    // -------- helpers --------
+    @Test
+    void companyCeremonyNeverProvisionsAPersonalTeam() throws Exception {
+        request.setRequestURI("/api/v1/company-sso/complete");
+        request.setMethod("POST");
+        request.addHeader("Authorization", "Bearer company-token");
+        filter.doFilter(request, response, chain);
+        verify(jwtDecoder, never()).decode(any());
+        org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService);
+        assertThat(chain.getRequest()).isSameAs(request);
+    }
+
+    @Test
+    void admittedCompanyIdentityUsesTheOriginalAccountWithoutProvisioning() throws Exception {
+        var policy = org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        Jwt jwt = jwtFor(UUID.randomUUID(), "company@example.com", false, "sso:provider");
+        User original = newUser("original@example.com");
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+        when(policy.resolve(jwt)).thenReturn(Optional.of(original));
+        request.setRequestURI("/api/v1/team/my");
+        request.setMethod("GET");
+        request.addHeader("Authorization", "Bearer token");
+        filter.doFilter(request, response, chain);
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .isSameAs(original);
+        verify(policy).assertAccess(original, jwt);
+        org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService, supabaseUserService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Bearer", "bearer", "bEaReR"})
+    void unadmittedCompanyIdentityIsRedirectedBeforeAnyUserCreation(String scheme)
+            throws Exception {
+        var policy = org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        Jwt jwt = jwtFor(UUID.randomUUID(), "company@example.com", false, "sso:provider");
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+        when(policy.resolve(jwt))
+                .thenThrow(
+                        new stirling.software.saas.sso.CompanySsoException(
+                                "COMPANY_SSO_REQUIRED", "Sign in"));
+        request.setRequestURI("/api/v1/team/my");
+        request.setMethod("GET");
+        request.addHeader("Authorization", scheme + " token");
+        filter.doFilter(request, response, chain);
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentAsString()).contains("COMPANY_SSO_REQUIRED");
+        assertThat(chain.getRequest()).isNull();
+        org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService, supabaseUserService);
+    }
 
     private User newUser(String username) {
         User u = new User();

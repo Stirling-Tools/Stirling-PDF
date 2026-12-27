@@ -450,6 +450,7 @@ function fakeGitHub(
     rest: {
       repos: {
         getCollaboratorPermissionLevel: async ({ username }) => ({ data: { permission: writers.includes(username) ? "write" : "read" } }),
+        createCommitStatus: async () => assert.fail("no statuses"),
       },
       issues: {
         createComment: async ({ issue_number }) => write(`comment #${issue_number}`),

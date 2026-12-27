@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import apiClient from "@editor/services/apiClient";
+import { serverErrorReason } from "@editor/services/errorUtils";
 import { alert } from "@editor/components/toast";
 import { fileStorage } from "@editor/services/fileStorage";
 import { createFileFromApiResponse } from "@editor/utils/fileResponseUtils";
@@ -10,6 +11,7 @@ import {
   SignRequestDetail,
   SessionSummary,
   SessionDetail,
+  SessionStampSettings,
 } from "@editor/types/signingSession";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
 import { needsSignature } from "@editor/utils/signingItems";
@@ -20,14 +22,13 @@ import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFile
 import { useSigningSessions } from "@editor/hooks/signing/useSigningSessions";
 import { markSigningItemSeen } from "@editor/services/signingSeenStore";
 import { useAuth } from "@editor/auth/UseSession";
-import type { SignatureSettings } from "@editor/components/tools/certSign/SignatureSettingsInput";
 
 /** The session workflow currently shown in the workspace. */
 export type SigningView = "list" | "detail" | "request";
 
 /** The owner's appearance settings as session workflowMetadata; unset keys are omitted, not null. */
 export function buildWorkflowMetadata(
-  settings: SignatureSettings,
+  settings: Partial<SessionStampSettings>,
 ): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries({
@@ -35,7 +36,8 @@ export function buildWorkflowMetadata(
       pageNumber: settings.pageNumber,
       reason: settings.reason?.trim() || undefined,
       location: settings.location?.trim() || undefined,
-      showLogo: settings.showLogo,
+      showLogo: settings.showWatermark,
+      showCertificateDetails: settings.showCertificateDetails,
       includeSummaryPage: settings.includeSummaryPage,
     }).filter(([, value]) => value !== undefined && value !== null),
   );
@@ -113,13 +115,13 @@ function acknowledgeRequest(
   });
 }
 
-function isParticipantAccessExpired(error: unknown): boolean {
-  return (
-    isAxiosError(error) &&
-    error.response?.status === 403 &&
-    typeof error.response.data === "string" &&
-    error.response.data.includes("Participant access expired")
-  );
+/** True for the 403 the server sends once a participant's access has lapsed, raw text or ProblemDetail. */
+async function isParticipantAccessExpired(error: unknown): Promise<boolean> {
+  if (!isAxiosError(error) || error.response?.status !== 403) return false;
+  const data = error.response.data;
+  const reason =
+    typeof data === "string" ? data : await serverErrorReason(error);
+  return reason?.includes("Participant access expired") ?? false;
 }
 
 /** Fetches sessions, creates requests and supplies documents and overlays to the signing workspace. */
@@ -451,7 +453,8 @@ export function useSigningSessionController(
       );
     } catch (error) {
       if (version !== openVersion.current) return;
-      const accessExpired = isParticipantAccessExpired(error);
+      const accessExpired = await isParticipantAccessExpired(error);
+      if (version !== openVersion.current) return;
       if (accessExpired) {
         markSigningItemSeen(accountId, { ...request, kind: "request" });
         void refetch();
@@ -571,7 +574,7 @@ export function useSigningSessionController(
   };
 
   const createSession = async (
-    signatureSettings: SignatureSettings,
+    signatureSettings: SessionStampSettings,
     selectedUserIds: number[],
     dueDate: string,
     document?: StirlingFile,
