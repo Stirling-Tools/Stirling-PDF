@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 # Strip common currency symbols and thousands separators before parsing.
 STRIP_PATTERN = re.compile(r"[£$€¥,\s]|(?<=\d)['’](?=\d{3})")
 
-_NOT_DIGITS = re.compile(r"[£$€¥()\s+-]")
+_NOT_DIGITS = re.compile(r"[£$€¥()\s+-]|(?<=\d)['’](?=\d{3})")
 _COMMA_DECIMAL = re.compile(r"(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?")
 _POINT_DECIMAL = re.compile(r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?")
 

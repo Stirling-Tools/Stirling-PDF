@@ -285,6 +285,15 @@ def test_numbers_are_read_in_the_convention_the_table_uses(
     assert [(d.stated, d.expected[:6]) for d in found] == expected
 
 
+@pytest.mark.parametrize(("gross", "errors"), [("1’190,00", 0), ("1'190,00", 0), ("1’910,00", 1)])
+def test_apostrophe_grouping_is_read_alongside_decimal_commas(
+    evaluator: FormulaEvaluator, gross: str, errors: int
+) -> None:
+    table = f'Item,Net,Tax,Gross\nPosters,"1’000,00","190,00","{gross}"\n'
+
+    assert len(evaluator.evaluate(0, table, "col3 = col1 + col2", "each_row", "gross")) == errors
+
+
 def test_dates_do_not_stop_decimal_commas_being_recognised(evaluator: FormulaEvaluator) -> None:
     table = 'Datum,Netto,MwSt.,Brutto\n12.03.2026,"1.000,00 €","190,00 €","1.190,00 €"\n'
 
