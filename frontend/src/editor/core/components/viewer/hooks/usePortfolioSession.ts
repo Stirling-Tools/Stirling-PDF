@@ -8,6 +8,8 @@ import {
 } from "@editor/utils/portfolioMembers";
 import { isPdfFile } from "@editor/utils/fileUtils";
 
+export const openedPortfolioMembers = new WeakSet<File>();
+
 // Keeps a portfolio pinned while its members are read, so the panel outlives
 // opening one. Members match by name; their file ids are assigned after the click.
 
@@ -16,6 +18,10 @@ export interface PortfolioSession {
   members: PdfAttachmentObject[];
   autoOpen: boolean;
 }
+
+const isSessionMember = (session: PortfolioSession, file: File) =>
+  openedPortfolioMembers.has(file) ||
+  (!isPdfFile(file) && session.members.some((m) => m.name === file.name));
 
 export function usePortfolioSession(
   activeFile: File | null,
@@ -53,9 +59,8 @@ export function usePortfolioSession(
         setCheckedFile(activeFile);
         return;
       }
-      const member = session.members.find((m) => m.name === activeFile.name);
-      if (member) {
-        setActiveMemberName(member.name);
+      if (isSessionMember(session, activeFile)) {
+        setActiveMemberName(activeFile.name);
         setCheckedFile(activeFile);
         return;
       }
@@ -121,7 +126,7 @@ export function usePortfolioSession(
   const inActiveSession =
     !!session &&
     (activeFile === session.file ||
-      session.members.some((member) => member.name === activeFile?.name));
+      (!!activeFile && isSessionMember(session, activeFile)));
   const preparing =
     !!activeFile &&
     isPdfFile(activeFile) &&

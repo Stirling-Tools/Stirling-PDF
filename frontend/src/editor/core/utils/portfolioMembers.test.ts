@@ -13,14 +13,9 @@ const EMPTY_PASSWORD_PORTFOLIO = path.join(
   import.meta.dirname,
   "../tests/test-fixtures/portfolio-aes-empty-password.pdf",
 );
-const ACROBAT_SIGN_PORTFOLIO = path.join(
-  import.meta.dirname,
-  "../tests/test-fixtures/acrobat-sign-portfolio-aes.pdf",
-);
-const RESTRICTED_MEMBER = path.join(
-  import.meta.dirname,
-  "../tests/test-fixtures/portfolio-member-restricted-aes.pdf",
-);
+const fixtures = path.join(import.meta.dirname, "../tests/test-fixtures");
+const SIGN_PORTFOLIO = path.join(fixtures, "acrobat-sign-portfolio-aes.pdf");
+const RESTRICTED = path.join(fixtures, "portfolio-member-restricted-aes.pdf");
 
 const buildPdf = async (options: {
   collection: boolean;
@@ -72,8 +67,10 @@ const fixtureFile = (bytes: Uint8Array, name = "portfolio.pdf") =>
 
 const pageSizes = async (file: File) => {
   const doc = await PDFDocument.load(await file.arrayBuffer());
-  return doc.getPages().map((page) => [page.getWidth(), page.getHeight()]);
+  return doc.getPages().map((p) => `${p.getWidth()}x${p.getHeight()}`);
 };
+
+const expectedPages = ["200x300", "200x300", "220x400"];
 
 describe("readPortfolioMembers", () => {
   it("decodes a member's mime type rather than returning the escaped name token", async () => {
@@ -161,28 +158,20 @@ describe("flattenAcrobatSignPortfolio", () => {
     const flattened = await flattenAcrobatSignPortfolio(file);
 
     expect(flattened).toMatchObject({ complete: false });
-    expect(await pageSizes(flattened!.file)).toEqual([
-      [200, 300],
-      [200, 300],
-      [220, 400],
-    ]);
+    expect(await pageSizes(flattened!.file)).toEqual(expectedPages);
   });
 
   it("flattens an encrypted Acrobat Sign portfolio with an encrypted member", async () => {
-    const bytes = new Uint8Array(await readFile(ACROBAT_SIGN_PORTFOLIO));
+    const bytes = new Uint8Array(await readFile(SIGN_PORTFOLIO));
     const flattened = await flattenAcrobatSignPortfolio(fixtureFile(bytes));
 
     expect(flattened).toMatchObject({ complete: true, encrypted: true });
-    expect(await pageSizes(flattened!.file)).toEqual([
-      [200, 300],
-      [200, 300],
-      [220, 400],
-    ]);
+    expect(await pageSizes(flattened!.file)).toEqual(expectedPages);
   });
 
   it("intersects the permissions of included members", async () => {
     const agreement = await memberPdf([200, 300]);
-    const restricted = new Uint8Array(await readFile(RESTRICTED_MEMBER));
+    const restricted = new Uint8Array(await readFile(RESTRICTED));
     const file = await buildPdf({
       collection: true,
       creator: "Acrobat Sign",
@@ -196,9 +185,7 @@ describe("flattenAcrobatSignPortfolio", () => {
     const flattened = await flattenAcrobatSignPortfolio(file);
 
     expect(flattened).toMatchObject({ complete: true, encrypted: true });
-    expect(flattened!.permissions & 4).toBe(0);
-    expect(flattened!.permissions & 16).toBe(0);
-    expect(flattened!.permissions & 2048).toBe(0);
+    expect(flattened!.permissions & (4 | 16 | 2048)).toBe(0);
   });
 
   it("leaves other portfolios for the portfolio panel", async () => {
@@ -214,7 +201,7 @@ describe("flattenAcrobatSignPortfolio", () => {
   });
 
   it("caches a completed preview and aborts cleanly", async () => {
-    const bytes = new Uint8Array(await readFile(ACROBAT_SIGN_PORTFOLIO));
+    const bytes = new Uint8Array(await readFile(SIGN_PORTFOLIO));
     const file = fixtureFile(bytes);
     const first = await flattenAcrobatSignPortfolio(file);
     expect(first).not.toBeNull();

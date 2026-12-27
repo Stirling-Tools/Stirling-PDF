@@ -793,7 +793,7 @@ export const BookmarkSidebar = ({
           </Text>
         </Stack>
       )}
-      {showEmptyState && !isAddingBookmark && !mutationLocked && (
+      {showEmptyState && !isAddingBookmark && (
         <Stack align="center" gap="sm" py="lg">
           <Icon
             name="bookmark-plus"
@@ -808,6 +808,7 @@ export const BookmarkSidebar = ({
             size="sm"
             onClick={handleOpenAddBookmark}
             leftSection={<Icon name="plus" size="1rem" />}
+            style={{ display: mutationLocked ? "none" : undefined }}
           >
             {t("viewer.bookmarks.addBookmark", "Add bookmark")}
           </Button>
