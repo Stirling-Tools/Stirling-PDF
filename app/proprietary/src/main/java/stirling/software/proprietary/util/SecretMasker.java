@@ -39,15 +39,16 @@ public final class SecretMasker {
             RegexPatternUtils.getInstance()
                     .getPattern(
                             // Password names also occur inside camelCase fields and arg_ audit
-                            // keys, as do camelCase *Token, *Secret and *Key suffixes
-                            // (participantToken, mfaSecret, customGlobalAPIKey); requireToken is a
+                            // keys, as do camelCase *Token, *Secret, *Key and *Proof suffixes
+                            // (participantToken, mfaSecret, customGlobalAPIKey, licenseProof,
+                            // which can hold the raw premium.key); requireToken is a
                             // signing flag, not a token. A bare code or pin is a secret only as the
                             // whole name, and key only as a dotted setting's last part
                             // (premium.key), so country_code and the settings API's own "key"
                             // argument naming the setting stay readable.
                             // The rest are bounded by separators, not \b, so snake_case keys like
                             // refresh_token match.
-                            "(?i)password|passphrase|(?-i:[a-zA-Z](?<!require)(?:Token|Secret|Key))(?![a-z0-9])|\\.key$|^(?:code|pin)$|(?<![a-z0-9])(code[_-]?verifier|mfa[_-]?code|otp[_-]?code|otp|verification[_-]?code|backup[_-]?codes?|refresh[_-]?token|access[_-]?token|client[_-]?secret|token|secret[_-]?access[_-]?key|signing[_-]?secret|private[_-]?key|secret|api[_-]?key|authorization[_-]?header|authorization|auth|jwt|credentials?|cred|cert)(?![a-z0-9])");
+                            "(?i)password|passphrase|(?-i:[a-zA-Z](?<!require)(?:Token|Secret|Key|Proof))(?![a-z0-9])|\\.key$|^(?:code|pin)$|(?<![a-z0-9])(code[_-]?verifier|mfa[_-]?code|otp[_-]?code|otp|verification[_-]?code|backup[_-]?codes?|refresh[_-]?token|access[_-]?token|client[_-]?secret|token|secret[_-]?access[_-]?key|signing[_-]?secret|private[_-]?key|secret|api[_-]?key|authorization[_-]?header|authorization|auth|jwt|credentials?|cred|cert)(?![a-z0-9])");
 
     // Audit data may hold request DTOs and response bodies; turning them into maps lets the key
     // rules reach their fields. Only records and *Request/*Response/*Dto types are turned into

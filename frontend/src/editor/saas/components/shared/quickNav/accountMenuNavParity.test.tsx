@@ -61,7 +61,10 @@ async function render() {
       const item = items.find((i) => i.key === key);
       return !item || item.disabled;
     });
-  return { ids: result.current.shortcuts.map((s) => s.id), dead };
+  const ssoGroups = result.current.nav.sections
+    .filter((group) => group.items.some((item) => item.key === "identity"))
+    .map((group) => group.id);
+  return { ids: result.current.shortcuts.map((s) => s.id), dead, ssoGroups };
 }
 
 type Role = "guest" | "member" | "leader";
@@ -80,7 +83,8 @@ describe("SaaS avatar menu links only to live settings pages", () => {
           state.portalAccess = portalAccess;
           state.anonymous = role === "guest";
           state.leader = role === "leader";
-          const { ids, dead } = await render();
+          const { ids, dead, ssoGroups } = await render();
+          expect(ssoGroups).toEqual(role === "leader" ? ["workspace"] : []);
           expect(dead).toEqual([]);
           expect(ids).toEqual(
             role === "guest"

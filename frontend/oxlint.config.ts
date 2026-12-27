@@ -137,7 +137,6 @@ const nestedTernaryBacklog = [
   "src/editor/core/components/tools/certSign/HardwareCertificateSettings.tsx",
   "src/editor/core/components/tools/certSign/SignatureAppearanceSettings.tsx",
   "src/editor/core/components/tools/certSign/SignaturePlacementSettings.tsx",
-  "src/editor/core/components/tools/certSign/modals/CertificateConfigModal.tsx",
   "src/editor/core/components/tools/certSign/panels/ParticipantListPanel.tsx",
   "src/editor/core/components/tools/certSign/panels/SessionActionsPanel.tsx",
   "src/editor/core/components/tools/certSign/panels/SignControlsPanel.tsx",

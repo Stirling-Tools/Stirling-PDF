@@ -92,6 +92,9 @@ function Root({
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        // Marks the Escape as spent on the menu, for window-level shortcuts
+        // that would otherwise act on it too.
+        e.preventDefault();
         setOpen(false);
         triggerRef.current?.focus();
       }

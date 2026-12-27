@@ -22,7 +22,8 @@ export interface QuickNavAccountAction {
   onSelect: () => void;
 }
 
-export type QuickNavAccountHeader = "local" | "signedOut";
+/** "none" draws no header: there is no account or mode worth naming. */
+export type QuickNavAccountHeader = "local" | "signedOut" | "none";
 
 export interface QuickNavAccountMenu {
   shortcuts: QuickNavAccountShortcut[];

@@ -48,6 +48,19 @@ const keyring: { token: string | null; userInfo: unknown } = {
   userInfo: null,
 };
 
+/** `get_desktop_license` with no key provisioned. */
+const UNLICENSED = { valid: false, expiry: null, plan: null, error: null };
+
+/**
+ * The offline licence key the MSI provisions. The editor has no setting that
+ * changes it, so a story provisions one through its `desktopLicense` parameter.
+ */
+let desktopLicense: unknown = UNLICENSED;
+
+export function provisionDesktopLicense(license: unknown): void {
+  desktopLicense = license ?? UNLICENSED;
+}
+
 function namedArgs(args: InvokeArgs | undefined): Record<string, unknown> {
   return args &&
     !Array.isArray(args) &&
@@ -90,6 +103,7 @@ export function mockDesktopIpc(): void {
     (command, args) => {
       const fromKeyring = keyringAnswer(command, namedArgs(args));
       if (fromKeyring.handled) return fromKeyring.answer ?? null;
+      if (command === "get_desktop_license") return desktopLicense;
       return command in DESKTOP_ANSWERS ? DESKTOP_ANSWERS[command] : null;
     },
     { shouldMockEvents: true },

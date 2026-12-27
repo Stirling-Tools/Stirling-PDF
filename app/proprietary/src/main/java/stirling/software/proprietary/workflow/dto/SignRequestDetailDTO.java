@@ -29,4 +29,9 @@ public class SignRequestDetailDTO {
     private String reason;
     private String location;
     private Boolean showLogo;
+    private boolean showCertificateDetails;
+    private boolean includeSummaryPage;
+
+    /** Signature fields other participants have already chosen. */
+    private List<String> claimedFields = List.of();
 }
