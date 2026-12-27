@@ -203,3 +203,126 @@ fn privacy_policy_is_independent_preserved_and_explicitly_removable() {
     assert_eq!(file.read()["localProcessingOnly"], false);
     assert_eq!(file.read()["cloudOnly"], true);
 }
+
+#[test]
+fn license_key_is_written_and_blank_key_is_ignored() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--license-key", "  key/abc.def  "])
+        .status
+        .success());
+    assert_eq!(file.read()["licenseKey"], "key/abc.def");
+
+    assert!(file
+        .run(&["--license-key", "", "--require-sign-in", "1"])
+        .status
+        .success());
+    assert_eq!(file.read()["licenseKey"], "key/abc.def");
+}
+
+#[test]
+fn missing_recent_files_policy_is_written_only_when_supplied() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--remove-missing-recent-files", "1"])
+        .status
+        .success());
+    assert_eq!(
+        file.read(),
+        serde_json::json!({"removeMissingRecentFiles":true})
+    );
+    assert!(file
+        .run(&["--cloud-only", "1", "--remove-missing-recent-files", ""])
+        .status
+        .success());
+    assert_eq!(file.read()["removeMissingRecentFiles"], true);
+    assert!(file
+        .run(&["--remove-missing-recent-files", "0"])
+        .status
+        .success());
+    assert_eq!(file.read()["removeMissingRecentFiles"], false);
+}
+
+const COMPANY_LINK: &str =
+    "https://stirling.com/company-sso?connection=0b7e2f5c-6a1d-4c3e-9f80-1234567890ab";
+
+#[test]
+fn company_sso_replaces_a_self_hosted_target_and_survives_later_installs() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--url", "https://pdf.example.org", "--lock", "1"])
+        .status
+        .success());
+    assert!(file
+        .run(&["--company-sso-url", COMPANY_LINK])
+        .status
+        .success());
+    assert_eq!(
+        file.read(),
+        serde_json::json!({"companySsoUrl": COMPANY_LINK})
+    );
+    assert!(file
+        .run(&["--update-mode", "auto", "--company-sso-url", ""])
+        .status
+        .success());
+    assert_eq!(file.read()["companySsoUrl"], COMPANY_LINK);
+}
+
+#[test]
+fn company_sso_must_be_cleared_before_switching_to_self_hosted() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&["--company-sso-url", COMPANY_LINK])
+        .status
+        .success());
+    assert!(!file
+        .run(&["--url", "https://pdf.example.org"])
+        .status
+        .success());
+    assert!(file
+        .run(&[
+            "--url",
+            "https://pdf.example.org",
+            "--company-sso-url",
+            "none"
+        ])
+        .status
+        .success());
+    assert_eq!(
+        file.read(),
+        serde_json::json!({"serverUrl":"https://pdf.example.org","lockConnectionMode":false,"companySsoUrl":""})
+    );
+}
+
+#[test]
+fn invalid_company_link_fails_the_install_without_writing() {
+    let file = ProvisioningFile::new();
+    assert!(!file
+        .run(&[
+            "--company-sso-url",
+            "https://stirling.com/company-sso?connection=acme"
+        ])
+        .status
+        .success());
+    assert!(!file.0.exists());
+}
+
+#[test]
+fn company_sso_combines_with_the_other_sign_in_policies() {
+    let file = ProvisioningFile::new();
+    assert!(file
+        .run(&[
+            "--require-sign-in",
+            "1",
+            "--cloud-only",
+            "1",
+            "--company-sso-url",
+            COMPANY_LINK
+        ])
+        .status
+        .success());
+    assert_eq!(
+        file.read(),
+        serde_json::json!({"requireSignIn":true,"cloudOnly":true,"companySsoUrl":COMPANY_LINK})
+    );
+}

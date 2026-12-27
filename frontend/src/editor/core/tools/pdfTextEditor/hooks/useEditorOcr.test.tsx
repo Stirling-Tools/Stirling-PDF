@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
@@ -58,6 +59,9 @@ function makeDoc(encrypted = false): EditorDocument {
     documentLanguage: () => null,
     conformanceClaim: () => null,
     markedTagged: () => false,
+    documentTitle: () => null,
+    documentTitleComplete: () => false,
+    tabOrderFollowsStructure: () => false,
     languagesInUse: () => [],
     onArtifactKinds: () => () => {},
     dispose: vi.fn(),

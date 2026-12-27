@@ -5,12 +5,6 @@
   "plugins": [
     "@stylistic/stylelint-plugin"
   ],
-  "ignoreFiles": [
-    "app/core/src/main/resources/static/css/bootstrap*.css",
-    "app/core/src/main/resources/static/css/cookieconsent.css",
-    "app/core/src/main/resources/static/css/cookieconsentCustomisation.css",
-    "app/core/src/main/resources/static/css/prism.css"
-  ],
   "rules": {
     "property-no-vendor-prefix": null,
     "value-no-vendor-prefix": null,

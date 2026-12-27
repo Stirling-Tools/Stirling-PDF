@@ -9,6 +9,18 @@ export const OUTPUT_OPTIONS = {
   MULTIPLE: "multiple",
 } as const;
 
+/** Levels the PDF to CSV and PDF to Excel endpoints accept for tableDetection. */
+export const TABLE_DETECTION_LEVELS = [
+  "STRICT",
+  "BALANCED",
+  "LENIENT",
+] as const;
+export type TableDetection = (typeof TABLE_DETECTION_LEVELS)[number];
+
+/** Sheet layouts the PDF to Excel endpoint accepts for sheetLayout. */
+export const SHEET_LAYOUTS = ["TABLE", "PAGE", "SINGLE"] as const;
+export type SheetLayout = (typeof SHEET_LAYOUTS)[number];
+
 export const FIT_OPTIONS = {
   FIT_PAGE: "fitDocumentToPage",
   MAINTAIN_ASPECT: "maintainAspectRatio",

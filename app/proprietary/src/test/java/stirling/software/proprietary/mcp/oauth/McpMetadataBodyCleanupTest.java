@@ -117,15 +117,17 @@ class McpMetadataBodyCleanupTest {
                                                     .write(
                                                             headers.getBytes(
                                                                     StandardCharsets.US_ASCII));
-                                            socket.getOutputStream().write(new byte[prefixBytes]);
-                                            socket.getOutputStream().flush();
                                             try {
+                                                socket.getOutputStream()
+                                                        .write(new byte[prefixBytes]);
+                                                socket.getOutputStream().flush();
                                                 if (socket.getInputStream().read() != -1)
                                                     throw new IOException(
                                                             "Unexpected request data");
                                             } catch (SocketException ignored) {
-                                                // An immediate close can reset the connection
-                                                // instead of sending EOF.
+                                                // The client may abort as soon as it has the
+                                                // headers, so the prefix write or the EOF read
+                                                // can both see the reset.
                                             }
                                             disconnected.countDown();
                                         } catch (Throwable exception) {

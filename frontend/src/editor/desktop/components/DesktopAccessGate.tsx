@@ -2,7 +2,9 @@ import { ReactNode, useEffect, useState } from "react";
 import { Center, Loader, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
+import { DesktopWelcomeFlow } from "@editor/components/DesktopWelcomeFlow";
 import { SetupWizard } from "@editor/components/SetupWizard";
+import { ONBOARDING_KEY } from "@editor/constants/onboardingKeys";
 import { useSuppressQuickNavRail } from "@editor/contexts/QuickNavHostContext";
 import { authService } from "@editor/services/authService";
 import {
@@ -81,6 +83,14 @@ export function DesktopAccessGate({
       if (running) return;
       running = true;
       const valid = await authService.hasManagedSession().catch(() => false);
+      const company = config.company_sso_connection;
+      // Someone who already used the app needs the reason to sign in again, not a welcome.
+      if (
+        !valid &&
+        company &&
+        (await authService.accountReplacedByCompanySso(company))
+      )
+        localStorage.setItem(ONBOARDING_KEY, "true");
       if (!cancelled) {
         setAllowed(valid);
         setChecking(false);
@@ -121,7 +131,21 @@ export function DesktopAccessGate({
         <Loader />
       </Center>
     );
-  if (config.require_sign_in && !allowed)
-    return <SetupWizard onComplete={() => setRevision((value) => value + 1)} />;
+  if (config.require_sign_in && !allowed) {
+    const onComplete = () => setRevision((value) => value + 1);
+    return config.company_sso_connection ? (
+      <DesktopWelcomeFlow
+        needsSignIn
+        managed
+        skipWelcome={!!localStorage.getItem(ONBOARDING_KEY)}
+        // Recorded before sign-in: this gate can admit the session and unmount the flow
+        // before it completes, which would show the welcome again inside the app.
+        onWelcomeSeen={() => localStorage.setItem(ONBOARDING_KEY, "true")}
+        onComplete={onComplete}
+      />
+    ) : (
+      <SetupWizard onComplete={onComplete} />
+    );
+  }
   return children;
 }

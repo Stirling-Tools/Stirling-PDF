@@ -3,13 +3,13 @@
 A generic primitive for any agent that needs to run a per-chunk extractor over
 every page of a document. The document is split into character-budgeted chunks
 (page boundaries preserved); each chunk is fed to a caller-supplied
-``Agent[None, T]`` extractor in parallel under a semaphore; the typed outputs
+``Agent[object, T]`` extractor in parallel under a semaphore; the typed outputs
 are collected into ``ChunkOutput[T]`` records, sorted into document order, and
 returned.
 
 ``ChunkedReasoner`` is the canonical consumer for question-answering. Other
 agents that need typed per-chunk extraction (e.g. contradiction surfacing,
-claim extraction) construct their own ``Agent[None, T]`` and feed it through
+claim extraction) construct their own ``Agent[object, T]`` and feed it through
 the same scheduling/timeout/cancellation machinery via this class.
 """
 
@@ -137,7 +137,7 @@ class ChunkedMapper[T: BaseModel]:
         self,
         runtime: AppRuntime,
         *,
-        extractor: Agent[None, T],
+        extractor: Agent[object, T],
         chars_per_slice: int | None = None,
         concurrency: int | None = None,
         worker_timeout_seconds: float | None = None,

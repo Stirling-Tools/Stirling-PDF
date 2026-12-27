@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import {
   act,

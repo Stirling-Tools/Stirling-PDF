@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so the fixture's object stream would not inflate.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -149,6 +148,24 @@ describe("retagging text", () => {
     const body = pdf!.objectBody(Number(key))!;
     expect(pdf!.dictName(body, "S")).toBe("Note");
     expect(pdf!.valueSpan(body, "ID")?.text).toBe(`(note-${key})`);
+  });
+
+  test("saves text retagged as a bibliography entry, which can be retagged again", async () => {
+    const doc = await openSample();
+    const { key } = retag(doc, new HistoryStack(), "Outlook", "BibEntry");
+
+    const bytes = await savedBytes(doc);
+    const saved = await readFileStructure(bytes);
+    expect(saved!.blocks.find((b) => b.key === key)).toMatchObject({
+      role: "BibEntry",
+      type: "BibEntry",
+    });
+    const reopened = await EditorDocument.open(bytes);
+    opened.push(reopened);
+    PdfiumTextReader.populate(reopened, reopened.page(PAGE));
+    expect(shownTag(reopened, "Outlook")).toBe("BibEntry");
+    const mcid = runWith(reopened, "Outlook").snapshot().mcid!;
+    expect(reopened.structure(PAGE).cannotRetag(mcid)).toBeNull();
   });
 
   test("drops the retag when the text is set back to its own tag", async () => {

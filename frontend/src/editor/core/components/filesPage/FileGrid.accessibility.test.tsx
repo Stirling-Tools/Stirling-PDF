@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { ComponentProps } from "react";
 import { render, screen, within } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";

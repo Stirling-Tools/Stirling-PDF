@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, type Mock, test, vi } from "vitest";
 import JSZip from "jszip";
 import apiClient from "@editor/services/apiClient";

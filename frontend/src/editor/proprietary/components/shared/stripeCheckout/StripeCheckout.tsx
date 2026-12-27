@@ -15,7 +15,10 @@ import { useLicensePolling } from "@editor/components/shared/stripeCheckout/hook
 import { useCheckoutSession } from "@editor/components/shared/stripeCheckout/hooks/useCheckoutSession";
 import { PlanSelectionStage } from "@editor/components/shared/stripeCheckout/stages/PlanSelectionStage";
 import { CapacityStage } from "@editor/components/shared/stripeCheckout/stages/CapacityStage";
-import { blocksForUsers } from "@editor/components/shared/stripeCheckout/utils/capacity";
+import {
+  blocksForUsers,
+  PRESET_USERS,
+} from "@editor/components/shared/stripeCheckout/utils/capacity";
 import { PaymentStage } from "@editor/components/shared/stripeCheckout/stages/PaymentStage";
 import { SuccessStage } from "@editor/components/shared/stripeCheckout/stages/SuccessStage";
 import { ErrorStage } from "@editor/components/shared/stripeCheckout/stages/ErrorStage";
@@ -66,8 +69,11 @@ const StripeCheckout: React.FC<StripeCheckoutProps> = ({
   const minimumCapacity = Math.max(minimumSeats, heldCapacity ?? 0);
   const blockSize =
     planGroup.monthly?.userBlockSize ?? planGroup.yearly?.userBlockSize ?? 100;
+  // A first purchase opens on the smallest preset; held capacity opens where it stands.
   const initialQuantity = blocksForUsers(
-    minimumCapacity,
+    heldCapacity == null
+      ? Math.max(minimumCapacity, PRESET_USERS[0])
+      : minimumCapacity,
     blockSize,
     includedUsers,
   );
