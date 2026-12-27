@@ -379,10 +379,15 @@ describe("isValidUsername", () => {
   it("takes what the server takes", () => {
     expect(isValidUsername("pdf-admin")).toBe(true);
     expect(isValidUsername("ops@example.com")).toBe(true);
+    expect(isValidUsername("ab")).toBe(true);
+    expect(isValidUsername("王伟")).toBe(true);
+    expect(isValidUsername("Dvořák")).toBe(true);
   });
 
   it("turns down what the server turns down", () => {
-    expect(isValidUsername("ab")).toBe(false);
+    expect(isValidUsername("a")).toBe(false);
+    expect(isValidUsername("<script>")).toBe(false);
+    expect(isValidUsername("王\u202E伟")).toBe(false);
     expect(isValidUsername("-admin")).toBe(false);
     expect(isValidUsername("ad..min")).toBe(false);
     expect(isValidUsername("has space")).toBe(false);

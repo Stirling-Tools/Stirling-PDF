@@ -261,6 +261,12 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                                     """);
                     return;
                 }
+
+                // Sign-in is a stateless JWT, so this is where a user is seen. API-key calls are
+                // automation with their own per-key last-used, not a person being active.
+                if (!(authentication instanceof ApiKeyAuthenticationToken)) {
+                    existingUser.ifPresent(sessionPersistentRegistry::recordActivity);
+                }
             }
         }
 
@@ -300,14 +306,21 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        // For API routes, only skip filter for these public endpoints
+        // For API routes, only skip filter for these public endpoints. MCP OAuth endpoints are
+        // listed here because the anonymous-user check above would 401 them first.
         String[] publicApiPatterns = {
             "/api/v1/info/status",
             "/api/v1/auth/login",
             "/api/v1/auth/refresh",
             "/api/v1/invite/validate",
             "/api/v1/invite/accept",
-            "/api/v1/ui-data/footer-info"
+            "/api/v1/ui-data/footer-info",
+            "/api/v1/mcp/oauth/register",
+            "/api/v1/mcp/oauth/token",
+            "/api/v1/mcp/uploads/",
+            "/.well-known/oauth-authorization-server",
+            "/.well-known/openid-configuration",
+            "/.well-known/jwks.json"
         };
 
         String normalizedUri;

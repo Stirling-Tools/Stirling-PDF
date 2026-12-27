@@ -1,0 +1,14 @@
+.pdf-editor-reading-order-badge {
+  position: absolute;
+  transform: translateX(calc(-100% - 6px));
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  font: 600 10px/16px var(--mantine-font-family, system-ui);
+  text-align: center;
+  background: var(--c-primary);
+  color: var(--c-text-on-primary);
+  pointer-events: none;
+}

@@ -1,3 +1,4 @@
+import { purview } from "@editor/services/purview";
 import {
   useCallback,
   useEffect,
@@ -80,18 +81,19 @@ export function useTrackThumbnails(): TrackThumbnailStore {
         continue;
       }
 
-      const file = selectors.getFile(page.sourceFileId);
-      if (!file) continue;
+      const stored = selectors.getFile(page.sourceFileId);
+      if (!stored) continue;
+      const file = purview()?.workingCopyOf(stored) ?? stored;
 
       inFlightRef.current.add(key);
       const rendering = isPageImage(file)
         ? generateImageThumbnail(file, IMAGE_PAGE_THUMBNAIL_SIZE).then(
             (thumbnail) => {
-              addThumbnailToCache(key, thumbnail);
+              addThumbnailToCache(key, thumbnail, page.sourceFileId);
               return thumbnail;
             },
           )
-        : requestThumbnail(key, file, page.sourcePageNumber);
+        : requestThumbnail(key, file, page.sourcePageNumber, page.sourceFileId);
       rendering
         .then((thumbnail) => {
           if (thumbnail) {

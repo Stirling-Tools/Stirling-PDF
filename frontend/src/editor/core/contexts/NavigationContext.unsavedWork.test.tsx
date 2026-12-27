@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act } from "@testing-library/react";
@@ -57,6 +58,15 @@ describe("the dirty state the disk reconciliation reads", () => {
     // undo stack, and never reaches the reducer until navigation asks.
     renderEditor();
     act(() => editor.registerUnsavedChangesChecker(() => true));
+    expect(hasUnsavedWork()).toBe(true);
+  });
+
+  it("keeps a checker's answer after another checker comes and goes", () => {
+    renderEditor();
+    const viewerChecker = () => false;
+    act(() => editor.registerUnsavedChangesChecker(() => true));
+    act(() => editor.registerUnsavedChangesChecker(viewerChecker));
+    act(() => editor.unregisterUnsavedChangesChecker(viewerChecker));
     expect(hasUnsavedWork()).toBe(true);
   });
 

@@ -51,7 +51,7 @@ public class OpenApiConfig {
                                         .name("Open-Core - MIT Licensed")
                                         .url(
                                                 "https://raw.githubusercontent.com/Stirling-Tools/Stirling-PDF/refs/heads/main/LICENSE"))
-                        .termsOfService("https://www.stirlingpdf.com/terms")
+                        .termsOfService("https://www.stirling.com/terms-conditions")
                         .contact(
                                 new Contact()
                                         .name("Stirling Software")

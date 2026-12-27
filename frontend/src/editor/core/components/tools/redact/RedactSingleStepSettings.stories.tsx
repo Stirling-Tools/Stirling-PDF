@@ -7,7 +7,7 @@ import {
 } from "@editor/hooks/tools/redact/useRedactParameters";
 
 const meta = {
-  title: "Tools/Redact/RedactSingleStepSettings",
+  title: "Tools/Redact/Parts/RedactSingleStepSettings",
   component: RedactSingleStepSettings,
   parameters: { layout: "padded" },
   args: {
@@ -49,17 +49,6 @@ export const AutomaticWithWords: Story = {
       initialParameters={{
         ...defaultParameters,
         wordsToRedact: ["Confidential", "SSN"],
-      }}
-    />
-  ),
-};
-
-export const ManualMode: Story = {
-  render: () => (
-    <SettingsDemo
-      initialParameters={{
-        ...defaultParameters,
-        mode: "manual",
       }}
     />
   ),

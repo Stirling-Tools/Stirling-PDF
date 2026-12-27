@@ -77,6 +77,9 @@ export interface SuperSearchGates {
    * (SaaS). Hosts whose users are always signed in may omit it.
    */
   isAnonymous?: boolean;
+  mcpEnabled?: boolean;
+  /** Desktop running offline on a licence key. */
+  offlineLicensed?: boolean;
 }
 
 /**

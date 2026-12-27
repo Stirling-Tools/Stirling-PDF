@@ -88,6 +88,8 @@ import { alert } from "@editor/components/toast";
 import { hasPdfPermissionOverride } from "@editor/services/pdfPermissions";
 
 import { reportFilesRemoved } from "@editor/services/failureReporting";
+import { purview, subscribePurview } from "@editor/services/purview";
+import type { OpenedRightsManagedPdf } from "@editor/services/rightsManagedPdf";
 import {
   addPendingUnlocks,
   setPendingUnlocks,
@@ -97,6 +99,9 @@ import { SignedPdfEditsBlockedError } from "@editor/services/pdfSessionUnlock";
 import apiClient from "@editor/services/apiClient";
 import { buildRemovePasswordFormData } from "@editor/hooks/tools/removePassword/buildRemovePasswordFormData";
 import { combineAbortSignals } from "@editor/utils/combineAbortSignals";
+
+/** How long the opening check may run before its prompt shows. */
+const OPENING_CHECK_PROMPT_DELAY_MS = 2000;
 
 // Inner provider component that has access to IndexedDB
 function FileContextInner({
@@ -149,6 +154,9 @@ function FileContextInner({
     error?: string;
   } | null>(null);
   const [inspectionAttempt, setInspectionAttempt] = useState(0);
+  // The file whose prompt has shown, because its check ran long or failed. It
+  // stays up through retries until another file becomes active.
+  const [promptShownFor, setPromptShownFor] = useState<FileId | null>(null);
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [openingPasswordToRemove, setOpeningPasswordToRemove] = useState<
     string | null
@@ -391,6 +399,7 @@ function FileContextInner({
     setUnlockPassword("");
     setUnlockError(null);
     setOpeningPasswordToRemove(null);
+    setPromptShownFor(null);
     const cancellation = new AbortController();
     protectionOperation.current = cancellation;
     return () => cancellation.abort();
@@ -638,7 +647,11 @@ function FileContextInner({
   const addStirlingFileStubsAction = useCallback(
     async (
       stirlingFileStubs: StirlingFileStub[],
-      options?: { insertAfterPageId?: string; selectFiles?: boolean },
+      options?: {
+        insertAfterPageId?: string;
+        selectFiles?: boolean;
+        recordOpen?: boolean;
+      },
     ): Promise<StirlingFile[]> => {
       // StirlingFileStubs preserve all metadata - perfect for FileManager use case!
       const result = await addStirlingFileStubs(
@@ -784,12 +797,21 @@ function FileContextInner({
     [t],
   );
 
+  /** Whether opening the file starts with the empty-password check (inspectOpening). */
+  const needsOpeningCheck = (
+    fileId: FileId,
+    stub: StirlingFileStub | undefined,
+  ): stub is StirlingFileStub =>
+    !getPdfAccess(fileId) &&
+    !ownerRequests.current.has(fileId) &&
+    !!stub &&
+    stub.processedFile?.requiresOpeningPassword !== true;
+
   const inspectOpening = useEffectEvent(
     (fileId: FileId, controller: AbortController) => {
-      if (getPdfAccess(fileId) || ownerRequests.current.has(fileId)) return;
       const pending = pendingAdmissions.current.get(fileId);
       const stub = pending?.stub ?? stateRef.current.files.byId[fileId];
-      if (!stub || stub.processedFile?.requiresOpeningPassword === true) return;
+      if (!needsOpeningCheck(fileId, stub)) return;
       protectionOperation.current = controller;
       setOpeningInspection({ fileId });
       // Only the file being opened is parsed; library admission never allocates a PDF heap.
@@ -820,6 +842,7 @@ function FileContextInner({
                 .catch(() => {});
             setOpeningInspection(null);
           } else {
+            setPromptShownFor(fileId);
             setOpeningInspection({
               fileId,
               error: t(
@@ -836,8 +859,56 @@ function FileContextInner({
     if (!activeEncryptedFileId) return;
     const controller = new AbortController();
     inspectOpening(activeEncryptedFileId, controller);
-    return () => controller.abort();
+    const slow = window.setTimeout(
+      () => setPromptShownFor(activeEncryptedFileId),
+      OPENING_CHECK_PROMPT_DELAY_MS,
+    );
+    return () => {
+      window.clearTimeout(slow);
+      controller.abort();
+    };
   }, [activeEncryptedFileId, inspectionAttempt]);
+
+  const rightsManagedPagesRead = useRef(new WeakSet<OpenedRightsManagedPdf>());
+  useEffect(() => {
+    const readOpenedPages = () => {
+      const module = purview();
+      if (!module) return;
+      for (const fileId of stateRef.current.files.ids) {
+        const opened = module.getOpenedRightsManagedPdf(fileId);
+        if (!opened || rightsManagedPagesRead.current.has(opened)) continue;
+        rightsManagedPagesRead.current.add(opened);
+        void generateProcessedFileMetadata(opened.plaintext).then(
+          (metadata) => {
+            const stub = stateRef.current.files.byId[fileId];
+            // A failed read leaves the page editor waiting, so let the next change retry it.
+            if (!metadata) rightsManagedPagesRead.current.delete(opened);
+            if (!metadata || !stub) return;
+            if (module.getOpenedRightsManagedPdf(fileId) !== opened) return;
+            const { thumbnailUrl: _thumbnailUrl, ...pagesOnly } = metadata;
+            dispatch({
+              type: "UPDATE_FILE_RECORD",
+              payload: {
+                id: fileId,
+                updates: {
+                  processedFile: {
+                    ...pagesOnly,
+                    pages: pagesOnly.pages.map(
+                      ({ thumbnail: _thumbnail, ...page }) => page,
+                    ),
+                    isEncrypted: stub.processedFile?.isEncrypted,
+                    rightsManagedPages: true,
+                  },
+                },
+              },
+            });
+          },
+        );
+      }
+    };
+    readOpenedPages();
+    return subscribePurview(readOpenedPages);
+  }, [state.files.ids]);
 
   const admitProtectionCopy = useCallback(
     async (fileId: FileId, file: File, copy: File, copyAccess: PdfAccess) => {
@@ -869,6 +940,7 @@ function FileContextInner({
       // An explicit copy must not inherit a save target that could overwrite the protected source.
       stub.localFilePath = undefined;
       stub.isDirty = undefined;
+      stub.orphanedFilePath = undefined;
       stub.diskSyncedSize = undefined;
       stub.diskSyncedModifiedMs = undefined;
       stub.blobUrl = undefined;
@@ -1156,7 +1228,7 @@ function FileContextInner({
       inputStirlingFileStubs: StirlingFileStub[],
       outputFileIds: FileId[],
     ): Promise<void> => {
-      return undoConsumeFiles(
+      await undoConsumeFiles(
         inputFiles,
         inputStirlingFileStubs,
         outputFileIds,
@@ -1165,6 +1237,7 @@ function FileContextInner({
         indexedDB,
         outputFileIds.map((id) => stateRef.current.files.byId[id]),
       );
+      purview()?.forgetRightsManagedPdfs(outputFileIds);
     },
     [indexedDB, dispatchWithUnlock],
   );
@@ -1210,6 +1283,7 @@ function FileContextInner({
       removeFiles: async (fileIds: FileId[], deleteFromStorage?: boolean) => {
         cancelPendingAdmissions(fileIds);
         forgetPdfAccess(fileIds);
+        purview()?.forgetRightsManagedPdfs(fileIds);
         // Remove from memory and cleanup resources
         lifecycleManager.removeFiles(fileIds, stateRef);
 
@@ -1241,6 +1315,7 @@ function FileContextInner({
         ownerRequests.current.clear();
         cancelPendingAdmissions([...pendingAdmissions.current.keys()]);
         clearPdfAccess();
+        purview()?.clearRightsManagedPdfs();
         lifecycleManager.cleanupAllFiles();
         filesRef.current.clear();
         dispatch({ type: "RESET_CONTEXT" });
@@ -1263,10 +1338,8 @@ function FileContextInner({
             !spare.has(id) && stub?.folderId == null && stub?.isLeaf !== false
           );
         });
-        // A spared open file can be an older version no kept file needs.
-        const orphans = (await fileStorage.orphanedAncestorIds(targets)).filter(
-          (id) => !spare.has(id),
-        );
+        // A spared open file can be an older version; it keeps its own history.
+        const orphans = await fileStorage.orphanedAncestorIds(targets, spare);
         const doomed = [...targets, ...orphans];
         if (indexedDB && enablePersistence) {
           await indexedDB.deleteMultiple(doomed);
@@ -1283,6 +1356,7 @@ function FileContextInner({
         ownerRequests.current.clear();
         cancelPendingAdmissions([...pendingAdmissions.current.keys()]);
         clearPdfAccess();
+        purview()?.clearRightsManagedPdfs();
         // First clear all files from memory
         lifecycleManager.cleanupAllFiles();
         filesRef.current.clear();
@@ -1389,8 +1463,17 @@ function FileContextInner({
     ? (pendingAdmissions.current.get(activeEncryptedFileId)?.stub ??
       state.files.byId[activeEncryptedFileId])
     : undefined;
+  // Most encrypted PDFs only restrict actions and open without a password, so
+  // the prompt waits for the empty-password check (inspectOpening) to fail or
+  // run long, rather than flashing up for each of them.
+  const checkingWithoutPrompt =
+    !!activeEncryptedFileId &&
+    promptShownFor !== activeEncryptedFileId &&
+    // Running, or about to start on this file's first render as the active one.
+    (openingInspection?.fileId === activeEncryptedFileId ||
+      needsOpeningCheck(activeEncryptedFileId, activeEncryptedStub));
   const isUnlockModalOpen = Boolean(
-    activeEncryptedFileId && activeEncryptedStub,
+    activeEncryptedFileId && activeEncryptedStub && !checkingWithoutPrompt,
   );
 
   // Persistence loading disabled - files only loaded on explicit user action
@@ -1415,6 +1498,7 @@ function FileContextInner({
             pending.resolve(false);
           pendingAdmissions.current.clear();
           clearPdfAccess();
+          purview()?.clearRightsManagedPdfs();
           lifecycleManager.destroy();
         }
       });

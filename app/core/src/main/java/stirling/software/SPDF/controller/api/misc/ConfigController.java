@@ -213,6 +213,12 @@ public class ConfigController {
                     "mobileScannerStretchToFit",
                     applicationProperties.getSystem().getMobileScannerSettings().isStretchToFit());
 
+            // Lets the user-facing MCP guide show the right endpoint and auth instructions.
+            ApplicationProperties.Mcp mcp = applicationProperties.getMcp();
+            configData.put("mcpEnabled", mcp.isEnabled());
+            configData.put("mcpAuthMode", mcp.getAuth().getMode());
+            configData.put("mcpResourceId", mcp.getAuth().getResourceId());
+
             // Extract values from ApplicationProperties
             configData.put("appNameNavbar", applicationProperties.getUi().getAppNameNavbar());
             configData.put("languages", applicationProperties.getUi().getLanguages());
@@ -274,6 +280,13 @@ public class ConfigController {
                                         "stirling.microsoft.graph-url",
                                         "https://graph.microsoft.com/v1.0"));
                 configData.put("microsoftAllowEditorSaves", microsoft.isAllowEditorSaves());
+                // Absent when off, so the browser never loads or runs any Purview code.
+                // It also needs a connected account, so without those nobody is offered it.
+                if (enableLogin
+                        && microsoft.accountConnectionsReady()
+                        && microsoft.rightsManagementEnabled()) {
+                    configData.put("purviewProtectionEnabled", true);
+                }
             }
             configData.put(
                     "microsoftAccountConnections",
@@ -356,9 +369,6 @@ public class ConfigController {
             configData.put(
                     "enableAlphaFunctionality",
                     applicationProperties.getSystem().isEnableAlphaFunctionality());
-            configData.put(
-                    "stirlingOfficeConversion",
-                    applicationProperties.getSystem().isStirlingOfficeConversion());
             boolean shouldShowUpdate =
                     applicationProperties.getSystem().isShowUpdate()
                             && (showAdmin == null || showAdmin.getShowUpdateOnlyAdmins());

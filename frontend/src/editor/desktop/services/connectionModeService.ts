@@ -1,7 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import i18n from "i18next";
 import { fetch } from "@tauri-apps/plugin-http";
-import { endpointAvailabilityService } from "@editor/services/endpointAvailabilityService";
 import { selfHostedServerMonitor } from "@editor/services/selfHostedServerMonitor";
 
 export type ConnectionMode = "saas" | "selfhosted" | "local";
@@ -26,8 +25,26 @@ export interface ConnectionConfig {
   require_sign_in?: boolean;
   /** Restricts account connections to Stirling Cloud, independently of guest access. */
   cloud_only?: boolean;
+  /** When set, only this company SSO connection may sign in; implies the two policies above. */
+  company_sso_connection?: string | null;
   /** Keeps documents on this device while allowing account and billing requests. */
   local_processing_only?: boolean;
+  /** A provisioned offline licence key is valid for this app version. */
+  licensed?: boolean;
+}
+
+/**
+ * The install runs offline on its licence key: no account, no server, and no
+ * connection for the user to choose. A policy that requires sign-in or pins a
+ * server wins over the key, because that user still has to sign in.
+ */
+export function isOfflineLicensed(config: ConnectionConfig): boolean {
+  return (
+    config.licensed === true &&
+    config.mode === "local" &&
+    !config.require_sign_in &&
+    !config.lock_connection_mode
+  );
 }
 
 export interface DiagnosticResult {
@@ -51,6 +68,8 @@ export class ConnectionModeService {
   private static instance: ConnectionModeService;
   private currentConfig: ConnectionConfig | null = null;
   private configLoadedOnce = false;
+  private configLoadFailed = false;
+  private configLoading: Promise<void> | null = null;
   private modeListeners = new Set<(config: ConnectionConfig) => void>();
 
   static getInstance(): ConnectionModeService {
@@ -62,7 +81,11 @@ export class ConnectionModeService {
 
   async getCurrentConfig(): Promise<ConnectionConfig> {
     if (!this.configLoadedOnce) {
-      await this.loadConfig();
+      // Overlapping callers share one read, so they cannot see different outcomes.
+      this.configLoading ??= this.loadConfig().finally(() => {
+        this.configLoading = null;
+      });
+      await this.configLoading;
     }
     return (
       this.currentConfig || {
@@ -88,6 +111,10 @@ export class ConnectionModeService {
     return this.currentConfig
       ? Boolean(this.currentConfig.local_processing_only)
       : undefined;
+  }
+
+  getCachedOfflineLicensed(): boolean {
+    return this.currentConfig ? isOfflineLicensed(this.currentConfig) : false;
   }
 
   /** The server already in memory, or null before the first load. Synchronous so
@@ -145,11 +172,25 @@ export class ConnectionModeService {
         // non-null server_config; locked provisioned installs are excluded by the
         // lock_connection_mode guard.
         config.mode = "local";
+      } else if (
+        config.licensed &&
+        config.mode === "saas" &&
+        !config.lock_connection_mode
+      ) {
+        // The key replaces the cloud account, even one that was signed in
+        // before the key was installed.
+        config.mode = "local";
       }
 
       this.currentConfig = config;
       this.configLoadedOnce = true;
+      if (this.configLoadFailed) {
+        // Subscribers whose own read failed have no other way to learn the config.
+        this.configLoadFailed = false;
+        this.notifyListeners();
+      }
     } catch (error) {
+      this.configLoadFailed = true;
       console.error("Failed to load connection config:", error);
       // An unreadable policy must not grant guest access on a managed install.
       throw error;
@@ -182,12 +223,6 @@ export class ConnectionModeService {
       server_config: serverConfig,
       lock_connection_mode: this.currentConfig?.lock_connection_mode ?? false,
     };
-
-    // Clear endpoint availability cache when mode changes
-    endpointAvailabilityService.clearCache();
-    console.log(
-      "Cleared endpoint availability cache due to connection mode change",
-    );
 
     this.notifyListeners();
 
@@ -246,9 +281,6 @@ export class ConnectionModeService {
       lock_connection_mode: isLocked,
     };
 
-    // Clear endpoint availability cache when mode changes
-    endpointAvailabilityService.clearCache();
-
     this.notifyListeners();
   }
 
@@ -273,12 +305,6 @@ export class ConnectionModeService {
       server_config: serverConfig,
       lock_connection_mode: this.currentConfig?.lock_connection_mode ?? false,
     };
-
-    // Clear endpoint availability cache when mode changes
-    endpointAvailabilityService.clearCache();
-    console.log(
-      "Cleared endpoint availability cache due to connection mode change",
-    );
 
     // Single authoritative calling point for health monitoring — every path that
     // switches to self-hosted mode funnels through here.

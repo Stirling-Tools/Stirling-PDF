@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
 import {
   act,
@@ -126,7 +127,7 @@ describe("FormatGroup style toggles", () => {
     const bold = screen.getByTestId("pdf-editor-bold");
 
     expect(bold).toBeDisabled();
-    fireEvent.mouseEnter(bold);
+    fireEvent.pointerEnter(bold);
     expect(
       await screen.findByText("pdfTextEditor.toolbar.boldUnavailable"),
     ).toBeInTheDocument();
@@ -142,7 +143,7 @@ describe("FormatGroup style toggles", () => {
       }),
     );
 
-    fireEvent.mouseEnter(screen.getByTestId("pdf-editor-bold"));
+    fireEvent.pointerEnter(screen.getByTestId("pdf-editor-bold"));
     return expect(
       screen.findByText("pdfTextEditor.toolbar.noBoldItalic"),
     ).resolves.toBeInTheDocument();
@@ -158,7 +159,7 @@ describe("FormatGroup style toggles", () => {
       }),
     );
 
-    fireEvent.mouseEnter(screen.getByTestId("pdf-editor-italic"));
+    fireEvent.pointerEnter(screen.getByTestId("pdf-editor-italic"));
     return expect(
       screen.findByText("pdfTextEditor.toolbar.noBoldItalic"),
     ).resolves.toBeInTheDocument();

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +48,7 @@ import stirling.software.saas.controller.SaasTeamController.InviteUserRequest;
 import stirling.software.saas.controller.SaasTeamController.RenameTeamRequest;
 import stirling.software.saas.controller.SaasTeamController.UpdateSeatsRequest;
 import stirling.software.saas.model.TeamInvitation;
+import stirling.software.saas.repository.SupabaseUserRepository;
 import stirling.software.saas.repository.TeamInvitationRepository;
 import stirling.software.saas.security.TeamSecurityExpressions;
 import stirling.software.saas.service.SaasTeamExtensionService;
@@ -77,6 +79,7 @@ class SaasTeamControllerTest {
     @Mock private SaasTeamExtensionService saasTeamExtensionService;
     @Mock private TeamMembershipRepository membershipRepository;
     @Mock private TeamInvitationRepository invitationRepository;
+    @Mock private SupabaseUserRepository supabaseUserRepository;
     @Mock private UserService userService;
     @Mock private TeamSecurityExpressions teamSecurityExpressions;
 
@@ -140,6 +143,20 @@ class SaasTeamControllerTest {
     private void stubCurrentUser() {
         when(userService.getCurrentUsername()).thenReturn(CURRENT_USERNAME);
         when(userService.findByUsername(CURRENT_USERNAME)).thenReturn(Optional.of(currentUser));
+    }
+
+    private static SupabaseUserRepository.LastSignIn signIn(UUID id, Instant at) {
+        return new SupabaseUserRepository.LastSignIn() {
+            @Override
+            public UUID getId() {
+                return id;
+            }
+
+            @Override
+            public Instant getLastSignInAt() {
+                return at;
+            }
+        };
     }
 
     @SuppressWarnings("unchecked")
@@ -768,6 +785,75 @@ class SaasTeamControllerTest {
         }
 
         @Test
+        @DisplayName("a leader sees each member's last sign-in from auth.users")
+        void leaderSeesLastSignIn() {
+            Team team = team(10L, "Acme");
+            User bob = user(2L, "bob", "bob@x.com");
+            User carol = user(3L, "carol", "carol@x.com");
+            UUID bobId = UUID.randomUUID();
+            UUID carolId = UUID.randomUUID();
+            bob.setSupabaseId(bobId);
+            carol.setSupabaseId(carolId);
+            Instant bobSignIn = Instant.parse("2026-12-01T09:30:00Z");
+            when(membershipRepository.findByTeamId(10L))
+                    .thenReturn(
+                            List.of(
+                                    membership(team, bob, TeamRole.MEMBER),
+                                    membership(team, carol, TeamRole.MEMBER)));
+            when(teamSecurityExpressions.canSeeMemberActivity(10L)).thenReturn(true);
+            when(supabaseUserRepository.findLastSignIns(any()))
+                    .thenReturn(List.of(signIn(bobId, bobSignIn), signIn(carolId, null)));
+
+            ResponseEntity<?> response = controller.getTeamMembers(10L);
+
+            @SuppressWarnings("unchecked")
+            List<SaasTeamController.TeamMemberDTO> dtos =
+                    (List<SaasTeamController.TeamMemberDTO>) response.getBody();
+            assertThat(dtos.get(0).getLastSignInAt()).isEqualTo(bobSignIn);
+            // Never signed in: Supabase leaves the column null.
+            assertThat(dtos.get(1).getLastSignInAt()).isNull();
+        }
+
+        @Test
+        @DisplayName("a plain member never receives sign-in times, and auth.users is not read")
+        void memberGetsNoLastSignIn() {
+            Team team = team(10L, "Acme");
+            User bob = user(2L, "bob", "bob@x.com");
+            bob.setSupabaseId(UUID.randomUUID());
+            when(membershipRepository.findByTeamId(10L))
+                    .thenReturn(List.of(membership(team, bob, TeamRole.MEMBER)));
+            when(teamSecurityExpressions.canSeeMemberActivity(10L)).thenReturn(false);
+
+            ResponseEntity<?> response = controller.getTeamMembers(10L);
+
+            @SuppressWarnings("unchecked")
+            List<SaasTeamController.TeamMemberDTO> dtos =
+                    (List<SaasTeamController.TeamMemberDTO>) response.getBody();
+            assertThat(dtos.get(0).getLastSignInAt()).isNull();
+            verify(supabaseUserRepository, never()).findLastSignIns(any());
+        }
+
+        @Test
+        @DisplayName("a leader of a roster with no Supabase identities skips the lookup")
+        void leaderWithoutSupabaseIdsSkipsLookup() {
+            Team team = team(10L, "Acme");
+            when(membershipRepository.findByTeamId(10L))
+                    .thenReturn(
+                            List.of(
+                                    membership(
+                                            team, user(2L, "bob", "bob@x.com"), TeamRole.MEMBER)));
+            when(teamSecurityExpressions.canSeeMemberActivity(10L)).thenReturn(true);
+
+            ResponseEntity<?> response = controller.getTeamMembers(10L);
+
+            @SuppressWarnings("unchecked")
+            List<SaasTeamController.TeamMemberDTO> dtos =
+                    (List<SaasTeamController.TeamMemberDTO>) response.getBody();
+            assertThat(dtos.get(0).getLastSignInAt()).isNull();
+            verify(supabaseUserRepository, never()).findLastSignIns(any());
+        }
+
+        @Test
         @DisplayName("repository failure maps to 500")
         void repoFailure_isServerError() {
             when(membershipRepository.findByTeamId(10L)).thenThrow(new RuntimeException("db"));
@@ -1239,6 +1325,38 @@ class SaasTeamControllerTest {
             assertThat(body(response)).containsEntry("availableSeats", 8);
             assertThat(body(response)).containsEntry("isLeader", true);
             assertThat(body(response)).containsKey("members");
+        }
+
+        @Test
+        @DisplayName("members carry sign-in times only for a caller allowed to see them")
+        void memberActivityFollowsTheGate() {
+            stubCurrentUser();
+            Team team = team(10L, "Acme");
+            when(teamRepository.findById(10L)).thenReturn(Optional.of(team));
+            User bob = user(2L, "bob", "bob@x.com");
+            UUID bobId = UUID.randomUUID();
+            bob.setSupabaseId(bobId);
+            Instant bobSignIn = Instant.parse("2026-12-01T09:30:00Z");
+            when(membershipRepository.findByTeamId(10L))
+                    .thenReturn(List.of(membership(team, bob, TeamRole.MEMBER)));
+            when(membershipRepository.findByTeamIdAndUserId(10L, currentUser.getId()))
+                    .thenReturn(Optional.of(membership(team, currentUser, TeamRole.MEMBER)));
+            when(supabaseUserRepository.findLastSignIns(any()))
+                    .thenReturn(List.of(signIn(bobId, bobSignIn)));
+
+            when(teamSecurityExpressions.canSeeMemberActivity(10L)).thenReturn(false);
+            @SuppressWarnings("unchecked")
+            List<SaasTeamController.TeamMemberDTO> hidden =
+                    (List<SaasTeamController.TeamMemberDTO>)
+                            body(controller.getTeamInfo(10L)).get("members");
+            assertThat(hidden.get(0).getLastSignInAt()).isNull();
+
+            when(teamSecurityExpressions.canSeeMemberActivity(10L)).thenReturn(true);
+            @SuppressWarnings("unchecked")
+            List<SaasTeamController.TeamMemberDTO> shown =
+                    (List<SaasTeamController.TeamMemberDTO>)
+                            body(controller.getTeamInfo(10L)).get("members");
+            assertThat(shown.get(0).getLastSignInAt()).isEqualTo(bobSignIn);
         }
 
         @Test

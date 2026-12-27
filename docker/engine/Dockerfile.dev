@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1.5
-FROM python:3.13-slim-bookworm@sha256:281d39ff02e3b389401586134ff9e6572954687822a58055ec07a60ded4e0b7f
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /uvx /bin/
+# Fail on a Python version mismatch instead of silently downloading another interpreter.
+ENV UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 
 COPY engine/pyproject.toml engine/uv.lock ./engine/

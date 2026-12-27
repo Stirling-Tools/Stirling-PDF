@@ -99,6 +99,35 @@ fn find_bundled_jre(resource_dir: &Path) -> Result<PathBuf, String> {
     Ok(java_executable)
 }
 
+#[cfg(not(windows))]
+fn jpdfium_native_dir(java_path: &Path) -> Option<PathBuf> {
+    let (os, bridge) = if cfg!(target_os = "macos") {
+        ("darwin", "libjpdfium.dylib")
+    } else {
+        ("linux", "libjpdfium.so")
+    };
+    let arch = match std::env::consts::ARCH {
+        "aarch64" => "arm64",
+        "x86_64" => "x64",
+        other => other,
+    };
+    let dir = java_path
+        .parent()?
+        .parent()?
+        .join("natives")
+        .join(format!("{os}-{arch}"));
+    dir.join(bridge).is_file().then_some(dir)
+}
+
+#[cfg(windows)]
+fn jpdfium_native_dir(java_path: &Path) -> Option<PathBuf> {
+    let bin_dir = java_path.parent()?;
+    bin_dir
+        .join("jpdfium.dll")
+        .is_file()
+        .then(|| bin_dir.to_path_buf())
+}
+
 // Find the Stirling-PDF JAR file
 fn find_stirling_jar(resource_dir: &Path) -> Result<PathBuf, String> {
     let libs_dir = resource_dir.join("libs");
@@ -289,6 +318,51 @@ fn copy_dir_recursive(src: &Path, dest: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Copies the OCR languages bundled with the app into the user's tessdata folder. Copied rather
+/// than referenced because Tesseract reads one folder, and languages the user adds go there too.
+/// Existing files are left alone so a user's own copy is never replaced, which is why each copy
+/// lands under a temporary name first: an interrupted copy must not leave a truncated model that
+/// would then be kept forever.
+fn seed_tessdata(bundled: &Path, tessdata_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(bundled) else {
+        add_log(format!(
+            "⚠️ No bundled OCR languages in {}",
+            bundled.display()
+        ));
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("traineddata") {
+            continue;
+        }
+        let Some(name) = path.file_name() else {
+            continue;
+        };
+        let target = tessdata_dir.join(name);
+        if target.exists() {
+            continue;
+        }
+        let partial = target.with_extension("traineddata.part");
+        let copied =
+            std::fs::copy(&path, &partial).and_then(|_| std::fs::rename(&partial, &target));
+        match copied {
+            Ok(_) => add_log(format!(
+                "🔤 Installed bundled OCR language {}",
+                name.to_string_lossy()
+            )),
+            Err(e) => {
+                let _ = std::fs::remove_file(&partial);
+                add_log(format!(
+                    "⚠️ Could not install {}: {}",
+                    name.to_string_lossy(),
+                    e
+                ))
+            }
+        }
+    }
+}
+
 // Create, configure and run the Java command to run Stirling-PDF JAR
 fn run_stirling_pdf_jar(
     app: &tauri::AppHandle,
@@ -303,12 +377,22 @@ fn run_stirling_pdf_jar(
     let log_dir = app_data_dir.join("logs");
     let work_dir = app_data_dir.clone();
     let legacy_work_dir = app_data_dir.join("workspace");
+    // OCR languages live in a writable folder so they can be added after install.
+    let tessdata_dir = app_data_dir.join("tessdata");
 
     // Create all necessary directories
     std::fs::create_dir_all(&app_data_dir).ok();
     std::fs::create_dir_all(&log_dir).ok();
     std::fs::create_dir_all(&work_dir).ok();
     std::fs::create_dir_all(&config_dir).ok();
+    std::fs::create_dir_all(&tessdata_dir).ok();
+    match app.path().resource_dir() {
+        Ok(resource_dir) => seed_tessdata(&resource_dir.join("tessdata"), &tessdata_dir),
+        Err(e) => add_log(format!(
+            "⚠️ No resource directory, OCR languages not seeded: {}",
+            e
+        )),
+    }
 
     // Migrate legacy workspace content into the app data root before launch.
     if legacy_work_dir.exists() {
@@ -332,6 +416,10 @@ fn run_stirling_pdf_jar(
     add_log(format!("📁 Log directory: {}", log_dir.display()));
     add_log(format!("📁 Working directory: {}", work_dir.display()));
     add_log(format!("📁 Config directory: {}", config_dir.display()));
+    add_log(format!(
+        "📁 OCR language directory: {}",
+        tessdata_dir.display()
+    ));
 
     // Define all Java options with Tauri-specific paths
     let log_path_option = format!("-Dlogging.file.path={}", log_dir.display());
@@ -357,6 +445,23 @@ fn run_stirling_pdf_jar(
 
     if crate::commands::connection::block_signed_pdf_edits(app) {
         java_options.push("-Dsecurity.blockSignedPdfEdits=true");
+    }
+
+    let library_path_option = match jpdfium_native_dir(java_path) {
+        Some(dir) => {
+            add_log(format!("📚 JPDFium natives: {}", dir.display()));
+            (!cfg!(windows)).then(|| format!("-Djava.library.path={}", dir.display()))
+        }
+        None => {
+            add_log(
+                "⚠️ Bundled JPDFium natives not found; PDFium features will be unavailable"
+                    .to_string(),
+            );
+            None
+        }
+    };
+    if let Some(option) = &library_path_option {
+        java_options.push(option);
     }
 
     java_options.push("-jar");
@@ -422,10 +527,19 @@ fn run_stirling_pdf_jar(
         .env("STIRLING_PDF_CONFIG_DIR", config_dir.to_str().unwrap())
         .env("STIRLING_PDF_LOG_DIR", log_dir.to_str().unwrap())
         .env("STIRLING_PDF_WORK_DIR", work_dir.to_str().unwrap())
+        .env("TESSDATA_PREFIX", tessdata_dir.to_str().unwrap())
         .env(
             "STIRLING_PDF_SHUTDOWN_FILE",
             shutdown_file.to_str().unwrap(),
         );
+    // TESSDATA_PREFIX now points at the app's own folder; the user's original setting is
+    // passed on so the backend can copy languages from a Tesseract they installed themselves.
+    let sidecar_command = match std::env::var("TESSDATA_PREFIX") {
+        Ok(system) if !system.is_empty() && Path::new(&system) != tessdata_dir.as_path() => {
+            sidecar_command.env("STIRLING_PDF_SYSTEM_TESSDATA", system)
+        }
+        _ => sidecar_command,
+    };
 
     add_log("⚙️ Starting backend with bundled JRE...".to_string());
 
@@ -805,5 +919,31 @@ mod tests {
 
         assert_eq!(selected.file_name().unwrap(), "stirling-pdf-3.0.0-rc1.jar");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn jpdfium_native_dir_resolves_the_host_platform_inside_the_jre() {
+        let jre =
+            std::env::temp_dir().join(format!("stirling-jpdfium-natives-{}", std::process::id()));
+        let java = jre.join("bin").join("java");
+        assert_eq!(super::jpdfium_native_dir(&java), None);
+
+        let arch = if cfg!(target_arch = "aarch64") {
+            "arm64"
+        } else {
+            "x64"
+        };
+        let (os, bridge) = if cfg!(target_os = "macos") {
+            ("darwin", "libjpdfium.dylib")
+        } else {
+            ("linux", "libjpdfium.so")
+        };
+        let natives = jre.join("natives").join(format!("{os}-{arch}"));
+        std::fs::create_dir_all(&natives).unwrap();
+        std::fs::write(natives.join(bridge), b"").unwrap();
+
+        assert_eq!(super::jpdfium_native_dir(&java), Some(natives));
+        let _ = std::fs::remove_dir_all(&jre);
     }
 }

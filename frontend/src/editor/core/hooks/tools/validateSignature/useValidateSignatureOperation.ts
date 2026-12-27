@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import apiClient from "@editor/services/apiClient";
+import { prepareReadOnlyInput } from "@editor/services/pdfSessionUnlock";
 import { useFileContext } from "@editor/contexts/file/fileHooks";
 import { ToolOperationHook } from "@editor/hooks/tools/shared/useToolOperation";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -25,7 +26,7 @@ export interface ValidateSignatureOperationHook extends ToolOperationHook<Valida
 
 export const useValidateSignatureOperation =
   (): ValidateSignatureOperationHook => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { selectors } = useFileContext();
     const [isLoading, setIsLoading] = useState(false);
     const [status, setStatus] = useState("");
@@ -92,13 +93,16 @@ export const useValidateSignatureOperation =
               break;
             }
 
-            const formData = new FormData();
-            formData.append("fileInput", file);
-            if (params.certFile) {
-              formData.append("certFile", params.certFile);
-            }
-
             try {
+              const input = await prepareReadOnlyInput(
+                file,
+                "/api/v1/security/validate-signature",
+              );
+              const formData = new FormData();
+              formData.append("fileInput", input.file);
+              if (params.certFile) {
+                formData.append("certFile", params.certFile);
+              }
               const response = await apiClient.post(
                 "/api/v1/security/validate-signature",
                 formData,
@@ -153,7 +157,11 @@ export const useValidateSignatureOperation =
 
               (async () => {
                 try {
-                  const pdfFile = await createReportPdf(enrichedEntries, t);
+                  const pdfFile = await createReportPdf(
+                    enrichedEntries,
+                    t,
+                    i18n.language,
+                  );
                   setFiles((prev) => [
                     pdfFile,
                     ...prev.filter(
@@ -219,7 +227,7 @@ export const useValidateSignatureOperation =
           setIsLoading(false);
         }
       },
-      [cleanupDownloadUrl, selectors, t],
+      [cleanupDownloadUrl, selectors, t, i18n.language],
     );
 
     const cancelOperation = useCallback(() => {

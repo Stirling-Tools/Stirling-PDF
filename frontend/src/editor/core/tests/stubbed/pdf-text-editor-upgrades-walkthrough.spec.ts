@@ -1,5 +1,8 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
-import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
+import {
+  openFormatMenu,
+  openInTextEditor,
+} from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
@@ -48,12 +51,13 @@ test("the new toolbar controls are present and usable", async ({
   test.setTimeout(140_000);
   await openEditor(page);
 
-  // Outline controls live behind the advanced-colour button.
+  // Outline controls live in the colour menu, behind the swatch.
   await selectFirstRun(page);
-  await page.getByTestId("pdf-editor-colour-advanced").click();
+  await openFormatMenu(page, "colour");
   await expect(page.getByTestId("pdf-editor-outline-colour")).toBeVisible();
   await expect(page.getByTestId("pdf-editor-outline-width")).toBeVisible();
   // The device-font picker replaced the plain family Select.
+  await openFormatMenu(page, "font");
   await expect(page.getByTestId("pdf-editor-font-family")).toBeVisible();
 
   await page.screenshot({ path: path.join(SHOTS, "01-toolbar.png") });
@@ -75,7 +79,7 @@ test("giving a run an outline changes it, and undo takes it back", async ({
   }, runId);
   expect(before.stroke).toBeNull();
 
-  await page.getByTestId("pdf-editor-colour-advanced").click();
+  await openFormatMenu(page, "colour");
   await page.getByTestId("pdf-editor-outline-width").fill("2");
   await page.getByTestId("pdf-editor-outline-width").press("Enter");
 
@@ -102,10 +106,10 @@ test("rulers and guides can be switched on from the sidebar", async ({
   test.setTimeout(140_000);
   await openEditor(page);
 
-  await page.getByTestId("pdf-editor-tab-document").click();
-  const toggle = page.getByTestId("pdf-editor-toggle-rulers");
+  const toggle = page.getByRole("switch", { name: "Rulers and guides" });
   await expect(toggle).toBeVisible();
-  await toggle.click();
+  // The switch's drawn track sits over its input and takes the click.
+  await toggle.check({ force: true });
 
   const rulers = page.getByTestId("pdf-editor-rulers-0");
   await expect(rulers).toBeVisible();
@@ -113,7 +117,7 @@ test("rulers and guides can be switched on from the sidebar", async ({
   await expect(page.getByTestId("pdf-editor-ruler-left-0")).toBeVisible();
   await page.screenshot({ path: path.join(SHOTS, "03-rulers.png") });
 
-  await toggle.click();
+  await toggle.uncheck({ force: true });
   await expect(rulers).toHaveCount(0);
 });
 
@@ -132,22 +136,6 @@ test("find offers the new matching options", async ({
     page.getByTestId("pdf-editor-find-ignore-accents"),
   ).toBeVisible();
   await page.screenshot({ path: path.join(SHOTS, "04-find.png") });
-});
-
-test("the sidebar exposes the spellcheck control", async ({
-  page,
-}: {
-  page: Page;
-}) => {
-  test.setTimeout(140_000);
-  await openEditor(page);
-  await page.getByTestId("pdf-editor-tab-document").click();
-  const control = page.getByTestId("pdf-editor-spellcheck");
-  await expect(control).toBeVisible();
-  await expect(
-    page.getByTestId("pdf-editor-spellcheck-language"),
-  ).toBeVisible();
-  await page.screenshot({ path: path.join(SHOTS, "05-sidebar.png") });
 });
 
 test("a save still produces a readable PDF after the new passes run", async ({

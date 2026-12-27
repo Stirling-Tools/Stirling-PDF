@@ -38,6 +38,14 @@ import {
 import { SnapGuides } from "@editor/tools/formFill/SnapGuides";
 import { FORM_COLORS } from "@editor/tools/formFill/formFieldColors";
 
+function chipColors(isDeleted: boolean, isSelected: boolean) {
+  if (isDeleted)
+    return { background: FORM_COLORS.danger, color: FORM_COLORS.onDanger };
+  if (isSelected)
+    return { background: FORM_COLORS.accent, color: FORM_COLORS.onAccent };
+  return { background: FORM_COLORS.neutralChip, color: "white" };
+}
+
 interface FormFieldEditOverlayProps {
   documentId: string;
   pageIndex: number;
@@ -734,12 +742,7 @@ export function FormFieldEditOverlay({
                 fontSize: 10,
                 lineHeight: "14px",
                 padding: "0 4px",
-                background: isDeleted
-                  ? FORM_COLORS.danger
-                  : isSelected
-                    ? FORM_COLORS.accent
-                    : FORM_COLORS.neutralChip,
-                color: "#fff",
+                ...chipColors(isDeleted, isSelected),
                 borderRadius: 2,
                 whiteSpace: "nowrap",
                 opacity: isSelected || isDeleted ? 1 : 0.75,
@@ -774,7 +777,7 @@ export function FormFieldEditOverlay({
                 top: pos.y - HANDLE_SIZE / 2,
                 width: HANDLE_SIZE,
                 height: HANDLE_SIZE,
-                background: "#fff",
+                background: FORM_COLORS.paper,
                 border: `1.5px solid ${FORM_COLORS.accent}`,
                 borderRadius: 2,
                 touchAction: "none",

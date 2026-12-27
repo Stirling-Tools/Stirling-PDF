@@ -59,40 +59,6 @@ export function AdvancedTempFilesCard({
             label={
               <SettingsFieldLabel
                 info={t(
-                  "admin.settings.advanced.tempFileManagement.libreofficeDir.description",
-                  "Directory for LibreOffice temp files (leave empty for default: baseTmpDir/libreoffice)",
-                )}
-              >
-                {t(
-                  "admin.settings.advanced.tempFileManagement.libreofficeDir.label",
-                  "LibreOffice Temp Directory",
-                )}
-              </SettingsFieldLabel>
-            }
-            value={settings.tempFileManagement?.libreofficeDir || ""}
-            onChange={(e) =>
-              setSettings({
-                ...settings,
-                tempFileManagement: {
-                  ...settings.tempFileManagement,
-                  libreofficeDir: e.target.value,
-                },
-              })
-            }
-            placeholder={t(
-              "admin.settings.advanced.tempFileManagement.libreofficeDir.placeholder",
-              "Default: baseTmpDir/libreoffice",
-            )}
-            disabled={!loginEnabled}
-          />
-        </div>
-
-        <div>
-          <TextInput
-            className={privateContentClassName}
-            label={
-              <SettingsFieldLabel
-                info={t(
                   "admin.settings.advanced.tempFileManagement.systemTempDir.description",
                   "System temp directory to clean (only used if cleanupSystemTemp is enabled)",
                 )}
@@ -147,37 +113,6 @@ export function AdvancedTempFilesCard({
               })
             }
             placeholder="stirling-pdf-"
-            disabled={!loginEnabled}
-          />
-        </div>
-
-        <div>
-          <NumberInput
-            label={
-              <SettingsFieldLabel
-                info={t(
-                  "admin.settings.advanced.tempFileManagement.maxAgeHours.description",
-                  "Maximum age in hours before temp files are cleaned up",
-                )}
-              >
-                {t(
-                  "admin.settings.advanced.tempFileManagement.maxAgeHours.label",
-                  "Max Age (hours)",
-                )}
-              </SettingsFieldLabel>
-            }
-            value={settings.tempFileManagement?.maxAgeHours ?? 24}
-            onChange={(value) =>
-              setSettings({
-                ...settings,
-                tempFileManagement: {
-                  ...settings.tempFileManagement,
-                  maxAgeHours: Number(value),
-                },
-              })
-            }
-            min={1}
-            max={720}
             disabled={!loginEnabled}
           />
         </div>

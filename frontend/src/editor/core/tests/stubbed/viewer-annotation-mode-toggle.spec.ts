@@ -8,7 +8,10 @@ const SAMPLE_PDF = path.join(
 
 async function loadViewer(page: import("@playwright/test").Page) {
   await page.goto("/editor");
-  await page.locator('input[type="file"]').first().setInputFiles(SAMPLE_PDF);
+  await page
+    .locator('[data-testid="file-input"], [data-testid="landing-file-input"]')
+    .first()
+    .setInputFiles(SAMPLE_PDF);
   const firstPage = page.locator('[data-page-index="0"]').first();
   await expect(firstPage).toBeVisible({ timeout: 30_000 });
   await expect(firstPage.locator(".pdf-selection-layer")).toBeAttached({
@@ -142,10 +145,9 @@ test("entering annotation mode from Form Editor keeps the save warning", async (
   await loadViewer(page);
 
   await page.getByRole("button", { name: "Form Editor" }).first().click();
-  const field = page.getByRole("textbox", {
-    name: "First name",
-    exact: true,
-  });
+  const field = page
+    .locator('[data-sidebar="tool-panel"]')
+    .getByRole("textbox", { name: "First name", exact: true });
   await expect(field).toBeVisible({ timeout: 30_000 });
   await field.fill("Unsaved answer");
   await page.keyboard.press("Tab");

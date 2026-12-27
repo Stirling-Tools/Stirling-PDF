@@ -1,0 +1,11 @@
+# Adds the generic AD FS-style provider (ID-token-only claims, sparse /userinfo) next to Keycloak.
+# Layered on docker-compose-keycloak-oauth.yml; left out for SSO auto-login, which needs one provider.
+services:
+  stirling-pdf-oauth:
+    environment:
+      SECURITY_OAUTH2_PROVIDER: "adfs"
+      SECURITY_OAUTH2_ISSUER: "http://${KEYCLOAK_HOST:-kubernetes.docker.internal}:9080/realms/stirling-oauth-adfs"
+      SECURITY_OAUTH2_CLIENTID: "stirling-pdf-adfs-client"
+      SECURITY_OAUTH2_CLIENTSECRET: "test-adfs-client-secret"
+      SECURITY_OAUTH2_SCOPES: "openid,profile,email"
+      SECURITY_OAUTH2_USEASUSERNAME: "email"

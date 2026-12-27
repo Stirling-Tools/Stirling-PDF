@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { allowConsole } from "@editor/tests/failOnConsole";
@@ -329,6 +330,17 @@ describe("file picker caller contract", () => {
     });
     act(() => result.current.openFilesModal());
     await act(() => result.current.onRecentFileSelect([], [upload]));
+    expect(state.addFiles).toHaveBeenCalledWith([upload]);
+    expect(state.setWorkbench).not.toHaveBeenCalled();
+  });
+
+  it("stays on a tool's own workbench surface", async () => {
+    state.workbench = "custom:compareWorkbenchView";
+    const upload = new File(["upload"], "Upload.pdf");
+    const { result } = renderHook(useFilesModalContext, {
+      wrapper: FilesModalProvider,
+    });
+    await act(() => result.current.onFileUpload([upload]));
     expect(state.addFiles).toHaveBeenCalledWith([upload]);
     expect(state.setWorkbench).not.toHaveBeenCalled();
   });

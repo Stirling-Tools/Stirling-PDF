@@ -39,6 +39,8 @@ interface PdfiumModuleOverrides extends Partial<PdfiumModule> {
       module: WebAssembly.Module,
     ) => void,
   ) => void;
+  /** Emscripten calls it inside abort(), before the throw. */
+  onAbort?: (what: unknown) => void;
 }
 
 // PDF form field type constants (matching PDFium C API FPDF_FORMFIELD_* values)
@@ -88,7 +90,13 @@ async function initPdfiumModule(): Promise<WrappedPdfiumModule> {
   // Ensure eager compilation has started if PDF service is requested before idle timeout
   startEagerWasmCompilation();
 
-  const overrides: PdfiumModuleOverrides = { locateFile: () => wasmUrl() };
+  let instance: WrappedPdfiumModule | null = null;
+  const overrides: PdfiumModuleOverrides = {
+    locateFile: () => wasmUrl(),
+    onAbort: () => {
+      if (instance) moduleAborted(instance);
+    },
+  };
   // The glue is imported here, not at the top: this service is reached from
   // app-root contexts, and a static import would put the whole embedpdf chunk on
   // the initial load. It downloads alongside the WASM rather than after it.
@@ -122,6 +130,7 @@ async function initPdfiumModule(): Promise<WrappedPdfiumModule> {
     init(overrides as Partial<PdfiumModule>),
     instantiateFailed,
   ]);
+  instance = m;
   // Call PDFiumExt_Init to ensure extensions (form fill etc.) are set up
   try {
     m.PDFiumExt_Init();
@@ -143,6 +152,36 @@ export async function getPdfiumModule(): Promise<WrappedPdfiumModule> {
     });
   }
   return _initPromise;
+}
+
+const abortedModules = new WeakSet<WrappedPdfiumModule>();
+const abortListeners = new Set<(module: WrappedPdfiumModule) => void>();
+
+/**
+ * Calls `listener` once for each module whose PDFium aborts (out of memory, an
+ * internal check), from inside the failing call. The shared module has already
+ * been reset by then, so getPdfiumModule() gives a fresh one; documents opened
+ * on the aborted module are lost and must not be called into again.
+ */
+export function onPdfiumAbort(
+  listener: (module: WrappedPdfiumModule) => void,
+): () => void {
+  abortListeners.add(listener);
+  return () => abortListeners.delete(listener);
+}
+
+function moduleAborted(module: WrappedPdfiumModule): void {
+  // Every later call into the module can abort again.
+  if (abortedModules.has(module)) return;
+  abortedModules.add(module);
+  if (_module === module) resetPdfiumModule();
+  for (const listener of [...abortListeners]) {
+    try {
+      listener(module);
+    } catch {
+      /* one owner failing to let go must not stop the rest */
+    }
+  }
 }
 
 /**
@@ -584,6 +623,119 @@ export function writeUtf16(m: WrappedPdfiumModule, str: string): number {
   const ptr = m.pdfium.wasmExports.malloc(byteLen);
   m.pdfium.stringToUTF16(str, ptr, byteLen);
   return ptr;
+}
+
+const PDFX_DECLARATION_KEYS = new Set([
+  "GTS_PDFXVersion",
+  "GTS_PDFXConformance",
+]);
+
+function readMetaKeyName(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  index: number,
+  customOnly: boolean,
+): string | null {
+  const len = m.EPDF_GetMetaKeyName(docPtr, index, customOnly, 0, 0);
+  if (!len) return null;
+  const buf = m.pdfium.wasmExports.malloc(len);
+  try {
+    m.EPDF_GetMetaKeyName(docPtr, index, customOnly, buf, len);
+    return m.pdfium.UTF8ToString(buf);
+  } finally {
+    m.pdfium.wasmExports.free(buf);
+  }
+}
+
+function readMetaText(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  key: string,
+): string {
+  const len = m.FPDF_GetMetaText(docPtr, key, 0, 0);
+  if (len <= 2) return "";
+  const buf = m.pdfium.wasmExports.malloc(len);
+  try {
+    m.FPDF_GetMetaText(docPtr, key, buf, len);
+    return readUtf16(m, buf, len);
+  } finally {
+    m.pdfium.wasmExports.free(buf);
+  }
+}
+
+function isCopiedKey(key: string): boolean {
+  return key !== "Trapped" && !PDFX_DECLARATION_KEYS.has(key);
+}
+
+function readInfoEntries(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  customOnly: boolean,
+): Map<string, string> {
+  const entries = new Map<string, string>();
+  const count = Number(m.EPDF_GetMetaKeyCount(docPtr, customOnly));
+  for (let index = 0; index < count; index++) {
+    const key = readMetaKeyName(m, docPtr, index, customOnly);
+    if (!key || !isCopiedKey(key)) continue;
+    const value = readMetaText(m, docPtr, key);
+    if (value) entries.set(key, value);
+  }
+  return entries;
+}
+
+export function readDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+): Map<string, string> {
+  return readInfoEntries(m, docPtr, false);
+}
+
+export function combinedDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtrs: number[],
+): Map<string, string> {
+  if (docPtrs.length === 0) return new Map();
+  const combined = readDocumentInfo(m, docPtrs[0]);
+  let agreed: Map<string, string> | null = null;
+  for (const docPtr of docPtrs) {
+    const custom = readInfoEntries(m, docPtr, true);
+    if (docPtr === docPtrs[0]) {
+      for (const key of custom.keys()) combined.delete(key);
+    }
+    if (custom.size === 0) continue;
+    if (agreed === null) {
+      agreed = custom;
+    } else {
+      for (const [key, value] of agreed) {
+        if (custom.get(key) !== value) agreed.delete(key);
+      }
+    }
+  }
+  for (const [key, value] of agreed ?? []) combined.set(key, value);
+  return combined;
+}
+
+export function writeDocumentInfo(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  entries: Map<string, string>,
+): void {
+  for (const [key, value] of entries) {
+    const valuePtr = writeUtf16(m, value);
+    try {
+      m.EPDF_SetMetaText(docPtr, key, valuePtr);
+    } finally {
+      m.pdfium.wasmExports.free(valuePtr);
+    }
+  }
+}
+
+export function copyDocumentInfo(
+  m: WrappedPdfiumModule,
+  srcDocPtr: number,
+  destDocPtr: number,
+): void {
+  writeDocumentInfo(m, destDocPtr, readDocumentInfo(m, srcDocPtr));
 }
 
 export interface PdfiumFormField {
@@ -1605,6 +1757,8 @@ export interface SignatureFieldAppearance {
   /** Height in PDF points. */
   height: number;
   fieldName: string;
+  /** Whether the field carries a /V, i.e. has been signed. */
+  signed: boolean;
   /**
    * RGBA pixel data of the rendered appearance stream, or `null` when the
    * annotation has no visible appearance (e.g. unsigned fields).
@@ -1882,8 +2036,10 @@ export async function renderSignatureFieldAppearances(
           );
           m.FPDFBitmap_FillRect(bitmapPtr, 0, 0, wDev, hDev, 0x00000000);
 
-          // Build user→device matrix: maps annotation rect to bitmap.
-          // PDF coords: origin bottom-left, y-up. Device: origin top-left, y-down.
+          // EPDF_RenderAnnotBitmap applies this matrix after its own flip into
+          // crop-relative, y-down page space, so it only scales and shifts the
+          // annotation's CSS rect onto the bitmap; flipping y here too draws the
+          // appearance upside down.
           const sx = wDev / pdfW;
           const sy = hDev / pdfH;
           const matrixPtr = m.pdfium.wasmExports.malloc(6 * 4);
@@ -1894,7 +2050,7 @@ export async function renderSignatureFieldAppearances(
             matrixPtr,
             6,
           );
-          matrixView.set([sx, 0, 0, -sy, -sx * annotLeft, sy * annotTop]);
+          matrixView.set([sx, 0, 0, sy, -sx * cssX, -sy * cssY]);
 
           let ok = false;
           try {
@@ -1991,6 +2147,15 @@ export async function renderSignatureFieldAppearances(
           }
         }
 
+        let signed = m.FPDFAnnot_HasKey(annotPtr, "V");
+        if (!signed) {
+          const parentPtr = m.FPDFAnnot_GetLinkedAnnot(annotPtr, "Parent");
+          if (parentPtr) {
+            signed = m.FPDFAnnot_HasKey(parentPtr, "V");
+            m.FPDFPage_CloseAnnot(parentPtr);
+          }
+        }
+
         m.FPDFPage_CloseAnnot(annotPtr);
 
         results.push({
@@ -2000,6 +2165,7 @@ export async function renderSignatureFieldAppearances(
           width: pdfW,
           height: pdfH,
           fieldName: name,
+          signed,
           imageData,
           sourcePageWidth: cropWidth,
           sourcePageHeight: cropHeight,
@@ -2169,6 +2335,7 @@ export async function renderButtonFieldAppearances(
           width: pdfW,
           height: pdfH,
           fieldName: btnName,
+          signed: false,
           imageData,
           sourcePageWidth: cropWidth,
           sourcePageHeight: cropHeight,

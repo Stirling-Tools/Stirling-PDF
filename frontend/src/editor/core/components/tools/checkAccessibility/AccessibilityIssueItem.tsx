@@ -4,6 +4,8 @@ import { Collapsible } from "@editor/ui/Collapsible";
 import { DataRow } from "@editor/ui/DataRow";
 import type { AccessibilityIssue } from "@editor/types/checkAccessibility";
 import { describeIssue } from "@editor/utils/accessibilityReportContent";
+import { IssueFixButton } from "@editor/components/tools/checkAccessibility/AccessibilityFix";
+import { DeclareConformanceButton } from "@editor/components/tools/checkAccessibility/ConformanceClaimFix";
 
 const LABEL_WIDTH = "6rem";
 
@@ -27,6 +29,12 @@ export function AccessibilityIssueItem({ issue }: AccessibilityIssueItemProps) {
             <span className="a11y-issue__title">{title}</span>
             {summary && <span className="a11y-issue__meta">{summary}</span>}
           </span>
+        }
+        persistent={
+          <div className="a11y-issue__actions">
+            <IssueFixButton issue={issue} />
+            <DeclareConformanceButton issue={issue} />
+          </div>
         }
       >
         <div className="a11y-issue__body">

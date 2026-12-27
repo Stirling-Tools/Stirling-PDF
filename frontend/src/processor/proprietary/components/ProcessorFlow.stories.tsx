@@ -125,13 +125,6 @@ function buildModel(a: PlaygroundArgs): ProcessorFlowModel {
       configured: false,
       runs24h: 0,
     },
-    {
-      key: "retention",
-      labelKey: CATEGORY_LABEL("retention"),
-      state: "locked",
-      configured: false,
-      runs24h: 0,
-    },
   ];
   const outcomes: FlowOutcome[] = [
     {

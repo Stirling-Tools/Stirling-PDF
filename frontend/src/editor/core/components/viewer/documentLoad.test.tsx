@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import React, { StrictMode } from "react";
 import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";

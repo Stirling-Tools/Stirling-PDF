@@ -16,7 +16,11 @@ import java.nio.file.Path;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -115,6 +119,60 @@ class PdfOverlayControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertTrue(drainBody(response).length > 0);
+    }
+
+    private byte[] createTextPdf(String text) throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                cs.beginText();
+                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                cs.newLineAtOffset(50, 700);
+                cs.showText(text);
+                cs.endText();
+            }
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            doc.save(baos);
+            return baos.toByteArray();
+        }
+    }
+
+    @Test
+    @DisplayName("SequentialOverlay starts with the first overlay file")
+    void testSequentialOverlay_startsWithFirstFile() throws Exception {
+        MockMultipartFile baseFile =
+                new MockMultipartFile(
+                        "fileInput", "base.pdf", MediaType.APPLICATION_PDF_VALUE, createPdf(1));
+        MockMultipartFile overlay1 =
+                new MockMultipartFile(
+                        "overlay1",
+                        "o1.pdf",
+                        MediaType.APPLICATION_PDF_VALUE,
+                        createTextPdf("FIRST"));
+        MockMultipartFile overlay2 =
+                new MockMultipartFile(
+                        "overlay2",
+                        "o2.pdf",
+                        MediaType.APPLICATION_PDF_VALUE,
+                        createTextPdf("SECOND"));
+
+        OverlayPdfsRequest request = new OverlayPdfsRequest();
+        request.setFileInput(baseFile);
+        request.setOverlayFiles(new MultipartFile[] {overlay1, overlay2});
+        request.setOverlayMode("SequentialOverlay");
+        request.setOverlayPosition(0);
+
+        when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenAnswer(inv -> Loader.loadPDF(((MultipartFile) inv.getArgument(0)).getBytes()));
+
+        ResponseEntity<Resource> response = controller.overlayPdfs(request);
+
+        try (PDDocument result = Loader.loadPDF(drainBody(response))) {
+            String text = new PDFTextStripper().getText(result);
+            assertTrue(text.contains("FIRST"), text);
+            assertFalse(text.contains("SECOND"), text);
+        }
     }
 
     @Test

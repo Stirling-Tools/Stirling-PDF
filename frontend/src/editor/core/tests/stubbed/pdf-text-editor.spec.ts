@@ -1,6 +1,7 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { Page } from "@playwright/test";
 import {
+  openFormatMenu,
   openInTextEditor,
   scrollToEditorPage,
 } from "@editor/tests/helpers/pdf-text-editor";
@@ -40,6 +41,11 @@ const SUBSET_FONT_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/subset-font-sample.pdf",
 );
+// Eight pages: more than the editor reads up front when it opens a file.
+const MANY_PAGES_PDF = path.join(
+  import.meta.dirname,
+  "../test-fixtures/many-pages-sample.pdf",
+);
 // 80-page synthetic fixture (generate-big-sample.mjs). The largest input
 // in the suite - exercises the loading overlay and the lazy page reader.
 const BIG_SAMPLE_PDF = path.join(
@@ -61,6 +67,7 @@ async function gotoEditor(page: Page) {
 
 /** Change the selected run's font family through the real toolbar dropdown. */
 async function selectFontFamily(page: Page, optionLabel: string) {
+  await openFormatMenu(page, "font");
   await page.getByTestId("pdf-editor-font-family").click();
   await page.getByRole("option", { name: optionLabel, exact: true }).click();
 }
@@ -77,6 +84,7 @@ async function setBold(page: Page, on: boolean) {
 /** Put the selected text in Helvetica Bold: the family from the list, then the Bold toggle. */
 async function selectHelveticaBold(page: Page) {
   await selectFontFamily(page, "Helvetica");
+  await openFormatMenu(page, "font");
   await expect(page.getByTestId("pdf-editor-font-family")).toHaveValue(
     "Helvetica",
   );
@@ -232,7 +240,7 @@ test.describe("PDF text editor - selection + properties", () => {
     await loadSamplePdf(page);
 
     const fontSize = page.getByTestId("pdf-editor-font-size");
-    const colour = page.getByTestId("pdf-editor-colour");
+    const colour = page.getByTestId("pdf-editor-colour-menu");
 
     // Before selection the inspector has nothing to act on, so the type
     // controls are absent rather than present-but-greyed.
@@ -2562,7 +2570,8 @@ test.describe("PDF text editor - colour", () => {
 
     // Mantine's ColorInput stamps the testid on the wrapper, not the underlying
     // <input>.
-    const colourInput = page.getByLabel("Font colour").first();
+    await openFormatMenu(page, "colour");
+    const colourInput = page.getByTestId("pdf-editor-colour");
     await expect(colourInput).toBeEnabled();
     await colourInput.fill("#ff0000"); // theme-allow-color test input value
     await colourInput.press("Enter");
@@ -2628,7 +2637,8 @@ test.describe("PDF text editor - delete + multi-select", () => {
 
     // After a multi-select with two different fills, the colour input is null
     // (mixed).
-    const colourInput = page.getByLabel("Font colour").first();
+    await openFormatMenu(page, "colour");
+    const colourInput = page.getByTestId("pdf-editor-colour");
     await expect(colourInput).toBeEnabled();
     await colourInput.fill("#00aa00"); // theme-allow-color test input value
     await colourInput.press("Enter");
@@ -2693,7 +2703,8 @@ test.describe("PDF text editor - font family", () => {
 
     const fontIdBefore = await readFontId(runId);
 
-    const family = page.getByLabel("Font family").first();
+    await openFormatMenu(page, "font");
+    const family = page.getByTestId("pdf-editor-font-family");
     await expect(family).toBeEnabled();
     await family.click();
     // Mantine Select dropdown - pick "Helvetica" option by visible text.
@@ -2797,7 +2808,8 @@ test.describe("PDF text editor - bold/italic", () => {
     await firstRun.click();
     // First we must swap to a base-14 font (Helvetica) since the source PDF's
     // runs use unknown families that the bold flip doesn't know how to map.
-    const family = page.getByLabel("Font family").first();
+    await openFormatMenu(page, "font");
+    const family = page.getByTestId("pdf-editor-font-family");
     await family.click();
     await page
       .getByRole("option", { name: /^Helvetica$/i })
@@ -3002,9 +3014,9 @@ test.describe("PDF text editor - add text box", () => {
     expect(before).toBeGreaterThan(0);
 
     await page.getByTestId("pdf-editor-add-text").click();
-    // The mode toggle changes the button label.
-    await expect(page.getByTestId("pdf-editor-add-text")).toContainText(
-      /click page to add text/i,
+    await expect(page.getByTestId("pdf-editor-add-text")).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
 
     // Click somewhere on page 0. The click handler converts to PDF
@@ -3014,8 +3026,9 @@ test.describe("PDF text editor - add text box", () => {
 
     await expect(runs).toHaveCount(before + 1, { timeout: 5_000 });
     // Mode resets back to select after the insertion.
-    await expect(page.getByTestId("pdf-editor-add-text")).toHaveText(
-      "Add text",
+    await expect(page.getByTestId("pdf-editor-add-text")).toHaveAttribute(
+      "aria-pressed",
+      "false",
     );
   });
 });
@@ -3209,22 +3222,96 @@ test.describe("PDF text editor - image click-through + delete", () => {
   });
 });
 
+interface EditorOpenTrace {
+  pageCount: number;
+  /** From the editor starting to load the file to it publishing the pages. */
+  openMs: number;
+  /** Pages whose content the editor had read when it first painted page 0. */
+  readAtFirstPaint: number[];
+}
+
+/**
+ * Records the editor's next document open from inside the page. Timed off the
+ * editor store, not the test's clock: that clock also covers the workspace
+ * upload, the viewer loading its own copy of the file and the open helper's
+ * poll back-off, none of which is the editor's work and all of which are slow
+ * on CI WebKit.
+ */
+async function traceNextEditorOpen(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __editor_store: {
+        document: {
+          pageCount: number;
+          page(i: number): { loaded: boolean };
+        } | null;
+        subscribe(
+          listener: (s: {
+            loading: boolean;
+            pages: unknown[];
+            firstPageRendered: boolean;
+          }) => void,
+        ): () => void;
+      };
+      __editorOpen?: Partial<EditorOpenTrace>;
+    };
+    const store = w.__editor_store;
+    const trace: Partial<EditorOpenTrace> = {};
+    w.__editorOpen = trace;
+    let loadStarted: number | null = null;
+    const unsubscribe = store.subscribe((s) => {
+      const doc = store.document;
+      if (s.loading && loadStarted == null) loadStarted = performance.now();
+      if (!doc || loadStarted == null) return;
+      if (s.pages.length > 0 && trace.openMs == null) {
+        trace.openMs = performance.now() - loadStarted;
+        trace.pageCount = doc.pageCount;
+      }
+      if (s.firstPageRendered) {
+        trace.readAtFirstPaint = Array.from(
+          { length: doc.pageCount },
+          (_, i) => i,
+        ).filter((i) => doc.page(i).loaded);
+        unsubscribe();
+      }
+    });
+  });
+}
+
 test.describe("PDF text editor - lazy page loading", () => {
   test("multi-page docs render their pages without blocking on every read", async ({
     page,
   }) => {
-    // We don't have a 60-page fixture in the repo so we time the load of the
-    // existing multi-page fixture as a guardrail.
     await gotoEditor(page);
-    const started = Date.now();
-    await openInTextEditor(page, MULTI_PAGE_PDF, { zoomPercent: null });
-    await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
-      timeout: 30_000,
-    });
-    const elapsedMs = Date.now() - started;
-    // Generous bound - the lazy load is a fraction of this in practice but CI
-    // machines vary.
-    expect(elapsedMs).toBeLessThan(10_000);
+    await traceNextEditorOpen(page);
+    await openInTextEditor(page, MANY_PAGES_PDF, { zoomPercent: null });
+    const trace = await page
+      .waitForFunction(
+        () => {
+          const t = (window as unknown as { __editorOpen?: EditorOpenTrace })
+            .__editorOpen;
+          return t?.readAtFirstPaint ? t : null;
+        },
+        undefined,
+        { timeout: 30_000 },
+      )
+      .then((h) => h.jsonValue() as Promise<EditorOpenTrace>);
+
+    expect(trace.pageCount).toBe(8);
+    expect(trace.readAtFirstPaint).toContain(0);
+    expect(
+      trace.readAtFirstPaint,
+      "page 0 waited for the last page to be read",
+    ).not.toContain(trace.pageCount - 1);
+    // Under a second locally: the bound is for an open that stalls, not for
+    // CI jitter.
+    expect(trace.openMs).toBeLessThan(10_000);
+
+    const lastPage = trace.pageCount - 1;
+    await scrollToEditorPage(page, lastPage);
+    await expect(
+      page.locator(`[data-testid^="pdf-editor-run-p${lastPage}-"]`).first(),
+    ).toBeVisible({ timeout: 30_000 });
   });
 
   test("big-sample.pdf renders within a bounded time, edits, and round-trips", async ({
@@ -3509,11 +3596,11 @@ test.describe("PDF text editor - workbench tab UX", () => {
 });
 
 test.describe("PDF text editor - dirty state", () => {
-  test("top bar marks the file dirty after an edit", async ({ page }) => {
+  test("Save comes alive after an edit", async ({ page }) => {
     await gotoEditor(page);
     await loadSamplePdf(page);
 
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toHaveCount(0);
+    await expect(page.getByTestId("pdf-editor-save")).toBeDisabled();
 
     const firstRunTestId = await page
       .locator('[data-testid^="pdf-editor-run-p0-"]')
@@ -3521,7 +3608,7 @@ test.describe("PDF text editor - dirty state", () => {
       .getAttribute("data-testid");
     await typeIntoRun(page, firstRunTestId!, "X");
 
-    await expect(page.getByTestId("pdf-editor-dirty-dot")).toBeVisible();
+    await expect(page.getByTestId("pdf-editor-save")).toBeEnabled();
   });
 });
 
@@ -3709,7 +3796,7 @@ test.describe("PDF text editor - marquee + merge", () => {
     expect(selected).toBe(totalRuns);
   });
 
-  test("Group / Ungroup toolbar buttons merge and split paragraphs", async ({
+  test("Group / Ungroup in the right-click menu merge and split paragraphs", async ({
     page,
   }) => {
     await gotoEditor(page);
@@ -3741,15 +3828,18 @@ test.describe("PDF text editor - marquee + merge", () => {
     }, ids);
     await page.waitForTimeout(100);
 
-    await expect(page.getByTestId("pdf-editor-group")).toBeEnabled();
-    await page.getByTestId("pdf-editor-group").click();
+    await page
+      .getByTestId(`pdf-editor-run-${ids[0]}`)
+      .click({ button: "right" });
+    await page.getByTestId("pdf-editor-context-group").click();
     await page.waitForTimeout(200);
 
     const merged = await runs.count();
     expect(merged).toBe(initial - 1);
 
-    await expect(page.getByTestId("pdf-editor-ungroup")).toBeEnabled();
-    await page.getByTestId("pdf-editor-ungroup").click();
+    // The merged paragraph stays selected; its menu offers the split.
+    await runs.first().click({ button: "right" });
+    await page.getByTestId("pdf-editor-context-ungroup").click();
     await page.waitForTimeout(200);
 
     const split = await runs.count();
@@ -3822,25 +3912,6 @@ test.describe("PDF text editor - help overlay", () => {
     await expect(
       page.getByRole("heading", { name: "Keyboard shortcuts" }),
     ).toBeVisible();
-  });
-});
-
-test.describe("PDF text editor - selection count panel", () => {
-  test("sidebar shows N runs selected after multi-select", async ({ page }) => {
-    await gotoEditor(page);
-    await loadSamplePdf(page);
-
-    const ids = await page
-      .locator('[data-testid^="pdf-editor-run-p0-"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")!));
-    expect(ids.length).toBeGreaterThan(1);
-
-    await page.getByTestId(ids[0]).click();
-    await page.getByTestId(ids[1]).click({ modifiers: ["Shift"] });
-
-    const countNode = page.getByTestId("pdf-editor-selection-count");
-    await expect(countNode).toBeVisible();
-    await expect(countNode).toContainText(/2 boxes/);
   });
 });
 

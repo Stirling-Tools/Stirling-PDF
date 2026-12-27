@@ -12,7 +12,7 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import {
   displayBox,
-  taggedMcidBeforeField,
+  taggedMcidBeforeAnnotation,
   type DisplayBox,
 } from "@editor/tools/pdfTextEditor/util/elementPlacement";
 
@@ -54,14 +54,15 @@ export function fieldLabel(
 
 /**
  * The MCID of the content a new Form for the field reads after: its label's,
- * else the tagged content before it (taggedMcidBeforeField). Null when none.
+ * else the tagged content before it (taggedMcidBeforeAnnotation). Null when none.
  */
 export function fieldAnchor(
   page: Page,
   widget: WidgetAnnotation,
 ): number | null {
   return (
-    fieldLabel(page, widget)?.mcid ?? taggedMcidBeforeField(page, widget.rect)
+    fieldLabel(page, widget)?.mcid ??
+    taggedMcidBeforeAnnotation(page, widget.rect)
   );
 }
 

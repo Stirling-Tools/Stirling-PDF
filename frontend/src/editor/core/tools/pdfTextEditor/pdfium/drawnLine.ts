@@ -76,7 +76,8 @@ function facePairedBrackets(drawn: PlacedGlyph[]): void {
     if (found.length % 2 === 1 || nests(faces, open)) continue;
     const turned = faces.map((face) => (face === open ? close : open));
     found.forEach((glyph, i) => {
-      glyph.text = nests(turned, open) ? turned[i] : i % 2 === 0 ? open : close;
+      if (nests(turned, open)) glyph.text = turned[i];
+      else glyph.text = i % 2 === 0 ? open : close;
     });
   }
 }

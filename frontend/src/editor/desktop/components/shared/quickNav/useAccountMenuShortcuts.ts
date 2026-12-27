@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAccountMenuShortcuts as useServerAccountMenuShortcuts } from "@editor-proprietary/components/shared/quickNav/useAccountMenuShortcuts";
 import { useAuth } from "@editor/auth/UseSession";
 import { useConnectionMode } from "@editor/hooks/useConnectionMode";
+import { useOfflineLicensed } from "@editor/hooks/useOfflineLicensed";
 import { authService } from "@editor/services/authService";
 import { preferenceShortcuts } from "@editor/components/shared/quickNav/preferenceShortcuts";
 import type { QuickNavAccountShortcut } from "@editor/contexts/QuickNavHostContext";
@@ -23,6 +24,7 @@ export function useAccountMenuShortcuts(): QuickNavAccountShortcut[] {
   const { t } = useTranslation();
   const serverShortcuts = useServerAccountMenuShortcuts();
   const mode = useConnectionMode();
+  const offlineLicensed = useOfflineLicensed();
   const desktopAuthenticated = useDesktopAuthenticated();
   const { user, isAnonymous, isAdmin, loading } = useAuth();
   const signedIn = Boolean(user) && !isAnonymous;
@@ -42,7 +44,9 @@ export function useAccountMenuShortcuts(): QuickNavAccountShortcut[] {
 
   if (mode === null) return [];
   if (mode === "local" || !signedIn) {
-    return [...preferenceShortcuts(t), connection];
+    return offlineLicensed
+      ? preferenceShortcuts(t)
+      : [...preferenceShortcuts(t), connection];
   }
   if (mode === "saas") {
     if (!desktopAuthenticated) return [];

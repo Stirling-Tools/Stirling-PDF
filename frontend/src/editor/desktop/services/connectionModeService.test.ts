@@ -2,14 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ConnectionModeService,
   LOCAL_MODE_STORAGE_KEY,
+  isOfflineLicensed,
 } from "@editor/services/connectionModeService";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke, isTauri: () => true }));
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }));
-vi.mock("@editor/services/endpointAvailabilityService", () => ({
-  endpointAvailabilityService: { clearCache: vi.fn() },
-}));
 vi.mock("@editor/services/selfHostedServerMonitor", () => ({
   selfHostedServerMonitor: { start: vi.fn() },
 }));
@@ -113,5 +111,56 @@ describe("managed connections", () => {
     await expect(
       new ConnectionModeService().getCurrentConfig(),
     ).rejects.toThrow("Store unavailable");
+  });
+});
+
+describe("offline licence", () => {
+  const signedInToCloud = {
+    mode: "saas",
+    server_config: { url: "https://cloud.example.org" },
+    lock_connection_mode: false,
+    require_sign_in: false,
+    licensed: true,
+  };
+
+  it.each([
+    ["a cloud connection becomes local", {}, "local", true],
+    ["an invalid key changes nothing", { licensed: false }, "saas", false],
+    ["required sign-in wins", { require_sign_in: true }, "saas", false],
+    [
+      "a self-hosted server is kept",
+      { mode: "selfhosted", lock_connection_mode: true },
+      "selfhosted",
+      false,
+    ],
+  ])("%s", async (_name, overrides, mode, offline) => {
+    invoke.mockResolvedValue({ ...signedInToCloud, ...overrides });
+    const service = new ConnectionModeService();
+    const config = await service.getCurrentConfig();
+    expect(config.mode).toBe(mode);
+    expect(isOfflineLicensed(config)).toBe(offline);
+    expect(service.getCachedOfflineLicensed()).toBe(offline);
+  });
+
+  it("tells subscribers when a failed config read recovers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const service = new ConnectionModeService();
+    const listener = vi.fn();
+    service.subscribeToModeChanges(listener);
+    invoke.mockRejectedValueOnce(new Error("Store unavailable"));
+    const overlapping = [
+      service.getCurrentConfig(),
+      service.getCurrentConfig(),
+    ];
+    for (const read of await Promise.allSettled(overlapping))
+      expect(read.status).toBe("rejected");
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(listener).not.toHaveBeenCalled();
+
+    invoke.mockResolvedValue({ ...signedInToCloud });
+    await service.getCurrentConfig();
+    await service.getCurrentConfig();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(isOfflineLicensed(listener.mock.calls[0][0])).toBe(true);
   });
 });

@@ -38,8 +38,8 @@ export default function Footer({
   const { showCookiePreferences } = useCookieConsent();
 
   // Default URLs
-  const defaultTermsUrl = "https://www.stirling.com/terms";
-  const defaultPrivacyUrl = "https://www.stirling.com/privacy";
+  const defaultTermsUrl = "https://www.stirling.com/terms-conditions";
+  const defaultPrivacyUrl = "https://www.stirling.com/privacy-policy";
 
   // Use provided URLs or fall back to defaults
   const finalTermsUrl = finalTermsAndConditions || defaultTermsUrl;

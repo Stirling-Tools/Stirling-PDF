@@ -1,4 +1,5 @@
 import { claimFormNodes } from "@editor/tools/pdfTextEditor/commands/liftFromForm";
+import { collectMemberPtrs } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
 import {
   readPageGlyphs,
   type PageGlyphs,
@@ -9,7 +10,10 @@ import {
   drawnText,
 } from "@editor/tools/pdfTextEditor/pdfium/lineEndHyphen";
 import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
-import { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
+import {
+  sourceObjectPtrs,
+  TextRun,
+} from "@editor/tools/pdfTextEditor/model/TextRun";
 import { ImageObject } from "@editor/tools/pdfTextEditor/model/ImageObject";
 import { readImageClip } from "@editor/tools/pdfTextEditor/util/imageClip";
 import { ShapeObject } from "@editor/tools/pdfTextEditor/model/ShapeObject";
@@ -278,13 +282,7 @@ function fontSpaceAdvanceEm(
 function indexRunsByObjectPtr(runs: TextRun[]): Map<number, TextRun> {
   const map = new Map<number, TextRun>();
   for (const run of runs) {
-    const members =
-      run.paragraphLeafPtrs.length > 0
-        ? run.paragraphLeafPtrs
-        : run.mergedFromPtrs.length > 0
-          ? run.mergedFromPtrs
-          : [run.pdfiumObjPtr];
-    for (const ptr of members) if (ptr) map.set(ptr, run);
+    for (const ptr of sourceObjectPtrs(run)) if (ptr) map.set(ptr, run);
   }
   return map;
 }
@@ -426,6 +424,23 @@ function samePositions(prev: number[] | null, next: number[]): boolean {
   return true;
 }
 
+// Text typed into a paragraph, and an edited scan's redrawn words, are new
+// objects at the end of the page content, so the engine lists them after
+// lines that read later. Content order stays first choice: reading order
+// can misjudge lines set close together.
+function alignRun(run: TextRun, glyphs: PlacedGlyph[]): Alignment | null {
+  if (run.scanEdit?.created.length) {
+    return alignToText(run.text, inReadingOrder(glyphs, run.fontSize));
+  }
+  if (run.text.includes("\n")) {
+    return betterAlignment(
+      alignToText(run.text, glyphs),
+      alignToText(run.text, inReadingOrder(glyphs, run.fontSize)),
+    );
+  }
+  return alignToText(run.text, glyphs);
+}
+
 // Record where the engine put every glyph, indexed by code unit of `text`.
 // Both units of a surrogate pair share a value; synthesised spaces stay NaN.
 function captureCharPositions(geometry: CharGeometry[]): Set<TextRun> {
@@ -451,18 +466,7 @@ function captureCharPositions(geometry: CharGeometry[]): Set<TextRun> {
     if (!scale || Math.abs(run.matrix.b) / scale > 0.02 || run.matrix.a <= 0) {
       continue;
     }
-    // Text typed into a paragraph, and an edited scan's redrawn words, are new
-    // objects at the end of the page content, so the engine lists them after
-    // lines that read later. Content order stays first choice: reading order
-    // can misjudge lines set close together.
-    const aligned = run.scanEdit?.created.length
-      ? alignToText(run.text, inReadingOrder(list, run.fontSize))
-      : run.text.includes("\n")
-        ? betterAlignment(
-            alignToText(run.text, list),
-            alignToText(run.text, inReadingOrder(list, run.fontSize)),
-          )
-        : alignToText(run.text, list);
+    const aligned = alignRun(run, list);
     if (!aligned) continue;
     // Same positions under a still-current key is a no-op capture; skipping it
     // keeps untouched runs' snapshots stable across the periodic tick.
@@ -701,6 +705,7 @@ function walkObjects(
           indexId,
           transform,
           containerPtr,
+          path,
         );
         if (shape) shapes.push(shape);
       }
@@ -1121,17 +1126,30 @@ function readTextObjString(
 /** 6-letter "ABCDEF+" subset tag PDFium prefixes onto subset font names. */
 const SUBSET_TAG_RE = /^[A-Z]{6}\+/;
 
-/** Read a UTF-8 font name via an FPDFFont_Get*Name accessor (null if empty). */
+/**
+ * Read a UTF-8 font name via an FPDFFont_Get*Name accessor (null if empty).
+ * `strict` also gives null for bytes that are not UTF-8, such as a name
+ * written in GBK, which otherwise decode to unrelated characters.
+ */
 function readFontNameVia(
   m: WrappedPdfiumModule,
   fontPtr: number,
   getName: (font: number, buf: number, len: number) => number,
+  strict = false,
 ): string | null {
   const len = getName(fontPtr, 0, 0);
   if (len <= 1) return null;
   const buf = scratchPtr(m, SCRATCH.readerReadTextB, len);
   getName(fontPtr, buf, len);
-  return m.pdfium.UTF8ToString(buf);
+  if (!strict) return m.pdfium.UTF8ToString(buf);
+  const { HEAPU8 } = m.pdfium as typeof m.pdfium & { HEAPU8: Uint8Array };
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(
+      HEAPU8.slice(buf, buf + len - 1),
+    );
+  } catch {
+    return null;
+  }
 }
 
 /** The face's /BaseFont without its subset tag ("Georgia-Bold"), or null when the font has none. */
@@ -1139,7 +1157,8 @@ function faceNameOf(m: WrappedPdfiumModule, fontId: string): string | null {
   const ptr = Number(/^pdf:(\d+)/.exec(fontId)?.[1]);
   if (!ptr) return null;
   const name = readFontNameVia(m, ptr, m.FPDFFont_GetBaseFontName);
-  return name == null ? null : SUBSET_TAG_RE.test(name) ? name.slice(7) : name;
+  if (name == null) return null;
+  return SUBSET_TAG_RE.test(name) ? name.slice(7) : name;
 }
 
 function readFontFamily(
@@ -1154,13 +1173,55 @@ function readFontFamily(
   // Plenty of embedded fonts expose no name-table family at all. /BaseFont
   // still names the face, and that name is what decides the fallback's
   // serif/sans class - calling it "Unknown" silently substituted Helvetica
-  // into serif documents.
-  const nameRaw = familyRaw ?? baseRaw;
+  // into serif documents. A font the PDF does not embed is drawn by a PDFium
+  // stand-in, whose family ("Chrom Fixed OTF") is not the font the PDF names.
+  const namedOnly =
+    m.FPDFFont_GetIsEmbedded(fontPtr) === 1
+      ? null
+      : readFontNameVia(m, fontPtr, m.FPDFFont_GetBaseFontName, true);
+  const nameRaw = namedOnly ?? familyRaw ?? baseRaw;
   if (nameRaw == null) return { family: "Unknown", subset: false };
   const tagged = SUBSET_TAG_RE.test(nameRaw);
   const family = tagged ? nameRaw.slice(7) : nameRaw;
   if (tagged) return { family, subset: true };
   return { family, subset: baseRaw != null && SUBSET_TAG_RE.test(baseRaw) };
+}
+
+/** PDF font flag ForceBold (ISO 32000-1 table 123). */
+const FORCE_BOLD = 1 << 18;
+const BOLD_WEIGHT = 600;
+/** A weight in a style suffix ("Arial-BoldMT", "Lato-Black"), not a family that starts with one ("Blackadder"). */
+const HEAVY_NAME = /[-, _](?:semi|demi|extra|ultra)?(?:bold|black|heavy)/i;
+
+/**
+ * Whether a document font draws bold: by its weight, its ForceBold flag, or a
+ * name such as "Helvetica-Bold", since a standard font the file does not
+ * embed carries no weight and its family name drops the style.
+ */
+function isBoldFont(m: WrappedPdfiumModule, fontPtr: number): boolean {
+  if (!fontPtr) return false;
+  if (m.FPDFFont_GetWeight(fontPtr) >= BOLD_WEIGHT) return true;
+  if (m.FPDFFont_GetFlags(fontPtr) & FORCE_BOLD) return true;
+  const name = readFontNameVia(m, fontPtr, m.FPDFFont_GetBaseFontName);
+  return name !== null && HEAVY_NAME.test(name);
+}
+
+/**
+ * Whether a run draws in a bold face throughout, every text object it was
+ * grouped from included: a paragraph opening on a bold label is not bold.
+ * Each font's weight is read once per returned function.
+ */
+export function boldRuns(m: WrappedPdfiumModule): (run: TextRun) => boolean {
+  const byFont = new Map<number, boolean>();
+  const boldObject = (ptr: number): boolean => {
+    const font = m.FPDFTextObj_GetFont(ptr);
+    if (!byFont.has(font)) byFont.set(font, isBoldFont(m, font));
+    return byFont.get(font)!;
+  };
+  return (run) => {
+    const drawn = collectMemberPtrs(run).filter((ptr) => ptr !== 0);
+    return drawn.length > 0 && drawn.every(boldObject);
+  };
 }
 
 function readTextRun(
@@ -1262,6 +1323,7 @@ function readShape(
   index: number | string,
   transform: Affine,
   containerPtr: number,
+  formPath: number[],
 ): ShapeObject | null {
   if (!isPainted(m, objPtr)) return null;
   const localBounds = readBounds(m, objPtr);
@@ -1273,12 +1335,15 @@ function readShape(
   if (bounds.width * bounds.height >= pageArea * MAX_SHAPE_PAGE_COVERAGE) {
     return null;
   }
+  const tags = contentTags(m, page.pagePtr, formPath, objPtr);
   return new ShapeObject({
     id: `p${page.index}-s${index}`,
     pageIndex: page.index,
     pdfiumObjPtr: objPtr,
     containerPtr,
     bounds,
+    mcid: tags.mcid ?? undefined,
+    artifact: tags.artifact || undefined,
   });
 }
 
@@ -1307,7 +1372,7 @@ function readImage(
   if (!localBounds) return null;
   const localMatrix = readMatrix(m, objPtr);
   const ident = isIdentity(transform);
-  const tags = imageTags(m, page.pagePtr, formPath, objPtr);
+  const tags = contentTags(m, page.pagePtr, formPath, objPtr);
   return new ImageObject({
     id: `p${page.index}-i${index}`,
     pageIndex: page.index,
@@ -1322,13 +1387,13 @@ function readImage(
 }
 
 /**
- * An image's tags as the page's structure tree sees them. PDFium gives an
+ * An image's or shape's tags as the page's structure tree sees them. PDFium gives an
  * object in a form XObject only the marks in the form's content, whose MCIDs
  * resolve against the form's own /StructParents, so the page's MCID is the
  * one on the outermost form. An /Artifact at any level still makes the image
  * one (ISO 32000-1 14.8.2.2).
  */
-function imageTags(
+function contentTags(
   m: WrappedPdfiumModule,
   pagePtr: number,
   formPath: number[],

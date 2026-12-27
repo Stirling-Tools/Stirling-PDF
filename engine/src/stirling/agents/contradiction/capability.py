@@ -64,7 +64,7 @@ class ContradictionCapability:
         self._principals = principals
         self._max_audits = max_audits
         self._audit_count = 0
-        toolset: FunctionToolset[None] = FunctionToolset()
+        toolset: FunctionToolset[object] = FunctionToolset()
         toolset.add_function(
             self._find_contradictions,
             name="find_contradictions",
@@ -95,12 +95,12 @@ class ContradictionCapability:
         )
 
     @property
-    def toolset(self) -> AbstractToolset[None]:
+    def toolset(self) -> AbstractToolset[object]:
         return self._toolset
 
     async def _prepare_find_contradictions(
         self,
-        ctx: RunContext[None],
+        ctx: RunContext[object],
         tool_def: ToolDefinition,
     ) -> ToolDefinition | None:
         """Hide the tool from the agent's toolset once the per-run budget is spent."""

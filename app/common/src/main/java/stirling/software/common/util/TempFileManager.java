@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.LongStream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -199,15 +200,27 @@ public class TempFileManager {
         return deletedCount;
     }
 
-    /**
-     * Get the maximum age for temporary files in milliseconds.
-     *
-     * @return Maximum age in milliseconds
-     */
+    static final Duration MIN_TEMP_FILE_AGE = Duration.ofMinutes(60);
+    static final Duration RUNNING_JOB_MARGIN = Duration.ofMinutes(30);
+
+    /** Age after which the sweep removes leftovers; outlasts the longest process timeout. */
     public long getMaxAgeMillis() {
-        long maxAgeHours =
-                applicationProperties.getSystem().getTempFileManagement().getMaxAgeHours();
-        return Duration.ofHours(maxAgeHours).toMillis();
+        ApplicationProperties.ProcessExecutor.TimeoutMinutes t =
+                applicationProperties.getProcessExecutor().getTimeoutMinutes();
+        long longest =
+                LongStream.of(
+                                t.getOfficeConvertTimeoutMinutes(),
+                                t.getPythonOpenCvTimeoutMinutes(),
+                                t.getInstallAppTimeoutMinutes(),
+                                t.getTesseractTimeoutMinutes(),
+                                t.getQpdfTimeoutMinutes(),
+                                t.getGhostscriptTimeoutMinutes(),
+                                t.getOcrMyPdfTimeoutMinutes(),
+                                t.getFfmpegTimeoutMinutes())
+                        .max()
+                        .orElse(0);
+        Duration afterLongestJob = Duration.ofMinutes(longest).plus(RUNNING_JOB_MARGIN);
+        return Math.max(MIN_TEMP_FILE_AGE.toMillis(), afterLongestJob.toMillis());
     }
 
     /**
@@ -222,39 +235,5 @@ public class TempFileManager {
                 applicationProperties.getSystem().getTempFileManagement().getPrefix();
         String uuid = UUID.randomUUID().toString().substring(0, 8);
         return tempFilePrefix + type + "-" + uuid + "." + extension;
-    }
-
-    /**
-     * Register a known LibreOffice temporary directory. This is used when integrating with
-     * LibreOffice for file conversions.
-     *
-     * @return The LibreOffice temp directory
-     * @throws IOException If directory creation fails
-     */
-    public Path registerLibreOfficeTempDir() throws IOException {
-        ApplicationProperties.TempFileManagement tempFiles =
-                applicationProperties.getSystem().getTempFileManagement();
-        Path loTempDir;
-        String libreOfficeTempDir = tempFiles.getLibreofficeDir();
-        String customTempDirectory = tempFiles.getBaseTmpDir();
-
-        // First check if explicitly configured
-        if (libreOfficeTempDir != null && !libreOfficeTempDir.isEmpty()) {
-            loTempDir = Path.of(libreOfficeTempDir);
-        }
-        // Next check if we have a custom temp directory
-        else if (customTempDirectory != null && !customTempDirectory.isEmpty()) {
-            loTempDir = Path.of(customTempDirectory, "libreoffice");
-        }
-        // Fall back to system temp dir with our application prefix
-        else {
-            loTempDir = Path.of(System.getProperty("java.io.tmpdir"), "stirling-pdf-libreoffice");
-        }
-
-        if (!Files.exists(loTempDir)) {
-            Files.createDirectories(loTempDir);
-        }
-
-        return registry.registerDirectory(loTempDir);
     }
 }

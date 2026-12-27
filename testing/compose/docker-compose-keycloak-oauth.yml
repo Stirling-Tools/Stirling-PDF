@@ -36,6 +36,7 @@ services:
       - "9080:8080"
     volumes:
       - ./keycloak-realm-oauth.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ./keycloak-realm-oauth-adfs.json:/opt/keycloak/data/import/realm-adfs.json:ro
     depends_on:
       keycloak-oauth-db:
         condition: service_healthy
@@ -102,9 +103,6 @@ services:
       LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY_OAUTH2: DEBUG
       LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: DEBUG
 
-      # LibreOffice settings
-      PROCESS_EXECUTOR_AUTO_UNO_SERVER: "true"
-      PROCESS_EXECUTOR_SESSION_LIMIT_LIBRE_OFFICE_SESSION_LIMIT: "1"
 
       # Permissions
       PUID: 1002

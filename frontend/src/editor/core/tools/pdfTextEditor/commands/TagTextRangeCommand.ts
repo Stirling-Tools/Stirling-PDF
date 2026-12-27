@@ -64,7 +64,9 @@ import {
  * the element its place: inside the element the text was cut from for an
  * inline type, else splitting that element around it. Splitting also
  * replaces the run with one for each block, so `runId` may name no run once
- * applied.
+ * applied. Untagged or artifact text in the range, as a bullet drawn apart
+ * from its item, is taken into the element whole; a range of only such text
+ * is cut from the element of the run's text beside it.
  */
 export class TagTextRangeCommand implements Command {
   readonly type = "tag-text-range";
@@ -163,7 +165,7 @@ export class TagTextRangeCommand implements Command {
     const tagFor = (piece: Piece): TagMark =>
       piece.group === "cut"
         ? { name: this.as, mcid: cut }
-        : { name: piece.tag.name, mcid: part };
+        : { name: piece.tag!.name, mcid: part };
     const drawn = redraw(doc, page, plan, tagFor, undo);
     const runs = plan.objects.flatMap(({ leaf }) => (leaf ? [leaf.run] : []));
     for (const affected of new Set(runs)) {
@@ -205,8 +207,8 @@ interface Piece {
   from: number;
   to: number;
   group: Group;
-  /** The object's own MCID tag. */
-  tag: TagMark;
+  /** The object's own MCID tag; null for untagged or artifact text, which is only ever cut. */
+  tag: TagMark | null;
 }
 
 /** An object the cut redraws some or all of. */
@@ -232,8 +234,9 @@ interface CutPlan {
 
 /**
  * Lay the content of every MCID the range draws out in the order the file
- * holds it, the range's ends cutting objects into pieces. The range must be
- * one stretch of that content's ink, with only the first MCID keeping a part
+ * holds it, the range's ends cutting objects into pieces, with the untagged
+ * or artifact objects it takes in among the cut. The range must be one
+ * stretch of that content's ink, with only the first MCID keeping a part
  * before it and only the last a part after. Changes nothing.
  */
 function planCut(
@@ -245,21 +248,17 @@ function planCut(
 ): CutPlan {
   const m = doc.module;
   const leafOf = pageLeaves(page);
-  const inRange = leaves(run)!.filter(
-    (leaf) => leaf.start < end && leaf.start + leaf.text.length > start,
-  );
-  const from = [
-    ...new Set(inRange.map((leaf) => ownMark(doc, leaf.ptr)!.mcid!)),
-  ];
+  const { owned, adopted, beside } = rangeLeaves(doc, run, start, end);
+  const from = beside
+    ? [leafMcid(doc, beside.leaf)]
+    : [...new Set(owned.map((leaf) => leafMcid(doc, leaf)))];
   const objects = pageObjects(m, page);
-  const ranged = new Map(inRange.map((leaf) => [leaf.ptr, leaf]));
+  const ranged = new Map(owned.map((leaf) => [leaf.ptr, leaf]));
   const marks = new Map(objects.map((ptr) => [ptr, ownMark(doc, ptr)]));
-  const textOf = objectTexts(
-    m,
-    page,
-    leafOf,
-    objects.filter((ptr) => from.includes(marks.get(ptr)?.mcid ?? -1)),
-  );
+  const textOf = objectTexts(m, page, leafOf, [
+    ...objects.filter((ptr) => from.includes(marks.get(ptr)?.mcid ?? -1)),
+    ...adopted.map((leaf) => leaf.ptr),
+  ]);
 
   const pieces: Piece[] = [];
   for (const [n, mcid] of from.entries()) {
@@ -278,6 +277,12 @@ function planCut(
         ink: /\S/.test(text.slice(part.from, part.to)),
       }));
     });
+    if (beside) {
+      for (const { ptr, tag, from: at, to } of own) {
+        pieces.push({ ptr, tag, from: at, to, group: beside.side });
+      }
+      continue;
+    }
     const cut = own.map((part) => part.cut);
     const first = cut.indexOf(true);
     const last = cut.lastIndexOf(true);
@@ -294,6 +299,7 @@ function planCut(
       pieces.push({ ptr, tag, from: at, to, group: groupAt(i, first, last) });
     });
   }
+  takeIn(pieces, adopted, owned[0]?.start ?? Infinity, textOf);
 
   const sources = new Map(
     [...new Set(pieces.map((piece) => piece.ptr))].map((ptr) => [
@@ -367,6 +373,94 @@ function objectTexts(
 function groupAt(i: number, first: number, last: number): Group {
   if (i < first) return "before";
   return i > last ? "after" : "cut";
+}
+
+/**
+ * Put the untagged or artifact objects the range takes in among the cut
+ * pieces, each whole: those read before the first owned text ahead of the
+ * cut, the rest after it, so the cut's content stays in reading order.
+ */
+function takeIn(
+  pieces: Piece[],
+  adopted: readonly Leaf[],
+  ownedStart: number,
+  textOf: ReadonlyMap<number, string>,
+): void {
+  const whole = (leaf: Leaf): Piece => ({
+    ptr: leaf.ptr,
+    tag: null,
+    from: 0,
+    to: textOf.get(leaf.ptr)!.length,
+    group: "cut",
+  });
+  const leading = adopted.filter((leaf) => leaf.start < ownedStart);
+  const trailing = adopted.filter((leaf) => leaf.start >= ownedStart);
+  const head = pieces.findIndex((piece) => piece.group !== "before");
+  pieces.splice(head < 0 ? pieces.length : head, 0, ...leading.map(whole));
+  const tail = pieces.map((piece) => piece.group).lastIndexOf("cut");
+  pieces.splice(tail + 1, 0, ...trailing.map(whole));
+}
+
+/** The leaves of run text a range covers, by whether an element owns their text. */
+interface RangeLeaves {
+  owned: Leaf[];
+  /** Untagged or artifact text, which the cut takes in whole. */
+  adopted: Leaf[];
+  /**
+   * With no owned text in the range, the owned leaf beside it whose element
+   * the cut joins, and the side of the cut its text is read on: the first
+   * after the range, else the last before. Null otherwise.
+   */
+  beside: { leaf: Leaf; side: "before" | "after" } | null;
+}
+
+/**
+ * Throws when the run's objects cannot be mapped to its text, when untagged
+ * or artifact text in the range holds more outside it than spaces, or lies
+ * between owned text in it, or when no owned text is in or beside it.
+ */
+function rangeLeaves(
+  doc: EditorDocument,
+  run: TextRun,
+  start: number,
+  end: number,
+): RangeLeaves {
+  const all = leaves(run);
+  if (!all) throw new Error("The run's objects do not match its text");
+  const isOwned = (leaf: Leaf) => ownMark(doc, leaf.ptr) !== null;
+  const inRange = all.filter(
+    (leaf) => leaf.start < end && leaf.start + leaf.text.length > start,
+  );
+  const owned = inRange.filter(isOwned);
+  const adopted = inRange.filter((leaf) => !isOwned(leaf));
+  const outside = (leaf: Leaf) =>
+    leaf.text.slice(0, Math.max(0, start - leaf.start)) +
+    leaf.text.slice(end - leaf.start);
+  if (adopted.some((leaf) => /\S/.test(outside(leaf)))) {
+    throw new Error("Untagged text can only be tagged whole");
+  }
+  if (owned.length > 0) {
+    const first = owned[0].start;
+    const last = owned.at(-1)!.start;
+    if (adopted.some((leaf) => leaf.start > first && leaf.start < last)) {
+      throw new Error("Untagged text inside the range splits its element's");
+    }
+    return { owned, adopted, beside: null };
+  }
+  const inked = (leaf: Leaf) => isOwned(leaf) && /\S/.test(leaf.text);
+  const after = all.find((leaf) => leaf.start >= end && inked(leaf));
+  const before = all
+    .filter((leaf) => leaf.start + leaf.text.length <= start && inked(leaf))
+    .at(-1);
+  if (after) return { owned, adopted, beside: { leaf: after, side: "after" } };
+  if (before) {
+    return { owned, adopted, beside: { leaf: before, side: "before" } };
+  }
+  throw new Error("The range holds no tagged text, and none is beside it");
+}
+
+function leafMcid(doc: EditorDocument, leaf: Leaf): number {
+  return ownMark(doc, leaf.ptr)!.mcid!;
 }
 
 /** A leaf's parts outside and inside the range, by its text's code units. */
@@ -648,10 +742,10 @@ function pageObjects(m: WrappedPdfiumModule, page: Page): number[] {
 }
 
 /**
- * The element owning every object the range draws. Throws when the run's
- * text is inside a form XObject, or its objects cannot be mapped to its text,
- * or the range holds untagged or artifact text, or text of more than one
- * element.
+ * The element the cut joins or splits: the one owning the tagged text the
+ * range draws, or the text beside it (see RangeLeaves). Throws when the run's
+ * text is inside a form XObject, or rangeLeaves does, or the range holds text
+ * of more than one element.
  */
 function rangeOwner(
   doc: EditorDocument,
@@ -665,17 +759,12 @@ function rangeOwner(
   if (run.containerPtr !== 0 || containers.some(Boolean)) {
     throw new Error("Only text drawn on the page itself can be cut");
   }
-  const all = leaves(run);
-  if (!all) throw new Error("The run's objects do not match its text");
-  const inRange = all.filter(
-    (leaf) => leaf.start < end && leaf.start + leaf.text.length > start,
-  );
+  const { owned, beside } = rangeLeaves(doc, run, start, end);
   const structure = doc.structure(run.pageIndex);
   const owners = new Set(
-    inRange.map((leaf) => {
-      const mcid = ownMark(doc, leaf.ptr)?.mcid ?? null;
-      return mcid === null ? null : structure.element(mcid);
-    }),
+    (beside ? [beside.leaf] : owned).map((leaf) =>
+      structure.element(leafMcid(doc, leaf)),
+    ),
   );
   const [owner] = owners;
   if (owners.size !== 1 || !owner) {
@@ -709,6 +798,7 @@ export function rangeTagTypes(
   } catch {
     return [];
   }
+  if (structure.addedTable(owner.mcids[0])) return [];
   const splits = structure.canSplit(owner);
   return TEXT_RANGE_TYPES.filter((type) => splits || isInlineType(type));
 }

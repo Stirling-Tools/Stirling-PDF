@@ -5,6 +5,8 @@ import type { DecodedImage } from "@editor/utils/pdfiumBitmapUtils";
 import { DeleteObjectCommand } from "@editor/tools/pdfTextEditor/commands/DeleteObjectCommand";
 import { DeleteShapeCommand } from "@editor/tools/pdfTextEditor/commands/DeleteShapeCommand";
 import { DuplicateRunCommand } from "@editor/tools/pdfTextEditor/commands/DuplicateRunCommand";
+import { InsertImageCommand } from "@editor/tools/pdfTextEditor/commands/InsertImageCommand";
+import { readShownImagePixels } from "@editor/tools/pdfTextEditor/util/imagePixels";
 import { unsafeRtlEditMessage } from "@editor/tools/pdfTextEditor/commands/readOnlyText";
 import { SetColourCommand } from "@editor/tools/pdfTextEditor/commands/SetColourCommand";
 import { SetTextOutlineCommand } from "@editor/tools/pdfTextEditor/commands/SetTextOutlineCommand";
@@ -104,6 +106,8 @@ interface FamilyChange {
 
 /** How many runs a font change reached, how many it left as they were and why, and how many of the changed ones the new font lacks letters of. */
 interface FamilyChangeOutcome {
+  /** The undo step the change dispatched, or null when it dispatched none. */
+  recorded: Command | null;
   applied: number;
   undrawable: number;
   wouldLoseText: number;
@@ -295,6 +299,40 @@ function refusePart(
   );
 }
 
+/** Matches a duplicated text box's step right and down, in points. */
+const DUPLICATE_OFFSET = 12;
+
+/**
+ * Copies an image as the page shows it, one step right and down, and selects
+ * the copy. The copy embeds the rendered pixels, so any crop or mask is baked
+ * in rather than carried over.
+ */
+function duplicateImage(
+  store: EditorStore,
+  doc: EditorDocument,
+  imageId: string,
+): void {
+  const image = doc
+    .loadedPages()
+    .flatMap((page) => page.images)
+    .find((img) => img.id === imageId);
+  if (!image) return;
+  const pixels = readShownImagePixels(store, image.pageIndex, imageId);
+  if (!pixels) return;
+  const cmd = new InsertImageCommand({
+    pageIndex: image.pageIndex,
+    rgba: new Uint8ClampedArray(pixels.rgba),
+    pixelWidth: pixels.width,
+    pixelHeight: pixels.height,
+    x: image.bounds.x + DUPLICATE_OFFSET,
+    y: image.bounds.y - DUPLICATE_OFFSET,
+    width: image.bounds.width,
+    height: image.bounds.height,
+  });
+  store.dispatch(cmd);
+  if (cmd.insertedImageId) store.selection.selectImage(cmd.insertedImageId);
+}
+
 /** Bundle of callbacks that operate on the current selection. */
 export function useSelectionActions(store: EditorStore) {
   const { busy: fittingScan, dispatch: dispatchAfterScanFit } =
@@ -339,8 +377,8 @@ export function useSelectionActions(store: EditorStore) {
   );
 
   const changeFontSize = useCallback(
-    (size: number) => {
-      void dispatchPerRun(
+    async (size: number): Promise<boolean> => {
+      const recorded = await dispatchPerRun(
         (run) =>
           new SetFontSizeCommand({
             pageIndex: run.pageIndex,
@@ -349,15 +387,16 @@ export function useSelectionActions(store: EditorStore) {
           }),
         true,
       );
+      return recorded !== null;
     },
     [dispatchPerRun],
   );
 
   const changeFill = useCallback(
-    (hex: string) => {
+    async (hex: string): Promise<boolean> => {
       const fill = parseCssColor(hex);
-      if (!fill) return;
-      void dispatchPerRun(
+      if (!fill) return false;
+      const recorded = await dispatchPerRun(
         (run) =>
           new SetColourCommand({
             pageIndex: run.pageIndex,
@@ -367,6 +406,7 @@ export function useSelectionActions(store: EditorStore) {
             nextFill: { ...fill, a: run.fill.a },
           }),
       );
+      return recorded !== null;
     },
     [dispatchPerRun],
   );
@@ -431,7 +471,8 @@ export function useSelectionActions(store: EditorStore) {
           drawsSomeOf(familyCoverage(doc, change.family), change.text),
       );
       const changing = new Set(drawable.map((change) => change.runId));
-      const outcome = {
+      const outcome: FamilyChangeOutcome = {
+        recorded: null,
         applied: 0,
         undrawable: shapeable.length - drawable.length,
         wouldLoseText: 0,
@@ -441,7 +482,7 @@ export function useSelectionActions(store: EditorStore) {
       };
       if (doc) await loadScriptFacesFor(doc, drawable);
       if (store.document !== doc) return outcome;
-      await dispatchAfterScanFit(
+      outcome.recorded = await dispatchAfterScanFit(
         fit.filter((target) => changing.has(target.run.id)),
         () => {
           // A font picked for a run while these bytes loaded wins; applying this one now would undo it.
@@ -485,6 +526,7 @@ export function useSelectionActions(store: EditorStore) {
         fontIds: string[],
       ) => (fontId: string) => string | null | undefined,
       fallbackFace?: string,
+      onRecorded?: (step: Command) => void,
     ): Promise<FontPickFailure | null> => {
       const doc = store.document;
       if (!doc) return null;
@@ -538,7 +580,7 @@ export function useSelectionActions(store: EditorStore) {
         return leftAsIs > 0 ? "styleUnavailable" : null;
       if (coverage === "none")
         return leftAsIs > 0 ? "styleUnavailable" : "noGlyphs";
-      store.dispatch(command);
+      if (store.dispatch(command)) onRecorded?.(command);
       if (leftAsIs > 0) return "styleSkipped";
       return coverage === "some" ? "closestMatch" : null;
     },
@@ -546,7 +588,10 @@ export function useSelectionActions(store: EditorStore) {
   );
 
   const changeFontFamily = useCallback(
-    async (family: string): Promise<FontPickFailure | null> => {
+    async (
+      family: string,
+      onRecorded?: (step: Command) => void,
+    ): Promise<FontPickFailure | null> => {
       const doc = store.document;
       const part = selectedPartOfRun(doc, store.selection.value);
       if (part) {
@@ -564,6 +609,7 @@ export function useSelectionActions(store: EditorStore) {
           () => (fontId) =>
             picked ? faceKeepingStyle(picked, faceStyleOf(fontId)) : family,
           family,
+          onRecorded,
         );
       }
       const targets: SelectedRun[] = [];
@@ -632,6 +678,7 @@ export function useSelectionActions(store: EditorStore) {
         changes.filter((change) => !unchanged.has(change.runId)),
         fit,
       );
+      if (outcome.recorded) onRecorded?.(outcome.recorded);
       const { applied, undrawable, wouldLoseText, notRestored, unshapeable } =
         outcome;
       if (unshapeable > 0) return "needsShaping";
@@ -839,9 +886,13 @@ export function useSelectionActions(store: EditorStore) {
 
   const duplicateFirstSelected = useCallback(() => {
     const sel = store.selection.value;
-    if (sel.runIds.length === 0) return;
     const doc = store.document;
     if (!doc) return;
+    if (sel.runIds.length === 0 && sel.imageIds.length === 1) {
+      duplicateImage(store, doc, sel.imageIds[0]);
+      return;
+    }
+    if (sel.runIds.length === 0) return;
     const targetId = sel.runIds[0];
     for (const page of doc.loadedPages()) {
       for (const r of page.runs) {

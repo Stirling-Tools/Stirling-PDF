@@ -4,55 +4,57 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.security.KeyStore;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.stereotype.Service;
 
 import stirling.software.SPDF.controller.api.security.CertSignController;
+import stirling.software.SPDF.pdf.signature.SignatureStampPlacement;
+import stirling.software.SPDF.pdf.signature.StampStyle;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
+import stirling.software.common.service.SignatureLogoStore;
 
 /** Core implementation of {@link PdfSigningService} backed by {@link CertSignController}. */
 @Service
 public class PdfSigningServiceImpl implements PdfSigningService {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
+    private final SignatureLogoStore signatureLogoStore;
 
-    public PdfSigningServiceImpl(CustomPDFDocumentFactory pdfDocumentFactory) {
+    public PdfSigningServiceImpl(
+            CustomPDFDocumentFactory pdfDocumentFactory, SignatureLogoStore signatureLogoStore) {
         this.pdfDocumentFactory = pdfDocumentFactory;
+        this.signatureLogoStore = signatureLogoStore;
     }
 
     @Override
-    public byte[] signWithKeystore(
-            byte[] pdfBytes,
-            KeyStore keystore,
-            char[] password,
-            boolean showSignature,
-            Integer pageNumber,
-            String name,
-            String location,
-            String reason,
-            boolean showLogo)
+    public byte[] sign(byte[] pdfBytes, KeyStore keystore, char[] password, Appearance appearance)
             throws Exception {
-
         CertSignController.CreateSignature createSignature =
                 new CertSignController.CreateSignature(keystore, password);
-
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        ByteArrayMultipartFile inputFile =
-                new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf");
-
         CertSignController.sign(
                 pdfDocumentFactory,
-                inputFile,
+                new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf"),
                 outputStream,
                 createSignature,
-                showSignature,
-                pageNumber,
-                name,
-                location,
-                reason,
-                showLogo);
-
+                appearance,
+                signatureLogoStore);
         return outputStream.toByteArray();
+    }
+
+    @Override
+    public void checkAppearance(byte[] pdfBytes, Appearance appearance) throws Exception {
+        StampStyle.from(appearance, null);
+        if (!appearance.showSignature()) {
+            SignatureStampPlacement.boxOf(appearance);
+            return;
+        }
+        try (PDDocument doc =
+                pdfDocumentFactory.load(
+                        new ByteArrayMultipartFile(pdfBytes, "document.pdf", "application/pdf"))) {
+            SignatureStampPlacement.resolve(doc, appearance);
+        }
     }
 
     /** Minimal MultipartFile wrapper for passing raw PDF bytes to CertSignController.sign(). */

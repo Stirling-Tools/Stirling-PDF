@@ -7,11 +7,13 @@ import {
 } from "@editor/services/pdfiumService";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
+import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
 import { assertPdfSessionEditable } from "@editor/services/pdfSessionUnlock";
+import { loadPurview, purviewEnabled } from "@editor/services/purview";
 import { readPdfiumAccess } from "@editor/utils/pdfiumAccess";
 
 const EAGER_PAGE_LIMIT = 5;
@@ -53,7 +55,12 @@ export async function loadDocument(
   });
   try {
     await yieldToBrowser();
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const rightsManaged = purviewEnabled()
+      ? await (await loadPurview())?.openedRightsManagedInput(file)
+      : null;
+    if (rightsManaged) assertPdfSessionEditable(getPdfAccess(file));
+    const source = rightsManaged?.plaintext ?? file;
+    const bytes = new Uint8Array(await source.arrayBuffer());
     if (!store.isCurrentLoad(token)) return false;
     store.setProgress({
       stage: "Parsing PDF",
@@ -67,10 +74,12 @@ export async function loadDocument(
         doc.dispose();
         return false;
       }
-      const access = rememberPdfAccess(
-        file,
-        readPdfiumAccess(doc.module, doc.docPtr, documentPassword ?? ""),
-      );
+      const access = rightsManaged
+        ? getPdfAccess(file)
+        : rememberPdfAccess(
+            file,
+            readPdfiumAccess(doc.module, doc.docPtr, documentPassword ?? ""),
+          );
       assertPdfSessionEditable(access);
     } catch (error) {
       doc.dispose();
@@ -86,6 +95,8 @@ export async function loadDocument(
       }
       return false;
     }
+    store.contentCopyAllowed =
+      rightsManaged?.protection.permissions.copy !== false;
     await store.setDocument(doc);
     installed = doc;
 
@@ -239,18 +250,41 @@ export function publishAllPages(store: EditorStore): void {
   store.publishPages(next);
 }
 
-/** Ensure a page's runs/images are loaded. */
+/**
+ * Only the never-published case: a page mid-edit has a revision ahead of its
+ * snapshot too, and republishing it there would move the caret.
+ */
+function readButUnpublished(
+  published: PageSnapshot | undefined,
+  page: Page,
+): boolean {
+  return (
+    !!published &&
+    published.runs.length === 0 &&
+    published.images.length === 0 &&
+    (page.runs.length > 0 || page.images.length > 0)
+  );
+}
+
+/**
+ * Ensure a page's runs/images are loaded and published. A page the background
+ * reader has loaded but not yet published is published here, so a lookup in
+ * the store's snapshot right after this sees it.
+ */
 export function ensurePageRead(store: EditorStore, pageIndex: number): void {
   const doc = store.document;
   if (!doc) return;
   const page = doc.page(pageIndex);
-  if (page.loaded) return;
-  try {
-    // Lazy reads must surface failures like the eager path, not throw out of the observer.
-    PdfiumTextReader.populate(doc, page, store.groupingMode);
-  } catch (err) {
-    store.setError(err instanceof Error ? err.message : String(err));
-    return;
+  if (page.loaded) {
+    if (!readButUnpublished(store.getState().pages[pageIndex], page)) return;
+  } else {
+    try {
+      // Lazy reads must surface failures like the eager path, not throw out of the observer.
+      PdfiumTextReader.populate(doc, page, store.groupingMode);
+    } catch (err) {
+      store.setError(err instanceof Error ? err.message : String(err));
+      return;
+    }
   }
   const state = store.getState();
   const next = state.pages.map((p) =>
