@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   captureZoomAnchor,
-  isGestureLive,
   zoomGestureAnchor,
   type ZoomGesture,
 } from "@editor/components/pageTracks/zoomAnchor";
@@ -53,37 +52,19 @@ describe("zoomGestureAnchor", () => {
     const { scroller } = tileAt(0);
     const gesture: ZoomGesture = {
       anchor: held,
-      time: 0,
       placed: { left: 0, top: 0 },
     };
-    expect(zoomGestureAnchor(gesture, scroller, at, 100)).toBe(held);
+    expect(zoomGestureAnchor(gesture, scroller, at)).toBe(held);
   });
 
   it("starts afresh after an ordinary scroll moved the page", () => {
     const { scroller } = tileAt(-300);
     const gesture: ZoomGesture = {
       anchor: held,
-      time: 0,
       placed: { left: 0, top: 0 },
     };
-    const anchor = zoomGestureAnchor(gesture, scroller, at, 100);
+    const anchor = zoomGestureAnchor(gesture, scroller, at);
     expect(anchor).not.toBe(held);
     expect(anchor?.fy).toBeCloseTo(370 / 140);
-  });
-});
-
-describe("isGestureLive", () => {
-  const gesture: ZoomGesture = {
-    anchor: { pageId: "p1", fx: 0.5, fy: 0.5, at: { clientX: 0, clientY: 0 } },
-    time: 1000,
-    placed: null,
-  };
-
-  it("holds while zoom steps keep coming", () => {
-    expect(isGestureLive(gesture, 1100)).toBe(true);
-  });
-
-  it("ends once the pinch has paused", () => {
-    expect(isGestureLive(gesture, 2000)).toBe(false);
   });
 });

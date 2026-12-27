@@ -187,6 +187,30 @@ function viewOption(page: import("@playwright/test").Page, label: string) {
     .getByRole("radio", { name: label });
 }
 
+/**
+ * Pinches in, at the pointer, until one page fills `lane`. A trackpad pinch
+ * arrives as ctrl + wheel, and a column step takes a while to be allowed
+ * again, so it keeps pinching until the page is there.
+ */
+async function pinchToOnePagePerRow(
+  page: import("@playwright/test").Page,
+  lane: import("@playwright/test").Locator,
+) {
+  await page.keyboard.down("Control");
+  await expect
+    .poll(
+      async () => {
+        await page.mouse.wheel(0, -25);
+        const tile = await lane.locator("[data-page-id]").first().boundingBox();
+        const laneBox = await lane.boundingBox();
+        return tile && laneBox ? tile.width / laneBox.width : 0;
+      },
+      { timeout: 30_000, intervals: [20] },
+    )
+    .toBeGreaterThan(0.85);
+  await page.keyboard.up("Control");
+}
+
 async function openPageEditor(page: import("@playwright/test").Page) {
   await page.goto("/editor", {
     waitUntil: "domcontentloaded",
@@ -1162,22 +1186,8 @@ test.describe("Page Editor tracks", () => {
     if (!box) throw new Error("tile is not laid out");
     const secondId = await second.getAttribute("data-page-id");
 
-    // A trackpad pinch arrives as ctrl + wheel.
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.keyboard.down("Control");
-    for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -25);
-    await page.keyboard.up("Control");
-
-    await expect
-      .poll(
-        async () => {
-          const tile = await tiles.first().boundingBox();
-          const laneBox = await rotated.boundingBox();
-          return tile && laneBox ? tile.width / laneBox.width : 0;
-        },
-        { timeout: 30_000 },
-      )
-      .toBeGreaterThan(0.85);
+    await pinchToOnePagePerRow(page, rotated);
 
     const pageUnderPointer = () =>
       page.evaluate(
@@ -1189,7 +1199,7 @@ test.describe("Page Editor tracks", () => {
         { x: box.x + box.width / 2, y: box.y + box.height / 2 },
       );
     // Polled: WebKit on Linux can acknowledge a wheel event before the page
-    // has handled it, so the last zoom steps may still be landing here.
+    // has handled it, so the last zoom step may still be landing here.
     await expect.poll(pageUnderPointer, { timeout: 10_000 }).toBe(secondId);
 
     // The page grows with its tile past its thumbnail's own size, from a
@@ -1241,16 +1251,7 @@ test.describe("Page Editor tracks", () => {
       const start = await tiles.first().boundingBox();
       if (!start) throw new Error("tile is not laid out");
       await page.mouse.move(start.x + start.width / 2, start.y + 100);
-      await page.keyboard.down("Control");
-      for (let i = 0; i < 60; i++) await page.mouse.wheel(0, -25);
-      await page.keyboard.up("Control");
-      await expect
-        .poll(async () => {
-          const tile = await tiles.first().boundingBox();
-          const laneBox = await lane.boundingBox();
-          return tile && laneBox ? tile.width / laneBox.width : 0;
-        })
-        .toBeGreaterThan(0.85);
+      await pinchToOnePagePerRow(page, lane);
 
       // Every frame, the smallest share of its tile any page on screen fills.
       await page.evaluate(() => {
@@ -1286,6 +1287,65 @@ test.describe("Page Editor tracks", () => {
             .smallest,
       );
       expect(smallest).toBeGreaterThan(0.95);
+    } finally {
+      fs.rmSync(pdf, { force: true });
+    }
+  });
+
+  test("a pinch changes the zoom a whole column at a time, and a small one not at all", async ({
+    page,
+  }) => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 30; i++) doc.addPage([612, 792]);
+    const pdf = path.join(os.tmpdir(), `tracks-columns-${process.pid}.pdf`);
+    fs.writeFileSync(pdf, await doc.save());
+    try {
+      await page.goto("/editor", {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await uploadFiles(page, pdf);
+      await dismissTourTooltip(page);
+      await switchView(page, "Page Editor");
+      const tiles = page.locator("[data-page-id]");
+      await expect(tiles.first().locator("img")).toBeVisible({
+        timeout: 60_000,
+      });
+      const layout = () =>
+        tiles.evaluateAll((nodes) => {
+          const boxes = nodes.map((node) => node.getBoundingClientRect());
+          return {
+            columns: new Set(boxes.map((box) => Math.round(box.left))).size,
+            width: Math.round(boxes[0].width),
+          };
+        });
+      const start = await layout();
+      expect(start.columns).toBeGreaterThan(2);
+
+      const box = await tiles.first().boundingBox();
+      if (!box) throw new Error("tile is not laid out");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.keyboard.down("Control");
+      // Just short of a step. The next pinch, the other way, starts over, so
+      // one step out proves these were handled and left the pages alone.
+      await page.mouse.wheel(0, -20);
+      await page.mouse.wheel(0, -15);
+      await page.mouse.wheel(0, 40);
+      await expect
+        .poll(async () => (await layout()).columns)
+        .toBe(start.columns + 1);
+      await page.keyboard.up("Control");
+
+      const zoomIn = page.getByRole("button", { name: "Zoom in" });
+      await zoomIn.click();
+      await expect
+        .poll(async () => (await layout()).columns)
+        .toBe(start.columns);
+      await zoomIn.click();
+      await expect
+        .poll(async () => (await layout()).columns)
+        .toBe(start.columns - 1);
+      expect((await layout()).width).toBeGreaterThan(start.width);
     } finally {
       fs.rmSync(pdf, { force: true });
     }

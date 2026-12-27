@@ -1,11 +1,19 @@
 import { useEffect, useRef } from "react";
 
-/** Zoom per pixel of wheel delta: a typical trackpad pinch is a few hundred. */
-const ZOOM_PER_PIXEL = 0.012;
-/** A mouse wheel notch is ~100px in one event; capped so it is one modest step. */
-const MAX_EVENT_DELTA = 25;
+/**
+ * Wheel delta that changes the zoom by one column. A trackpad pinch that
+ * doubles the distance between the fingers comes to about 70, so a column
+ * takes a deliberate pinch and a full one moves two or three.
+ */
+const DELTA_PER_STEP = 40;
+/** The least time between steps, so a fast pinch or a wheel spun freely cannot run through the columns. */
+const MIN_STEP_INTERVAL_MS = 150;
+/** After a pause this long the travel so far is dropped, so small pinches never add up to a step. */
+const GESTURE_GAP_MS = 500;
 /** Firefox reports line deltas; a line is about this many pixels. */
 const LINE_HEIGHT_PX = 16;
+
+export type ZoomDirection = "in" | "out";
 
 export interface ZoomPoint {
   clientX: number;
@@ -13,30 +21,52 @@ export interface ZoomPoint {
 }
 
 /**
- * Ctrl/Cmd + wheel zoom, which is also how a trackpad pinch arrives, scaled
- * by a factor that follows the size of the gesture rather than a fixed step
- * per event. Events are summed and applied once per animation frame, so a
- * fast pinch renders once a frame. `onZoom` gets the factor and the pointer.
+ * Turns the wheel deltas of a pinch into single zoom steps. The travel held is
+ * never more than one step's worth, so a large event, such as a mouse wheel
+ * notch, is one step and none are owed once the gesture stops.
+ */
+export function createZoomStepper(): (
+  delta: number,
+  time: number,
+) => ZoomDirection | null {
+  let travel = 0;
+  let lastEvent = -Infinity;
+  let lastStep = -Infinity;
+  return (delta, time) => {
+    const turnedBack = travel * delta < 0;
+    if (turnedBack || time - lastEvent > GESTURE_GAP_MS) travel = 0;
+    lastEvent = time;
+    travel = Math.max(
+      -DELTA_PER_STEP,
+      Math.min(DELTA_PER_STEP, travel + delta),
+    );
+    if (
+      Math.abs(travel) < DELTA_PER_STEP ||
+      time - lastStep < MIN_STEP_INTERVAL_MS
+    ) {
+      return null;
+    }
+    lastStep = time;
+    const direction = travel < 0 ? "in" : "out";
+    travel = 0;
+    return direction;
+  };
+}
+
+/**
+ * Ctrl/Cmd + wheel zoom, which is also how a trackpad pinch arrives, in
+ * steps: `onStep` gets each step's direction and the pointer.
  */
 export function usePinchZoom(
   element: HTMLElement | null,
-  onZoom: (factor: number, at: ZoomPoint) => void,
+  onStep: (direction: ZoomDirection, at: ZoomPoint) => void,
 ) {
-  const onZoomRef = useRef(onZoom);
-  onZoomRef.current = onZoom;
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
 
   useEffect(() => {
     if (!element) return;
-    let delta = 0;
-    let point: ZoomPoint = { clientX: 0, clientY: 0 };
-    let frame: number | null = null;
-
-    const apply = () => {
-      frame = null;
-      const factor = Math.exp(-delta * ZOOM_PER_PIXEL);
-      delta = 0;
-      if (factor !== 1) onZoomRef.current(factor, point);
-    };
+    const step = createZoomStepper();
 
     const handleWheel = (event: WheelEvent) => {
       if (!(event.ctrlKey || event.metaKey)) return;
@@ -45,15 +75,16 @@ export function usePinchZoom(
         event.deltaMode === WheelEvent.DOM_DELTA_LINE
           ? event.deltaY * LINE_HEIGHT_PX
           : event.deltaY;
-      delta += Math.max(-MAX_EVENT_DELTA, Math.min(MAX_EVENT_DELTA, pixels));
-      point = { clientX: event.clientX, clientY: event.clientY };
-      frame ??= requestAnimationFrame(apply);
+      const direction = step(pixels, event.timeStamp);
+      if (direction) {
+        onStepRef.current(direction, {
+          clientX: event.clientX,
+          clientY: event.clientY,
+        });
+      }
     };
 
     element.addEventListener("wheel", handleWheel, { passive: false });
-    return () => {
-      element.removeEventListener("wheel", handleWheel);
-      if (frame != null) cancelAnimationFrame(frame);
-    };
+    return () => element.removeEventListener("wheel", handleWheel);
   }, [element]);
 }

@@ -10,6 +10,9 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  /* Pages are sized from this width, so a scrollbar that came and went with
+     their height would resize them back and forth without settling. */
+  scrollbar-gutter: stable;
 }
 
 /* Holds the stack of tracks. Separate from the scroll container so its height
