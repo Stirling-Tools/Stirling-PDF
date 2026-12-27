@@ -156,7 +156,6 @@ describe("flattenAcrobatSignPortfolio", () => {
     });
 
     const flattened = await flattenAcrobatSignPortfolio(file);
-
     expect(flattened).toMatchObject({ complete: false });
     expect(await pageSizes(flattened!.file)).toEqual(expectedPages);
   });

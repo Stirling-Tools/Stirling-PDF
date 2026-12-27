@@ -8,7 +8,7 @@ import {
 } from "@editor/utils/portfolioMembers";
 import { isPdfFile } from "@editor/utils/fileUtils";
 
-export const openedPortfolioMembers = new WeakSet<File>();
+export const portfolioSources = new WeakMap<File, File>();
 
 // Keeps a portfolio pinned while its members are read, so the panel outlives
 // opening one. Members match by name; their file ids are assigned after the click.
@@ -20,8 +20,9 @@ export interface PortfolioSession {
 }
 
 const isSessionMember = (session: PortfolioSession, file: File) =>
-  openedPortfolioMembers.has(file) ||
-  (!isPdfFile(file) && session.members.some((m) => m.name === file.name));
+  portfolioSources.has(file)
+    ? portfolioSources.get(file) === session.file
+    : !isPdfFile(file) && session.members.some((m) => m.name === file.name);
 
 export function usePortfolioSession(
   activeFile: File | null,
