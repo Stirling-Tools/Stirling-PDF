@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -13,6 +14,7 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -164,6 +166,28 @@ class BookletImpositionControllerTest {
         ResponseEntity<Resource> response = controller.createBookletImposition(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void createBookletImposition_gutterLeavesSpineBlank() throws IOException {
+        MockMultipartFile file = createRealPdf(4);
+        BookletImpositionRequest request = createRequest(file);
+        request.setAddGutter(true);
+        request.setGutterSize(20f);
+        request.setAddBorder(true);
+
+        PDDocument sourceDoc = Loader.loadPDF(file.getBytes());
+        when(pdfDocumentFactory.load(file)).thenReturn(sourceDoc);
+        when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDoc))
+                .thenReturn(new PDDocument());
+
+        ResponseEntity<Resource> response = controller.createBookletImposition(request);
+
+        try (PDDocument result = Loader.loadPDF(drainBody(response))) {
+            BufferedImage img = new PDFRenderer(result).renderImage(0, 1f);
+            int spineX = img.getWidth() / 2;
+            assertThat(img.getRGB(spineX, img.getHeight() / 2) & 0xFFFFFF).isEqualTo(0xFFFFFF);
+        }
     }
 
     @Test

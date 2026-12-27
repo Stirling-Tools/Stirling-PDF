@@ -170,6 +170,24 @@ class CustomPDFDocumentFactoryTest {
     }
 
     @Test
+    void testCreateNewDocumentBasedOnOldDocumentKeepsCustomInfo() throws IOException {
+        String key = "MSIP_Label_d593f315-c2d3-4de9-9393-7c54d9006cd7_Enabled";
+        try (PDDocument oldDoc = Loader.loadPDF(basePdfBytes)) {
+            oldDoc.getDocumentInformation().setCustomMetadataValue(key, "true");
+            oldDoc.getDocumentInformation().setCustomMetadataValue("Department", "Legal");
+            try (PDDocument newDoc = factory.createNewDocumentBasedOnOldDocument(oldDoc)) {
+                newDoc.addPage(new PDPage());
+                byte[] saved = factory.saveToBytes(newDoc);
+                try (PDDocument reloaded = Loader.loadPDF(saved)) {
+                    PDDocumentInformation info = reloaded.getDocumentInformation();
+                    assertEquals("true", info.getCustomMetadataValue(key));
+                    assertEquals("Legal", info.getCustomMetadataValue("Department"));
+                }
+            }
+        }
+    }
+
+    @Test
     void testLoadToBytesRoundTrip() throws IOException {
         byte[] inflated = inflatePdf(basePdfBytes, 5);
         File file = writeTempFile(inflated);

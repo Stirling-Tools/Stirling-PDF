@@ -21,6 +21,7 @@ import { privateContentClassName } from "@editor/components/shared/privateConten
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { Tooltip as AppTooltip } from "@editor/components/shared/Tooltip";
 import { OneDriveOriginTooltip } from "@editor/components/shared/OneDriveOriginTooltip";
+import { RevealInFileManagerMenuItem } from "@editor/components/shared/RevealInFileManagerMenuItem";
 
 export function getFileExtension(name: string): string {
   const parts = name.split(".");
@@ -150,6 +151,7 @@ export interface FileItemProps {
   isToolSkipped?: boolean;
   thumbnailUrl?: string;
   isEncrypted?: boolean;
+  isRightsManaged?: boolean;
   onClick: (fileId: FileId) => void;
   onEyeClick: (fileId: FileId, e: React.MouseEvent) => void;
   /** Policies that have run on this file — rendered as small shield badges. */
@@ -167,6 +169,8 @@ export interface FileItemProps {
   onDuplicate?: (fileId: FileId) => void;
   /** Desktop only: open the file in its own window. Omit where unsupported. */
   onOpenInNewWindow?: (fileId: FileId) => void;
+  /** The file on disk this one is linked to, offered in the OS file manager. */
+  localFilePath?: string;
   /** Save to cloud from the kebab menu. */
   onSaveToCloud?: (fileId: FileId) => void;
   /** Whether the upload-to-server menu item is offered (storage on, signed in). */
@@ -250,6 +254,7 @@ export const FileItem = React.memo(function FileItem({
   isToolSkipped = false,
   dataUnavailable,
   isDamaged = false,
+  isRightsManaged = false,
   onRepair,
   thumbnailUrl,
   isEncrypted,
@@ -262,6 +267,7 @@ export const FileItem = React.memo(function FileItem({
   onRename,
   onDuplicate,
   onOpenInNewWindow,
+  localFilePath,
   onSaveToCloud,
   canSaveToCloud = false,
   isUploadedToCloud = false,
@@ -277,6 +283,10 @@ export const FileItem = React.memo(function FileItem({
   hasVersionHistory = false,
 }: FileItemProps) {
   const { t } = useTranslation();
+  const rightsManagedLabel = t(
+    "rightsManagedPdf.title",
+    "Protected by Microsoft Purview",
+  );
   const oneDriveBadgeLabel = oneDriveUnsaved
     ? t("oneDriveSave.status.unsaved", "Changes not saved to OneDrive yet")
     : t("oneDriveSave.fromOneDrive", "From OneDrive");
@@ -435,7 +445,9 @@ export const FileItem = React.memo(function FileItem({
         onClick={() => onClick(fileId)}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => e.key === "Enter" && onClick(fileId)}
+        onKeyDown={(e) =>
+          e.target === e.currentTarget && e.key === "Enter" && onClick(fileId)
+        }
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         onFocus={handleFocus}
@@ -474,7 +486,9 @@ export const FileItem = React.memo(function FileItem({
             </span>
           </AppTooltip>
           <span className="file-sidebar-file-meta-row">
-            <span className="file-sidebar-file-meta">
+            <span
+              className={`file-sidebar-file-meta${isRightsManaged && !primaryLabel ? " keep-width" : ""}`}
+            >
               {primaryLabel ? (
                 <>
                   {primaryLabel}
@@ -537,6 +551,18 @@ export const FileItem = React.memo(function FileItem({
                   {oneDriveUnsaved && (
                     <span className="file-sidebar-cloud-badge-dot" />
                   )}
+                </span>
+              </Tooltip>
+            )}
+            {isRightsManaged && (
+              <Tooltip label={rightsManagedLabel} withArrow position="top">
+                <span
+                  className="file-sidebar-cloud-badge"
+                  data-no-select
+                  data-testid="rights-managed-badge"
+                  aria-label={rightsManagedLabel}
+                >
+                  <Icon name="shield" size={"0.85rem"} />
                 </span>
               </Tooltip>
             )}
@@ -653,6 +679,8 @@ export const FileItem = React.memo(function FileItem({
                   {t("openInNewWindow", "Open in new window")}
                 </FileMenuItem>
               )}
+
+              <RevealInFileManagerMenuItem path={localFilePath} iconSize={16} />
 
               {(onDownload || onRename || onDuplicate) && <Menu.Divider />}
 

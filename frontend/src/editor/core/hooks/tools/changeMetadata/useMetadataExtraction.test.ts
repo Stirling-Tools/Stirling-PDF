@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderHook, act } from "@testing-library/react";
 import { describe, expect, test, vi, beforeEach } from "vitest";
 import { allowConsole } from "@editor/tests/failOnConsole";
@@ -10,6 +11,7 @@ const { extractPDFMetadata, files } = vi.hoisted(() => ({
 vi.mock("@editor/services/pdfMetadataService", () => ({ extractPDFMetadata }));
 vi.mock("@editor/hooks/tools/shared/useViewScopedFiles", () => ({
   useViewScopedFiles: () => files,
+  useViewScopedFileStubs: () => [],
 }));
 
 import { useMetadataExtraction } from "@editor/hooks/tools/changeMetadata/useMetadataExtraction";

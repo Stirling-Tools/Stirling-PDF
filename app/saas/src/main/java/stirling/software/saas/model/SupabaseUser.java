@@ -1,5 +1,6 @@
 package stirling.software.saas.model;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -31,4 +32,11 @@ public class SupabaseUser {
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    /**
+     * Supabase Auth stamps this on every sign-in. Neither insertable nor updatable, so saving a
+     * mirror row loaded earlier can never rewind it.
+     */
+    @Column(name = "last_sign_in_at", insertable = false, updatable = false)
+    private Instant lastSignInAt;
 }

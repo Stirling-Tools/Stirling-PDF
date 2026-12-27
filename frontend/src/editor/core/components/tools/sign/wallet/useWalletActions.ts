@@ -5,7 +5,7 @@ import {
 } from "@editor/contexts/SignatureContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import type { SavedSignature } from "@editor/types/signature";
-import { PLACEMENT_ACTIVATION_DELAY } from "@editor/constants/signConstants";
+import { SELECT_AFTER_SCROLL_DELAY } from "@editor/constants/signConstants";
 import { uniqueName } from "@editor/utils/uniqueName";
 import { defaultSignatureName } from "@editor/components/tools/sign/createSignature/createTabs";
 import type {
@@ -60,7 +60,7 @@ export function useWalletActions(
     window.setTimeout(
       () =>
         signatureApiRef.current?.selectAnnotation(entry.id, entry.pageIndex),
-      PLACEMENT_ACTIVATION_DELAY,
+      SELECT_AFTER_SCROLL_DELAY,
     );
   }
 
