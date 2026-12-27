@@ -298,14 +298,14 @@ class AnalysisControllerTest {
     }
 
     @Test
-    void getFontInfo_fontWithoutNameListedByResourceKey() throws IOException {
+    void getFontInfo_fontWithoutBaseFontListedByNameOrResourceKey() throws IOException {
         PDFFile request = createRequest();
         try (PDDocument doc = new PDDocument()) {
-            COSDictionary type3Font = new COSDictionary();
-            type3Font.setItem(COSName.TYPE, COSName.FONT);
-            type3Font.setItem(COSName.SUBTYPE, COSName.TYPE3);
+            COSDictionary namedFont = type3Font();
+            namedFont.setName(COSName.NAME, "Barcode");
             COSDictionary fontResources = new COSDictionary();
-            fontResources.setItem(COSName.getPDFName("T3_0"), type3Font);
+            fontResources.setItem(COSName.getPDFName("T3_0"), namedFont);
+            fontResources.setItem(COSName.getPDFName("T3_1"), type3Font());
             PDResources resources = new PDResources();
             resources.getCOSObject().setItem(COSName.FONT, fontResources);
             PDPage page = new PDPage();
@@ -317,11 +317,18 @@ class AnalysisControllerTest {
 
             @SuppressWarnings("unchecked")
             Map<String, Object> body = (Map<String, Object>) response.getBody();
-            assertThat(body).containsEntry("fontCount", 1);
+            assertThat(body).containsEntry("fontCount", 2);
             @SuppressWarnings("unchecked")
             Set<String> fonts = (Set<String>) body.get("fonts");
-            assertThat(fonts).containsExactly("T3_0");
+            assertThat(fonts).containsExactlyInAnyOrder("Barcode", "T3_1");
         }
+    }
+
+    private static COSDictionary type3Font() {
+        COSDictionary font = new COSDictionary();
+        font.setItem(COSName.TYPE, COSName.FONT);
+        font.setItem(COSName.SUBTYPE, COSName.TYPE3);
+        return font;
     }
 
     private static void addPageUsing(PDDocument doc, FontName... fontNames) throws IOException {
