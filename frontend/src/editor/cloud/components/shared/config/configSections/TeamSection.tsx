@@ -551,9 +551,17 @@ const TeamSection: React.FC = () => {
   const handleRemove = async (memberId: number, memberEmail: string) => {
     if (
       !window.confirm(
-        t("team.confirmRemove", "Remove {{email}} from the team?", {
-          email: memberEmail,
-        }),
+        t(
+          currentTeam?.companySsoManaged
+            ? "companySso.confirmRemove"
+            : "team.confirmRemove",
+          currentTeam?.companySsoManaged
+            ? "Remove {{email}} from the team? First remove their access to your identity-provider application. A fresh successful SSO login can rejoin."
+            : "Remove {{email}} from the team?",
+          {
+            email: memberEmail,
+          },
+        ),
       )
     )
       return;
@@ -768,7 +776,12 @@ const TeamSection: React.FC = () => {
         onClaim={handleClaimOwnership}
       />
       <TeamHeader
-        canLeave={!isPersonalTeam && !isTeamLeader && !isEditingName}
+        canLeave={
+          !currentTeam.companySsoManaged &&
+          !isPersonalTeam &&
+          !isTeamLeader &&
+          !isEditingName
+        }
         onLeave={handleLeaveTeam}
       >
         <TeamTitle
@@ -799,8 +812,16 @@ const TeamSection: React.FC = () => {
         className={privateContentClassName}
       />
 
+      {currentTeam.companySsoManaged && (
+        <Text size="sm">
+          {t(
+            "companySso.managed",
+            "Your company manages membership. Team leaders can remove members; members cannot leave this team themselves.",
+          )}
+        </Text>
+      )}
       <InviteMemberForm
-        show={isTeamLeader}
+        show={isTeamLeader && !currentTeam.companySsoManaged}
         email={inviteEmail}
         inviting={inviting}
         onEmailChange={setInviteEmail}

@@ -28,10 +28,19 @@ function useScrollParent(el: HTMLElement | null): HTMLElement | null {
   const [parent, setParent] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setParent(
-      el?.closest<HTMLElement>(".files-page-list, .files-page-content") ?? null,
+      el?.closest<HTMLElement>(
+        ".files-page-list, .files-page-content, .file-editor-content",
+      ) ?? null,
     );
   }, [el]);
   return parent;
+}
+
+interface VirtualFileRowsOptions {
+  /** CSS gap between rows, passed to the virtualizer so measured rows line up with flow layout. */
+  gap?: number;
+  /** Height of the first row when it holds a single shorter item (e.g. an add-file card). */
+  firstRowHeight?: number;
 }
 
 interface VirtualFileRows {
@@ -41,6 +50,8 @@ interface VirtualFileRows {
   padTop: number;
   padBottom: number;
   columns: number;
+  /** True when the scrolling ancestor has been attached and virtual rows are active. */
+  active: boolean;
   setContainer: (el: HTMLDivElement | null) => void;
 }
 
@@ -52,20 +63,31 @@ export function useVirtualFileRows(
   itemCount: number,
   rowHeightEstimate: number,
   isGrid: boolean,
+  options?: VirtualFileRowsOptions,
 ): VirtualFileRows {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const scrollParent = useScrollParent(container);
   const measuredColumns = useColumnCount(isGrid ? container : null);
   const columns = isGrid ? measuredColumns : 1;
   const rowCount = Math.ceil(itemCount / columns);
+  const gap = options?.gap ?? 0;
+  const firstRowHeight = options?.firstRowHeight;
 
   const getScrollElement = useCallback(() => scrollParent, [scrollParent]);
   const virtualizer = useVirtualizer({
     count: rowCount,
     getScrollElement,
-    estimateSize: () => rowHeightEstimate,
+    estimateSize: (index) =>
+      index === 0 && columns === 1 && firstRowHeight
+        ? firstRowHeight
+        : rowHeightEstimate,
     overscan: OVERSCAN,
+    gap,
   });
+
+  useEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, rowHeightEstimate, firstRowHeight, gap, columns]);
 
   const rows = virtualizer.getVirtualItems();
   const active = Boolean(scrollParent) && rows.length > 0;
@@ -76,6 +98,7 @@ export function useVirtualFileRows(
       padTop: 0,
       padBottom: 0,
       columns,
+      active: false,
       setContainer,
     };
   }
@@ -90,6 +113,7 @@ export function useVirtualFileRows(
     padTop: first.start,
     padBottom: Math.max(0, virtualizer.getTotalSize() - last.end),
     columns,
+    active: true,
     setContainer,
   };
 }

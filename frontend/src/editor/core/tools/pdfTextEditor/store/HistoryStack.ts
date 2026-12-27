@@ -101,6 +101,20 @@ export class HistoryStack {
     this.redoStack.length = 0;
   }
 
+  /**
+   * Fold `step`, the top undo step, into `cmd` when that is the step directly
+   * below it, so a single undo takes both back. False, changing nothing, when
+   * `step` is not the top step, any other step sits between them, or `cmd` is
+   * no longer applied.
+   */
+  foldTopInto(cmd: Command, step: Command): boolean {
+    if (this.undoStack.at(-1) !== step || this.undoStack.at(-2) !== cmd)
+      return false;
+    this.undoStack.splice(-2, 2, new CompositeCommand([cmd, step]));
+    this.lastCoalesceKey = null;
+    return true;
+  }
+
   /** Push a command the caller already applied, as its own undo step. */
   record(cmd: Command): void {
     this.undoStack.push(cmd);

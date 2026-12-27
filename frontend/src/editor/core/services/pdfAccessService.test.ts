@@ -1,3 +1,7 @@
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearPdfAccess,
@@ -5,6 +9,7 @@ import {
   forgetPdfAccess,
   getPdfAccess,
   rememberPdfAccess,
+  rememberUnencryptedPdf,
   type PdfAccess,
   ensureLocalPdfAccess,
   getPdfDetails,
@@ -14,7 +19,11 @@ import {
   setSignedPdfEditPolicy,
 } from "@editor/services/pdfAccessService";
 
-import { preflightPdfOperation } from "@editor/services/pdfSessionUnlock";
+import {
+  assertPdfSessionEditable,
+  preflightPdfOperation,
+} from "@editor/services/pdfSessionUnlock";
+import { PdfPermissionFlag } from "@embedpdf/models";
 import { createStirlingFile } from "@editor/types/fileContext";
 import apiClient from "@editor/services/apiClient";
 
@@ -296,6 +305,7 @@ describe("local inspection lifetime", () => {
         ownerPrompt,
       );
     const pending = preflight();
+    await vi.waitFor(() => expect(workers).toHaveLength(1));
     workers[0].onmessage?.({
       data: { access: { ...access, permissions: -4 } },
     });
@@ -472,5 +482,35 @@ describe("warm workers and background signature details", () => {
     workers[0].onmessage?.({ data: { details: { signatures: details } } });
     workers[0].onmessage?.({ data: { done: true } });
     expect(getPdfDetails(new File(["PDF"], "x.pdf"))).toBeUndefined();
+  });
+});
+
+describe("Microsoft Purview access", () => {
+  beforeEach(turnPurviewOn);
+  afterEach(turnPurviewOff);
+
+  it("keeps Purview rights when the opened plaintext parses as unencrypted", () => {
+    const plaintext = new Blob(["%PDF-1.7"]);
+    rememberPdfAccess(plaintext, {
+      password: "",
+      encrypted: true,
+      signed: false,
+      ownerAuthenticated: false,
+      rightsManaged: true,
+      permissions: PdfPermissionFlag.Print,
+      pageCount: 0,
+    });
+
+    const access = rememberUnencryptedPdf(plaintext, 3);
+
+    expect(access).toMatchObject({
+      encrypted: true,
+      rightsManaged: true,
+      permissions: PdfPermissionFlag.Print,
+      pageCount: 3,
+    });
+    expect(() => assertPdfSessionEditable(access)).toThrow(
+      "Your permissions on this protected PDF do not allow changes.",
+    );
   });
 });

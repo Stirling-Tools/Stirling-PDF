@@ -1,11 +1,19 @@
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
 import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CloudOrigin } from "@editor/types/file";
 
-const post = vi.fn();
+const post = vi.hoisted(() => vi.fn());
 vi.mock("@editor/services/apiClient", () => ({ default: { post } }));
+const isProtected = vi.hoisted(() => vi.fn());
+vi.mock("@editor/services/rightsManagedPdf", () => ({
+  isMicrosoftProtectedPdf: (file: File) => isProtected(file),
+}));
 
-const { saveToOneDrive, copyName, withLiveAccount } =
+const { saveToOneDrive, copyName, OneDriveSaveError, withLiveAccount } =
   await import("@editor/services/oneDriveSave");
 
 const origin: CloudOrigin = {
@@ -17,6 +25,7 @@ const origin: CloudOrigin = {
   name: "Report.pdf",
   eTag: '"{E},1"',
   webUrl: null,
+  protected: false,
 };
 
 const saved = {
@@ -45,9 +54,13 @@ function failure(status: number, data: object | string = {}) {
 
 const file = new File(["%PDF-1.7"], "Report.pdf", { type: "application/pdf" });
 
+beforeEach(turnPurviewOn);
+
 describe("saveToOneDrive", () => {
   beforeEach(() => {
     post.mockReset();
+    isProtected.mockReset();
+    isProtected.mockResolvedValue(false);
   });
 
   it("refuses to replace a file whose OneDrive version is unknown", async () => {
@@ -131,6 +144,39 @@ describe("saveToOneDrive", () => {
     await expect(
       saveToOneDrive(file, { kind: "replace", origin }),
     ).rejects.toMatchObject({ code });
+  });
+
+  it("with Purview off, uploads as before without inspecting the file", async () => {
+    turnPurviewOff();
+    post.mockResolvedValue({ data: saved });
+    const next = await saveToOneDrive(file, { kind: "replace", origin });
+
+    expect(isProtected).not.toHaveBeenCalled();
+    expect(next).not.toHaveProperty("protected");
+    const form = post.mock.calls[0][1] as FormData;
+    expect(form.has("mustBeProtected")).toBe(false);
+  });
+
+  it("never uploads plaintext over a Purview-protected original", async () => {
+    await expect(
+      saveToOneDrive(file, {
+        kind: "replace",
+        origin: { ...origin, protected: true },
+      }),
+    ).rejects.toBeInstanceOf(OneDriveSaveError);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("keeps protected output protected and remembers it", async () => {
+    isProtected.mockResolvedValue(true);
+    post.mockResolvedValue({ data: saved });
+
+    const next = await saveToOneDrive(file, {
+      kind: "replace",
+      origin: { ...origin, protected: true },
+    });
+
+    expect(next.protected).toBe(true);
   });
 });
 
