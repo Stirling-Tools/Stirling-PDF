@@ -1,11 +1,9 @@
 package stirling.software.proprietary.security.database.repository;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -149,11 +147,6 @@ public interface UserRepository extends JpaRepository<User, Long>, UserRepositor
             "SELECT COUNT(u) FROM User u JOIN u.settings settings "
                     + "WHERE KEY(settings) = :key AND settings = :value")
     long countUsersBySetting(@Param("key") String key, @Param("value") String value);
-
-    /** Anonymous users (no username) created before the cut-off, streamed for batch cleanup. */
-    @Query("SELECT u.id FROM User u WHERE u.username IS NULL AND u.createdAt < :cutoffDate")
-    Stream<Long> findByUsernameIsNullAndCreatedAtBefore(
-            @Param("cutoffDate") LocalDateTime cutoffDate);
 
     /** Single-shot UPDATE that reassigns a user to a different team. */
     @Modifying
