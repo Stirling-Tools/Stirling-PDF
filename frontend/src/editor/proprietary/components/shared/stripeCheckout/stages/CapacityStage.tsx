@@ -9,6 +9,7 @@ import type { TeamCheckoutCapacity } from "@editor/services/serverPlanCheckout";
 import { formatPrice } from "@editor/components/shared/stripeCheckout/utils/pricingUtils";
 import {
   PRESET_BLOCKS,
+  PRESET_USERS,
   SELF_SERVE_MAX_BLOCKS,
   USERS_PER_BLOCK,
   usersForBlocks,
@@ -78,7 +79,13 @@ export const CapacityStage: React.FC<CapacityStageProps> = ({
     includedUsers,
   );
 
-  const presets = (blockSize === 1 ? [1, 5, 10, 25] : PRESET_BLOCKS)
+  const presets = (
+    blockSize === 1
+      ? PRESET_USERS.map((users) =>
+          blocksForUsers(users, blockSize, includedUsers),
+        )
+      : PRESET_BLOCKS
+  )
     .filter((blocks) => blocks <= maxBlocks)
     .map((blocks) => usersForBlocks(blocks, blockSize, includedUsers));
   const [showCustom, setShowCustom] = useState(

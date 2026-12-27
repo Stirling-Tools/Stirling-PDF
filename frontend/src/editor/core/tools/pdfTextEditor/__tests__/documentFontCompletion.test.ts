@@ -367,6 +367,15 @@ describe("fontCanBeCompleted", () => {
     );
   });
 
+  it("takes a font whose name ends in a colon and a standard font's name", () => {
+    expect(
+      fontCanBeCompleted(
+        documentNaming("Acme:Helvetica"),
+        "pdf:35:Acme:Helvetica",
+      ),
+    ).toBe(true);
+  });
+
   it("is never true for a font that is not the document's own", () => {
     expect(
       fontCanBeCompleted(documentNaming("Georgia"), "device:Georgia"),

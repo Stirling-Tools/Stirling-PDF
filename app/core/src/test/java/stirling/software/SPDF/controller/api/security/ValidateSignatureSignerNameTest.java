@@ -38,7 +38,7 @@ class ValidateSignatureSignerNameTest {
     void fallsBackToFullSubjectWithoutCommonName() {
         X509Certificate cert = certWithSubject("O=Agency, C=US");
 
-        assertThat(ValidateSignatureController.signerName(null, cert)).isEqualTo("O=Agency,C=US");
+        assertThat(ValidateSignatureController.signerName(null, cert)).isEqualTo("O=Agency, C=US");
     }
 
     @Test

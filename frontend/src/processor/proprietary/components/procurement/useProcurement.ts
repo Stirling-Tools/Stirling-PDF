@@ -23,7 +23,8 @@ import {
 } from "@editor/portal/api/procurement";
 
 /** A dialog opened over the Enterprise page. */
-export type ProcurementExtra = null | "schedule";
+/** Which booking calendar is open: the general call, or the solutions engineers' own. */
+export type ProcurementExtra = null | "schedule" | "scheduleEngineer";
 
 /**
  * A linked account's deal state and actions, shared by the Enterprise page and its dialogs.

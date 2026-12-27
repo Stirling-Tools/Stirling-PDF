@@ -180,12 +180,6 @@ test("fixes a title the file has from the report's title issue", async ({
   await expandFully(
     report.getByRole("button", { name: "Metadata & settings", exact: true }),
   );
-  await expandFully(
-    report.getByRole("button", {
-      name: "Title isn't shown when opened",
-      exact: true,
-    }),
-  );
   const fix = page.locator(
     '[data-testid="a11y-fix-issue"][data-fix="documentTitle"]',
   );
