@@ -11,26 +11,33 @@ import {
 import {
   appendRevision,
   plainObject,
-  streamObject,
   unusedObjectNumber,
   type RevisionObject,
 } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
+import {
+  RDF_NS,
+  XMLNS_NS,
+  descriptions,
+  dropEmptyDescriptions,
+  emptyPacket,
+  metadataStream,
+  newDescription,
+  propertyValue,
+  rdfChild,
+  readMetadata,
+  textElement,
+} from "@editor/tools/pdfTextEditor/pdfdoc/xmpPacket";
 
 export type PdfUaPart = 1 | 2;
 
 const PDFUA_NS = "http://www.aiim.org/pdfua/ns/id/";
 const PDFA_ID_NS = "http://www.aiim.org/pdfa/ns/id/";
-const RDF_NS = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
-const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 const EXTENSION_NS = "http://www.aiim.org/pdfa/ns/extension/";
 const SCHEMA_NS = "http://www.aiim.org/pdfa/ns/schema#";
 const PROPERTY_NS = "http://www.aiim.org/pdfa/ns/property#";
 
 /** The ISO 14289-2 edition year a PDF/UA-2 file declares as `pdfuaid:rev`. */
 const PDF_UA_2_REVISION = "2024";
-
-/** Fixed by the XMP packet wrapper (ISO 16684-1): every packet header carries this exact id. */
-const XMP_PACKET_ID = "W5M0MpCehiHzreSzNTczkc9d";
 
 /** Thrown when the claim cannot be written. */
 export class ConformanceClaimError extends Error {
@@ -91,16 +98,7 @@ export async function applyConformanceClaim(
   writeClaim(rdf, part);
 
   const num = existingNum ?? unusedObjectNumber(pdf, new Map());
-  // PDF/A forbids a filter on the metadata stream.
-  const objects: RevisionObject[] = [
-    {
-      num,
-      body: streamObject(
-        "<< /Type /Metadata /Subtype /XML >>",
-        new TextEncoder().encode(serializePacket(rdf)),
-      ),
-    },
-  ];
+  const objects: RevisionObject[] = [{ num, body: metadataStream(rdf) }];
   if (existingNum === null) {
     const updated = setDictEntry(catalog, "Metadata", indirectRef(pdf, num));
     if (!updated)
@@ -110,71 +108,6 @@ export async function applyConformanceClaim(
   const out = appendRevision(pdf, objects);
   if (!out) throw new ConformanceClaimError("the file cannot be extended");
   return out;
-}
-
-/** The catalog's metadata packet; null when it has none. */
-async function readMetadata(
-  pdf: RawPdf,
-  catalog: string,
-): Promise<{ num: number; rdf: Element } | null | "unreadable"> {
-  const num = pdf.dictRef(catalog, "Metadata");
-  if (num === null) return null;
-  const data = await pdf.streamData(num);
-  const rdf = data ? parsePacket(decodeXml(data)) : null;
-  return rdf ? { num, rdf } : "unreadable";
-}
-
-function decodeXml(data: Uint8Array): string {
-  if (data[0] === 0xfe && data[1] === 0xff)
-    return new TextDecoder("utf-16be").decode(data);
-  if (data[0] === 0xff && data[1] === 0xfe)
-    return new TextDecoder("utf-16le").decode(data);
-  return new TextDecoder("utf-8").decode(data);
-}
-
-/** The packet's rdf:RDF, or null when it is not XML with one. */
-function parsePacket(xml: string): Element | null {
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
-  if (doc.getElementsByTagName("parsererror").length > 0) return null;
-  return doc.getElementsByTagNameNS(RDF_NS, "RDF")[0] ?? null;
-}
-
-function emptyPacket(): Element {
-  const doc = new DOMParser().parseFromString(
-    `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="${RDF_NS}"/></x:xmpmeta>`,
-    "application/xml",
-  );
-  return doc.getElementsByTagNameNS(RDF_NS, "RDF")[0];
-}
-
-/**
- * The packet re-wrapped in a fresh xpacket header and trailer. The parser
- * keeps neither the original's padding nor anything outside its root.
- */
-function serializePacket(rdf: Element): string {
-  const root = rdf.ownerDocument.documentElement;
-  const body = new XMLSerializer().serializeToString(root);
-  return `<?xpacket begin="\uFEFF" id="${XMP_PACKET_ID}"?>\n${body}\n<?xpacket end="w"?>`;
-}
-
-function descriptions(rdf: Element): Element[] {
-  return Array.from(rdf.children).filter(
-    (el) => el.namespaceURI === RDF_NS && el.localName === "Description",
-  );
-}
-
-/** A property written either as an attribute of a description or as its child. */
-function propertyValue(
-  description: Element,
-  ns: string,
-  name: string,
-): string | null {
-  const attribute = description.getAttributeNS(ns, name);
-  if (attribute !== null) return attribute;
-  const child = Array.from(description.children).find(
-    (el) => el.namespaceURI === ns && el.localName === name,
-  );
-  return child?.textContent ?? null;
 }
 
 /**
@@ -224,9 +157,7 @@ function writeClaim(rdf: Element, part: PdfUaPart | null): void {
       );
     if (declaresPdfA(rdf)) addExtensionEntry(rdf, part);
   }
-  for (const description of descriptions(rdf)) {
-    if (isEmpty(description)) description.remove();
-  }
+  dropEmptyDescriptions(rdf);
 }
 
 /** Drops pdfuaid properties under any prefix, since a claim with the wrong prefix fails clause 5 too. */
@@ -241,42 +172,6 @@ function removeClaim(description: Element): void {
   for (const child of Array.from(description.children)) {
     if (child.namespaceURI === PDFUA_NS) child.remove();
   }
-}
-
-/** Every description in one packet must share its rdf:about (ISO 16684-1 7.4). */
-function newDescription(rdf: Element): Element {
-  const about = descriptions(rdf)[0]?.getAttributeNS(RDF_NS, "about") ?? "";
-  const description = rdf.ownerDocument.createElementNS(
-    RDF_NS,
-    "rdf:Description",
-  );
-  description.setAttributeNS(RDF_NS, "rdf:about", about);
-  rdf.append(description);
-  return description;
-}
-
-function isEmpty(description: Element): boolean {
-  if (description.children.length > 0) return false;
-  return Array.from(description.attributes).every(
-    (attribute) =>
-      attribute.namespaceURI === XMLNS_NS ||
-      (attribute.namespaceURI === RDF_NS && attribute.localName === "about"),
-  );
-}
-
-function textElement(
-  rdf: Element,
-  ns: string,
-  qualifiedName: string,
-  text: string,
-): Element {
-  const el = rdf.ownerDocument.createElementNS(ns, qualifiedName);
-  el.textContent = text;
-  return el;
-}
-
-function rdfChild(rdf: Element, localName: string): Element {
-  return rdf.ownerDocument.createElementNS(RDF_NS, `rdf:${localName}`);
 }
 
 /** The extension schema bags (`pdfaExtension:schemas`) the packet holds. */

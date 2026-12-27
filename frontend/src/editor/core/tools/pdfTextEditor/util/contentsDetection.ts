@@ -19,24 +19,25 @@ const FURNITURE_BAND = 0.08;
 /** Tops this close (points) read as one line. */
 const SAME_LINE = 2;
 
-interface Line {
+/** A run of the page's text and where it shows. */
+export interface BodyLine {
   run: TextRunSnapshot;
   box: DisplayBox;
+}
+
+interface Line extends BodyLine {
   leader: boolean;
 }
 
 /**
- * The page's text laid out as tables of contents: two or more runs read one
- * after another, each a single line ending in a page number, every one after
- * leader dots or with the numbers lined up on the right. A run of several
- * lines is never an entry, since each entry must be a block of its own.
- * Artifacts, text in forms, and text in the header and footer bands are
- * skipped, so a page number in the footer is not read as the last entry.
+ * The page's runs a reader reads as its body, top to bottom: not artifacts,
+ * text in forms, or text in the header and footer bands, so a page number
+ * in the footer is not read as part of what is above it.
  */
-export function detectContents(page: PageSnapshot): TextRunSnapshot[][] {
+export function bodyLines(page: PageSnapshot): BodyLine[] {
   const display = { display: DisplayTransform.fromData(page.display) };
   const height = page.display.displayHeight;
-  const lines = page.runs
+  return page.runs
     .filter((run) => !run.artifact && !run.inForm && run.text.trim())
     .map((run) => ({ run, box: displayBox(display, run.bounds) }))
     .filter(
@@ -45,6 +46,17 @@ export function detectContents(page: PageSnapshot): TextRunSnapshot[][] {
         box.top < height * (1 - FURNITURE_BAND),
     )
     .sort((a, b) => readingOrder(a.box, b.box));
+}
+
+/**
+ * The page's text laid out as tables of contents: two or more of its body
+ * lines (bodyLines) read one after another, each a single line ending in a
+ * page number, every one after leader dots or with the numbers lined up on
+ * the right. A run of several lines is never an entry, since each entry must
+ * be a block of its own.
+ */
+export function detectContents(page: PageSnapshot): TextRunSnapshot[][] {
+  const lines = bodyLines(page);
   const groups: TextRunSnapshot[][] = [];
   let current: Line[] = [];
   const close = () => {

@@ -61,6 +61,8 @@ describe("signatureFlattening", () => {
     const deleteAnnotation = vi.fn();
     const api: SignatureAPI = {
       addImageSignature: vi.fn(),
+      placeImage: vi.fn(async () => true),
+      getPressedPagePoint: vi.fn(() => null),
       activateDrawMode: vi.fn(),
       activateSignaturePlacementMode: vi.fn(),
       activateDeleteMode: vi.fn(),

@@ -1,7 +1,10 @@
 package stirling.software.proprietary.service;
 
 import java.io.IOException;
-import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -11,10 +14,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.zip.ZipInputStream;
 
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVPrinter;
-import org.apache.commons.csv.QuoteMode;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -30,11 +31,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.pdf.parser.PageImageLocator;
-import stirling.software.SPDF.pdf.parser.PdfModels.TableFragment;
-import stirling.software.SPDF.pdf.parser.TabulaTableParser;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.RegexPatternUtils;
+import stirling.software.officeconvert.OfficeConvert;
+import stirling.software.officeconvert.PdfToXlsx;
 import stirling.software.proprietary.model.api.ai.AiPdfContentType;
 import stirling.software.proprietary.model.api.ai.AiWorkflowFileRequest;
 import stirling.software.proprietary.model.api.ai.AiWorkflowTextSelection;
@@ -45,7 +47,7 @@ import stirling.software.proprietary.model.api.ai.FolioType;
 @RequiredArgsConstructor
 public class PdfContentExtractor {
 
-    private final TabulaTableParser tabulaTableParser;
+    private final ApplicationProperties applicationProperties;
 
     private static final int MAX_CHARACTERS_PER_PAGE = 4_000;
 
@@ -102,31 +104,48 @@ public class PdfContentExtractor {
     }
 
     /**
-     * Extract all tables from a single page as CSV strings.
+     * Extract all tables from one page of the PDF at {@code pdf} as CSV strings, one per table;
+     * empty if the page has none. Cells keep their printed text, except that text a spreadsheet
+     * would evaluate as a formula is prefixed with {@code '}; signed and bracketed numbers are left
+     * as they are.
      *
-     * @param document the open PDF
+     * <p>Takes a file, not an open document, so the conversion loads a copy of its own: a timed-out
+     * Office Convert worker can go on reading its input after this throws, and a {@link PDDocument}
+     * it shared would then be read on two threads and closed under it. The file must stay readable
+     * until that worker stops; deleting it on POSIX is safe.
+     *
      * @param pageNumber 1-based page number
-     * @return list of CSV strings (one per table), empty if no tables found
+     * @param timeout how long the conversion may run before it fails with an {@link IOException}
      */
-    public List<String> extractTablesAsCsv(PDDocument document, int pageNumber) throws IOException {
-        List<TableFragment> fragments = tabulaTableParser.parse(document, pageNumber);
-        if (fragments.isEmpty()) return List.of();
-
-        CSVFormat format =
-                CSVFormat.EXCEL.builder().setEscape('"').setQuoteMode(QuoteMode.ALL).build();
-        List<String> csvStrings = new ArrayList<>();
-
-        for (TableFragment fragment : fragments) {
-            StringWriter sw = new StringWriter();
-            try (CSVPrinter printer = format.print(sw)) {
-                for (List<String> row : fragment.rawRows()) {
-                    printer.printRecord(row);
+    public List<String> extractTablesAsCsv(Path pdf, int pageNumber, Duration timeout)
+            throws IOException {
+        OfficeConvert.Settings settings =
+                OfficeConvert.Settings.defaults()
+                        .timeout(timeout)
+                        .pages(pageNumber, pageNumber)
+                        .csvFiles(PdfToXlsx.CsvFiles.PER_TABLE);
+        Path zipFile = Files.createTempFile("math-auditor-tables-", ".zip");
+        try {
+            OfficeConvert.convert(pdf, zipFile, OfficeConvert.Format.CSV, settings);
+            List<String> tables = new ArrayList<>();
+            try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(zipFile))) {
+                while (zip.getNextEntry() != null) {
+                    tables.add(new String(zip.readAllBytes(), StandardCharsets.UTF_8));
                 }
             }
-            csvStrings.add(sw.toString());
+            return tables;
+        } finally {
+            Files.deleteIfExists(zipFile);
         }
+    }
 
-        return csvStrings;
+    /** The configured Office Convert timeout, which table extraction for one request shares. */
+    public Duration tableTimeout() {
+        return Duration.ofMinutes(
+                applicationProperties
+                        .getProcessExecutor()
+                        .getTimeoutMinutes()
+                        .getOfficeConvertTimeoutMinutes());
     }
 
     // -----------------------------------------------------------------------

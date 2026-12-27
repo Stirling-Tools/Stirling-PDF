@@ -1,8 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { BreakdownRow } from "@editor/components/tools/checkAccessibility/AccessibilityBreakdownRow";
 import { AccessibilityIssueItem } from "@editor/components/tools/checkAccessibility/AccessibilityIssueItem";
+import { useRevealableOpen } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import {
   categoryLabel,
   categoryReference,
@@ -40,7 +41,9 @@ export function AccessibilityAreaItem({
   fix,
 }: AccessibilityAreaItemProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useRevealableOpen(
+    (reveal) => reveal.area === area.id,
+  );
   const bodyId = useId();
   const passes = area.issues.length === 0;
   const expandable = !passes || note !== null || !!fix;

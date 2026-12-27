@@ -56,7 +56,7 @@ export const REDACT_PRESETS: readonly RedactPreset[] = [
   },
   {
     id: "account",
-    label: "Labelled account numbers",
+    label: "Labeled account numbers",
     // Context-anchored: only digits preceded by Account / Acct / A/C.
     pattern:
       "\\b(?:[Aa]cc(?:oun)?t|[Aa]/[Cc])(?:\\s+(?:[Nn]o\\.?|[Nn]umber|#))?\\s*[:#]?\\s*\\d{6,17}\\b",

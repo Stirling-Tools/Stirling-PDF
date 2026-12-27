@@ -112,4 +112,20 @@ describe("a tool output does not inherit its parent's disk markers", () => {
     expect(child.diskSyncedModifiedMs).toBe(400);
     expect(child.isDirty).toBe(true);
   });
+
+  test("counts an edit to a file whose original is gone as unsaved", () => {
+    const detached = {
+      ...parent,
+      localFilePath: undefined,
+      orphanedFilePath: "C:/docs/report.pdf",
+    } as StirlingFileStub;
+    const child = createChildStub(
+      detached,
+      operation,
+      new File(["%PDF-1.7"], "report_split.pdf", { type: "application/pdf" }),
+    );
+
+    // The edit exists only here, so nothing may treat it as safe to discard.
+    expect(child.isDirty).toBe(true);
+  });
 });

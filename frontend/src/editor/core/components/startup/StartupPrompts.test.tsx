@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { type ComponentProps } from "react";
 import {
   act,

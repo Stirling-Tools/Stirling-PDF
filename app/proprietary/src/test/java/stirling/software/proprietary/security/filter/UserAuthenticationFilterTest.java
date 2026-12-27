@@ -119,6 +119,7 @@ class UserAuthenticationFilterTest {
             assertThat(SecurityContextHolder.getContext().getAuthentication())
                     .isInstanceOf(ApiKeyAuthenticationToken.class);
             assertThat(filterChain.getRequest()).isSameAs(request);
+            verify(sessionPersistentRegistry, never()).recordActivity(any());
         }
 
         @Test
@@ -188,6 +189,19 @@ class UserAuthenticationFilterTest {
         }
 
         @Test
+        @DisplayName("records the signed-in user's activity for the admin roster")
+        void recordsActivityForSignedInUser() throws Exception {
+            request.setRequestURI("/api/v1/some/protected");
+            User user = enabledUser("alice");
+            setAuthentication(user, "alice");
+            when(userService.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(user));
+
+            filter(true).doFilter(request, response, filterChain);
+
+            verify(sessionPersistentRegistry).recordActivity(user);
+        }
+
+        @Test
         @DisplayName("returns 401 and clears context when user no longer exists")
         void nonExistentUserReturns401() throws Exception {
             request.setRequestURI("/api/v1/some/protected");
@@ -223,6 +237,7 @@ class UserAuthenticationFilterTest {
             assertThat(response.getStatus()).isEqualTo(403);
             assertThat(response.getContentAsString()).contains("User account is disabled");
             assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+            verify(sessionPersistentRegistry, never()).recordActivity(any());
         }
 
         @Test
