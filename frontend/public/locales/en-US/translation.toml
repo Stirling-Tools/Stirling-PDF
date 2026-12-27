@@ -7537,6 +7537,7 @@ expand = "Expand"
 rename = "Rename file"
 
 [pageTracks.wrap]
+columns = "Columns"
 label = "Wrap pages"
 
 [payg.activity]

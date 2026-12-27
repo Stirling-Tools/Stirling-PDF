@@ -1351,6 +1351,59 @@ test.describe("Page Editor tracks", () => {
     }
   });
 
+  test("the column count on the wrap button sets the columns and turns wrapping on", async ({
+    page,
+  }) => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 30; i++) doc.addPage([612, 792]);
+    const pdf = path.join(os.tmpdir(), `tracks-count-${process.pid}.pdf`);
+    fs.writeFileSync(pdf, await doc.save());
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/editor", {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await uploadFiles(page, pdf);
+      await dismissTourTooltip(page);
+      await switchView(page, "Page Editor");
+      const tiles = page.locator("[data-page-id]");
+      await expect(tiles.first().locator("img")).toBeVisible({
+        timeout: 60_000,
+      });
+      // The pages sharing the first one's row.
+      const columnsShown = () =>
+        tiles.evaluateAll((nodes) => {
+          const tops = nodes.map((node) => node.getBoundingClientRect().top);
+          return tops.filter((top) => Math.abs(top - tops[0]) < 1).length;
+        });
+      const natural = await columnsShown();
+
+      const wrap = page.getByRole("button", { name: "Wrap pages" });
+      const count = page.getByRole("textbox", { name: "Columns" });
+      await wrap.hover();
+      await expect(count).toHaveValue(String(natural));
+
+      await count.click();
+      await page.keyboard.type("3");
+      await expect.poll(columnsShown).toBe(3);
+      await expect(count).toHaveValue("3");
+
+      // Off: nothing to count, only what wrapping would give.
+      await wrap.click();
+      await expect(wrap).toHaveAttribute("aria-pressed", "false");
+      await expect(count).toHaveValue("");
+      await expect(count).toHaveAttribute("placeholder", String(natural));
+
+      await count.click();
+      await page.keyboard.type("2");
+      await expect(wrap).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(columnsShown).toBe(2);
+    } finally {
+      fs.rmSync(pdf, { force: true });
+    }
+  });
+
   test("a single page zooms smoothly out until it is whole in the view, then to two columns", async ({
     page,
   }) => {

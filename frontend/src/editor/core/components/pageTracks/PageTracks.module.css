@@ -743,3 +743,28 @@
   top: 100%;
   cursor: nesw-resize;
 }
+
+.wrapMenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wrapMenuTitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.wrapMenuRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: 0.75rem;
+  color: var(--c-text-muted);
+}
+
+.wrapMenuInput {
+  width: 4.5rem;
+}
