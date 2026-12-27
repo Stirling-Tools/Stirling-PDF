@@ -64,9 +64,12 @@ import {
   type ZoomPoint,
 } from "@editor/components/pageTracks/hooks/usePinchZoom";
 import {
+  centringFor,
   columnZoom,
+  scaleOnePage,
   stepColumns,
   type ColumnChoice,
+  type LaneSize,
 } from "@editor/components/pageTracks/columnZoom";
 import {
   restoreZoomAnchor,
@@ -99,20 +102,22 @@ const HANDLE_PREFIX = "trackhandle:";
 const TRACK_BORDER_PX = 1;
 
 /**
- * The width a lane has for its pages, in rem: the view less its padding, the
- * track's border and the lane's own padding.
+ * The room a lane has for its pages: the view's height, and its width less its
+ * padding, the track's border and the lane's own padding.
  */
-function laneWidthRem(content: HTMLElement): number {
+function measureLane(scroller: HTMLElement, content: HTMLElement): LaneSize {
   const style = getComputedStyle(content);
+  const px = rootFontSizePx();
   const laneWidth =
     content.clientWidth -
     parseFloat(style.paddingLeft) -
     parseFloat(style.paddingRight) -
     2 * TRACK_BORDER_PX;
-  // clientWidth is rounded, so up to a pixel of it may not be there.
-  return (
-    (laneWidth - 1) / rootFontSizePx() - 2 * TRACK_GEOMETRY.lanePaddingXRem
-  );
+  return {
+    // clientWidth is rounded, so up to a pixel of it may not be there.
+    widthRem: (laneWidth - 1) / px - 2 * TRACK_GEOMETRY.lanePaddingXRem,
+    heightRem: scroller.clientHeight / px,
+  };
 }
 
 /**
@@ -305,18 +310,15 @@ export default function PageTracks() {
   const toggleWrap = useCallback(() => setWrap((prev) => !prev), []);
 
   // Zooming picks how many pages sit across a lane, and the page tiles are
-  // sized to fill it; the tracks, headers and bar keep their size.
+  // sized to fill it; a single page also scales between whole and full width.
+  // The tracks, headers and bar keep their size.
   const [columnChoice, setColumnChoice] = useState<ColumnChoice>(null);
-  const [laneRem, setLaneRem] = useState(0);
-  const { zoom, canZoomIn, canZoomOut } = columnZoom(laneRem, columnChoice);
-  const [zoomAnchorPageId, setZoomAnchorPageId] = useState<string | null>(null);
-  const stepZoom = useCallback(
-    (direction: ZoomDirection) =>
-      setColumnChoice((choice) => stepColumns(laneRem, choice, direction)),
-    [laneRem],
+  const [lane, setLane] = useState<LaneSize>({ widthRem: 0, heightRem: 0 });
+  const { zoom, columns, canZoomIn, canZoomOut } = columnZoom(
+    lane,
+    columnChoice,
   );
-  const zoomIn = useCallback(() => stepZoom("in"), [stepZoom]);
-  const zoomOut = useCallback(() => stepZoom("out"), [stepZoom]);
+  const [zoomAnchorPageId, setZoomAnchorPageId] = useState<string | null>(null);
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -336,36 +338,60 @@ export default function PageTracks() {
   const [layoutVersion, setLayoutVersion] = useState(0);
 
   useEffect(() => {
-    if (!content || typeof ResizeObserver === "undefined") return;
+    if (!content || !scroller || typeof ResizeObserver === "undefined") return;
+    const measure = () => setLane(measureLane(scroller, content));
     const observer = new ResizeObserver(() => {
       setLayoutVersion((version) => version + 1);
-      setLaneRem(laneWidthRem(content));
+      measure();
     });
     observer.observe(content);
-    setLaneRem(laneWidthRem(content));
+    observer.observe(scroller);
+    measure();
     return () => observer.disconnect();
-  }, [content]);
+  }, [content, scroller]);
 
   // flushSync commits the zoomed layout, the lanes' virtualiser re-measure
   // included, before the anchor is read back, all within the frame: restoring
   // after an ordinary render would scroll one frame late and jitter. The
   // anchor page is kept rendered, as a reflow can move it far down the track.
   const zoomGestureRef = useRef<ZoomGesture | null>(null);
-  const pinchZoom = useCallback(
-    (direction: ZoomDirection, at: ZoomPoint) => {
-      const scroller = scrollerRef.current;
+  const zoomTo = useCallback(
+    (next: ColumnChoice, at?: ZoomPoint) => {
       if (!scroller) return;
-      const anchor = zoomGestureAnchor(zoomGestureRef.current, scroller, at);
+      const view = scroller.getBoundingClientRect();
+      const anchor = zoomGestureAnchor(
+        zoomGestureRef.current,
+        scroller,
+        at ?? {
+          clientX: view.left + view.width / 2,
+          clientY: view.top + view.height / 2,
+        },
+      );
       flushSync(() => {
         setZoomAnchorPageId(anchor?.pageId ?? null);
-        stepZoom(direction);
+        setColumnChoice(next);
       });
-      const placed = anchor && restoreZoomAnchor(scroller, anchor);
-      zoomGestureRef.current = anchor && { anchor, placed };
+      zoomGestureRef.current =
+        anchor &&
+        restoreZoomAnchor(scroller, anchor, centringFor(columnChoice, next));
     },
-    [stepZoom],
+    [scroller, columnChoice],
   );
-  usePinchZoom(scroller, pinchZoom);
+  const stepZoom = useCallback(
+    (direction: ZoomDirection, at?: ZoomPoint) =>
+      zoomTo(stepColumns(lane, columnChoice, direction), at),
+    [zoomTo, lane, columnChoice],
+  );
+  const zoomIn = useCallback(() => stepZoom("in"), [stepZoom]);
+  const zoomOut = useCallback(() => stepZoom("out"), [stepZoom]);
+  usePinchZoom(scroller, {
+    onStep: stepZoom,
+    onScale: (factor, at) => {
+      const next = scaleOnePage(lane, columnChoice, factor);
+      if (next) zoomTo(next, at);
+      return next !== null;
+    },
+  });
 
   // Ctrl/Cmd + '+' / '-' zoom, '0' resets. Matches the Multi-Tool shortcuts.
   useEffect(() => {
@@ -387,12 +413,12 @@ export default function PageTracks() {
         zoomOut();
       } else if (event.key === "0") {
         event.preventDefault();
-        setColumnChoice(null);
+        zoomTo(null);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [zoomIn, zoomOut]);
+  }, [zoomIn, zoomOut, zoomTo]);
 
   const totalPages = useMemo(() => totalPageCount(workspace), [workspace]);
   const changedSet = useMemo(() => new Set(changedFileIds), [changedFileIds]);
@@ -1159,6 +1185,7 @@ export default function PageTracks() {
         dropHint={dropHint}
         wrap={wrap}
         zoom={zoom}
+        columns={columns}
         zoomAnchorPageId={zoomAnchorPageId}
         scrollerRef={scrollerRef}
         layoutVersion={layoutVersion}

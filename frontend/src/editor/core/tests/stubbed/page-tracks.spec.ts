@@ -189,8 +189,8 @@ function viewOption(page: import("@playwright/test").Page, label: string) {
 
 /**
  * Pinches in, at the pointer, until one page fills `lane`. A trackpad pinch
- * arrives as ctrl + wheel, and a column step takes a while to be allowed
- * again, so it keeps pinching until the page is there.
+ * arrives as ctrl + wheel, and there is a pause after each column, so it keeps
+ * pinching until the page is there.
  */
 async function pinchToOnePagePerRow(
   page: import("@playwright/test").Page,
@@ -1328,8 +1328,8 @@ test.describe("Page Editor tracks", () => {
       await page.keyboard.down("Control");
       // Just short of a step. The next pinch, the other way, starts over, so
       // one step out proves these were handled and left the pages alone.
-      await page.mouse.wheel(0, -20);
       await page.mouse.wheel(0, -15);
+      await page.mouse.wheel(0, -10);
       await page.mouse.wheel(0, 40);
       await expect
         .poll(async () => (await layout()).columns)
@@ -1346,6 +1346,111 @@ test.describe("Page Editor tracks", () => {
         .poll(async () => (await layout()).columns)
         .toBe(start.columns - 1);
       expect((await layout()).width).toBeGreaterThan(start.width);
+    } finally {
+      fs.rmSync(pdf, { force: true });
+    }
+  });
+
+  test("a single page zooms smoothly out until it is whole in the view, then to two columns", async ({
+    page,
+  }) => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 30; i++) doc.addPage([612, 792]);
+    const pdf = path.join(os.tmpdir(), `tracks-single-${process.pid}.pdf`);
+    fs.writeFileSync(pdf, await doc.save());
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/editor", {
+        waitUntil: "domcontentloaded",
+        timeout: 120_000,
+      });
+      await uploadFiles(page, pdf);
+      await dismissTourTooltip(page);
+      await switchView(page, "Page Editor");
+      const lane = page.locator("section[aria-label]").first();
+      const sixth = lane.locator("[data-page-id]").nth(5);
+      await expect(sixth.locator("img")).toBeVisible({ timeout: 60_000 });
+      const pageId = await sixth.getAttribute("data-page-id");
+      const box = await sixth.boundingBox();
+      if (!box) throw new Error("tile is not laid out");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+      // Found afresh each time: a page changing rows gets a new element.
+      const look = () =>
+        page.evaluate((id) => {
+          const element = document.querySelector(`[data-page-id="${id}"]`);
+          if (!element) throw new Error("the page is not rendered");
+          let view: Element | null = element.parentElement;
+          while (view && getComputedStyle(view).overflowY !== "auto") {
+            view = view.parentElement;
+          }
+          if (!view) throw new Error("the page has no scroller");
+          const room = view.getBoundingClientRect();
+          const area = element
+            .querySelector("[data-page-area]")!
+            .getBoundingClientRect();
+          return {
+            width: area.width,
+            whole: area.top >= room.top && area.bottom <= room.bottom,
+            columns: new Set(
+              [...document.querySelectorAll("[data-page-id]")].map((other) =>
+                Math.round(other.getBoundingClientRect().left),
+              ),
+            ).size,
+          };
+        }, pageId);
+      const zoomIn = page.getByRole("button", { name: "Zoom in" });
+      await page.keyboard.down("Control");
+      await expect
+        .poll(
+          async () => {
+            await page.mouse.wheel(0, -25);
+            return zoomIn.isDisabled();
+          },
+          { timeout: 30_000, intervals: [20] },
+        )
+        .toBe(true);
+      const fullWidth = (await look()).width;
+      expect((await look()).whole).toBe(false);
+
+      // A nudge too small to change columns still scales a single page.
+      await page.mouse.wheel(0, 5);
+      await expect
+        .poll(async () => (await look()).width)
+        .toBeLessThan(fullWidth - 1);
+      expect((await look()).columns).toBe(1);
+
+      await expect
+        .poll(
+          async () => {
+            await page.mouse.wheel(0, 4);
+            return (await look()).whole;
+          },
+          { timeout: 30_000, intervals: [20] },
+        )
+        .toBe(true);
+      expect((await look()).columns).toBe(1);
+
+      await expect
+        .poll(
+          async () => {
+            await page.mouse.wheel(0, 4);
+            return (await look()).columns;
+          },
+          { timeout: 30_000, intervals: [20] },
+        )
+        .toBe(2);
+      await page.keyboard.up("Control");
+
+      // The buttons stop at the whole page, then at full width.
+      await zoomIn.click();
+      await expect.poll(async () => (await look()).whole).toBe(true);
+      expect((await look()).columns).toBe(1);
+      await zoomIn.click();
+      await expect
+        .poll(async () => (await look()).width)
+        .toBeCloseTo(fullWidth, 0);
+      await expect(zoomIn).toBeDisabled();
     } finally {
       fs.rmSync(pdf, { force: true });
     }
