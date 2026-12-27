@@ -25,6 +25,13 @@ vi.mock("@editor/services/desktopFileLink", () => ({
   getDiskFileState,
   readFileFromDisk: vi.fn(async () => new Uint8Array([1, 2, 3]).buffer),
 }));
+const getDesktopOs = vi.hoisted(() => vi.fn(async () => "windows"));
+vi.mock("@editor/services/platformService", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@editor/services/platformService")
+  >()),
+  getDesktopOs,
+}));
 vi.mock("@editor/services/fileStorage", () => ({
   fileStorage: { updateFileMetadata: vi.fn(async () => true) },
 }));
@@ -56,6 +63,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   writeFile.mockResolvedValue(undefined);
   invoke.mockResolvedValue(false);
+  getDesktopOs.mockReset().mockResolvedValue("windows");
 });
 
 describe("saveToLocalPath", () => {
@@ -106,5 +114,36 @@ describe("saveToLocalPath", () => {
 
     const outcome = await syncLinkedFileFromDisk(linked());
     expect(outcome.status).toBe("updated");
+  });
+
+  test("explains a save Windows refused, whatever language Windows is in", async () => {
+    expectConsole.error(/Failed to save/);
+    writeFile.mockRejectedValueOnce("Zugriff verweigert (os error 5)");
+
+    const result = await saveToLocalPath(new File([bytes], "report.pdf"), PATH);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Controlled folder access");
+  });
+
+  test.each([
+    ["macos", "Input/output error (os error 5)"],
+    ["windows", "The disk is full. (os error 112)"],
+    ["windows", "Unexpected failure (os error 50)"],
+  ])("leaves other errors as they are (%s: %s)", async (os, message) => {
+    expectConsole.error(/Failed to save/);
+    getDesktopOs.mockResolvedValueOnce(os);
+    writeFile.mockRejectedValueOnce(message);
+
+    const result = await saveToLocalPath(new File([bytes], "report.pdf"), PATH);
+    expect(result).toEqual({ success: false, error: message });
+  });
+
+  test("keeps the original error when the OS cannot be determined", async () => {
+    expectConsole.error(/Failed to save/);
+    getDesktopOs.mockRejectedValueOnce(new Error("no OS"));
+    writeFile.mockRejectedValueOnce("Access is denied. (os error 5)");
+
+    const result = await saveToLocalPath(new File([bytes], "report.pdf"), PATH);
+    expect(result.error).toBe("Access is denied. (os error 5)");
   });
 });

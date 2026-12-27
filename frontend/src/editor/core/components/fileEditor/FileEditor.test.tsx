@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -42,7 +42,7 @@ vi.mock("@editor/contexts/FileContext", () => {
   };
   const selectors = {
     getStirlingFileStubs: () => stubs.items as unknown as StirlingFile[],
-    getFile: () => null,
+    getFile: (id: string) => new File(["x"], `${id}.pdf`),
   };
   return {
     useFileState: () => ({ state, selectors }),
@@ -77,10 +77,12 @@ vi.mock("@editor/components/fileEditor/FileEditorThumbnail", () => ({
     file,
     hidden,
     onInteractionChange,
+    onDownloadFile,
   }: {
     file: { id: string };
     hidden?: boolean;
     onInteractionChange?: (fileId: string, active: boolean) => void;
+    onDownloadFile: (fileId: string) => void;
   }) => (
     <div
       data-testid="file-thumbnail"
@@ -96,6 +98,11 @@ vi.mock("@editor/components/fileEditor/FileEditorThumbnail", () => ({
         type="button"
         data-testid={`close-interaction-${file.id}`}
         onClick={() => onInteractionChange?.(file.id, false)}
+      />
+      <button
+        type="button"
+        data-testid={`download-${file.id}`}
+        onClick={() => onDownloadFile(file.id)}
       />
     </div>
   ),
@@ -124,6 +131,8 @@ vi.mock("@editor/hooks/useSaveStoredFile", () => ({
 }));
 
 import FileEditor from "@editor/components/fileEditor/FileEditor";
+import { alert } from "@editor/components/toast";
+import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 
 const renderEditor = () =>
   render(
@@ -257,4 +266,22 @@ it("caps the inactive grid by viewport rows and column count", () => {
       value: originalHeight,
     });
   }
+});
+
+it("tells the user why a download failed", async () => {
+  vi.mocked(downloadFileWithPolicy).mockRejectedValueOnce(
+    new Error("Windows refused the save"),
+  );
+  renderEditor();
+
+  fireEvent.click(screen.getByTestId("download-a"));
+
+  await waitFor(() =>
+    expect(alert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        alertType: "error",
+        body: "Windows refused the save",
+      }),
+    ),
+  );
 });
