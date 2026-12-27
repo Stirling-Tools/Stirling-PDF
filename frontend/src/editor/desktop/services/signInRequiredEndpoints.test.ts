@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.hoisted(() => vi.fn());
-vi.mock("@tauri-apps/api/core", () => ({ invoke, isTauri: () => true }));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 async function load() {
   vi.resetModules();

@@ -45,18 +45,27 @@ vi.mock("@editor/components/SetupWizard/DesktopAuthLayout", () => ({
 vi.mock("@editor/components/SetupWizard/SaaSLoginScreen", () => ({
   SaaSLoginScreen: ({
     onSkipSignIn,
+    onCompanySsoClick,
     onSelfHostedClick,
     onClose,
   }: {
+    onCompanySsoClick: () => void;
     onSkipSignIn?: () => void;
     onSelfHostedClick?: () => void;
     onClose?: () => void;
   }) => (
     <div>
-      Cloud sign-in{onSkipSignIn && <button>Skip</button>}
+      Cloud sign-in
+      <button onClick={onCompanySsoClick}>Company</button>
+      {onSkipSignIn && <button>Skip</button>}
       {onSelfHostedClick && <button>Self-hosted</button>}
       {onClose && <button>Close</button>}
     </div>
+  ),
+}));
+vi.mock("@editor/components/SetupWizard/CompanySsoLoginScreen", () => ({
+  CompanySsoLoginScreen: ({ connectionId }: { connectionId?: string }) => (
+    <div>Company sign-in {connectionId ?? "any"}</div>
   ),
 }));
 vi.mock("@editor/components/SetupWizard/SaaSSignupScreen", () => ({
@@ -116,4 +125,26 @@ it("offers policy retries without showing unrestricted sign-in choices", async (
   expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Self-hosted" })).toBeNull();
   expect(onComplete).not.toHaveBeenCalled();
+});
+
+it("offers only company sign-in when a company link is provisioned", async () => {
+  getConfig.mockResolvedValue({
+    mode: "saas",
+    require_sign_in: true,
+    cloud_only: true,
+    company_sso_connection: "company",
+  });
+  render(<SetupWizard onComplete={() => {}} />);
+  await screen.findByText("Company sign-in company");
+  expect(screen.queryByText("Cloud sign-in")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("opens company sign-in from the cloud screen and returns with Back", async () => {
+  getConfig.mockResolvedValue({ mode: "saas", lock_connection_mode: false });
+  render(<SetupWizard onComplete={() => {}} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Company" }));
+  await screen.findByText("Company sign-in any");
+  fireEvent.click(screen.getByRole("button", { name: "common.back" }));
+  await screen.findByText(/Cloud sign-in/);
 });
