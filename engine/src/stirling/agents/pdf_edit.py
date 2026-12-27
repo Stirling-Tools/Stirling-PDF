@@ -6,9 +6,9 @@ from typing import Literal, Protocol, overload
 
 from pydantic import Field, SecretStr
 from pydantic_ai import Agent
-from pydantic_ai.output import NativeOutput
 
 from stirling.agents._page_text import format_page_text, get_extracted_text_artifact, has_page_text
+from stirling.agents.output_mode import structured_output
 from stirling.contracts import (
     EditCannotDoResponse,
     EditClarificationRequest,
@@ -115,7 +115,7 @@ class PdfEditSelectionAgent:
             )
         self.agent = Agent(
             model=runtime.smart_model,
-            output_type=NativeOutput(output_types),
+            output_type=structured_output(output_types, model=runtime.smart_model),
             system_prompt=system_prompt,
             model_settings=runtime.smart_model_settings,
         )
@@ -171,7 +171,7 @@ class PdfEditParameterSelector:
         logger.debug("[pdf-edit params %s] prompt:\n%s", operation_id.name, prompt)
         parameter_result = await self.agent.run(
             prompt,
-            output_type=NativeOutput(parameter_model),
+            output_type=structured_output([parameter_model], model=self.runtime.smart_model),
             instructions=self._get_operation_instructions(operation_id),
         )
         logger.debug("[pdf-edit params %s] output: %s", operation_id.name, Pretty(parameter_result.output))
