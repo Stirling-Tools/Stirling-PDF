@@ -32,6 +32,7 @@ export interface BaseFileMetadata {
   size: number;
   lastModified: number;
   createdAt?: number; // When file was added to system
+  lastOpenedAt?: number; // When a stored file was last brought into the workbench
 
   // File history tracking
   isLeaf: boolean; // True if this file hasn't been processed yet
@@ -100,6 +101,8 @@ export interface CloudOrigin {
   name: string;
   eTag: string | null;
   webUrl: string | null;
+  /** Purview protected in OneDrive, so an unprotected copy must not replace it. */
+  protected?: boolean;
   /** Stirling created this item (a copy or a folder save), so Save may update it. */
   stirlingCopy?: boolean;
   /** The file version last read from or saved to OneDrive. */

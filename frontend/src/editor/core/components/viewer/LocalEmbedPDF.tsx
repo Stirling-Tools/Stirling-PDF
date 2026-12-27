@@ -124,7 +124,10 @@ import {
   canPrintPdf,
   pdfEditingLocked,
 } from "@editor/services/pdfPermissions";
-import { signedPdfEditsBlocked } from "@editor/services/pdfAccessService";
+import {
+  signedPdfEditsBlocked,
+  type PdfAccess,
+} from "@editor/services/pdfAccessService";
 
 import { PdfPermissionFlag } from "@embedpdf/models";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
@@ -155,6 +158,7 @@ import { FormFieldCreationOverlay } from "@editor/tools/formFill/FormFieldCreati
 import { FormFieldEditOverlay } from "@editor/tools/formFill/FormFieldEditOverlay";
 import { ButtonAppearanceOverlay } from "@editor/tools/formFill/ButtonAppearanceOverlay";
 import SignatureFieldOverlay from "@editor/components/viewer/SignatureFieldOverlay";
+import { StampGuideLayer } from "@editor/components/viewer/StampGuideLayer";
 import { CommentsSidebar } from "@editor/components/viewer/CommentsSidebar";
 import { CommentAuthorProvider } from "@editor/contexts/CommentAuthorContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
@@ -163,6 +167,8 @@ import { accountService } from "@editor/services/accountService";
 interface LocalEmbedPDFProps {
   file?: File | Blob;
   url?: string | null;
+  exportOriginal?: File;
+  exportProtect?: (bytes: ArrayBuffer) => Promise<ArrayBuffer>;
   fileName?: string;
   enableAnnotations?: boolean;
   enableRedaction?: boolean;
@@ -764,6 +770,14 @@ function PageLayers({
         selectionActive={isAnnotationMode && !annotationsReadOnly}
         readOnly={annotationsReadOnly}
       />
+      {file && (
+        <StampGuideLayer
+          pageIndex={pageIndex}
+          pdfSource={file}
+          pageWidth={width}
+          pageHeight={height}
+        />
+      )}
       {readOnlySignaturePreviews && (
         <SignaturePreviewLayer
           pageIndex={pageIndex}
@@ -1034,6 +1048,16 @@ function EditingBridges({
   );
 }
 
+function exportOriginalFile(
+  pdfAccess: PdfAccess | undefined,
+  file: File | Blob | undefined,
+  urlSource: File | null,
+): Blob | undefined {
+  if (pdfAccess?.encrypted) return file;
+  if (signedPdfEditsBlocked(pdfAccess)) return file ?? urlSource ?? undefined;
+  return undefined;
+}
+
 export function LocalEmbedPDF({
   file,
   url,
@@ -1074,6 +1098,8 @@ export function LocalEmbedPDF({
   onPasswordRequired,
   onRepair,
   repairingFileId,
+  exportOriginal,
+  exportProtect,
   restorePending = false,
   restoreRequest = null,
   onRestoreEvent,
@@ -1221,7 +1247,6 @@ export function LocalEmbedPDF({
   // The first document goes through the registry; replacements open in the
   // background and activate once ready, so the viewer never blanks.
   const [initialDocument, setInitialDocument] = useState<{
-    buffer: ArrayBuffer;
     name: string;
     fileKey: string;
     password?: string;
@@ -1234,6 +1259,11 @@ export function LocalEmbedPDF({
     password?: string;
     honorOwnerPasswords?: boolean;
   } | null>(null);
+  // Held outside state so it can be dropped once the worker has its own copy;
+  // otherwise a whole-file buffer stays on the main thread for the viewer's life.
+  const initialBytesRef = useRef<ArrayBuffer | null>(null);
+  // Bumped to read the source again after the bytes were released.
+  const [reopenCount, setReopenCount] = useState(0);
   const initialDocumentOpenedRef = useRef(false);
   const openedContentKeyRef = useRef<string | null>(null);
   const openedPermissionOverrideRef = useRef(false);
@@ -1285,6 +1315,7 @@ export function LocalEmbedPDF({
       // The live document already shows this save; swapping the bytes would
       // reopen it and lose the scroll position for no visual gain.
       openedContentKeyRef.current = sourceKey;
+      setProtectedShownKey((shown) => (shown === null ? null : sourceKey));
       return;
     }
     let cancelled = false;
@@ -1306,8 +1337,8 @@ export function LocalEmbedPDF({
       openedContentKeyRef.current = contentKey;
       if (!initialDocumentOpenedRef.current) {
         initialDocumentOpenedRef.current = true;
+        initialBytesRef.current = buffer;
         setInitialDocument({
-          buffer,
           name,
           fileKey: contentKey,
           password: pdfAccess?.password,
@@ -1372,6 +1403,7 @@ export function LocalEmbedPDF({
     } else {
       initialDocumentOpenedRef.current = false;
       openedContentKeyRef.current = null;
+      initialBytesRef.current = null;
       setInitialDocument(null);
       setPendingDocument(null);
       setPdfUrl(null);
@@ -1391,6 +1423,7 @@ export function LocalEmbedPDF({
     exportFileName,
     permissionOverride,
     onDocumentLoadFailed,
+    reopenCount,
   ]);
 
   useEffect(() => {
@@ -1410,12 +1443,32 @@ export function LocalEmbedPDF({
     };
   }, []);
 
+  // The document on screen outlives its file until a replacement lands, so a protected one
+  // blocks export while the file already differs: its plaintext would leave unprotected.
+  const [protectedShownKey, setProtectedShownKey] = useState<string | null>(
+    null,
+  );
+  const protectedKeysRef = useRef(new Set<string>());
+  if (exportProtect && fileStableKey)
+    protectedKeysRef.current.add(fileStableKey);
+  const noteShown = useCallback((fileKey: string) => {
+    setProtectedShownKey(
+      protectedKeysRef.current.has(fileKey) ? fileKey : null,
+    );
+  }, []);
+  const protectedOutgoing =
+    protectedShownKey !== null &&
+    (protectedShownKey !== fileStableKey || !exportProtect);
+
   const [swapAnnouncement, setSwapAnnouncement] = useState<string | null>(null);
   const handleDocumentReady = useCallback(
     (fileKey: string) => {
+      // Loaded documents cannot be retried, so EmbedPDF never reads the bytes again.
+      initialBytesRef.current = null;
+      noteShown(fileKey);
       onDocumentReady?.(fileKey);
     },
-    [onDocumentReady],
+    [onDocumentReady, noteShown],
   );
   const handleDocumentLoadFailed = useCallback(
     (fileKey: string, error: unknown) => {
@@ -1427,6 +1480,7 @@ export function LocalEmbedPDF({
   const handleDocumentSwapped = useCallback(
     (documentId: string, fileKey: string) => {
       settleUrlSource(fileKey, true);
+      noteShown(fileKey);
       onDocumentReady?.(fileKey);
       onDocumentSwapped?.(documentId);
       setPendingDocument((pending) =>
@@ -1435,7 +1489,7 @@ export function LocalEmbedPDF({
       setSwapAnnouncement(t("viewer.documentUpdated", "Document updated"));
       setTimeout(() => setSwapAnnouncement(null), 3000);
     },
-    [onDocumentReady, onDocumentSwapped, settleUrlSource, t],
+    [noteShown, onDocumentReady, onDocumentSwapped, settleUrlSource, t],
   );
   const handleDocumentSwapFailed = useCallback(
     (fileKey: string, error: unknown) => {
@@ -1478,17 +1532,24 @@ export function LocalEmbedPDF({
   // Create plugins configuration
   const plugins = useMemo(() => {
     if (!initialDocument) return [];
-    const initialDocuments: InitialDocumentOptions[] = [
-      {
-        buffer: initialDocument.buffer,
-        name: initialDocument.name,
-        password: initialDocument.password,
-        permissions: {
-          enforceDocumentPermissions:
-            initialDocument.honorOwnerPasswords !== false,
-        },
-      },
-    ];
+    // Without bytes the registry starts empty, and the effect below reopens.
+    const initialDocuments: InitialDocumentOptions[] = initialBytesRef.current
+      ? [
+          {
+            // Read when EmbedPDF opens or retries the document, so this config
+            // does not keep the bytes alive after initialBytesRef is cleared.
+            get buffer() {
+              return initialBytesRef.current ?? new ArrayBuffer(0);
+            },
+            name: initialDocument.name,
+            password: initialDocument.password,
+            permissions: {
+              enforceDocumentPermissions:
+                initialDocument.honorOwnerPasswords !== false,
+            },
+          },
+        ]
+      : [];
 
     // Calculate 3.5rem in pixels dynamically based on root font size
     const rootFontSize = parseFloat(
@@ -1585,6 +1646,16 @@ export function LocalEmbedPDF({
       createPluginRegistration(PrintPluginPackage),
     ];
   }, [initialDocument]);
+
+  // A config rebuilt after the bytes were released (a hot reload) gives the
+  // new registry no document, so open it again from the source.
+  useEffect(() => {
+    if (!initialDocument || initialBytesRef.current) return;
+    initialDocumentOpenedRef.current = false;
+    openedContentKeyRef.current = null;
+    setInitialDocument(null);
+    setReopenCount((count) => count + 1);
+  }, [plugins, initialDocument]);
 
   const fontFallbackConfig = useFontFallbackConfig();
 
@@ -1717,7 +1788,10 @@ export function LocalEmbedPDF({
     const annotationApi = annotationPlugin.provides();
     if (!annotationApi) return;
 
-    registerAnnotationTools(annotationApi);
+    const rotateApi = registry.getPlugin("rotate")?.provides?.() as
+      | { getRotation(): number }
+      | undefined;
+    registerAnnotationTools(annotationApi, () => rotateApi?.getRotation() ?? 0);
 
     annotationApi.onAnnotationEvent((event: AnnotationEvent) => {
       if (event.type === "create" && event.committed) {
@@ -1887,17 +1961,15 @@ export function LocalEmbedPDF({
           />
           <ExportAPIBridge
             originalFile={
-              pdfAccess?.encrypted
-                ? file
-                : signedPdfEditsBlocked(pdfAccess)
-                  ? (file ?? urlSource ?? undefined)
-                  : undefined
+              exportOriginal ?? exportOriginalFile(pdfAccess, file, urlSource)
             }
             disabled={
               pendingDocument !== null ||
+              protectedOutgoing ||
               (pdfAccess?.encrypted && !file) ||
               (signedPdfEditsBlocked(pdfAccess) && !file && !urlSource)
             }
+            protect={exportProtect}
           />
           <BookmarkAPIBridge />
           <AttachmentAPIBridge />

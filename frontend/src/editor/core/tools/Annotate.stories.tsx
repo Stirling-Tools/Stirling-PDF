@@ -14,9 +14,9 @@ import {
   openTooltip,
   type PlayContext,
   STAGE_TIMEOUT,
+  uploadToPanel,
   waitForPanelText,
 } from "@editor/components/tools/toolPanelStory/toolPanelStoryPlay";
-import { loadFixture } from "@editor/components/tools/toolPanelStory/fixtures";
 
 const meta = {
   title: "Tools/Annotate/Panel",
@@ -41,13 +41,8 @@ export const AddImageStamp: Story = {
 
 export const AddImageStampUploaded: Story = {
   play: async (context) => {
-    const panel = await chooseAddImage(context);
-    const input =
-      context.canvasElement.ownerDocument.querySelector<HTMLInputElement>(
-        '[data-sidebar="tool-panel"] input[type="file"]',
-      );
-    expect(input).not.toBeNull();
-    await userEvent.upload(input!, await loadFixture("sample.png"));
+    await chooseAddImage(context);
+    const panel = await uploadToPanel(context, "sample.png");
     await panel.findByAltText("Stamp preview", undefined, STAGE_TIMEOUT);
   },
 };
@@ -92,52 +87,78 @@ export const MoreActionsTooltip: Story = {
   play: openTooltip({ info: "More actions" }),
 };
 
-export const HighlightTooltip: Story = {
-  play: openTooltip({ info: "Highlight" }),
+/** Picks a tool with the mouse, which opens its style flyout. */
+function openStyle(tool: string) {
+  return async (context: PlayContext) => {
+    const panel = await waitForPanelText(context, "Shapes");
+    const button = panel.getByRole("button", { name: tool });
+    button.scrollIntoView({ block: "center" });
+    await waitFor(() => expect(button).toBeEnabled(), STAGE_TIMEOUT);
+    await userEvent.click(button);
+    return bodyOf(context).findByRole(
+      "dialog",
+      { name: `${tool} style` },
+      STAGE_TIMEOUT,
+    );
+  };
+}
+
+export const HighlightStyle: Story = {
+  play: openStyle("Highlight"),
 };
 
-export const UnderlineTooltip: Story = {
-  play: openTooltip({ info: "Underline" }),
+export const UnderlineStyle: Story = {
+  play: openStyle("Underline"),
 };
 
-export const StrikeoutTooltip: Story = {
-  play: openTooltip({ info: "Strikeout" }),
+export const StrikeoutStyle: Story = {
+  play: openStyle("Strikeout"),
 };
 
-export const SquigglyTooltip: Story = {
-  play: openTooltip({ info: "Squiggly" }),
+export const SquigglyStyle: Story = {
+  play: openStyle("Squiggly"),
 };
 
-export const PenTooltip: Story = {
-  play: openTooltip({ info: "Pen" }),
+export const PenStyle: Story = {
+  play: openStyle("Pen"),
 };
 
-export const FreehandHighlighterTooltip: Story = {
-  play: openTooltip({ info: "Freehand Highlighter" }),
+export const FreehandHighlighterStyle: Story = {
+  play: openStyle("Freehand Highlighter"),
 };
 
-export const SquareTooltip: Story = {
-  play: openTooltip({ info: "Square" }),
+export const SquareStyle: Story = {
+  play: openStyle("Square"),
 };
 
-export const CircleTooltip: Story = {
-  play: openTooltip({ info: "Circle" }),
+export const CircleStyle: Story = {
+  play: openStyle("Circle"),
 };
 
-export const LineTooltip: Story = {
-  play: openTooltip({ info: "Line" }),
+export const LineStyle: Story = {
+  play: openStyle("Line"),
 };
 
-export const ArrowTooltip: Story = {
-  play: openTooltip({ info: "Arrow" }),
+export const ArrowStyle: Story = {
+  play: openStyle("Arrow"),
 };
 
-export const PolylineTooltip: Story = {
-  play: openTooltip({ info: "Polyline" }),
+export const PolylineStyle: Story = {
+  play: openStyle("Polyline"),
 };
 
-export const PolygonTooltip: Story = {
-  play: openTooltip({ info: "Polygon" }),
+export const PolygonStyle: Story = {
+  play: openStyle("Polygon"),
+};
+
+export const CustomColor: Story = {
+  play: async (context) => {
+    const flyout = await openStyle("Pen")(context);
+    await userEvent.click(
+      within(flyout).getByRole("button", { name: "Custom color" }),
+    );
+    await within(flyout).findByRole("slider", { name: "Hue" });
+  },
 };
 
 export const CommentTooltip: Story = {
@@ -152,12 +173,12 @@ export const ReplaceTextTooltip: Story = {
   play: openTooltip({ info: "Replace Text" }),
 };
 
-export const TextBoxTooltip: Story = {
-  play: openTooltip({ info: "Text box" }),
+export const TextBoxStyle: Story = {
+  play: openStyle("Text box"),
 };
 
-export const NoteTooltip: Story = {
-  play: openTooltip({ info: "Note" }),
+export const NoteStyle: Story = {
+  play: openStyle("Note"),
 };
 
 export const AddImageTooltip: Story = {

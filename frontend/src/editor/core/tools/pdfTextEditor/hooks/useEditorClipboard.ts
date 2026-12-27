@@ -3,6 +3,7 @@ import {
   isFocusInContentEditable,
   isModalOpen,
 } from "@editor/tools/pdfTextEditor/util/dom";
+import { pastedImageFile } from "@editor/utils/clipboardImage";
 
 export interface EditorClipboardCallbacks {
   /** False while the editor is not on screen, so a paste or cut can't reach the hidden document. */
@@ -11,8 +12,12 @@ export interface EditorClipboardCallbacks {
   hasSelection: () => boolean;
   /** Text of the selected runs, or null when the selection carries none. */
   getSelectedText: () => string | null;
+  /** False when the document's rights forbid taking its text to the clipboard. */
+  canCopy?: () => boolean;
   deleteSelection: () => void;
   insertPastedText: (text: string, stripFormatting: boolean) => void;
+  /** Called for a clipboard that holds an image and no text, such as a screenshot. */
+  insertPastedImage: (file: File) => void;
 }
 
 const SINK_ID = "pdf-editor-clipboard-sink";
@@ -88,7 +93,14 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       }
     }
 
+    function onCopy(e: ClipboardEvent): void {
+      // Native copy out of the page's text; other fields hold the user's own.
+      const fromPage = (e.target as Element | null)?.closest?.("[data-run-id]");
+      if (fromPage && ref.current.canCopy?.() === false) e.preventDefault();
+    }
+
     function onCut(e: ClipboardEvent): void {
+      onCopy(e);
       if (e.target === getSink()) sinkCutObserved = true;
     }
 
@@ -105,9 +117,17 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       // A caret inside a run (or in Find/Replace/password) keeps native paste.
       if (!intoSink && (isFocusInContentEditable() || isModalOpen())) return;
       const text = e.clipboardData?.getData("text/plain");
-      if (!text) return;
+      if (text) {
+        e.preventDefault();
+        ref.current.insertPastedText(text, stripFormatting);
+        return;
+      }
+      // Text wins over an image: Office copies a picture of the selected text
+      // alongside it.
+      const image = pastedImageFile(e.clipboardData);
+      if (!image) return;
       e.preventDefault();
-      ref.current.insertPastedText(text, stripFormatting);
+      ref.current.insertPastedImage(image);
     }
 
     function onKeyDown(e: KeyboardEvent) {
@@ -128,7 +148,7 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
         // default action is the paste.
         sink.focus({ preventScroll: true });
         scheduleRelease(() => {
-          // No paste arrived (empty clipboard, image-only, engine declined):
+          // No paste arrived (empty clipboard, engine declined):
           // drop the modifier state so it can't leak into the next paste.
           pastePlain = false;
           releaseSink(restoreTo);
@@ -140,6 +160,10 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       // copy/cut over its own text.
       if (isFocusInContentEditable() || isModalOpen()) return;
       if (!ref.current.hasSelection()) return;
+      if (ref.current.canCopy?.() === false) {
+        e.preventDefault();
+        return;
+      }
       flushPending();
       const text = ref.current.getSelectedText();
       const restoreTo = document.activeElement as HTMLElement | null;
@@ -164,6 +188,7 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       });
     }
 
+    window.addEventListener("copy", onCopy);
     window.addEventListener("cut", onCut);
     window.addEventListener("paste", onPaste);
     window.addEventListener("keydown", onKeyDown);
@@ -173,6 +198,7 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       if (pendingTimer !== null) clearTimeout(pendingTimer);
       pendingTimer = null;
       pendingRelease = null;
+      window.removeEventListener("copy", onCopy);
       window.removeEventListener("cut", onCut);
       window.removeEventListener("paste", onPaste);
       window.removeEventListener("keydown", onKeyDown);

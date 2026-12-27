@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { MantineProvider } from "@mantine/core";
 import { act, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,6 +36,7 @@ vi.mock("@editor/contexts/IndexedDBContext", () => ({
 vi.mock("@editor/contexts/file/fileHooks", () => ({
   useFileState: () => ({ state: { files: { ids: [], byId: {} } } }),
   useFileActions: () => ({ actions: {} }),
+  useFileSelectors: () => ({ getFiles: () => [] }),
 }));
 vi.mock("@editor/contexts/AppConfigContext", () => ({
   useAppConfig: () => ({ config: { storageEnabled: true } }),
@@ -94,6 +96,9 @@ vi.mock("@editor/components/filesPage/DeleteFilesDialog", () => ({
 }));
 vi.mock("@editor/components/shared/RenameFileDialog", () => ({
   RenameFileDialog: () => null,
+}));
+vi.mock("@editor/components/shared/useFileSources", () => ({
+  useFileSources: () => ({ sources: [], pickers: null }),
 }));
 vi.mock("@editor/components/shared/SidebarChecklistSlot", () => ({
   SidebarChecklistSlot: () => null,

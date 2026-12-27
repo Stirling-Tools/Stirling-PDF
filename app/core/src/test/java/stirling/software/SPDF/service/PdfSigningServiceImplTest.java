@@ -2,7 +2,7 @@ package stirling.software.SPDF.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
@@ -22,6 +22,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.controller.api.security.CertSignController;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.PdfSigningService;
+import stirling.software.common.service.SignatureLogoStore;
 
 class PdfSigningServiceImplTest {
 
@@ -42,7 +44,8 @@ class PdfSigningServiceImplTest {
         @DisplayName("wires arguments through to CertSignController and returns the output bytes")
         void wiresArgsAndReturnsBytes() throws Exception {
             CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
-            PdfSigningServiceImpl service = new PdfSigningServiceImpl(factory);
+            PdfSigningServiceImpl service =
+                    new PdfSigningServiceImpl(factory, mock(SignatureLogoStore.class));
             KeyStore keystore = realKeystore();
             byte[] pdf = "%PDF-1.4 fake".getBytes();
 
@@ -58,12 +61,22 @@ class PdfSigningServiceImplTest {
                                                 any(),
                                                 any(),
                                                 any(),
-                                                eq(true),
-                                                eq(2),
-                                                eq("Alice"),
-                                                eq("London"),
-                                                eq("approval"),
-                                                eq(false)))
+                                                argThat(
+                                                        (PdfSigningService.Appearance a) ->
+                                                                a.showSignature()
+                                                                        && Integer.valueOf(2)
+                                                                                .equals(
+                                                                                        a
+                                                                                                .pageIndex())
+                                                                        && "Alice".equals(a.name())
+                                                                        && "London"
+                                                                                .equals(
+                                                                                        a
+                                                                                                .location())
+                                                                        && "approval"
+                                                                                .equals(a.reason())
+                                                                        && !a.showWatermark()),
+                                                any()))
                         .thenAnswer(
                                 inv -> {
                                     ByteArrayOutputStream out = inv.getArgument(2);
@@ -92,12 +105,16 @@ class PdfSigningServiceImplTest {
                                         fileCaptor.capture(),
                                         outCaptor.capture(),
                                         any(),
-                                        eq(true),
-                                        eq(2),
-                                        eq("Alice"),
-                                        eq("London"),
-                                        eq("approval"),
-                                        eq(false)));
+                                        argThat(
+                                                (PdfSigningService.Appearance a) ->
+                                                        a.showSignature()
+                                                                && Integer.valueOf(2)
+                                                                        .equals(a.pageIndex())
+                                                                && "Alice".equals(a.name())
+                                                                && "London".equals(a.location())
+                                                                && "approval".equals(a.reason())
+                                                                && !a.showWatermark()),
+                                        any()));
 
                 // Exercise the private ByteArrayMultipartFile wrapper passed to sign().
                 MultipartFile wrapper = fileCaptor.getValue();
@@ -122,7 +139,8 @@ class PdfSigningServiceImplTest {
         @DisplayName("empty pdf bytes mark the wrapper as empty")
         void emptyWrapper() throws Exception {
             CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
-            PdfSigningServiceImpl service = new PdfSigningServiceImpl(factory);
+            PdfSigningServiceImpl service =
+                    new PdfSigningServiceImpl(factory, mock(SignatureLogoStore.class));
             ArgumentCaptor<MultipartFile> fileCaptor = ArgumentCaptor.forClass(MultipartFile.class);
 
             try (MockedStatic<CertSignController> signer = mockStatic(CertSignController.class)) {
@@ -133,12 +151,8 @@ class PdfSigningServiceImplTest {
                                                 any(),
                                                 any(),
                                                 any(),
-                                                org.mockito.ArgumentMatchers.anyBoolean(),
-                                                any(),
-                                                any(),
-                                                any(),
-                                                any(),
-                                                org.mockito.ArgumentMatchers.anyBoolean()))
+                                                any(PdfSigningService.Appearance.class),
+                                                any()))
                         .thenAnswer(inv -> null);
 
                 service.signWithKeystore(
@@ -159,12 +173,8 @@ class PdfSigningServiceImplTest {
                                         fileCaptor.capture(),
                                         any(),
                                         any(),
-                                        org.mockito.ArgumentMatchers.anyBoolean(),
-                                        any(),
-                                        any(),
-                                        any(),
-                                        any(),
-                                        org.mockito.ArgumentMatchers.anyBoolean()));
+                                        any(PdfSigningService.Appearance.class),
+                                        any()));
                 assertThat(fileCaptor.getValue().isEmpty()).isTrue();
                 assertThat(fileCaptor.getValue().getSize()).isZero();
             }

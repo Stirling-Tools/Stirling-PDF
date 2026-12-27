@@ -19,18 +19,27 @@ interface CertificateTypeSettingsProps {
     value: CertSignParameters[K],
   ) => void;
   disabled?: boolean;
+  /** Offer the certificate the server keeps for this account (signing requests only). */
+  offerPersonal?: boolean;
+  /** Offer this device's certificates when the desktop app can reach them. */
+  offerDevice?: boolean;
 }
 
 const CertificateTypeSettings = ({
   parameters,
   onParameterChange,
   disabled = false,
+  offerPersonal = false,
+  offerDevice = true,
 }: CertificateTypeSettingsProps) => {
   const { t } = useTranslation();
   const { config } = useAppConfig();
   const isServerCertificateEnabled = config?.serverCertificateEnabled ?? false;
   // Hardware-backed signing only works when the backend runs locally (desktop app).
-  const isHardwareAvailable = config?.hardwareSigningAvailable ?? false;
+  const isHardwareAvailable =
+    offerDevice && (config?.hardwareSigningAvailable ?? false);
+  const isPersonalAvailable =
+    offerPersonal && (config?.runningProOrHigher ?? false);
 
   // Fall back to upload if a previously chosen source is no longer available
   // (e.g. an automation saved with DEVICE running on a server). Runs as an effect so we don't
@@ -40,11 +49,17 @@ const CertificateTypeSettings = ({
       onParameterChange("signMode", "MANUAL");
     } else if (parameters.signMode === "DEVICE" && !isHardwareAvailable) {
       onParameterChange("signMode", "MANUAL");
+    } else if (parameters.signMode === "PERSONAL" && !isPersonalAvailable) {
+      onParameterChange(
+        "signMode",
+        isServerCertificateEnabled ? "AUTO" : "MANUAL",
+      );
     }
   }, [
     parameters.signMode,
     isServerCertificateEnabled,
     isHardwareAvailable,
+    isPersonalAvailable,
     onParameterChange,
   ]);
 
@@ -64,6 +79,27 @@ const CertificateTypeSettings = ({
     };
   }, [parameters.signMode, serverCert]);
 
+  // Server certificates can be regenerated, so signing is tied to the one shown here.
+  const serverSha256 =
+    parameters.signMode === "AUTO"
+      ? (serverCert?.sha256 ?? undefined)
+      : undefined;
+  useEffect(() => {
+    if (
+      parameters.signMode === "AUTO" &&
+      serverCert !== undefined &&
+      parameters.expectedCertificateSha256 !== serverSha256
+    ) {
+      onParameterChange("expectedCertificateSha256", serverSha256);
+    }
+  }, [
+    parameters.signMode,
+    parameters.expectedCertificateSha256,
+    serverCert,
+    serverSha256,
+    onParameterChange,
+  ]);
+
   const selectUpload = () => {
     onParameterChange("signMode", "MANUAL");
     if (parameters.signMode !== "MANUAL") {
@@ -74,6 +110,11 @@ const CertificateTypeSettings = ({
   const selectServer = () => {
     if (serverCert === null) setServerCert(undefined);
     onParameterChange("signMode", "AUTO");
+    onParameterChange("certType", "");
+  };
+
+  const selectPersonal = () => {
+    onParameterChange("signMode", "PERSONAL");
     onParameterChange("certType", "");
   };
 
@@ -91,9 +132,11 @@ const CertificateTypeSettings = ({
   };
 
   const hasAlternativeSources =
-    isServerCertificateEnabled || isHardwareAvailable;
+    isServerCertificateEnabled || isHardwareAvailable || isPersonalAvailable;
 
   if (!hasAlternativeSources) {
+    // A signing request shows the upload fields straight away instead.
+    if (offerPersonal) return null;
     return (
       <Stack gap="md">
         <div style={{ color: "var(--c-text-subtle)", fontSize: "11px" }}>
@@ -107,6 +150,14 @@ const CertificateTypeSettings = ({
   }
 
   const sourceOptions: ButtonOption<CertSignParameters["signMode"]>[] = [
+    ...(isPersonalAvailable
+      ? [
+          {
+            value: "PERSONAL" as const,
+            label: t("certSign.source.personal", "My account"),
+          },
+        ]
+      : []),
     { value: "MANUAL", label: t("certSign.source.upload", "Upload") },
     ...(isServerCertificateEnabled
       ? [
@@ -128,6 +179,7 @@ const CertificateTypeSettings = ({
 
   const selectSource = (mode: CertSignParameters["signMode"]) => {
     if (mode === "AUTO") selectServer();
+    else if (mode === "PERSONAL") selectPersonal();
     else if (mode === "DEVICE") selectDevice();
     else selectUpload();
   };
@@ -157,6 +209,14 @@ const CertificateTypeSettings = ({
             </Text>
           )}
         </Stack>
+      )}
+      {parameters.signMode === "PERSONAL" && (
+        <Text size="sm" c="dimmed">
+          {t(
+            "certSign.source.personalHint",
+            "Signs with the certificate this server keeps for your account.",
+          )}
+        </Text>
       )}
     </Stack>
   );

@@ -43,6 +43,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.config.swagger.JsonDataResponse;
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
+import stirling.software.SPDF.pdf.signature.DistinguishedNames;
 import stirling.software.SPDF.service.CertificateValidationService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.annotations.api.SecurityApi;
@@ -291,7 +292,7 @@ public class ValidateSignatureController {
                         }
 
                         // Set basic signature info
-                        result.setSignerName(sig.getName());
+                        result.setSignerName(signerName(sig.getName(), signerCert));
                         // A DocTimeStamp has no /M entry; its date is the TSA's genTime.
                         result.setSignatureDate(
                                 timeStampGenTime != null
@@ -376,5 +377,14 @@ public class ValidateSignatureController {
             out.write(signedContent);
         }
         return java.util.Arrays.equals(digest.getDigest(), info.getMessageImprintDigest());
+    }
+
+    // ISO 32000-1 12.8.1: /Name is only for when the certificate cannot name the signer, so most
+    // signatures leave it out and the certificate's common name is the signer.
+    static String signerName(String signatureName, X509Certificate signerCert) {
+        if (signatureName != null && !signatureName.isBlank()) {
+            return signatureName;
+        }
+        return DistinguishedNames.commonName(signerCert.getSubjectX500Principal());
     }
 }

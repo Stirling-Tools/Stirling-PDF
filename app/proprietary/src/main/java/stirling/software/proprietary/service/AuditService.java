@@ -548,21 +548,37 @@ public class AuditService {
             String[] names = sig.getParameterNames();
             Object[] vals = joinPoint.getArgs();
             if (names != null && vals != null) {
+                boolean secretSetting = namesSecretSetting(names, vals);
                 IntStream.range(0, names.length)
                         .forEach(
                                 i -> {
                                     if (vals[i] != null) {
-                                        data.put(
-                                                "arg_" + names[i],
-                                                safeToString(
-                                                        SecretMasker.maskValue(names[i], vals[i]),
-                                                        500));
+                                        Object masked =
+                                                secretSetting && !SETTING_KEY_ARG.equals(names[i])
+                                                        ? SecretMasker.REDACTED
+                                                        : SecretMasker.maskValue(names[i], vals[i]);
+                                        data.put("arg_" + names[i], safeToString(masked, 500));
                                     } else {
                                         data.put("arg_" + names[i], null);
                                     }
                                 });
             }
         }
+    }
+
+    private static final String SETTING_KEY_ARG = "key";
+
+    // A setting changed one at a time arrives as its name in "key" and its value in another
+    // argument, so the value's own name says nothing; the setting's name decides (premium.key).
+    private static boolean namesSecretSetting(String[] names, Object[] vals) {
+        for (int i = 0; i < names.length && i < vals.length; i++) {
+            if (SETTING_KEY_ARG.equals(names[i])
+                    && vals[i] instanceof String setting
+                    && SecretMasker.isSensitiveKey(setting)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -699,10 +715,11 @@ public class AuditService {
                 data.put("latencyMs", System.currentTimeMillis() - startTime);
             }
 
-            // Add HTTP status code if available
-            if (response != null) {
+            // A thrown failure gets its real status from the exception handler later, so the
+            // response would still read 200 here.
+            if (response != null && !data.containsKey("errorType")) {
                 try {
-                    data.put("statusCode", response.getStatus());
+                    data.putIfAbsent("statusCode", response.getStatus());
                 } catch (Exception e) {
                     // Ignore - response might be in an inconsistent state
                 }
@@ -957,6 +974,19 @@ public class AuditService {
     public String captureCurrentPrincipal() {
         String principal = getCurrentUsername();
         return principal;
+    }
+
+    /**
+     * The account the controller named ({@link AuditContext#REQ_ATTR_PRINCIPAL}) when the request
+     * is anonymous, otherwise {@code captured}.
+     */
+    public String resolveEventPrincipal(String captured, HttpServletRequest req) {
+        boolean anonymous = captured == null || "anonymousUser".equals(captured);
+        if (!anonymous || req == null) {
+            return captured;
+        }
+        Object named = req.getAttribute(AuditContext.REQ_ATTR_PRINCIPAL);
+        return named instanceof String name && !name.isBlank() ? name : captured;
     }
 
     /**

@@ -386,7 +386,7 @@ test.describe("Sign tool signature wallet", () => {
     await expect(page.getByTestId("apply-signatures")).toBeEnabled();
 
     await page.locator("#super-search-input").fill("Adjust page size");
-    await page.getByRole("option", { name: /Adjust page size/ }).click();
+    await page.getByRole("option", { name: /Adjust page size/i }).click();
     await expect(page.getByTestId("unsaved-save")).toBeVisible();
     await page.getByTestId("unsaved-save").click();
     await expect(page.getByRole("dialog")).toBeHidden();
@@ -466,7 +466,7 @@ test.describe("Sign tool signature wallet", () => {
       .first();
     await expect(redact).toBeVisible();
     await redact.click();
-    await expect(page.getByText(/Apply Redactions/).first()).toBeVisible();
+    await expect(page.getByTestId("redaction-save")).toBeEnabled();
     await page
       .getByRole("button", { name: "Redact", exact: true, pressed: true })
       .click();
@@ -475,8 +475,9 @@ test.describe("Sign tool signature wallet", () => {
     await expect(page.getByTestId("signature-wallet")).toBeVisible();
 
     await page.locator("#super-search-input").fill("Adjust page size");
-    await page.getByRole("option", { name: /Adjust page size/ }).click();
+    await page.getByRole("option", { name: /Adjust page size/i }).click();
     await page.getByTestId("unsaved-save").click();
+    await page.getByTestId("redaction-save-confirm").click();
     await expect(page).toHaveURL(/\/scale-pages$/);
     const bytes = await expectSavedSignatures(page, 1);
     const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");

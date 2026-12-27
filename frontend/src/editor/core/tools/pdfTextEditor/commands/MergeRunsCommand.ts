@@ -175,6 +175,12 @@ interface LineDescriptor extends LineSlotDescriptor {
   leafPtrs: number[];
 }
 
+function subRunPtrs(r: TextRun): number[] {
+  if (r.mergedFromPtrs.length > 0) return [...r.mergedFromPtrs];
+  if (r.pdfiumObjPtr) return [r.pdfiumObjPtr];
+  return [];
+}
+
 /** Expand a run into one descriptor per visual line. */
 function flattenRunToLines(r: TextRun): LineDescriptor[] {
   if (r.paragraphLineSlots.length >= 2) {
@@ -194,21 +200,11 @@ function flattenRunToLines(r: TextRun): LineDescriptor[] {
     }));
   }
   const leafPtrs =
-    r.paragraphLeafPtrs.length > 0
-      ? [...r.paragraphLeafPtrs]
-      : r.mergedFromPtrs.length > 0
-        ? [...r.mergedFromPtrs]
-        : r.pdfiumObjPtr
-          ? [r.pdfiumObjPtr]
-          : [];
+    r.paragraphLeafPtrs.length > 0 ? [...r.paragraphLeafPtrs] : subRunPtrs(r);
   // Slot sub-runs mirror buildLineSlots' single-line fallback so partial edits
   // keep the source font instead of bailing to the overlay path.
   const hasSubRuns = r.mergedFromPtrs.length > 0;
-  const mergedFromPtrs = hasSubRuns
-    ? [...r.mergedFromPtrs]
-    : r.pdfiumObjPtr
-      ? [r.pdfiumObjPtr]
-      : [];
+  const mergedFromPtrs = subRunPtrs(r);
   const mergedFromTexts = hasSubRuns ? [...r.mergedFromTexts] : [r.text];
   const mergedFromBounds = hasSubRuns
     ? r.mergedFromBounds.map((b) => ({ ...b }))

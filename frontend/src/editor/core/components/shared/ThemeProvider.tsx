@@ -9,6 +9,7 @@ import {
 import { MantineProvider } from "@mantine/core";
 import { useIsomorphicEffect } from "@mantine/hooks";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
+import { useRememberThemeMode } from "@editor/hooks/useRememberThemeMode";
 import {
   mantineTheme,
   appCssVariablesResolver,
@@ -62,6 +63,7 @@ export function ThemeProvider({
   const forcedTheme = ownForcedTheme ?? outer?.forcedTheme;
   // preferences.theme is the single source of truth.
   const { preferences, updatePreference } = usePreferences();
+  useRememberThemeMode(preferences.theme);
   const themeMode = forcedTheme ?? preferences.theme;
   const setTheme = useCallback(
     (mode: ThemeMode) => {

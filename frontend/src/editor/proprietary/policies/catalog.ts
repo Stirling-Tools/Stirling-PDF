@@ -9,6 +9,7 @@ import {
   type UntypedPolicyEndpoint,
 } from "@editor/policies/operations";
 import type { ToolEndpoint } from "@editor/types/toolApiTypes";
+import { presetPatterns } from "@editor/data/redactPresets";
 import type {
   WirePipelineInput,
   WirePipelineStep,
@@ -155,10 +156,7 @@ export function humanizeEndpoint(
     .trim();
 }
 
-const DEFAULT_PII_PATTERNS: string[] = [
-  "\\b(?!000|666|9\\d{2})\\d{3}([- ])(?!00)\\d{2}\\1(?!0000)\\d{4}\\b",
-  "\\b(?:4\\d{12}(?:\\d{3})?|5[1-5]\\d{14}|3[47]\\d{13}|6(?:011|5\\d{2})\\d{12})\\b",
-];
+const DEFAULT_PII_PATTERNS = presetPatterns(["ssn", "card"]);
 
 export const POLICY_CATEGORIES: PolicyCategory[] = [
   {
@@ -191,13 +189,6 @@ export const POLICY_CATEGORIES: PolicyCategory[] = [
     label: "portal.policies.categories.routing.label",
     tone: "green",
     desc: "portal.policies.categories.routing.desc",
-  },
-  {
-    id: "retention",
-    label: "portal.policies.categories.retention.label",
-    tone: "neutral",
-    desc: "portal.policies.categories.retention.desc",
-    comingSoon: true,
   },
 ];
 
@@ -289,43 +280,5 @@ export const POLICY_CONFIG: Record<string, PolicyConfigDef> = {
     scopeLabel: "portal.policies.config.scopeAll",
     defaultOperations: [policyStep("classify")],
     fields: [],
-  },
-  retention: {
-    summary: "portal.policies.config.retention.summary",
-    rules: [
-      "portal.policies.config.retention.rules.0",
-      "portal.policies.config.retention.rules.1",
-      "portal.policies.config.retention.rules.2",
-    ],
-    scopeLabel: "portal.policies.config.scopeAll",
-    defaultOperations: [policyStep("compress")],
-    fields: [
-      {
-        label: "portal.policies.config.retention.fields.keepFor",
-        key: "keepFor",
-        type: "select",
-        value: "sevenYears",
-        options: [
-          "thirtyDays",
-          "oneYear",
-          "threeYears",
-          "sevenYears",
-          "indefinite",
-        ],
-      },
-      {
-        label: "portal.policies.config.retention.fields.archiveAfter",
-        key: "archiveAfter",
-        type: "select",
-        value: "never",
-        options: ["thirtyDays", "ninetyDays", "oneYear", "never"],
-      },
-      {
-        label: "portal.policies.config.retention.fields.immutableHold",
-        key: "immutableHold",
-        type: "toggle",
-        value: false,
-      },
-    ],
   },
 };

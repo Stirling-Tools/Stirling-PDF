@@ -13,7 +13,13 @@ import {
 import { RolledBackError } from "@editor/tools/pdfTextEditor/commands/Command";
 import { isScanRun } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
 import { readMatrix } from "@editor/tools/pdfTextEditor/commands/textPieces";
-import { markNamesOf } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
+import {
+  ARTIFACT_TAG,
+  innermostMcid,
+  markNamesOf,
+  readTagMarks,
+  type TagMark,
+} from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { transformObject } from "@editor/tools/pdfTextEditor/util/objectTransform";
 import {
   SCRATCH,
@@ -373,6 +379,12 @@ function dissolve(page: Page, m: WrappedPdfiumModule, form: number): boolean {
 function forgetForm(page: Page, form: number): void {
   const onPage = (container: number) => (container === form ? 0 : container);
   for (const run of page.runs) {
+    // Captured with each word's container; recaptured from the page on next use.
+    if (
+      run.scanEdit &&
+      [...collectContainersByPtr(run).values()].includes(form)
+    )
+      run.scanEdit = null;
     run.containerPtr = onPage(run.containerPtr);
     run.topLevelContainerPtr = onPage(run.topLevelContainerPtr);
     if (run.paragraphMemberContainers.includes(form))
@@ -394,7 +406,8 @@ function forgetForm(page: Page, form: number): void {
 function drawsEditedScan(page: Page, forms: number[]): boolean {
   return page.runs.some(
     (run) =>
-      run.scanEdit !== null &&
+      // Laying a scanned run out on screen captures its state; only an edit redraws it.
+      run.scanEdit?.edited === true &&
       [...collectContainersByPtr(run).values()].some((container) =>
         forms.includes(container),
       ),
@@ -484,6 +497,89 @@ export function liftRunToPage(
   }
   if (lifted) run.dirty = true;
   return lifted;
+}
+
+function isArtifact(tags: readonly TagMark[]): boolean {
+  return tags.some((tag) => tag.name === ARTIFACT_TAG);
+}
+
+// MCIDs in a form resolve against its own /StructParents, so lifted onto the
+// page they would name the page's elements instead.
+function holdsUntaggedContent(
+  doc: EditorDocument,
+  page: Page,
+  form: number,
+): boolean {
+  const m = doc.module;
+  const own = readTagMarks(m, form);
+  // A lift drops the form's own marks, and readTagMarks leaves out the spans
+  // that carry /ActualText, /Alt or /Lang.
+  if (markNamesOf(m, form).length !== own.length) return false;
+  const mcid = innermostMcid(own);
+  if (
+    isArtifact(own) ||
+    (mcid !== null && doc.structure(page.index).element(mcid))
+  )
+    return false;
+  const children = childrenOf(m, form);
+  if (
+    children.some((child) => m.FPDFPageObj_GetType(child) === FPDF_PAGEOBJ_FORM)
+  )
+    return false;
+  const marks = children.map((child) => readTagMarks(m, child));
+  if (marks.some((tags) => innermostMcid(tags) !== null)) return false;
+  return marks.some((tags) => !isArtifact(tags));
+}
+
+/**
+ * The forms the page draws itself, holding no other form, that
+ * liftUntaggedForms would lift: neither an artifact nor in an element, with
+ * no MCID inside and something inside that is not an artifact, and liftable
+ * without changing how the page draws. None on a page the save cannot add
+ * elements to. The page must already be read.
+ */
+export function untaggedForms(doc: EditorDocument, page: Page): number[] {
+  if (doc.structure(page.index).cannotAddElement() !== null) return [];
+  const m = doc.module;
+  const forms: number[] = [];
+  const count = m.FPDFPage_CountObjects(page.pagePtr);
+  for (let i = 0; i < count; i++) {
+    const form = m.FPDFPage_GetObject(page.pagePtr, i);
+    if (
+      form &&
+      m.FPDFPageObj_GetType(form) === FPDF_PAGEOBJ_FORM &&
+      holdsUntaggedContent(doc, page, form) &&
+      !drawsEditedScan(page, [form]) &&
+      !liftChangesDrawing(doc, page, [form])
+    )
+      forms.push(form);
+  }
+  return forms;
+}
+
+/**
+ * Lifts each of untaggedForms onto the page, such as the text layer OCR draws
+ * over a scan, so what it draws can be tagged as the page's own content. Not
+ * undone, as liftFormToPage. The page must already be read.
+ */
+export function liftUntaggedForms(doc: EditorDocument, page: Page): void {
+  const m = doc.module;
+  for (const form of untaggedForms(doc, page)) {
+    const runs = page.runs.filter((run) =>
+      [...collectContainersByPtr(run).values(), run.containerPtr].includes(
+        form,
+      ),
+    );
+    const images = page.images.filter((image) => image.containerPtr === form);
+    if (!liftFormToPage(doc, page, form)) continue;
+    // The reader leaves the marks of content in a form unread.
+    for (const run of runs) run.tagMarks = readTagMarks(m, run.pdfiumObjPtr);
+    for (const image of images) {
+      const tags = readTagMarks(m, image.pdfiumObjPtr);
+      image.mcid = innermostMcid(tags);
+      image.artifact = isArtifact(tags);
+    }
+  }
 }
 
 /** Lifts the form that draws `image` onto the page; false when it could not be, and the image is then still in the form. */

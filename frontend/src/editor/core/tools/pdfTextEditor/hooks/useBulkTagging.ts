@@ -2,7 +2,9 @@ import { useCallback, useMemo, useRef } from "react";
 import i18n from "i18next";
 import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import { CompositeCommand } from "@editor/tools/pdfTextEditor/commands/CompositeCommand";
+import { liftUntaggedForms } from "@editor/tools/pdfTextEditor/commands/liftFromForm";
 import { SetMarkedTaggedCommand } from "@editor/tools/pdfTextEditor/commands/SetMarkedTaggedCommand";
+import { SetStructureTabOrderCommand } from "@editor/tools/pdfTextEditor/commands/SetStructureTabOrderCommand";
 import {
   TagPageContentCommand,
   hasUntaggedContent,
@@ -74,8 +76,9 @@ export function useBulkTagging(
 
 /**
  * Read and tag every page behind the loading overlay, a slice at a time so
- * its progress paints, then mark the document fully tagged and record it all
- * as one undo step. Every page is read before any is tagged, so text repeated
+ * its progress paints, then mark the document fully tagged, have every page
+ * tab through its annotations in structure order, and record it all as one
+ * undo step. Every page is read before any is tagged, so text repeated
  * across pages can be recognised as page furniture, and headings levelled by
  * how the whole document sets its text. Every page tagged is untagged again
  * when one fails.
@@ -104,6 +107,8 @@ export async function tagAllPages(store: EditorStore): Promise<void> {
       const page = doc.page(pageIndex);
       if (!page.loaded)
         PdfiumTextReader.populate(doc, page, store.groupingMode);
+      // Before furniture and headings are read, so they count the text a form draws.
+      liftUntaggedForms(doc, page);
     }
     const read = pageIndices.map((pageIndex) => {
       const { display, runs, images } = doc.page(pageIndex);
@@ -136,6 +141,11 @@ export async function tagAllPages(store: EditorStore): Promise<void> {
       const mark = new SetMarkedTaggedCommand(true);
       mark.apply(doc);
       steps.push(mark);
+    }
+    if (doc.canSetStructureTabOrder() && !doc.tabOrderFollowsStructure()) {
+      const tabOrder = new SetStructureTabOrderCommand();
+      tabOrder.apply(doc);
+      steps.push(tabOrder);
     }
     publishAllPages(store);
     if (steps.length > 0) {
@@ -186,7 +196,7 @@ function hasTags(doc: EditorDocument, pageIndex: number): boolean {
  * `report`ing progress, so the progress paints. Resolves false when `current`
  * no longer holds, and the work should stop.
  */
-function slicer(
+export function slicer(
   current: () => boolean,
 ): (report: () => void) => Promise<boolean> {
   let sliceStart = -Infinity;

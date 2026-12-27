@@ -1,0 +1,28 @@
+name: "Auto Pull Request Labeler V2 trigger"
+
+# Only triggers auto-labelerV2.yml, which labels the PR from the default branch's code
+# with a write token. A pull_request run from a fork gets neither, and
+# pull_request_target is blocked on public repositories by default.
+# auto-labelerV2.yml finds this workflow by its name.
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches:
+      - main
+      - V3
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Trigger the labeler
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Hand over to auto-labelerV2.yml
+        run: echo "auto-labelerV2.yml labels this PR once this run completes."

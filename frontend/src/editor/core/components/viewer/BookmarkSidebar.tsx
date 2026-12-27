@@ -617,18 +617,6 @@ export const BookmarkSidebar = ({
           <div
             className={`bookmark-item ${pageNumber ? "bookmark-item--clickable" : ""}`}
             onClick={(event) => handleBookmarkClick(node, event)}
-            role={pageNumber ? "button" : undefined}
-            tabIndex={pageNumber ? 0 : undefined}
-            onKeyDown={
-              pageNumber
-                ? (event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      handleBookmarkClick(node, event);
-                    }
-                  }
-                : undefined
-            }
           >
             {hasChildren ? (
               <ActionIcon
@@ -653,7 +641,23 @@ export const BookmarkSidebar = ({
             ) : (
               <span className="bookmark-item__dash">-</span>
             )}
-            <div className="bookmark-item__content">
+            {/* The button is the content, not the row: the row also holds the
+                expand button, and one button may not sit inside another. */}
+            <div
+              className="bookmark-item__content"
+              role={pageNumber ? "button" : undefined}
+              tabIndex={pageNumber ? 0 : undefined}
+              onKeyDown={
+                pageNumber
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleBookmarkClick(node, event);
+                      }
+                    }
+                  : undefined
+              }
+            >
               <Text
                 size="sm"
                 fw={500}

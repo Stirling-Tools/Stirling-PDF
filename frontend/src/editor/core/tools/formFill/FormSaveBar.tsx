@@ -10,7 +10,8 @@
  * save UX that users expect from browser PDF viewers.
  */
 import React, { useCallback, useState } from "react";
-import { Stack, Group, Text, Transition, Paper, Badge } from "@mantine/core";
+import { Stack, Group, Text, Transition, Paper } from "@mantine/core";
+import { StatusBadge } from "@editor/ui/StatusBadge";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { useTranslation } from "react-i18next";
@@ -138,19 +139,19 @@ export function FormSaveBar({
                     size={24}
                     style={{
                       color: isDirty
-                        ? "var(--mantine-color-blue-6)"
-                        : "var(--mantine-color-gray-6)",
+                        ? "var(--c-accent-fg, var(--c-primary))"
+                        : "var(--c-text-muted)",
                     }}
                   />
                   <div>
                     <Group gap="xs">
                       <Text size="sm" fw={600}>
-                        {t("viewer.formBar.title", "Form Fields")}
+                        {t("viewer.formBar.title", "Form fields")}
                       </Text>
                       {isDirty && (
-                        <Badge size="xs" color="blue" variant="light">
+                        <StatusBadge tone="info" size="sm">
                           {t("viewer.formBar.unsavedBadge", "Unsaved")}
-                        </Badge>
+                        </StatusBadge>
                       )}
                     </Group>
                     <Text size="xs" c="dimmed" mt={2}>
@@ -187,7 +188,7 @@ export function FormSaveBar({
                     onClick={handleApply}
                     style={{ flex: "1 1 10rem", minWidth: 0 }}
                   >
-                    {t("viewer.formBar.apply", "Apply Changes")}
+                    {t("viewer.formBar.apply", "Apply changes")}
                   </Button>
                   <Button
                     size="sm"

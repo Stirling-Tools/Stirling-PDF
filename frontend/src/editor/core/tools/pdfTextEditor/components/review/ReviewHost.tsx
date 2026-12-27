@@ -16,7 +16,7 @@ const CloseReviewPrompt = lazy(() =>
 
 /**
  * Runs the editor hidden while a review is open in the accessibility tool; its page
- * layer, bar and card are what the review shows.
+ * layer, card and panel actions are what the review shows.
  */
 export function ReviewHost() {
   const { reviewing } = useReviewMode();

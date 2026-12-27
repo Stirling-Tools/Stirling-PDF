@@ -10,41 +10,40 @@ export const useAdvancedOCRTips = (): SidebarTooltipContent => {
     },
     tips: [
       {
-        title: t(
-          "ocr.tooltip.advanced.compatibility.title",
-          "Compatibility Mode",
-        ),
+        title: t("ocr.tooltip.advanced.scanNoise.title", "Remove Scan Noise"),
         description: t(
-          "ocr.tooltip.advanced.compatibility.text",
-          "Uses OCR 'sandwich PDF' mode: results in larger files, but more reliable with certain languages and older PDF software. By default we use hOCR for smaller, modern PDFs.",
+          "ocr.tooltip.advanced.scanNoise.text",
+          "Removes specks, dark borders and other scanning artifacts so text is recognized more accurately.",
         ),
+        bullets: [
+          t(
+            "ocr.tooltip.advanced.scanNoise.bullet1",
+            "Before OCR only cleans the copy used to read the text. The pages in the output are unchanged.",
+          ),
+          t(
+            "ocr.tooltip.advanced.scanNoise.bullet2",
+            "Before OCR and in output also puts the cleaned pages in the output. This can occasionally remove faint marks you wanted to keep.",
+          ),
+        ],
       },
       {
-        title: t("ocr.tooltip.advanced.sidecar.title", "Create Text File"),
+        title: t(
+          "ocr.tooltip.advanced.sidecar.title",
+          "Save as a Plain Text File",
+        ),
         description: t(
           "ocr.tooltip.advanced.sidecar.text",
           "Generates a separate .txt file alongside the PDF containing all extracted text content for easy access and processing.",
         ),
       },
       {
-        title: t("ocr.tooltip.advanced.deskew.title", "Deskew Pages"),
-        description: t(
-          "ocr.tooltip.advanced.deskew.text",
-          "Automatically corrects skewed or tilted pages to improve OCR accuracy. Useful for scanned documents that weren't perfectly aligned.",
+        title: t(
+          "ocr.tooltip.advanced.compatibility.title",
+          "Compatibility With Older PDF Readers",
         ),
-      },
-      {
-        title: t("ocr.tooltip.advanced.clean.title", "Clean Input File"),
         description: t(
-          "ocr.tooltip.advanced.clean.text",
-          "Preprocesses the input by removing noise, enhancing contrast, and optimising the image for better OCR recognition before processing.",
-        ),
-      },
-      {
-        title: t("ocr.tooltip.advanced.cleanFinal.title", "Clean Final Output"),
-        description: t(
-          "ocr.tooltip.advanced.cleanFinal.text",
-          "Post-processes the final PDF by removing OCR artefacts and optimising the text layer for better readability and smaller file size.",
+          "ocr.tooltip.advanced.compatibility.text",
+          "Works more reliably with older PDF software and some languages, but produces larger files.",
         ),
       },
     ],

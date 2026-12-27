@@ -61,7 +61,8 @@ export function QuickNavHostBridge({
   const notificationsAvailable = useNotificationsAvailable();
   // Built even when closed: it carries a one-shot document pickup that would sit unclaimed.
   const notificationActions = useNotificationActions();
-  const endpointReasons = useQuickNavToolReasons();
+  const { reasons: endpointReasons, hidden: hiddenTools } =
+    useQuickNavToolReasons();
   const mergedToolReasons = useMemo(() => {
     // An empty map from the app is silence, not an answer.
     const extra =
@@ -82,6 +83,7 @@ export function QuickNavHostBridge({
       activeTool,
       notificationsOpen,
       toolReasons: mergedToolReasons,
+      hiddenTools,
     },
     {
       requestNavigation,

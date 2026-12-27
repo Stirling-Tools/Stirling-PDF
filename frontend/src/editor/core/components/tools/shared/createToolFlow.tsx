@@ -15,6 +15,7 @@ import type { SidebarTooltipContent } from "@editor/types/tips";
 import type { ExecuteDisabledReason } from "@editor/hooks/tools/shared/toolOperationTypes";
 import classes from "@editor/components/tools/shared/createToolFlow.module.css";
 import { ToolFileEligibility } from "@editor/contexts/ToolFileEligibilityContext";
+import { purviewEnabled } from "@editor/services/purview";
 import { PdfProtectionResult } from "@editor/components/tools/shared/PdfProtectionResult";
 
 export interface FilesStepConfig {
@@ -98,6 +99,12 @@ export function createToolFlow<TParams = unknown>(
   config: ToolFlowConfig<TParams>,
 ) {
   const steps = createToolSteps();
+  const protectionResult = (
+    <PdfProtectionResult
+      files={config.review.operation.files}
+      summary={config.review.protectionSummary}
+    />
+  );
 
   return (
     <Stack gap="sm" p="sm">
@@ -198,19 +205,21 @@ export function createToolFlow<TParams = unknown>(
         )}
 
         {/* Review Step */}
-        {config.review.isVisible && (
-          <PdfProtectionResult
-            files={config.review.operation.files}
-            summary={config.review.protectionSummary}
-          />
-        )}
+        {config.review.isVisible && !purviewEnabled() && protectionResult}
         {steps.createReviewStep({
           isVisible: config.review.isVisible,
           operation: config.review.operation,
           title: config.review.title,
           onFileClick: config.review.onFileClick,
           onUndo: config.review.onUndo,
-          notice: config.review.notice,
+          notice: purviewEnabled() ? (
+            <>
+              {protectionResult}
+              {config.review.notice}
+            </>
+          ) : (
+            config.review.notice
+          ),
         })}
       </ToolStepProvider>
     </Stack>

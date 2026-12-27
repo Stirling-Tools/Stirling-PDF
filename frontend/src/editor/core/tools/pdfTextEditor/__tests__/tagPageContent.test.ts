@@ -1,4 +1,3 @@
-// @vitest-environment node
 // jsdom's Blob cannot stream, so a saved object stream would not inflate.
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -29,10 +28,15 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import { PdfiumTextReader } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTextReader";
 import { HistoryStack } from "@editor/tools/pdfTextEditor/store/HistoryStack";
+import { DeleteObjectCommand } from "@editor/tools/pdfTextEditor/commands/DeleteObjectCommand";
+import { scanEditOf } from "@editor/tools/pdfTextEditor/commands/scanTextEdit";
 import { exportToBlob } from "@editor/tools/pdfTextEditor/util/exportPdf";
 import { setTextTagCommand } from "@editor/tools/pdfTextEditor/hooks/useTextAccessibility";
 import { matchingRuns } from "@editor/tools/pdfTextEditor/util/pageFurniture";
-import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
+import {
+  textTag,
+  type TextTag,
+} from "@editor/tools/pdfTextEditor/util/textAccessibility";
 import { imageAccessibility } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
 import {
   buildClassicPdf,
@@ -126,6 +130,66 @@ function partlyTaggedPdf(): Uint8Array {
   );
 }
 
+/** A tagged two-row table, with untagged text drawn after it between its rows and below it. */
+function tableWithTextAroundPdf(): Uint8Array {
+  const cell = (mcid: number, y: number, text: string) =>
+    `/TD <</MCID ${mcid}>> BDC BT /F1 12 Tf 72 ${y} Td (${text}) Tj ET EMC\n`;
+  const text = (y: number, text: string) =>
+    `BT /F1 12 Tf 72 ${y} Td (${text}) Tj ET\n`;
+  return buildClassicPdf(
+    [
+      {
+        num: 1,
+        body: "<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 7 0 R /MarkInfo << /Marked true >> >>",
+      },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /StructParents 0 " +
+          "/Resources << /Font << /F1 5 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          cell(0, 700, "Row one") +
+            cell(1, 600, "Row two") +
+            text(650, "Between the rows.") +
+            text(550, "Below the table."),
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 7,
+        body: "<< /Type /StructTreeRoot /K 8 0 R /ParentTree << /Nums [0 [11 0 R 13 0 R]] >> /ParentTreeNextKey 1 >>",
+      },
+      {
+        num: 8,
+        body: "<< /Type /StructElem /S /Document /P 7 0 R /K [9 0 R] >>",
+      },
+      {
+        num: 9,
+        body: "<< /Type /StructElem /S /Table /P 8 0 R /K [10 0 R 12 0 R] >>",
+      },
+      { num: 10, body: "<< /Type /StructElem /S /TR /P 9 0 R /K [11 0 R] >>" },
+      {
+        num: 11,
+        body: "<< /Type /StructElem /S /TD /P 10 0 R /Pg 3 0 R /K 0 >>",
+      },
+      { num: 12, body: "<< /Type /StructElem /S /TR /P 9 0 R /K [13 0 R] >>" },
+      {
+        num: 13,
+        body: "<< /Type /StructElem /S /TD /P 12 0 R /Pg 3 0 R /K 1 >>",
+      },
+    ],
+    1,
+  );
+}
+
 const opened: EditorDocument[] = [];
 
 async function open(bytes: Uint8Array): Promise<EditorDocument> {
@@ -197,7 +261,7 @@ afterAll(() => {
 });
 
 describe("TagPageContentCommand", () => {
-  test("tags text as P and images as Figure in content order, and the rest as artifacts", async () => {
+  test("tags text as P and images as Figure in layout order, not drawing order, and the rest as artifacts", async () => {
     const doc = await open(pagePdf(COLUMNS));
     expect(hasUntaggedContent(doc, 0)).toBe(true);
     new HistoryStack().execute(
@@ -208,8 +272,8 @@ describe("TagPageContentCommand", () => {
 
     const bytes = await savedBytes(doc);
     expect(await savedReading(bytes)).toEqual([
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
     ]);
     const reopened = await open(bytes);
@@ -219,7 +283,7 @@ describe("TagPageContentCommand", () => {
     }
   });
 
-  test("puts the new elements around the page's tagged content as its content orders them", async () => {
+  test("puts the new elements around the page's tagged content as its layout orders them", async () => {
     const doc = await open(partlyTaggedPdf());
     new HistoryStack().execute(
       new TagPageContentCommand({ pageIndex: 0 }),
@@ -227,9 +291,49 @@ describe("TagPageContentCommand", () => {
     );
     expect(await savedReading(await savedBytes(doc))).toEqual([
       "H1: Report",
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
+    ]);
+  });
+
+  test("keeps new elements in layout order when each reads after a cell of one table", async () => {
+    const doc = await open(tableWithTextAroundPdf());
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    const reading = await savedReading(await savedBytes(doc));
+    expect(reading.slice(-2)).toEqual([
+      "P: Between the rows.",
+      "P: Below the table.",
+    ]);
+  });
+
+  test("reads a table drawn row by row by its rows, not its columns", async () => {
+    const cell = (x: number, y: number, text: string) =>
+      `BT /F1 12 Tf ${x} ${y} Td (${text}) Tj ET\n`;
+    const doc = await open(
+      pagePdf(
+        cell(72, 700, "Item") +
+          cell(300, 700, "Qty") +
+          cell(72, 670, "Widget") +
+          cell(300, 670, "5") +
+          cell(72, 640, "Gadget") +
+          cell(300, 640, "3"),
+      ),
+    );
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(await savedReading(await savedBytes(doc))).toEqual([
+      "P: Item",
+      "P: Qty",
+      "P: Widget",
+      "P: 5",
+      "P: Gadget",
+      "P: 3",
     ]);
   });
 
@@ -246,8 +350,8 @@ describe("TagPageContentCommand", () => {
 
     const bytes = await savedBytes(doc);
     expect(await savedReading(bytes)).toEqual([
-      "P: Right column opens here. Right column goes on.",
       "P: Left column opens here. Left column goes on.",
+      "P: Right column opens here. Right column goes on.",
       "Figure:",
     ]);
     const reopened = await open(bytes);
@@ -287,9 +391,20 @@ describe("TagPageContentCommand", () => {
   });
 });
 
-/** A store holding `bytes` as its document, its pages listed but none read. */
-async function storeFor(bytes: Uint8Array): Promise<EditorStore> {
+/**
+ * A store holding `bytes` as its document, its pages listed but none read
+ * except `shownFirst`, read and their tags looked up in that order, as the
+ * review does for the pages on screen.
+ */
+async function storeFor(
+  bytes: Uint8Array,
+  shownFirst: readonly number[] = [],
+): Promise<EditorStore> {
   const doc = await EditorDocument.open(bytes);
+  for (const pageIndex of shownFirst) {
+    PdfiumTextReader.populate(doc, doc.page(pageIndex));
+    doc.structure(pageIndex);
+  }
   const store = new EditorStore();
   await store.setDocument(doc);
   store.publishPages(
@@ -388,7 +503,7 @@ describe("tagAllPages", () => {
     store.dispose();
   });
 
-  test("never skips a heading level in the order the structure tree reads, which is drawing order", async () => {
+  test("never skips a heading level in the order the structure tree reads, which is layout order", async () => {
     const show = (font: string, size: number, y: number, text: string) =>
       `BT /${font} ${size} Tf 72 ${y} Td (${text}) Tj ET`;
     const body =
@@ -433,7 +548,7 @@ describe("tagAllPages", () => {
     const shown = tagsShown(store.document!, 0);
     expect(
       ["Results", "Quarterly report", "Outlook"].map((text) => shown.get(text)),
-    ).toEqual(["H1", "H1", "H2"]);
+    ).toEqual(["H2", "H1", "H2"]);
     store.dispose();
   });
 
@@ -653,16 +768,17 @@ function linesPdf(pages: readonly string[][]): Uint8Array {
   );
 }
 
+function shownTag(tag: TextTag) {
+  if (tag.kind === "artifact") return tag.furniture ?? "artifact";
+  if (tag.kind === "tagged") return tag.block.type;
+  return tag.kind;
+}
+
 function tagsShown(doc: EditorDocument, pageIndex: number) {
   return new Map(
     doc.page(pageIndex).runs.map((run) => {
       const tag = textTag(doc, run.snapshot());
-      const shown =
-        tag.kind === "artifact"
-          ? (tag.furniture ?? "artifact")
-          : tag.kind === "tagged"
-            ? tag.block.type
-            : tag.kind;
+      const shown = shownTag(tag);
       return [run.text.trim(), shown];
     }),
   );
@@ -953,6 +1069,31 @@ describe("content sharing one marked-content sequence, tagged from the card", ()
     const tagged = doc.page(0).runs[0].tagMarks[0];
     expect(image.mcid).toBe(tagged.mcid);
   });
+
+  test("lets the image be tagged once the text it shared a sequence with is deleted, until undo", async () => {
+    const doc = await open(
+      pagePdf(
+        "/P <</MCID 3>> BDC BT /F1 12 Tf 72 700 Td (Caption text) Tj ET " +
+          "q 50 0 0 50 72 600 cm /Im1 Do Q EMC\n",
+      ),
+    );
+    const image = () => doc.page(0).images[0].snapshot();
+    expect(imageAccessibility(doc, image()).kind).toBe("blocked");
+
+    const history = new HistoryStack();
+    const caption = doc.page(0).runs[0];
+    history.execute(
+      new DeleteObjectCommand({ pageIndex: 0, runId: caption.id }),
+      doc,
+    );
+    expect(imageAccessibility(doc, image())).toMatchObject({
+      kind: "describable",
+      type: null,
+    });
+
+    history.undo(doc);
+    expect(imageAccessibility(doc, image()).kind).toBe("blocked");
+  });
 });
 
 describe("a page whose ParentTree entry the walk could miss", () => {
@@ -1008,7 +1149,172 @@ describe("a page whose ParentTree entry the walk could miss", () => {
   });
 });
 
-describe("tagAllPages and the tagged flag", () => {
+const OCR_TEXT = [
+  "BT 3 Tr /F1 24 Tf 72 720 Td (Lab results) Tj ET",
+  "BT 3 Tr /F1 11 Tf 72 680 Td (Glucose is within the reference range.) Tj ET",
+  "BT 3 Tr /F1 11 Tf 72 666 Td (Cholesterol is slightly above it.) Tj ET",
+  "BT 3 Tr /F1 11 Tf 72 652 Td (Repeat the test in six months.) Tj ET",
+].join("\n");
+
+/** A scan marked an artifact, under OCR's invisible text in a form XObject, as OCRmyPDF grafts it. */
+function ocrPagePdf(
+  drawForm = "q /Fm1 Do Q",
+  formContent = OCR_TEXT,
+): Uint8Array {
+  return buildClassicPdf(
+    [
+      { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+      { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+      {
+        num: 3,
+        body:
+          "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R " +
+          "/Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R /Fm1 7 0 R >> >> >>",
+      },
+      {
+        num: 4,
+        body: streamBody(
+          "",
+          `/Artifact BMC q 612 0 0 792 0 0 cm /Im1 Do Q EMC\n${drawForm}\n`,
+        ),
+      },
+      {
+        num: 5,
+        body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      },
+      {
+        num: 6,
+        body: streamBody(
+          "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8",
+          "\xf0",
+        ),
+      },
+      {
+        num: 7,
+        body: streamBody(
+          "/Type /XObject /Subtype /Form /BBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >>",
+          formContent,
+        ),
+      },
+    ],
+    1,
+  );
+}
+
+const FPDF_PAGEOBJ_FORM = 5;
+
+describe("text OCR draws over a scan in a form XObject", () => {
+  test("is tagged once its form is lifted onto the page, leaving the scan an artifact", async () => {
+    const doc = await open(ocrPagePdf());
+    expect(hasUntaggedContent(doc, 0)).toBe(true);
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(hasUntaggedContent(doc, 0)).toBe(false);
+
+    const bytes = await savedBytes(doc);
+    expect(await savedReading(bytes)).toEqual([
+      "P: Lab results",
+      "P: Glucose is within the reference range. Cholesterol is slightly above it. Repeat the test in six months.",
+    ]);
+    const reopened = await open(bytes);
+    expect(marksByType(reopened).get(3)).toEqual([["Artifact"]]);
+    expect(marksByType(reopened).has(FPDF_PAGEOBJ_FORM)).toBe(false);
+  });
+
+  test("is tagged after the viewer has laid it out, and lays out again from the page", async () => {
+    const doc = await open(ocrPagePdf());
+    const runs = doc.page(0).runs;
+    for (const run of runs) expect(scanEditOf(doc, run)).not.toBeNull();
+
+    expect(hasUntaggedContent(doc, 0)).toBe(true);
+    new HistoryStack().execute(
+      new TagPageContentCommand({ pageIndex: 0 }),
+      doc,
+    );
+    expect(hasUntaggedContent(doc, 0)).toBe(false);
+    for (const run of runs) {
+      const words = scanEditOf(doc, run)!.lines.flatMap((line) => line.words);
+      expect(words.every((word) => word.container === 0)).toBe(true);
+    }
+  });
+
+  test("stays on the page, untagged, when the tagging is undone", async () => {
+    const doc = await open(ocrPagePdf());
+    const history = new HistoryStack();
+    history.execute(new TagPageContentCommand({ pageIndex: 0 }), doc);
+    history.undo(doc);
+
+    expect(doc.structureEdits()).toEqual([]);
+    const runs = doc.page(0).runs;
+    expect(runs.length).toBeGreaterThan(0);
+    for (const run of runs) {
+      expect(textTag(doc, run.snapshot()).kind).toBe("untagged");
+    }
+    expect(hasUntaggedContent(doc, 0)).toBe(true);
+  });
+
+  test("gets headings from tagAllPages", async () => {
+    const store = await storeFor(ocrPagePdf());
+    await tagAllPages(store);
+    expect(await savedReading(await savedBytes(store.document!))).toEqual([
+      "H1: Lab results",
+      "P: Glucose is within the reference range. Cholesterol is slightly above it. Repeat the test in six months.",
+    ]);
+    store.dispose();
+  });
+
+  test.each([
+    ["drawn as an artifact", "/Artifact BMC q /Fm1 Do Q EMC", OCR_TEXT],
+    [
+      "holding MCIDs of its own",
+      "q /Fm1 Do Q",
+      `/P <</MCID 0>> BDC\n${OCR_TEXT}\nEMC`,
+    ],
+    [
+      "holding only artifacts",
+      "q /Fm1 Do Q",
+      `/Artifact BMC\n${OCR_TEXT}\nEMC`,
+    ],
+    [
+      "drawn in an /ActualText span",
+      "/Span <</ActualText (Lab results)>> BDC q /Fm1 Do Q EMC",
+      OCR_TEXT,
+    ],
+  ])(
+    "is left in its form when the form is %s",
+    async (_, drawForm, content) => {
+      const doc = await open(ocrPagePdf(drawForm, content));
+      expect(hasUntaggedContent(doc, 0)).toBe(false);
+      new HistoryStack().execute(
+        new TagPageContentCommand({ pageIndex: 0 }),
+        doc,
+      );
+      expect(marksByType(doc).has(FPDF_PAGEOBJ_FORM)).toBe(true);
+      expect(doc.page(0).runs.every((run) => run.containerPtr !== 0)).toBe(
+        true,
+      );
+    },
+  );
+});
+
+describe("tagAllPages and reading order across pages", () => {
+  test("saves the pages' elements in page order when later pages were shown first", async () => {
+    const store = await storeFor(furnishedPdf(3), [2, 1]);
+    const doc = store.document!;
+    await tagAllPages(store);
+
+    const structure = await readFileStructure(await savedBytes(doc));
+    const pages = structure!.blocks
+      .filter((block) => block.type !== "Document")
+      .map((block) => block.pageIndex);
+    expect(pages).toEqual([0, 1, 2]);
+    store.dispose();
+  });
+});
+
+describe("tagAllPages and the document-wide settings", () => {
   test("marks the document fully tagged in the same undo step", async () => {
     const store = await storeFor(pagePdf(COLUMNS));
     const doc = store.document!;
@@ -1019,6 +1325,21 @@ describe("tagAllPages and the tagged flag", () => {
     store.undo();
     expect(doc.markedTagged()).toBe(false);
     expect(hasUntaggedContent(doc, 0)).toBe(true);
+    store.dispose();
+  });
+
+  test("has every page tab in structure order in the same undo step", async () => {
+    const store = await storeFor(pagePdf(COLUMNS));
+    const doc = store.document!;
+    expect(doc.tabOrderFollowsStructure()).toBe(false);
+    await tagAllPages(store);
+    expect(doc.tabOrderFollowsStructure()).toBe(true);
+    expect(new TextDecoder().decode(await savedBytes(doc))).toContain(
+      "/Tabs /S",
+    );
+
+    store.undo();
+    expect(doc.tabOrderFollowsStructure()).toBe(false);
     store.dispose();
   });
 });

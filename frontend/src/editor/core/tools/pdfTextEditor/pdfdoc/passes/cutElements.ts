@@ -328,6 +328,12 @@ function kidPage(
   return pdf.dictRef(body, "Pg") ?? ownerPage;
 }
 
+function langEntryOf(lang: string | null, ownerLang: string | null): string {
+  if (lang !== null) return textEntry("Lang", lang);
+  if (ownerLang === null) return "";
+  return ` /Lang ${ownerLang.trim()}`;
+}
+
 /** `ownerLang` is the serialised /Lang a split-off cut keeps when it has none of its own. */
 function newElement(
   pdf: RawPdf,
@@ -338,12 +344,7 @@ function newElement(
   ownerLang: string | null = null,
 ): string {
   const id = type === "Note" ? ` /ID ${noteId(num)}` : "";
-  const langEntry =
-    lang === null
-      ? ownerLang === null
-        ? ""
-        : ` /Lang ${ownerLang.trim()}`
-      : textEntry("Lang", lang);
+  const langEntry = langEntryOf(lang, ownerLang);
   return (
     `<< /Type /StructElem /S /${type} /P ${indirectRef(pdf, parent)} ` +
     `/Pg ${indirectRef(pdf, pageNum)} /K ${mcid}${textEntry("Alt", alt)}${langEntry}${id} >>`

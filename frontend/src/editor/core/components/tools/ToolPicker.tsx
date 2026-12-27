@@ -9,6 +9,7 @@ import type { SubcategoryGroup } from "@editor/hooks/useToolSections";
 import { useFavoriteToolItems } from "@editor/hooks/tools/useFavoriteToolItems";
 import NoToolsFound from "@editor/components/tools/shared/NoToolsFound";
 import { renderToolButtons } from "@editor/components/tools/shared/renderToolButtons";
+import SubcategoryHeader from "@editor/components/tools/shared/SubcategoryHeader";
 import ToolButton from "@editor/components/tools/toolPicker/ToolButton";
 import { LazyToolSection } from "@editor/components/tools/toolPicker/LazyToolSection";
 import { useToolWorkflowData } from "@editor/contexts/ToolWorkflowContext";
@@ -34,14 +35,6 @@ interface ToolPickerProps {
 }
 
 const EMPTY_FILTERED_TOOLS: ToolPickerProps["filteredTools"] = [];
-const HEADER_TEXT_STYLE: React.CSSProperties = {
-  fontSize: "0.68rem",
-  fontWeight: 600,
-  padding: "0.25rem 0 0.35rem 0.5rem",
-  textTransform: "uppercase",
-  letterSpacing: "0.06em",
-  color: "var(--c-text-subtle)",
-};
 const SCROLLABLE_STYLE: React.CSSProperties = {
   flex: 1,
   overflowY: "auto",
@@ -145,9 +138,9 @@ const ToolPicker = ({
         ) : compact ? (
           /* Resting state: flat list of pinned + recommended only. */
           <Box className="tool-picker__compact">
-            <div style={HEADER_TEXT_STYLE}>
-              {t("toolPanel.toolsHeader", "PDF Tools")}
-            </div>
+            <SubcategoryHeader
+              label={t("toolPanel.toolsHeader", "PDF Tools")}
+            />
             {favoriteToolItems.length === 0 && recommendedItems.length === 0 ? (
               <NoToolsFound />
             ) : (
@@ -199,9 +192,9 @@ const ToolPicker = ({
             <Stack px="sm" pb="sm" pt={4} gap="xs">
               {favoriteToolItems.length > 0 && (
                 <Box w="100%">
-                  <div style={HEADER_TEXT_STYLE}>
-                    {t("toolPanel.fullscreen.favorites", "Favourites")}
-                  </div>
+                  <SubcategoryHeader
+                    label={t("toolPanel.fullscreen.favorites", "Favourites")}
+                  />
                   <div>
                     {favoriteToolItems.map(({ id, tool }) => (
                       <ToolButton
@@ -218,9 +211,9 @@ const ToolPicker = ({
               )}
               {recommendedItems.length > 0 && (
                 <Box w="100%">
-                  <div style={HEADER_TEXT_STYLE}>
-                    {t("toolPanel.fullscreen.recommended", "Recommended")}
-                  </div>
+                  <SubcategoryHeader
+                    label={t("toolPanel.fullscreen.recommended", "Recommended")}
+                  />
                   <div>
                     {recommendedItems.map(({ id, tool }) => (
                       <ToolButton
@@ -246,9 +239,11 @@ const ToolPicker = ({
                     )}
                   >
                     <Box w="100%">
-                      <div style={HEADER_TEXT_STYLE}>
-                        {toTitleCase(getSubcategoryLabel(t, sc.subcategoryId))}
-                      </div>
+                      <SubcategoryHeader
+                        label={toTitleCase(
+                          getSubcategoryLabel(t, sc.subcategoryId),
+                        )}
+                      />
                       {renderToolButtons(
                         t,
                         sc,

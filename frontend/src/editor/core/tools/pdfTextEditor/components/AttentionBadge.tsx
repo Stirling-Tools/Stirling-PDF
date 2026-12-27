@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Tooltip } from "@mantine/core";
+import { Tooltip } from "@editor/components/shared/Tooltip";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import type { ImageAttention } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
@@ -20,7 +20,8 @@ export function AttentionBadge({
   const { t } = useTranslation();
   return (
     <Tooltip
-      label={
+      position="top"
+      content={
         attention === "needs-description"
           ? t(
               "pdfTextEditor.inspector.accessibility.needsDescriptionBadge",

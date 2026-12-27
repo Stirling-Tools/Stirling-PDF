@@ -15,11 +15,30 @@ export type AccessibilityFixTarget =
   | "heading"
   /** The first untagged link, with Tag link focused; tagging also writes its description. */
   | "link"
-  /** The "Document is fully tagged" checkbox. */
-  | "markedTagged";
+  /** The first form field still to tag or name, with its name focused; naming one tags it too. */
+  | "formField"
+  /**
+   * The first comment still to tag or describe, with its description focused;
+   * describing one tags it too. With none left, a link with no description.
+   */
+  | "annotation"
+  /** Flags the document as tagged, an edit that waits for Save like a tag; nothing to go to. */
+  | "markedTagged"
+  /** Has every page tab in structure order, an edit that waits for Save like a tag; nothing to go to. */
+  | "tabOrder"
+  /**
+   * Writes the title the file has to its metadata and Info, shown by viewers, an
+   * edit that waits for Save like a tag; nothing to go to. Every save does it too.
+   */
+  | "documentTitle"
+  /**
+   * Has the server embed the fonts the file uses but does not carry, then
+   * reopens the rewritten file; only for a review with nothing unsaved.
+   */
+  | "embedFonts";
 
 export const PAGE_SCOPED_TARGETS: ReadonlySet<AccessibilityFixTarget> = new Set(
-  ["untagged", "image", "heading", "link"],
+  ["untagged", "image", "heading", "link", "formField", "annotation"],
 );
 
 /**
@@ -32,8 +51,21 @@ const FIX_TARGETS: Record<string, AccessibilityFixTarget> = {
   headingSkipped: "heading",
   linkNotTagged: "link",
   linkNoDescription: "link",
+  formFieldNotTagged: "formField",
+  annotationNotTagged: "annotation",
+  annotationNoDescription: "annotation",
   notMarkedTagged: "markedTagged",
+  tabOrder: "tabOrder",
+  noTitle: "documentTitle",
+  titleNotDisplayed: "documentTitle",
+  fontNotEmbedded: "embedFonts",
 };
+
+export function hasUntaggedContent(
+  issues: readonly AccessibilityIssue[],
+): boolean {
+  return issues.some((issue) => fixTargetFor(issue) === "untagged");
+}
 
 /** Where the editor fixes `issue`; null when it cannot. */
 export function fixTargetFor(

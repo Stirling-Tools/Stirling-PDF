@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Checkbox } from "@editor/ui/Checkbox";
+import { ToolCheckbox } from "@editor/components/tools/shared/ToolCheckbox";
 import { FormField } from "@editor/ui/FormField";
 import { Input } from "@editor/ui/Input";
 import { Select } from "@editor/ui/Select";
@@ -89,7 +89,7 @@ export function SaveSignatureOptions({
 
   return (
     <div className={styles.box}>
-      <Checkbox
+      <ToolCheckbox
         label={t("sign.wallet.create.save", "Save to my signatures")}
         info={canSave && !limits.browserStorage ? saveHint(t) : undefined}
         description={
@@ -142,7 +142,7 @@ export function SaveSignatureOptions({
               </FormField>
             </div>
           )}
-          <Checkbox
+          <ToolCheckbox
             label={t("sign.wallet.create.makeDefault", "Make default")}
             checked={value.makeDefault}
             disabled={!saving}

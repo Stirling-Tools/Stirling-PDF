@@ -21,7 +21,11 @@ import { NavSurface } from "@editor/ui/NavSurface";
 import { Button } from "@editor/ui/Button";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
-import { useFileState, useFileActions } from "@editor/contexts/file/fileHooks";
+import {
+  useFileState,
+  useFileActions,
+  useFileSelectors,
+} from "@editor/contexts/file/fileHooks";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import {
   useCloudFilePickers,
@@ -59,8 +63,10 @@ import { getFileOrigin } from "@editor/components/filesPage/fileOrigin";
 import { VersionHistoryModal } from "@editor/components/filesPage/VersionHistoryModal";
 import { DeleteFilesDialog } from "@editor/components/filesPage/DeleteFilesDialog";
 import { ClearRecentsDialog } from "@editor/components/shared/ClearRecentsDialog";
+import { useFileSources } from "@editor/components/shared/useFileSources";
 import { RenameFileDialog } from "@editor/components/shared/RenameFileDialog";
 import { duplicateStoredFile } from "@editor/utils/duplicateFile";
+import { isPdfFile } from "@editor/utils/fileUtils";
 import { SidebarChecklistSlot } from "@editor/components/shared/SidebarChecklistSlot";
 import { SidebarChat } from "@editor/components/chat/SidebarChat";
 import {
@@ -90,6 +96,8 @@ import {
   CONNECTED_ACCOUNTS_SETTINGS_PATH,
   useOneDriveSave,
 } from "@editor/hooks/useOneDriveSave";
+import { loadPurview, purview, purviewEnabled } from "@editor/services/purview";
+import { usePurviewRevision } from "@editor/hooks/useRightsManagedPdf";
 import { hasUnsavedCloudChanges } from "@editor/services/oneDriveSave";
 
 // Shared with the processor sidebar via tokens, so the two cannot drift.
@@ -244,6 +252,7 @@ function LibraryHeader({
 }: LibraryHeaderProps) {
   const { t } = useTranslation();
   const createPdf = useCreatePdfMenu();
+  const { sources, pickers } = useFileSources(onAddFiles);
   return (
     <div
       className="file-sidebar-section-header"
@@ -292,12 +301,15 @@ function LibraryHeader({
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Label>{t("fileSidebar.addFiles", "Add files")}</Menu.Label>
-          <RichMenuItem
-            icon={<Icon name="file-up" size={16} />}
-            label={t("fileSidebar.openFromComputer", "Open from computer")}
-            onClick={onAddFiles}
-            testId="pdf-library-add-from-computer"
-          />
+          {sources.map((source) => (
+            <RichMenuItem
+              key={source.key}
+              icon={<Icon name={source.icon} size={16} />}
+              label={source.menuLabel}
+              onClick={source.onClick}
+              testId={source.testId}
+            />
+          ))}
           {cloudPickers.map((picker) => (
             <RichMenuItem
               key={picker.id}
@@ -313,6 +325,7 @@ function LibraryHeader({
         </Menu.Dropdown>
       </Menu>
       {createPdf.dialogs}
+      {pickers}
     </div>
   );
 }
@@ -578,6 +591,8 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
   ) {
     const { t } = useTranslation();
     const labelName = useLabelName();
+    usePurviewRevision();
+    const purviewOn = purviewEnabled();
     // Classification off (non-SaaS / AI-off) → never show the per-row label chip,
     // even if a stub carries labels from an imported PDF; keeps the row plain.
     const classificationEnabled = useClassificationEnabled();
@@ -592,6 +607,17 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
     const navigate = useNavigate();
     const { state } = useFileState();
     const { actions: fileActions } = useFileActions();
+    const fileSelectors = useFileSelectors();
+    useEffect(() => {
+      if (!purviewOn) return;
+      loadPurview()
+        .then((module) => {
+          for (const file of fileSelectors.getFiles(state.files.ids)) {
+            if (isPdfFile(file)) void module?.isMicrosoftProtectedPdf(file);
+          }
+        })
+        .catch(() => undefined);
+    }, [purviewOn, fileSelectors, state.files.ids]);
     const damagedRepair = useDamagedFileRepair();
     const { actions: navActions } = useNavigationActions();
     const { workbench: currentWorkbench } = useNavigationState();
@@ -1184,9 +1210,11 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
       const isActive = isViewedInViewer;
       const isEncryptedFile = stub.processedFile?.isEncrypted === true;
       const thumbnailUrl =
+        purview()?.getRightsManagedThumbnail(stub.id) ||
         (workbenchFileId
           ? state.files.byId[workbenchFileId]?.thumbnailUrl
-          : undefined) || stub.thumbnailUrl;
+          : undefined) ||
+        stub.thumbnailUrl;
       const fileOrigin = getFileOrigin(stub);
       const dataUnavailable =
         stub.dataUnavailable === true || lostFileIds.has(stub.id);
@@ -1217,6 +1245,7 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           isViewedInViewer={isViewedInViewer}
           thumbnailUrl={thumbnailUrl}
           isEncrypted={isEncryptedFile}
+          isRightsManaged={purview()?.isKnownRightsManagedPdf(stub.id)}
           onClick={handleFileClick}
           onEyeClick={handleEyeClick}
           dataUnavailable={dataUnavailable}
@@ -1230,6 +1259,7 @@ const FileSidebar = forwardRef<HTMLDivElement, FileSidebarProps>(
           onOpenInNewWindow={
             canOpenInNewWindow(stub) ? handleOpenInNewWindow : undefined
           }
+          localFilePath={stub.localFilePath}
           onSaveToCloud={handleSaveToCloud}
           canSaveToCloud={storageEnabled && fileOrigin !== "shared-with-me"}
           isUploadedToCloud={fileOrigin === "cloud"}

@@ -49,6 +49,15 @@
   color: var(--c-text-muted);
 }
 
+.iconPaper {
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+}
+
+.iconPaper[aria-pressed="true"] {
+  color: var(--c-accent-text);
+}
+
 .newPaper:hover {
   border-color: var(--c-primary);
   color: var(--c-accent-text);

@@ -11,6 +11,7 @@ import {
 import { createStandardErrorHandler } from "@editor/utils/toolErrorHandler";
 import {
   validateReplaceColorParameters,
+  replaceColorEndpointName,
   ReplaceColorParameters,
   defaultParameters,
 } from "@editor/hooks/tools/replaceColor/useReplaceColorParameters";
@@ -70,6 +71,7 @@ export const replaceColorOperationConfig = defineSingleFileTool({
   fromApiParams: replaceColorFromApiParams,
   operationType: "replaceColor",
   endpoint: ENDPOINT,
+  endpointName: replaceColorEndpointName,
   defaultParameters,
 });
 

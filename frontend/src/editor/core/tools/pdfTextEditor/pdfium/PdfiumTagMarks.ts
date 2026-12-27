@@ -72,6 +72,40 @@ export function readTagMarks(
 }
 
 /**
+ * The object's marks when readTagMarks holds every one whole, so removing and
+ * re-adding them (retagObject, restoreObject) loses nothing. Null when a mark
+ * carries more than its MCID and artifact kind, such as /ActualText or an
+ * artifact's /BBox, or is a structure mark without an MCID.
+ */
+export function restorableTagMarks(
+  m: WrappedPdfiumModule,
+  objPtr: number,
+): TagMark[] | null {
+  const marks = readTagMarks(m, objPtr);
+  try {
+    const count = m.FPDFPageObj_CountMarks(objPtr);
+    if (count !== marks.length) return null;
+    for (let i = 0; i < count; i++) {
+      const mark = m.FPDFPageObj_GetMark(objPtr, i);
+      if (!mark) return null;
+      if (m.FPDFPageObjMark_CountParams(mark) !== paramCount(marks[i])) {
+        return null;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return marks;
+}
+
+/** The parameters addTagMark writes for `tag`. */
+function paramCount(tag: TagMark): number {
+  const mcid = tag.mcid === null ? 0 : 1;
+  if (!tag.artifact) return mcid;
+  return mcid + 1 + (tag.artifact.subtype === null ? 0 : 1);
+}
+
+/**
  * Identifies the object's mark list, or null when it has no marks. PDFium shares
  * one list between every object a marked-content sequence draws, so objects with
  * the same key change together: a mark added to or removed from one is on, or
@@ -85,21 +119,22 @@ export function markListKey(
   return count > 0 ? m.FPDFPageObj_GetMark(objPtr, count - 1) || null : null;
 }
 
-/** True when another object the page draws directly shares `objPtr`'s mark list. */
-export function sharesMarkList(
+/** The mark lists (markListKey) that more than one object the page draws directly holds. */
+export function sharedMarkLists(
   m: WrappedPdfiumModule,
   pagePtr: number,
-  objPtr: number,
-): boolean {
-  const key = markListKey(m, objPtr);
-  if (key === null) return false;
-  for (let i = 0; i < m.FPDFPage_CountObjects(pagePtr); i++) {
-    const other = m.FPDFPage_GetObject(pagePtr, i);
-    if (other && other !== objPtr && markListKey(m, other) === key) {
-      return true;
-    }
+): Set<number> {
+  const seen = new Set<number>();
+  const shared = new Set<number>();
+  const count = m.FPDFPage_CountObjects(pagePtr);
+  for (let i = 0; i < count; i++) {
+    const objPtr = m.FPDFPage_GetObject(pagePtr, i);
+    const key = objPtr ? markListKey(m, objPtr) : null;
+    if (key === null) continue;
+    if (seen.has(key)) shared.add(key);
+    seen.add(key);
   }
-  return false;
+  return shared;
 }
 
 /** The MCID of the innermost tag that has one: the content's own. */
@@ -144,6 +179,18 @@ export function addTagMark(
     (!tag.artifact ||
       (param(TYPE, tag.artifact.type) && param(SUBTYPE, tag.artifact.subtype)))
   );
+}
+
+/**
+ * Mark what an edit draws only to change the page's look, such as a box over
+ * replaced words, as an artifact: the text that replaces them carries the tags.
+ */
+export function markArtifact(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  objPtr: number,
+): boolean {
+  return addTagMark(m, docPtr, objPtr, { name: ARTIFACT_TAG, mcid: null });
 }
 
 /** Remove the object's innermost tag named `name`. False when it has none. */

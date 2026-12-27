@@ -34,16 +34,6 @@
   border-radius: 999px;
 }
 
-.review-card__status--todo {
-  background: var(--c-warning-subtle);
-  color: var(--c-warning-solid, var(--c-warning));
-}
-
-.review-card__status--done {
-  background: var(--c-success-subtle);
-  color: var(--c-success-solid, var(--c-success));
-}
-
 .review-card__count {
   flex: 1;
   font-size: 12px;
@@ -102,6 +92,11 @@
   color: var(--c-text-muted);
 }
 
+/* Over the card it opens from, which sits above the app's popovers. */
+.sui-dd__menu.review-card__menu {
+  z-index: 191;
+}
+
 .review-chip kbd {
   font-family: inherit;
   font-size: 10px;
@@ -140,11 +135,18 @@
 
 .review-stepper__label {
   flex: 1;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 500;
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
+}
+
+.review-stepper[data-done="true"] .review-stepper__label {
+  color: var(--c-success);
 }
 
 .review-card__hint {
@@ -162,21 +164,6 @@ html[data-review-card] [data-viewer-pages] *::-webkit-scrollbar {
 }
 
 /* Where an accessibility fix from the report lands. */
-.review-fix-flash {
-  border-radius: 6px;
-  animation: review-fix-flash 1.6s ease-out;
-}
-
-@keyframes review-fix-flash {
-  0%,
-  40% {
-    box-shadow: 0 0 0 3px var(--c-primary);
-  }
-  100% {
-    box-shadow: 0 0 0 3px transparent;
-  }
-}
-
 .review-error {
   position: fixed;
   z-index: 195;

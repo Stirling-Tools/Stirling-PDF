@@ -32,6 +32,7 @@ import { zipFileService } from "@editor/services/zipFileService";
 import { FileAnalyzer } from "@editor/services/fileAnalyzer";
 import { trackPdfUploaded } from "@editor/services/analytics";
 import { cloudOriginOf } from "@editor/services/cloudOrigin";
+import { loadPurview, purview, purviewEnabled } from "@editor/services/purview";
 import {
   reportBulkAddProgress,
   clearBulkAddProgress,
@@ -252,8 +253,12 @@ export function createChildStub(
     // Set fresh processedFile metadata (no inheritance from parent)
     processedFile: processedFileMetadata,
 
-    // Mark as dirty if parent has a localFilePath (modified file not yet saved to disk)
-    isDirty: parentStub.localFilePath ? true : undefined,
+    // A change to a file from disk is unsaved until written back. That holds
+    // after the original is deleted too: the edit then exists nowhere else.
+    isDirty:
+      parentStub.localFilePath || parentStub.orphanedFilePath
+        ? true
+        : undefined,
 
     // Disk markers describe the parent's relationship with disk at conflict
     // time; inheriting diskConflictAt also suppresses the child's own prompt.
@@ -704,6 +709,23 @@ export async function consumeFiles(
     );
   }
 
+  if (purviewEnabled()) {
+    const module = await loadPurview();
+    await module?.assertOutputsKeepPurviewProtection(
+      outputStirlingFiles.map((output, index) => {
+        // Not sourceFileIds: a batch stamps every input there, including unrelated siblings.
+        const { parentFileId } = outputStirlingFileStubs[index];
+        const sourceIds = parentFileId ? [parentFileId] : inputFileIds;
+        return {
+          output,
+          sources: sourceIds
+            .map((id) => filesRef.current.get(id))
+            .filter((file): file is File => Boolean(file)),
+        };
+      }),
+    );
+  }
+
   // Store StirlingFiles in filesRef using their existing IDs (no ID generation needed)
   for (let i = 0; i < outputStirlingFiles.length; i++) {
     const stirlingFile = outputStirlingFiles[i];
@@ -947,8 +969,11 @@ function reconcilePort(
   return {
     getStub: (fileId) => stateRef.current.files.byId[fileId],
     listStubs: () => Object.values(stateRef.current.files.byId),
-    putFile: (fileId, file) =>
-      filesRef.current.set(fileId, createStirlingFile(file, fileId)),
+    putFile: (fileId, file) => {
+      // New bytes under the same id: drop the old Purview state so detection reruns.
+      purview()?.forgetRightsManagedPdfs([fileId]);
+      filesRef.current.set(fileId, createStirlingFile(file, fileId));
+    },
     updateStub: (fileId, updates) =>
       lifecycleManager.updateStirlingFileStub(fileId, updates, stateRef),
     dropFile: (fileId) => lifecycleManager.removeFiles([fileId], stateRef),
@@ -986,7 +1011,12 @@ export async function reconcileOpenFilesAt(
  */
 export async function addStirlingFileStubs(
   stirlingFileStubs: StirlingFileStub[],
-  options: { insertAfterPageId?: string; selectFiles?: boolean } = {},
+  options: {
+    insertAfterPageId?: string;
+    selectFiles?: boolean;
+    /** Stamp lastOpenedAt so Recents surfaces the file. Off for session restore, which the user didn't ask for. */
+    recordOpen?: boolean;
+  } = {},
   stateRef: React.MutableRefObject<FileContextState>,
   filesRef: React.MutableRefObject<Map<FileId, File>>,
   dispatch: React.Dispatch<FileContextAction>,
@@ -1034,6 +1064,20 @@ export async function addStirlingFileStubs(
       // Store insertion position if provided
       if (options.insertAfterPageId !== undefined) {
         record.insertAfterPageId = options.insertAfterPageId;
+      }
+
+      // The library list re-reads storage once the file lands in the workbench,
+      // so the stamp has to commit before the ADD_FILES dispatch below. Best
+      // effort: a lost stamp only costs Recents order, never the open.
+      let openStamp: Promise<unknown> = Promise.resolve();
+      if (options.recordOpen !== false) {
+        const lastOpenedAt = Date.now();
+        record.lastOpenedAt = lastOpenedAt;
+        openStamp = Promise.resolve()
+          .then(() => fileStorage.updateFileMetadata(stub.id, { lastOpenedAt }))
+          .catch((error) =>
+            console.warn(`Failed to record open of ${stub.id}:`, error),
+          );
       }
 
       // Clear loading indicator after first file appears
@@ -1089,6 +1133,8 @@ export async function addStirlingFileStubs(
           return;
         }
 
+        if (decision.contentReplaced)
+          purview()?.forgetRightsManagedPdfs([fileId]);
         filesRef.current.set(fileId, stirlingFile);
         bindPdfAccess(stirlingFile, fileId);
         Object.assign(record, decision.updates);
@@ -1103,6 +1149,7 @@ export async function addStirlingFileStubs(
             isEncrypted: await FileAnalyzer.isPDFEncrypted(stirlingFile),
           };
         }
+        await openStamp;
         if (filesRef.current.get(fileId) !== stirlingFile) return;
         bindPdfAccess(stirlingFile, fileId);
         dispatch({

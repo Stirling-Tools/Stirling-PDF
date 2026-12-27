@@ -27,6 +27,7 @@ import {
   sampleBackground,
   type PixelPatch,
 } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
+import { markArtifact } from "@editor/tools/pdfTextEditor/pdfium/PdfiumTagMarks";
 import {
   inkBesideOcr,
   lineExtent,
@@ -208,6 +209,28 @@ function runWords(run: TextRun) {
   };
 }
 
+function scanLineSlots(
+  run: TextRun,
+  lineCount: number,
+  own: ReturnType<typeof runWords>,
+) {
+  if (run.paragraphLineSlots.length === lineCount)
+    return run.paragraphLineSlots;
+  if (lineCount === 1)
+    return [
+      {
+        baselineY: run.matrix.f,
+        containerPtr: run.containerPtr,
+        fontSize: run.fontSize,
+        mergedFromPtrs: own.ptrs,
+        mergedFromTexts: own.texts,
+        mergedFromBounds: own.bounds,
+        mergedFromCharStarts: own.starts,
+      },
+    ];
+  return null;
+}
+
 function fontOf(m: WrappedPdfiumModule, ptr: number): number {
   try {
     return m.FPDFTextObj_GetFont(ptr);
@@ -290,22 +313,7 @@ export function captureScanEdit(
   if (frame) return captureRotatedScanEdit(m, run, frame);
   const texts = run.text.split("\n");
   const own = runWords(run);
-  const slots =
-    run.paragraphLineSlots.length === texts.length
-      ? run.paragraphLineSlots
-      : texts.length === 1
-        ? [
-            {
-              baselineY: run.matrix.f,
-              containerPtr: run.containerPtr,
-              fontSize: run.fontSize,
-              mergedFromPtrs: own.ptrs,
-              mergedFromTexts: own.texts,
-              mergedFromBounds: own.bounds,
-              mergedFromCharStarts: own.starts,
-            },
-          ]
-        : null;
+  const slots = scanLineSlots(run, texts.length, own);
   if (!slots) return null;
   const top = run.bounds.y + run.bounds.height;
   const height = Math.max(2, top - slots[0].baselineY);
@@ -737,8 +745,14 @@ function lookOf(
   );
   return {
     ink: span.ink.fill,
-    weight: Math.abs(stroke) < LOOK_STROKE ? 0 : stroke > 0 ? -1 : 1,
+    weight: strokeWeight(stroke),
   };
+}
+
+function strokeWeight(stroke: number): number {
+  if (Math.abs(stroke) < LOOK_STROKE) return 0;
+  if (stroke > 0) return -1;
+  return 1;
 }
 
 function lineLookStyle(
@@ -1292,7 +1306,9 @@ function renderUprightScanEdit(
     };
     const paper = ink?.paper ?? sampleBackground(m, page, rect).fill;
     const ptr = emitFillRect(m, page, rect, paper, 0);
-    if (ptr) state.created.push(ptr);
+    if (!ptr) return;
+    markArtifact(m, doc.docPtr, ptr);
+    state.created.push(ptr);
   };
   for (const w of layout.removed) if (!keptScan.has(w)) coverWord(w);
   for (const k of moving) coverWord(k.word);

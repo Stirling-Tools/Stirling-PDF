@@ -7,6 +7,7 @@ import type {
 import type { SelectionState } from "@editor/tools/pdfTextEditor/types";
 import {
   accessibilityProgress,
+  graphicHolding,
   nextTodo,
   previousTodo,
   type AccessibilityProgress,
@@ -21,7 +22,7 @@ import {
 } from "@editor/tools/pdfTextEditor/util/reviewCardScroll";
 
 export interface ReviewProgress extends AccessibilityProgress {
-  /** The selected item, when exactly one text block or image is selected. */
+  /** The selected item, when exactly one text block, image, form field or comment is selected. */
   current: ReviewItem | null;
   /** The next item still to do after the selection, or null when none is left. */
   next: ReviewItem | null;
@@ -57,16 +58,20 @@ export function useAccessibilityProgress(
     return readAllPagesInBackground(store);
   }, [state.hasDocument, store]);
 
+  // A comment's tagging depends on the PDF/UA claim, which changes no page.
   const progress = useMemo(
     () => (doc ? accessibilityProgress(doc, state.pages) : EMPTY),
-    [doc, state.pages],
+    [doc, state.pages, state.conformanceClaim],
   );
 
-  const currentId = selectedId(selection);
   const current = useMemo(
-    () => progress.items.find((i) => i.id === currentId) ?? null,
-    [progress.items, currentId],
+    () => selectedItem(progress.items, selection),
+    [progress.items, selection],
   );
+  const currentId =
+    current?.id ??
+    graphicHolding(progress.items, selection.shapeIds)?.id ??
+    selectedId(selection);
   const next = useMemo(
     () => nextTodo(progress.items, currentId),
     [progress.items, currentId],
@@ -98,8 +103,21 @@ export function useAccessibilityProgress(
 /** Selects `item` and brings it on screen: level with the review card while it is open, else centred. */
 export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
   if (reviewCard.open) holdCardWhileStepping();
-  if (item.kind === "text") store.selection.selectOne(item.id);
-  else store.selection.selectImage(item.id);
+  switch (item.kind) {
+    case "text":
+      store.selection.selectOne(item.id);
+      break;
+    case "image":
+      store.selection.selectImage(item.id);
+      break;
+    case "graphic":
+      store.selection.selectMany([], false, [], item.shapeIds ?? [item.id]);
+      break;
+    case "formField":
+    case "comment":
+      store.selection.selectAnnotation(item.id);
+      break;
+  }
   // The page may mount only after the reveal scrolls it near the screen.
   window.requestAnimationFrame(() =>
     reviewCard.open
@@ -108,7 +126,30 @@ export function selectReviewItem(store: EditorStore, item: ReviewItem): void {
   );
 }
 
+/** The item the selection is: one text block or image, or every shape of one graphic. */
+function selectedItem(
+  items: readonly ReviewItem[],
+  selection: SelectionState,
+): ReviewItem | null {
+  const id = selectedId(selection);
+  if (id !== null) return items.find((i) => i.id === id) ?? null;
+  const { runIds, imageIds, shapeIds } = selection;
+  if (runIds.length > 0 || imageIds.length > 0 || shapeIds.length === 0) {
+    return null;
+  }
+  const chosen = new Set(shapeIds);
+  return (
+    items.find(
+      (i) =>
+        i.kind === "graphic" &&
+        i.shapeIds?.length === chosen.size &&
+        i.shapeIds.every((s) => chosen.has(s)),
+    ) ?? null
+  );
+}
+
 function selectedId(selection: SelectionState): string | null {
+  if (selection.annotationId !== null) return selection.annotationId;
   const count = selection.runIds.length + selection.imageIds.length;
   if (count !== 1) return null;
   return selection.runIds[0] ?? selection.imageIds[0] ?? null;

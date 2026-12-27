@@ -36,25 +36,10 @@ export const useRedactWordsTips = (): SidebarTooltipContent => {
     },
     tips: [
       {
-        title: t("redact.tooltip.words.description.title", "Text Matching"),
+        title: t("redact.auto.wordsToRedact.title", "Words to Redact"),
         description: t(
-          "redact.tooltip.words.description.text",
-          "Enter words or phrases to find and redact in your document. Each word will be searched for separately.",
-        ),
-        bullets: [
-          t("redact.tooltip.words.bullet1", "Add one word at a time"),
-          t(
-            "redact.tooltip.words.bullet2",
-            "Press Enter or click 'Add Another' to add",
-          ),
-          t("redact.tooltip.words.bullet3", "Click × to remove words"),
-        ],
-      },
-      {
-        title: t("redact.tooltip.words.examples.title", "Common Examples"),
-        description: t(
-          "redact.tooltip.words.examples.text",
-          "Typical words to redact include: bank details, email addresses, or specific names.",
+          "redact.auto.wordsToRedact.info",
+          "Each word or phrase is found and redacted on its own, for example Confidential or Top-Secret.",
         ),
       },
     ],
@@ -123,7 +108,7 @@ export const useRedactAdvancedTips = (): SidebarTooltipContent => {
         ),
         description: t(
           "redact.tooltip.advanced.convert.text",
-          "Converts the PDF to an image-based PDF after redaction. This ensures text behind redaction boxes is completely removed and unrecoverable.",
+          "Turns every page into an image after redaction; matched text is already removed without this, so use it only if you want no selectable text left.",
         ),
       },
     ],
@@ -156,15 +141,15 @@ export const useRedactManualTips = (): SidebarTooltipContent => {
         ),
       },
       {
-        title: t("redact.tooltip.manual.apply.title", "Apply Redactions"),
+        title: t("redact.tooltip.manual.apply.title", "Save Redactions"),
         description: t(
           "redact.tooltip.manual.apply.text",
-          "After marking content, click 'Apply' to permanently redact all marked areas. The pending count shows how many redactions are ready to be applied.",
+          "After marking content, click 'Save' to permanently redact all marked areas. You'll be asked to confirm first.",
         ),
         bullets: [
           t(
             "redact.tooltip.manual.apply.bullet1",
-            "Mark as many areas as needed before applying",
+            "Mark as many areas as needed before saving",
           ),
           t(
             "redact.tooltip.manual.apply.bullet2",
@@ -172,7 +157,7 @@ export const useRedactManualTips = (): SidebarTooltipContent => {
           ),
           t(
             "redact.tooltip.manual.apply.bullet3",
-            "Redactions cannot be undone after applying",
+            "Redactions cannot be undone after saving. The unredacted file stays in the version history",
           ),
         ],
       },

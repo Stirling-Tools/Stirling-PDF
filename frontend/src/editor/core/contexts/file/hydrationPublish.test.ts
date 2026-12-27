@@ -17,7 +17,10 @@ const generateThumbnailPairWithMetadata = vi.hoisted(() =>
   vi.fn(() => new Promise(() => {})),
 );
 vi.mock("@editor/services/fileStorage", () => ({
-  fileStorage: { getStirlingFile },
+  fileStorage: {
+    getStirlingFile,
+    updateFileMetadata: vi.fn().mockResolvedValue(true),
+  },
 }));
 /** The stall under test: the page parse never settles. */
 vi.mock("@editor/utils/thumbnailUtils", () => ({

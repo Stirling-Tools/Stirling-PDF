@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
 const sdk = vi.hoisted(() => ({
   auth: { signOut: vi.fn().mockResolvedValue({ error: null }) },
