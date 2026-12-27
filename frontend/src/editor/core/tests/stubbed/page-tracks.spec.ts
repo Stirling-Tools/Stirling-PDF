@@ -1039,6 +1039,10 @@ test.describe("Page Editor tracks", () => {
       // A hovered page's pill hangs below it, but stops at the next row.
       const first = page.locator("[data-page-id]").first();
       await first.hover();
+      // A page's controls follow it in once it has rendered.
+      await expect(
+        first.locator('[data-hover-action-menu="true"]'),
+      ).toBeAttached();
       const overlap = await first.evaluate((tile) => {
         const pill = tile.querySelector('[class*="pagePill"]');
         const box = tile.getBoundingClientRect();
@@ -1445,12 +1449,16 @@ test.describe("Page Editor tracks", () => {
           }
           if (!view) throw new Error("the page has no scroller");
           const room = view.getBoundingClientRect();
-          const area = element
-            .querySelector("[data-page-area]")!
-            .getBoundingClientRect();
+          const areaOf = (tile: Element) =>
+            tile.querySelector("[data-page-area]")!.getBoundingClientRect();
+          const isWhole = (area: DOMRect) =>
+            area.top >= room.top && area.bottom <= room.bottom;
           return {
-            width: area.width,
-            whole: area.top >= room.top && area.bottom <= room.bottom,
+            width: areaOf(element).width,
+            whole: isWhole(areaOf(element)),
+            anyWhole: [...document.querySelectorAll("[data-page-id]")].some(
+              (tile) => isWhole(areaOf(tile)),
+            ),
             columns: new Set(
               [...document.querySelectorAll("[data-page-id]")].map((other) =>
                 Math.round(other.getBoundingClientRect().left),
@@ -1501,10 +1509,11 @@ test.describe("Page Editor tracks", () => {
         .toBe(2);
       await page.keyboard.up("Control");
 
-      // The buttons stop at the whole page, then at full width.
+      // The buttons stop at the whole page, then at full width. They zoom on
+      // the middle of the view, here the gap between two pages, so either of
+      // the two can be the one shown.
       await zoomIn.click();
-      await expect.poll(async () => (await look()).whole).toBe(true);
-      expect((await look()).columns).toBe(1);
+      await expect.poll(look).toMatchObject({ columns: 1, anyWhole: true });
       await zoomIn.click();
       await expect
         .poll(async () => (await look()).width)
