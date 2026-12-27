@@ -81,7 +81,13 @@ describe("processAutoFormDetection", () => {
     stop();
 
     expect(seen).toEqual([
-      { total: 11, byType: { text: 8, checkbox: 3 }, pagesWithFields: 1 },
+      {
+        total: 11,
+        byType: { text: 8, checkbox: 3 },
+        pagesWithFields: 1,
+        occupied: 0,
+        unchecked: 0,
+      },
     ]);
   });
 

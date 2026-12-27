@@ -10,6 +10,8 @@ import {
   decodePDFRawStream,
 } from "@cantoo/pdf-lib";
 import type { PdfAttachmentObject } from "@embedpdf/models";
+import { getDocumentFacts } from "@editor/services/documentFacts";
+import { loadPurview, purviewEnabled } from "@editor/services/purview";
 
 // Reads a portfolio's members from the file's own bytes. The viewer's attachment
 // capability only covers the open document, which stops being the portfolio.
@@ -150,6 +152,24 @@ export async function readPortfolioMembers(
 ): Promise<PdfAttachmentObject[] | null> {
   const remembered = answers.get(file);
   if (remembered !== undefined) return remembered;
+
+  // A portfolio carries its members as embedded files; without any there is
+  // nothing to list, and no reason to parse the whole document to find out.
+  const facts = await getDocumentFacts(file);
+  if (facts && facts.attachmentCount === 0) {
+    // The reader has moved off any portfolio still parsed here.
+    cache = null;
+    answers.set(file, null);
+    return null;
+  }
+
+  if (
+    purviewEnabled() &&
+    (await (await loadPurview())?.isMicrosoftProtectedPdf(file))
+  ) {
+    answers.set(file, null);
+    return null;
+  }
 
   const loaded = await open(file);
   if (!loaded || !loaded.isPortfolio) {

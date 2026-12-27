@@ -42,6 +42,16 @@ describe("analyzePageFonts", () => {
     expect(fonts.every((f) => f.status === "standard")).toBe(true);
   });
 
+  it("reads a comma before the style, as Windows PDFs name Arial and Times", () => {
+    const fonts = analyzePageFonts([
+      mkPage(0, [
+        mkRun("a", "pdf:11:Arial,Bold"),
+        mkRun("b", "pdf:12:TimesNewRoman,BoldItalic"),
+      ]),
+    ]);
+    expect(fonts.map((f) => f.status)).toEqual(["standard", "standard"]);
+  });
+
   it("classifies a fully embedded non-subset font as embedded", () => {
     const fonts = analyzePageFonts([
       mkPage(0, [mkRun("a", "pdf:2212776:LMRoman12", false)]),

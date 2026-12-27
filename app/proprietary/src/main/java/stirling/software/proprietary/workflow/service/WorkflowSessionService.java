@@ -25,7 +25,19 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1Integer;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1Sequence;
+import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
+import org.bouncycastle.asn1.misc.ScryptParams;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
+import org.bouncycastle.asn1.pkcs.PBES2Parameters;
+import org.bouncycastle.asn1.pkcs.PBKDF2Params;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.openssl.PEMDecryptorProvider;
 import org.bouncycastle.openssl.PEMEncryptedKeyPair;
 import org.bouncycastle.openssl.PEMKeyPair;
@@ -51,6 +63,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.LicenseServiceInterface;
+import stirling.software.common.util.KeyDerivationLimits;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.storage.crypto.StorageEncryptionErrors;
@@ -62,6 +75,8 @@ import stirling.software.proprietary.storage.provider.StorageProvider;
 import stirling.software.proprietary.storage.provider.StoredObject;
 import stirling.software.proprietary.storage.repository.StoredFileRepository;
 import stirling.software.proprietary.workflow.dto.ParticipantRequest;
+import stirling.software.proprietary.workflow.dto.SignDocumentRequest;
+import stirling.software.proprietary.workflow.dto.StampAppearanceRequest;
 import stirling.software.proprietary.workflow.dto.WetSignatureMetadata;
 import stirling.software.proprietary.workflow.dto.WorkflowCreationRequest;
 import stirling.software.proprietary.workflow.model.ParticipantStatus;
@@ -95,6 +110,18 @@ public class WorkflowSessionService {
     private static final Set<String> SIGNER_ONLY_METADATA_KEYS =
             Set.of("wetSignatures", "certificateSubmission");
 
+    private static final Set<ASN1ObjectIdentifier> ALLOWED_PBKDF2_PRFS =
+            Set.of(
+                    PKCSObjectIdentifiers.id_hmacWithSHA1,
+                    PKCSObjectIdentifiers.id_hmacWithSHA224,
+                    PKCSObjectIdentifiers.id_hmacWithSHA256,
+                    PKCSObjectIdentifiers.id_hmacWithSHA384,
+                    PKCSObjectIdentifiers.id_hmacWithSHA512,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_224,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_256,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_384,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_512);
+
     private final WorkflowSessionRepository workflowSessionRepository;
     private final WorkflowParticipantRepository workflowParticipantRepository;
     private final StoredFileRepository storedFileRepository;
@@ -107,6 +134,7 @@ public class WorkflowSessionService {
     private final LicenseServiceInterface licenseService;
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final ApplicationEventPublisher eventPublisher;
+    private final SigningAppearanceService signingAppearanceService;
 
     /**
      * Personal account certificates require a paid entitlement; organization certificates do not.
@@ -938,6 +966,11 @@ public class WorkflowSessionService {
             dto.setLocation(null);
             dto.setShowLogo(false);
         }
+        SigningAppearanceService.SessionStamp stamp =
+                SigningAppearanceService.SessionStamp.of(session);
+        dto.setShowCertificateDetails(stamp.showCertificateDetails());
+        dto.setIncludeSummaryPage(stamp.includeSummaryPage());
+        dto.setClaimedFields(SigningAppearanceService.claimedFields(session, participant));
 
         return dto;
     }
@@ -990,13 +1023,6 @@ public class WorkflowSessionService {
         WorkflowSession session = lockSession(sessionId);
         WorkflowParticipant participant = getParticipantForUser(session, user);
         ensureParticipantCanRespond(participant);
-        ensureCertificateTypeAllowed(request.getCertType());
-        ensureCertificateFilesPresent(
-                request.getCertType(),
-                request.getP12File(),
-                request.getJksFile(),
-                request.getPrivateKeyFile(),
-                request.getCertFile());
 
         // Build metadata JSON containing certificate submission and wet signature data
         // Merge with existing metadata if present (preserves owner-configured appearance
@@ -1010,96 +1036,15 @@ public class WorkflowSessionService {
             metadata.keySet().removeAll(SIGNER_ONLY_METADATA_KEYS);
         }
 
-        // 1. Validate certificate before storing — throws 400 if invalid, expired, or wrong
-        // password
-        if (request.getCertType() != null
-                && !"SERVER".equalsIgnoreCase(request.getCertType())
-                && request.getP12File() != null
-                && !request.getP12File().isEmpty()) {
-            try {
-                certificateSubmissionValidator.validateAndExtractInfo(
-                        request.getP12File().getBytes(),
-                        request.getCertType(),
-                        request.getPassword());
-            } catch (ResponseStatusException e) {
-                throw e;
-            } catch (IOException e) {
-                log.error("Failed to read P12 keystore file for validation", e);
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Failed to process certificate file");
-            }
-        }
-
-        // Validate an uploaded JKS keystore too (same early rejection as P12/PFX).
-        if ("JKS".equalsIgnoreCase(request.getCertType())
-                && request.getJksFile() != null
-                && !request.getJksFile().isEmpty()) {
-            try {
-                certificateSubmissionValidator.validateAndExtractInfo(
-                        request.getJksFile().getBytes(), "JKS", request.getPassword());
-            } catch (ResponseStatusException e) {
-                throw e;
-            } catch (IOException e) {
-                log.error("Failed to read JKS keystore file for validation", e);
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Failed to process certificate file");
-            }
-        }
-
-        // 2. Store certificate submission data
-        Map<String, Object> certSubmission = new HashMap<>();
-        certSubmission.put("password", metadataEncryptionService.encrypt(request.getPassword()));
-
-        if ("PEM".equalsIgnoreCase(request.getCertType())) {
-            // PEM uploads are a separate private key + certificate, not a keystore. Convert them to
-            // a PKCS12 keystore here so finalization signs via the standard PKCS12 path.
-            byte[] p12 =
-                    buildPkcs12FromPem(
-                            request.getPrivateKeyFile(),
-                            request.getCertFile(),
-                            request.getPassword());
-            // Give PEM the same early validation (expiry, key recovery, test-sign) as uploaded
-            // PKCS12/JKS keystores, so an expired or unusable cert is rejected now rather than at
-            // finalization.
-            certificateSubmissionValidator.validateAndExtractInfo(
-                    p12, "PKCS12", request.getPassword());
-            certSubmission.put("certType", "PKCS12");
-            // Store the keystore encrypted at rest.
-            certSubmission.put("p12Keystore", metadataEncryptionService.encryptBytes(p12));
-        } else {
-            certSubmission.put("certType", request.getCertType());
-            // Encrypt the uploaded keystore at rest: PKCS12/PFX → p12Keystore, JKS → jksKeystore.
-            if (request.getP12File() != null && !request.getP12File().isEmpty()) {
-                try {
-                    certSubmission.put(
-                            "p12Keystore",
-                            metadataEncryptionService.encryptBytes(
-                                    request.getP12File().getBytes()));
-                } catch (IOException e) {
-                    log.error("Failed to read P12 keystore file", e);
-                    throw new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST, "Failed to process certificate file");
-                }
-            } else if (request.getJksFile() != null && !request.getJksFile().isEmpty()) {
-                try {
-                    certSubmission.put(
-                            "jksKeystore",
-                            metadataEncryptionService.encryptBytes(
-                                    request.getJksFile().getBytes()));
-                } catch (IOException e) {
-                    log.error("Failed to read JKS keystore file", e);
-                    throw new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST, "Failed to process certificate file");
-                }
-            }
-        }
-
-        // Note: Signature appearance settings (showSignature, pageNumber, location, reason,
-        // showLogo)
-        // may already be in metadata if owner configured them when adding participant.
-        // If not present, the finalization process will use defaults.
-
-        metadata.put("certificateSubmission", certSubmission);
+        ensureCertificateTypeAllowed(request.getCertType());
+        ensureCertificateFilesPresent(
+                request.getCertType(),
+                request.getP12File(),
+                request.getJksFile(),
+                request.getPrivateKeyFile(),
+                request.getCertFile());
+        metadata.put("certificateSubmission", keystoreSubmission(request));
+        captureStampAppearance(session, participant, request, metadata);
 
         // 2. Parse wet signatures from JSON string if provided
         if (request.getWetSignaturesData() != null && !request.getWetSignaturesData().isBlank()) {
@@ -1168,6 +1113,122 @@ public class WorkflowSessionService {
                 "User {} signed document in session {} - certificate and signature data stored",
                 user.getUsername(),
                 sessionId);
+    }
+
+    /** Checks an uploaded or server-held certificate and returns what to store for it. */
+    private Map<String, Object> keystoreSubmission(SignDocumentRequest request) {
+        // 1. Validate certificate before storing — throws 400 if invalid, expired, or wrong
+        // password
+        if (request.getCertType() != null
+                && !"SERVER".equalsIgnoreCase(request.getCertType())
+                && request.getP12File() != null
+                && !request.getP12File().isEmpty()) {
+            try {
+                certificateSubmissionValidator.validateAndExtractInfo(
+                        request.getP12File().getBytes(),
+                        request.getCertType(),
+                        request.getPassword());
+            } catch (ResponseStatusException e) {
+                throw e;
+            } catch (IOException e) {
+                log.error("Failed to read P12 keystore file for validation", e);
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Failed to process certificate file");
+            }
+        }
+
+        // Validate an uploaded JKS keystore too (same early rejection as P12/PFX).
+        if ("JKS".equalsIgnoreCase(request.getCertType())
+                && request.getJksFile() != null
+                && !request.getJksFile().isEmpty()) {
+            try {
+                certificateSubmissionValidator.validateAndExtractInfo(
+                        request.getJksFile().getBytes(), "JKS", request.getPassword());
+            } catch (ResponseStatusException e) {
+                throw e;
+            } catch (IOException e) {
+                log.error("Failed to read JKS keystore file for validation", e);
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Failed to process certificate file");
+            }
+        }
+
+        Map<String, Object> certSubmission = new HashMap<>();
+        certSubmission.put("password", metadataEncryptionService.encrypt(request.getPassword()));
+
+        if ("PEM".equalsIgnoreCase(request.getCertType())) {
+            // PEM uploads are a separate private key + certificate, not a keystore. Convert them to
+            // a PKCS12 keystore here so finalization signs via the standard PKCS12 path.
+            byte[] p12 =
+                    buildPkcs12FromPem(
+                            request.getPrivateKeyFile(),
+                            request.getCertFile(),
+                            request.getPassword());
+            // Give PEM the same early validation (expiry, key recovery, test-sign) as uploaded
+            // PKCS12/JKS keystores, so an expired or unusable cert is rejected now rather than at
+            // finalization.
+            certificateSubmissionValidator.validateAndExtractInfo(
+                    p12, "PKCS12", request.getPassword());
+            certSubmission.put("certType", "PKCS12");
+            // Store the keystore encrypted at rest.
+            certSubmission.put("p12Keystore", metadataEncryptionService.encryptBytes(p12));
+        } else {
+            certSubmission.put("certType", request.getCertType());
+            // Encrypt the uploaded keystore at rest: PKCS12/PFX → p12Keystore, JKS → jksKeystore.
+            if (request.getP12File() != null && !request.getP12File().isEmpty()) {
+                try {
+                    certSubmission.put(
+                            "p12Keystore",
+                            metadataEncryptionService.encryptBytes(
+                                    request.getP12File().getBytes()));
+                } catch (IOException e) {
+                    log.error("Failed to read P12 keystore file", e);
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Failed to process certificate file");
+                }
+            } else if (request.getJksFile() != null && !request.getJksFile().isEmpty()) {
+                try {
+                    certSubmission.put(
+                            "jksKeystore",
+                            metadataEncryptionService.encryptBytes(
+                                    request.getJksFile().getBytes()));
+                } catch (IOException e) {
+                    log.error("Failed to read JKS keystore file", e);
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST, "Failed to process certificate file");
+                }
+            }
+        }
+
+        certSubmission.put("reason", request.getReason());
+        certSubmission.put("location", request.getLocation());
+        return certSubmission;
+    }
+
+    /** Stores the participant's checked stamp, or drops it when the session draws none. */
+    public void captureStampAppearance(
+            WorkflowSession session,
+            WorkflowParticipant participant,
+            StampAppearanceRequest request,
+            Map<String, Object> metadata) {
+        if (!SigningAppearanceService.SessionStamp.of(session).stampsShown()) {
+            metadata.remove(SigningAppearanceService.METADATA_KEY);
+            return;
+        }
+        try {
+            Map<String, Object> stamp =
+                    signingAppearanceService.capture(
+                            session, participant, request, getOriginalFile(session.getSessionId()));
+            if (stamp == null) {
+                metadata.remove(SigningAppearanceService.METADATA_KEY);
+            } else {
+                metadata.put(SigningAppearanceService.METADATA_KEY, stamp);
+            }
+        } catch (IOException e) {
+            log.error("Could not check the stamp for session {}", session.getSessionId(), e);
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR, "Could not check the signature placement");
+        }
     }
 
     /**
@@ -1253,6 +1314,11 @@ public class WorkflowSessionService {
             PrivateKeyInfo keyInfo;
             switch (pemObject) {
                 case PKCS8EncryptedPrivateKeyInfo encrypted -> {
+                    if (!hasSupportedEncryptionParameters(encrypted.getEncryptionAlgorithm())) {
+                        throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "Unsupported PEM private key encryption parameters");
+                    }
                     InputDecryptorProvider decryptor =
                             new JceOpenSSLPKCS8DecryptorProviderBuilder().build(password);
                     keyInfo = encrypted.decryptPrivateKeyInfo(decryptor);
@@ -1270,6 +1336,47 @@ public class WorkflowSessionService {
             }
             return converter.getPrivateKey(keyInfo);
         }
+    }
+
+    private static boolean hasSupportedEncryptionParameters(AlgorithmIdentifier encryption) {
+        ASN1Encodable parameters = encryption.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        try {
+            if (PKCSObjectIdentifiers.id_PBES2.equals(encryption.getAlgorithm())) {
+                return hasSupportedKeyDerivation(
+                        PBES2Parameters.getInstance(parameters).getKeyDerivationFunc());
+            }
+            ASN1Sequence pbeParameters = ASN1Sequence.getInstance(parameters);
+            return pbeParameters.size() == 2
+                    && KeyDerivationLimits.allowsIterations(
+                            ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue());
+        } catch (RuntimeException e) {
+            // BouncyCastle's ASN.1 parsers report malformed input with several unchecked types,
+            // not only IllegalArgumentException.
+            return false;
+        }
+    }
+
+    private static boolean hasSupportedKeyDerivation(KeyDerivationFunc kdf) {
+        ASN1Encodable parameters = kdf.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        if (PKCSObjectIdentifiers.id_PBKDF2.equals(kdf.getAlgorithm())) {
+            PBKDF2Params pbkdf2 = PBKDF2Params.getInstance(parameters);
+            return ALLOWED_PBKDF2_PRFS.contains(pbkdf2.getPrf().getAlgorithm())
+                    && KeyDerivationLimits.allowsIterations(pbkdf2.getIterationCount());
+        }
+        if (MiscObjectIdentifiers.id_scrypt.equals(kdf.getAlgorithm())) {
+            ScryptParams scrypt = ScryptParams.getInstance(parameters);
+            return KeyDerivationLimits.allowsScrypt(
+                    scrypt.getCostParameter(),
+                    scrypt.getBlockSize(),
+                    scrypt.getParallelizationParameter());
+        }
+        return false;
     }
 
     /** Helper class to wrap byte array as MultipartFile. */

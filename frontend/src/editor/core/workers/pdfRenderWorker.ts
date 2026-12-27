@@ -4,13 +4,19 @@
  * the client shuts it down when idle.
  */
 import type { WrappedPdfiumModule } from "@embedpdf/pdfium";
+import {
+  FontFallbackManager,
+  type FontFallbackConfig,
+} from "@embedpdf/engines/pdfium";
 import { initWorkerPdfium } from "@editor/workers/initWorkerPdfium";
 import {
   closeMemoryDocument,
   openMemoryDocument,
   PdfiumOpenFailure,
+  readDocumentFacts,
   renderFirstPage,
   renderPageDataUrl,
+  type DocumentFacts,
   type FirstPageRender,
   type MemoryDocument,
   type RenderPdfiumPageOptions,
@@ -22,6 +28,8 @@ export type PdfRenderRequest =
       type: "init";
       wasmUrl: string;
       wasmModule: WebAssembly.Module | null;
+      /** Built on the main thread: the font base URL needs the page's origin. */
+      fontFallback: FontFallbackConfig | null;
     }
   | {
       id: number;
@@ -45,7 +53,8 @@ export type PdfRenderRequest =
       scale: number;
       render: RenderPdfiumPageOptions;
     }
-  | { id: number; type: "release"; key: string };
+  | { id: number; type: "release"; key: string }
+  | { id: number; type: "facts"; source: Blob; password: string };
 
 export interface PageRender {
   pageNumber: number;
@@ -57,7 +66,7 @@ export type PdfRenderResponse =
   | {
       id: number;
       ok: true;
-      result?: FirstPageRender | PageRender[];
+      result?: FirstPageRender | PageRender[] | DocumentFacts;
     }
   | {
       id: number;
@@ -73,12 +82,26 @@ export type PdfRenderResponse =
 const MAX_OPEN_DOCUMENTS = 3;
 
 let modulePromise: Promise<WrappedPdfiumModule> | null = null;
-let wasm: { url: string; module: WebAssembly.Module | null } | null = null;
+let wasm: {
+  url: string;
+  module: WebAssembly.Module | null;
+  fontFallback: FontFallbackConfig | null;
+} | null = null;
+// Kept referenced: PDFium calls back into it for every non-embedded font.
+let fontFallbackManager: FontFallbackManager | null = null;
 const openDocuments = new Map<string, { doc: MemoryDocument; source: Blob }>();
 
 function pdfium(): Promise<WrappedPdfiumModule> {
   if (!wasm) throw new Error("PDF render worker used before init");
-  modulePromise ??= initWorkerPdfium(wasm.url, wasm.module);
+  const { fontFallback } = wasm;
+  modulePromise ??= initWorkerPdfium(wasm.url, wasm.module).then((m) => {
+    // Without it, text in non-embedded fonts (CJK, Arabic) renders blank.
+    if (fontFallback) {
+      fontFallbackManager = new FontFallbackManager(fontFallback);
+      fontFallbackManager.initialize(m);
+    }
+    return m;
+  });
   return modulePromise;
 }
 
@@ -119,10 +142,14 @@ async function documentFor(
 
 async function handle(
   request: PdfRenderRequest,
-): Promise<FirstPageRender | PageRender[] | undefined> {
+): Promise<FirstPageRender | PageRender[] | DocumentFacts | undefined> {
   switch (request.type) {
     case "init":
-      wasm = { url: request.wasmUrl, module: request.wasmModule };
+      wasm = {
+        url: request.wasmUrl,
+        module: request.wasmModule,
+        fontFallback: request.fontFallback,
+      };
       // Started here so a PDFium that cannot load fails the start, which sends
       // rendering to the main thread, rather than every render after it.
       await pdfium();
@@ -178,6 +205,21 @@ async function handle(
         }
       }
       return results;
+    }
+    case "facts": {
+      const m = await pdfium();
+      // FPDF_LoadMemDocument reads the cross-reference table, not the pages,
+      // so this costs the copy and little else.
+      const doc = openMemoryDocument(
+        m,
+        await readBytes(request.source),
+        request.password,
+      );
+      try {
+        return readDocumentFacts(m, doc.docPtr);
+      } finally {
+        closeMemoryDocument(m, doc);
+      }
     }
     case "release": {
       if (modulePromise) closeDocument(await modulePromise, request.key);

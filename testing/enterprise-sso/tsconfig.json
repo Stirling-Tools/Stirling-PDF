@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "../../frontend/node_modules/@types"
+    ],
+    "paths": {
+      "@playwright/test": [
+        "../../frontend/node_modules/@playwright/test/index.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "*.mts"
+  ]
+}

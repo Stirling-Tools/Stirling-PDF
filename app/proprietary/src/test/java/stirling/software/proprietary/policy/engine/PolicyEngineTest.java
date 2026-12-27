@@ -15,6 +15,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -28,9 +29,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
 import org.springframework.core.env.StandardEnvironment;
@@ -65,6 +69,8 @@ import stirling.software.common.util.JobContext;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 import stirling.software.proprietary.failure.PolicyFailureRecorder;
+import stirling.software.proprietary.integration.purview.protection.ProtectedPdfDetector;
+import stirling.software.proprietary.integration.purview.protection.ProtectedPdfFixtures;
 import stirling.software.proprietary.policy.asset.InProcessPolicyAssetStore;
 import stirling.software.proprietary.policy.asset.PolicyAssetResolver;
 import stirling.software.proprietary.policy.config.FolderAccessGuard;
@@ -116,6 +122,7 @@ class PolicyEngineTest {
     private final InProcessSourceStore sourceStore = new InProcessSourceStore();
     private final RecordingSink recordingSink = new RecordingSink();
     private PolicyRunRegistry registry;
+    private Function<Optional<ProtectedPdfRuns>, PolicyEngine> engineWith;
     private PolicyEngine engine;
 
     @BeforeEach
@@ -134,19 +141,23 @@ class PolicyEngineTest {
         registry = new PolicyRunRegistry(new ApplicationProperties());
         InlineOutputSink sink = new InlineOutputSink(fileStorage);
         PolicyOutputResolver outputResolver = new PolicyOutputResolver(sourceStore);
-        engine =
-                new PolicyEngine(
-                        executor,
-                        taskManager,
-                        registry,
-                        failureRecorder,
-                        fileStorage,
-                        jobOwnershipService,
-                        List.of(sink, recordingSink),
-                        outputResolver,
-                        resourceMonitor,
-                        jobQueue,
-                        new PolicyAssetResolver(new InProcessPolicyAssetStore()));
+        engineWith =
+                protectedPdfRuns ->
+                        new PolicyEngine(
+                                executor,
+                                taskManager,
+                                registry,
+                                failureRecorder,
+                                fileStorage,
+                                jobOwnershipService,
+                                List.of(sink, recordingSink),
+                                outputResolver,
+                                resourceMonitor,
+                                jobQueue,
+                                new PolicyAssetResolver(new InProcessPolicyAssetStore()),
+                                protectedPdfRuns);
+        // Purview protection is off by default, as on a stock server.
+        engine = engineWith.apply(Optional.empty());
 
         // Identity scoping: the run id is the generated UUID unchanged. Lenient because the
         // resume/cancel tests do not submit a run.
@@ -617,6 +628,61 @@ class PolicyEngineTest {
     }
 
     @Test
+    void withPurviewOffRunsNeverInspectProtection() throws Exception {
+        when(internalApiClient.post(eq(ROTATE), any()))
+                .thenReturn(ResponseEntity.ok(pdf(ProtectedPdfFixtures.plain(), "locked.pdf")));
+        when(fileStorage.storeInputStream(any(InputStream.class), anyString()))
+                .thenReturn(new StoredFile("result", 7L));
+
+        try (MockedStatic<ProtectedPdfDetector> detector = mockStatic(ProtectedPdfDetector.class)) {
+            PolicyRun run =
+                    engine.runPolicy(
+                                    policyOwnedBy("alice"),
+                                    PolicyInputs.of(
+                                            List.of(
+                                                    pdf(
+                                                            ProtectedPdfFixtures.passwordProtected(
+                                                                    ""),
+                                                            "locked.pdf"))),
+                                    PolicyProgressListener.NOOP)
+                            .completion()
+                            .get(10, TimeUnit.SECONDS);
+
+            assertEquals(PolicyRunStatus.COMPLETED, run.getStatus(), run.getError());
+            detector.verifyNoInteractions();
+        }
+        verify(internalApiClient).post(eq(ROTATE), any());
+    }
+
+    @Test
+    void withPurviewOnAPasswordProtectedUploadFailsBeforeAToolCanDropItsProtection()
+            throws Exception {
+        engine = engineWith.apply(Optional.of(ProtectedPdfRunsFixtures.noAccounts()));
+        lenient()
+                .when(internalApiClient.post(eq(ROTATE), any()))
+                .thenReturn(ResponseEntity.ok(pdf(ProtectedPdfFixtures.plain(), "locked.pdf")));
+        lenient()
+                .when(fileStorage.storeInputStream(any(InputStream.class), anyString()))
+                .thenReturn(new StoredFile("unprotected", 7L));
+
+        PolicyRun run =
+                engine.runPolicy(
+                                policyOwnedBy("alice"),
+                                PolicyInputs.of(
+                                        List.of(
+                                                pdf(
+                                                        ProtectedPdfFixtures.passwordProtected(""),
+                                                        "locked.pdf"))),
+                                PolicyProgressListener.NOOP)
+                        .completion()
+                        .get(10, TimeUnit.SECONDS);
+
+        assertEquals(PolicyRunStatus.FAILED, run.getStatus());
+        assertTrue(run.getError().contains("password-protected"), run.getError());
+        verify(internalApiClient, never()).post(anyString(), any());
+    }
+
+    @Test
     void successfulRunRecordsNoFailureEvent() throws Exception {
         when(toolMetadataService.isMultiInput(anyString())).thenReturn(false);
         when(toolMetadataService.shouldUnpackZipResponse(anyString())).thenReturn(false);
@@ -934,7 +1000,11 @@ class PolicyEngineTest {
     }
 
     private static ByteArrayResource pdf(String content, String filename) {
-        return new ByteArrayResource(content.getBytes()) {
+        return pdf(content.getBytes(), filename);
+    }
+
+    private static ByteArrayResource pdf(byte[] content, String filename) {
+        return new ByteArrayResource(content) {
             @Override
             public String getFilename() {
                 return filename;
