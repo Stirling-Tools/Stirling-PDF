@@ -8,6 +8,8 @@ dependencies = []
 [dependency-groups]
 # Runtime dependencies for the AI document engine service.
 engine = [
+    # The `vertex` extra signs in to Google Cloud, for Claude served by Google.
+    "anthropic[vertex]>=2.20.0",
     "cryptography>=50.0.2",
     "fastapi>=0.162.2",
     # Imported directly by stirling.services.runtime; the model SDKs share this client library.

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, assert_never
 
 import httpx2
+from anthropic import AsyncAnthropicVertex
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, infer_model
@@ -75,6 +76,12 @@ def _anthropic_provider(explicit_key: str | None = None) -> AnthropicProvider:
             "(admin AI settings / config push)."
         )
     return AnthropicProvider(api_key=_UNCONFIGURED_ANTHROPIC_KEY, http_client=http_client)
+
+
+def _google_claude_provider() -> AnthropicProvider:
+    """Claude served by Google Cloud: signs in as the workload and stays in the CLOUD_ML_REGION it is given."""
+    client = AsyncAnthropicVertex(http_client=_build_anthropic_http_client())
+    return AnthropicProvider(anthropic_client=client)
 
 
 class _NullContentCoercingTransport(httpx2.AsyncHTTPTransport):
@@ -251,6 +258,8 @@ def _build_model(
         if model_name.startswith("anthropic:"):
             bare_name = model_name.removeprefix("anthropic:")
             return AnthropicModel(bare_name, provider=_anthropic_provider())
+        if model_name.startswith("anthropic-vertex:"):
+            return AnthropicModel(model_name.removeprefix("anthropic-vertex:"), provider=_google_claude_provider())
         if model_name.startswith("openai:"):
             # pydantic-ai maps `openai:` to the Responses API; the config-push path below runs
             # OpenAI on Chat Completions, and both paths should send the same requests.

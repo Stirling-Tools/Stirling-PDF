@@ -61,6 +61,56 @@ class _RecordingAnthropicApi:
         )
 
 
+class _FakeGoogleCredentials:
+    token = "google-token"
+    expired = False
+
+    def refresh(self, request: object) -> None:
+        return None
+
+
+def _google_login(scopes: list[str]) -> tuple[_FakeGoogleCredentials, None]:
+    return _FakeGoogleCredentials(), None
+
+
+@pytest.mark.anyio
+async def test_claude_on_google_stays_on_the_eu_endpoint(
+    app_settings: AppSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    urls: list[str] = []
+    tokens: list[str | None] = []
+    api = _RecordingAnthropicApi()
+
+    def record(request: httpx2.Request) -> httpx2.Response:
+        urls.append(str(request.url))
+        tokens.append(request.headers.get("authorization"))
+        return api(request)
+
+    monkeypatch.setenv("CLOUD_ML_REGION", "eu")
+    monkeypatch.setenv("ANTHROPIC_VERTEX_PROJECT_ID", "my-project")
+    monkeypatch.setattr("google.auth.default", _google_login)
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(record)) as client:
+        monkeypatch.setattr("stirling.services.runtime._build_anthropic_http_client", lambda: client)
+        model = _build_model("anthropic-vertex:claude-haiku-5-5")
+        runtime = build_runtime(app_settings, fast_model=model, smart_model=model)
+
+        await Agent(runtime.smart_model, model_settings=runtime.smart_model_settings).run("hi")
+
+    assert urls == [
+        "https://aiplatform.eu.rep.googleapis.com/v1/projects/my-project/locations/eu"
+        "/publishers/anthropic/models/claude-haiku-5-5:rawPredict"
+    ]
+    assert tokens == ["Bearer google-token"]
+    assert api.sent[0]["thinking"] == {"type": "disabled"}
+
+
+def test_claude_on_google_needs_a_region(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CLOUD_ML_REGION", raising=False)
+
+    with pytest.raises(ValueError, match="CLOUD_ML_REGION"):
+        _build_model("anthropic-vertex:claude-haiku-5-5")
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize(
     ("model_name", "sent_thinking"),
