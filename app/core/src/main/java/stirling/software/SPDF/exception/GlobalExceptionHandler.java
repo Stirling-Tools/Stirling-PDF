@@ -5,8 +5,6 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -36,6 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ExceptionUtils.*;
+import stirling.software.common.util.FailureReason;
 import stirling.software.common.util.RegexPatternUtils;
 
 import tools.jackson.databind.ObjectMapper;
@@ -197,32 +196,14 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
-    // Peer-gone connector exceptions by simple name (no container on the classpath); bare
-    // java.io.EOFException is left out because PDFBox throws it for truncated user input.
-    private static final Set<String> CLIENT_DISCONNECT_TYPE_NAMES =
-            Set.of(
-                    "AbortedException",
-                    "ClientAbortException",
-                    "EofException",
-                    "AsyncRequestNotUsableException");
-
     // Broken pipe, reset or mid-write idle timeout: no point serialising a body to a closed socket.
     private static Throwable clientDisconnectCause(IOException ex) {
         // Walk the causal chain - Jetty/Tomcat may wrap the low-level SocketException
         Throwable current = ex;
         // Bounded so a cyclic cause chain cannot spin forever
         for (int depth = 0; current != null && depth < 32; depth++) {
-            if (CLIENT_DISCONNECT_TYPE_NAMES.contains(current.getClass().getSimpleName())) {
+            if (FailureReason.isDisconnect(current)) {
                 return current;
-            }
-            String msg = current.getMessage();
-            if (msg != null) {
-                String lower = msg.toLowerCase(Locale.ROOT);
-                if (lower.contains("broken pipe")
-                        || lower.contains("connection reset")
-                        || lower.contains("an established connection was aborted")) {
-                    return current;
-                }
             }
             current = current.getCause();
         }
