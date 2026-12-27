@@ -1,21 +1,23 @@
 package stirling.software.saas.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.function.ToIntFunction;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.proprietary.security.database.repository.UserRepository;
+import stirling.software.saas.model.SupabaseUser;
 import stirling.software.saas.repository.SupabaseUserRepository;
 
 /**
@@ -39,48 +41,72 @@ public class AnonymousUserCleanupService {
 
     private final UserRepository userRepository;
     private final SupabaseUserRepository supabaseUserRepository;
+    private final PlatformTransactionManager transactionManager;
 
-    /**
-     * Scheduled task that runs daily to clean up anonymous users based on configured retention
-     * policy. This follows Supabase's recommendation for anonymous user cleanup.
-     */
-    @Transactional
+    /** Runs daily on every server; each guest is deleted by only one of them. */
     @Scheduled(cron = "0 0 2 * * ?")
     public void cleanup() {
-        if (!anonEnabled) {
+        if (!anonEnabled || retentionDays <= 0) {
             return;
         }
 
-        if (retentionDays <= 0) {
-            return;
-        }
-
-        LocalDateTime cutoffDate = LocalDateTime.now().minusDays(retentionDays);
-        log.info("Removing accounts created before {}", cutoffDate);
-
-        batchDeleteSupabaseUsers(cutoffDate, batchSize);
-        batchDeleteUsers(cutoffDate, batchSize);
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
+        int deleted =
+                deleteInBatches(supabaseUserRepository.findStaleGuests(cutoff), this::deleteGuests);
+        deleted +=
+                deleteInBatches(
+                        supabaseUserRepository.findOrphanedGuests(cutoff), this::deleteLocalUsers);
+        log.info("Deleted {} guest accounts created before {}", deleted, cutoff);
     }
 
-    private void batchDeleteSupabaseUsers(LocalDateTime cutoffDate, int batchSize) {
-        try (Stream<UUID> idStream =
-                supabaseUserRepository.findByCreatedAtBeforeAndIsAnonymousTrue(cutoffDate)) {
-            AtomicInteger counter = new AtomicInteger();
-
-            idStream.collect(Collectors.groupingBy(id -> counter.getAndIncrement() / batchSize))
-                    .values()
-                    .forEach(supabaseUserRepository::deleteAllByIdInBatch);
+    private int deleteGuests(List<UUID> ids) {
+        List<UUID> guests =
+                supabaseUserRepository.lockGuests(ids).stream().map(SupabaseUser::getId).toList();
+        if (guests.isEmpty()) {
+            return 0;
         }
+        // First, because the database would delete these along with the Supabase accounts, but not
+        // their settings, and those then block it
+        deleteLocalUsers(supabaseUserRepository.findLocalIds(guests));
+        supabaseUserRepository.deleteAllByIdInBatch(guests);
+        return guests.size();
     }
 
-    private void batchDeleteUsers(LocalDateTime cutoffDate, int batchSize) {
-        try (Stream<Long> idStream =
-                userRepository.findByUsernameIsNullAndCreatedAtBefore(cutoffDate)) {
-            AtomicInteger counter = new AtomicInteger();
-
-            idStream.collect(Collectors.groupingBy(id -> counter.getAndIncrement() / batchSize))
-                    .values()
-                    .forEach(userRepository::deleteAllByIdInBatch);
+    private int deleteLocalUsers(List<Long> ids) {
+        if (!ids.isEmpty()) {
+            supabaseUserRepository.deleteErrorTrackers(ids);
+            // Deletes their settings too
+            userRepository.deleteAllByIdInBatch(ids);
         }
+        return ids.size();
+    }
+
+    /** One transaction per batch, so an account that cannot be deleted does not keep the others. */
+    private <T> int deleteInBatches(List<T> ids, ToIntFunction<List<T>> delete) {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        int deleted = 0;
+        List<T> failed = new ArrayList<>();
+        for (int from = 0; from < ids.size(); from += batchSize) {
+            List<T> batch = ids.subList(from, Math.min(from + batchSize, ids.size()));
+            try {
+                deleted += transaction.execute(status -> delete.applyAsInt(batch));
+            } catch (RuntimeException e) {
+                failed.addAll(batch);
+            }
+        }
+        int kept = 0;
+        for (T id : failed) {
+            try {
+                deleted += transaction.execute(status -> delete.applyAsInt(List.of(id)));
+            } catch (RuntimeException e) {
+                if (kept++ == 0) {
+                    log.warn("Could not delete guest account {}", id, e);
+                }
+            }
+        }
+        if (kept > 0) {
+            log.warn("{} guest accounts could not be deleted", kept);
+        }
+        return deleted;
     }
 }
