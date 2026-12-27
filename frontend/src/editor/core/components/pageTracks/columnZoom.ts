@@ -29,6 +29,10 @@ export interface ColumnZoom {
   columns: number | null;
   canZoomIn: boolean;
   canZoomOut: boolean;
+  /** As many pages across as fit at their natural size. */
+  naturalColumns: number;
+  /** As many as fit at their smallest. */
+  maxColumns: number;
 }
 
 /** The controls between pages stop growing at `controlZoomMax`; pages do not. */
@@ -157,6 +161,8 @@ export function columnZoom(lane: LaneSize, choice: ColumnChoice): ColumnZoom {
     columns: shown?.columns ?? null,
     canZoomIn: stepColumns(lane, shown, "in") !== shown,
     canZoomOut: stepColumns(lane, shown, "out") !== shown,
+    naturalColumns: columnsAtZoom(lane.widthRem, 1),
+    maxColumns: columnsAtZoom(lane.widthRem, ZOOM_MIN),
   };
 }
 

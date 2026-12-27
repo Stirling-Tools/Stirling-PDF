@@ -323,10 +323,8 @@ export default function PageTracks() {
   // The tracks, headers and bar keep their size.
   const [columnChoice, setColumnChoice] = useState<ColumnChoice>(null);
   const [lane, setLane] = useState<LaneSize>({ widthRem: 0, heightRem: 0 });
-  const { zoom, columns, canZoomIn, canZoomOut } = columnZoom(
-    lane,
-    columnChoice,
-  );
+  const { zoom, columns, canZoomIn, canZoomOut, naturalColumns, maxColumns } =
+    columnZoom(lane, columnChoice);
   const [zoomAnchorPageId, setZoomAnchorPageId] = useState<string | null>(null);
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
@@ -392,6 +390,23 @@ export default function PageTracks() {
     [zoomTo, lane, columnChoice],
   );
   const zoomIn = useCallback(() => stepZoom("in"), [stepZoom]);
+  const setColumns = useCallback(
+    (count: number) => {
+      // Laid out in rows first, as that is what the zoom keeps its place in.
+      flushSync(() => setWrap(true));
+      zoomTo({ columns: count, enlarged: 0 });
+    },
+    [zoomTo],
+  );
+  const columnCount = useMemo(
+    () => ({
+      current: columns ?? naturalColumns,
+      natural: naturalColumns,
+      max: maxColumns,
+      onChange: setColumns,
+    }),
+    [columns, naturalColumns, maxColumns, setColumns],
+  );
   const zoomOut = useCallback(() => stepZoom("out"), [stepZoom]);
   usePinchZoom(scroller, {
     onStep: stepZoom,
@@ -1179,6 +1194,7 @@ export default function PageTracks() {
     saving: saving || autoCropRunning,
     wrap,
     onToggleWrap: toggleWrap,
+    columns: columnCount,
     canZoomIn,
     canZoomOut,
     onZoomIn: zoomIn,

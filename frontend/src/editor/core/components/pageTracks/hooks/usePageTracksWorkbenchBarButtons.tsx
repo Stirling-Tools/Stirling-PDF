@@ -11,6 +11,10 @@ import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Tooltip } from "@editor/components/shared/Tooltip";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
 import { SelectedPagesLayout } from "@editor/components/pageTracks/buildTrackFile";
+import {
+  WrapPagesMenu,
+  type ColumnCount,
+} from "@editor/components/pageTracks/WrapPagesMenu";
 import { DownloadSelectedPagesMenu } from "@editor/components/pageTracks/DownloadSelectedPagesMenu";
 import { AutoCropMenu } from "@editor/components/pageTracks/AutoCropMenu";
 import type { AutoCropOptions } from "@editor/services/autoCropService";
@@ -28,6 +32,7 @@ export interface PageTracksBarParams {
   saving: boolean;
   wrap: boolean;
   onToggleWrap: () => void;
+  columns: ColumnCount;
   canZoomIn: boolean;
   canZoomOut: boolean;
   onZoomIn: () => void;
@@ -66,6 +71,7 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     saving,
     wrap,
     onToggleWrap,
+    columns,
     canZoomIn,
     canZoomOut,
     onZoomIn,
@@ -135,7 +141,6 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     () => [
       {
         id: "tracks-wrap",
-        icon: <Icon name="text-wrap" size="1.25rem" />,
         tooltip: labels.wrap,
         ariaLabel: labels.wrap,
         section: "top" as const,
@@ -143,6 +148,14 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
         visible: hasPages,
         active: wrap,
         onClick: onToggleWrap,
+        render: ({ disabled, triggerAction }) => (
+          <WrapPagesMenu
+            wrap={wrap}
+            onToggleWrap={triggerAction}
+            columns={columns}
+            disabled={disabled}
+          />
+        ),
       },
       {
         id: "tracks-zoom-out",
@@ -392,6 +405,7 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       saving,
       wrap,
       onToggleWrap,
+      columns,
       canZoomIn,
       canZoomOut,
       onZoomIn,
