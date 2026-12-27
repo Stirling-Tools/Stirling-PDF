@@ -12,6 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,7 +45,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
 
     static final String KEY = "stirling:job-files";
 
-    // By then a node has long deleted its own files; anything older was never tied to a job
+    // Counted from when a file may go, so a file that can never be deleted is not listed forever
     private static final Duration FORGET_AFTER = Duration.ofDays(7);
     private static final Duration GRACE = Duration.ofMinutes(10);
     // While Valkey is slow or down, updates past this are dropped rather than fill the memory
@@ -68,6 +69,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
                     Thread.ofVirtual().name("job-files-", 0).factory(),
                     new ThreadPoolExecutor.DiscardPolicy());
 
+    private final AtomicBoolean sweeping = new AtomicBoolean();
     private Set<String> missingLastSweep = Set.of();
 
     private record Entry(String member, String node, long startedAt, String fileId) {
@@ -152,15 +154,21 @@ public class ValkeyJobFileTracker implements JobFileTracker {
                 });
     }
 
+    /**
+     * At a fixed rate it gets its own thread; a fixed delay would hold up this node's heartbeat.
+     */
     @Scheduled(
             initialDelayString = "${stirling.job.leftoverSweepMs:600000}",
-            fixedDelayString = "${stirling.job.leftoverSweepMs:600000}")
+            fixedRateString = "${stirling.job.leftoverSweepMs:600000}")
     public void sweep() {
+        if (!sweeping.compareAndSet(false, true)) return;
         try {
             int deleted = deleteLeftovers(Instant.now());
             if (deleted > 0) log.info("Deleted {} job files left by stopped nodes", deleted);
         } catch (RuntimeException e) {
             log.warn("Could not clean up after stopped nodes, will retry: {}", e.getMessage());
+        } finally {
+            sweeping.set(false);
         }
     }
 
@@ -169,7 +177,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
         Set<String> missingBefore = missingLastSweep;
         missingLastSweep = Set.of();
         var list = template.opsForZSet();
-        list.removeRangeByScore(KEY, 0, now.minus(FORGET_AFTER).toEpochMilli());
+        list.removeRangeByScore(KEY, 0, now.minus(keep).minus(FORGET_AFTER).toEpochMilli());
         Set<TypedTuple<String>> old =
                 list.rangeByScoreWithScores(KEY, 0, now.minus(keep).toEpochMilli());
         Map<String, List<Entry>> byNode = new HashMap<>();
@@ -177,21 +185,23 @@ public class ValkeyJobFileTracker implements JobFileTracker {
             Entry entry = Entry.of(tuple);
             byNode.computeIfAbsent(entry.node(), n -> new ArrayList<>()).add(entry);
         }
+        // Looks for every node before the slow deletes, so two looks are a whole interval apart
         Set<String> missing = new HashSet<>();
-        int deleted = 0;
+        List<Entry> leftovers = new ArrayList<>();
         for (var node : byNode.entrySet()) {
-            List<Entry> leftovers = List.of();
             if (node.getKey().equals(nodeId)) {
-                leftovers =
-                        node.getValue().stream().filter(e -> e.startedAt() < startedAt).toList();
+                node.getValue().stream()
+                        .filter(e -> e.startedAt() < startedAt)
+                        .forEach(leftovers::add);
             } else if (registry.lookup(node.getKey()).isEmpty()) {
                 // Missing twice in a row, so a node that only lost Valkey for a moment is spared
                 missing.add(node.getKey());
-                if (missingBefore.contains(node.getKey())) leftovers = node.getValue();
+                if (missingBefore.contains(node.getKey())) leftovers.addAll(node.getValue());
             }
-            for (Entry entry : leftovers) {
-                if (delete(entry)) deleted++;
-            }
+        }
+        int deleted = 0;
+        for (Entry entry : leftovers) {
+            if (delete(entry)) deleted++;
         }
         missingLastSweep = missing;
         return deleted;
