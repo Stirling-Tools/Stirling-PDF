@@ -88,6 +88,7 @@ class SupportingFileBillingTest {
                                 List.of(new ByteHashSignatureExtractor()), store, window),
                         jobRepository,
                         mock(ProcessingJobStepRepository.class),
+                        mock(PaygShadowChargeRepository.class),
                         window);
         policy = new PricingPolicy();
         policy.setId(7L);

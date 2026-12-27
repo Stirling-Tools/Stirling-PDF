@@ -34,6 +34,7 @@ import stirling.software.saas.payg.model.ArtifactKind;
 import stirling.software.saas.payg.model.JobSource;
 import stirling.software.saas.payg.model.JobStatus;
 import stirling.software.saas.payg.model.ProcessType;
+import stirling.software.saas.payg.repository.PaygShadowChargeRepository;
 import stirling.software.saas.payg.repository.ProcessingJobRepository;
 import stirling.software.saas.payg.repository.ProcessingJobStepRepository;
 
@@ -49,6 +50,8 @@ class JobServiceTest {
     private FakeDetector detector;
     private ProcessingJobRepository jobRepo;
     private ProcessingJobStepRepository stepRepo;
+    private final PaygShadowChargeRepository chargeRepo =
+            Mockito.mock(PaygShadowChargeRepository.class);
     private JobService service;
 
     @BeforeEach
@@ -59,12 +62,15 @@ class JobServiceTest {
         // save() returns the same instance so the service can introspect post-write state.
         when(jobRepo.save(any(ProcessingJob.class))).thenAnswer(inv -> inv.getArgument(0));
         when(stepRepo.save(any(ProcessingJobStep.class))).thenAnswer(inv -> inv.getArgument(0));
-        service = new JobService(detector, jobRepo, stepRepo, WINDOW);
+        service = new JobService(detector, jobRepo, stepRepo, chargeRepo, WINDOW);
     }
 
     @Test
     void constructor_rejectsNonPositiveWindow() {
-        assertThatThrownBy(() -> new JobService(detector, jobRepo, stepRepo, Duration.ZERO))
+        assertThatThrownBy(
+                        () ->
+                                new JobService(
+                                        detector, jobRepo, stepRepo, chargeRepo, Duration.ZERO))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(
                         () ->
@@ -72,6 +78,7 @@ class JobServiceTest {
                                         detector,
                                         jobRepo,
                                         stepRepo,
+                                        chargeRepo,
                                         Duration.ofMinutes(5).negated()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -276,35 +283,19 @@ class JobServiceTest {
     }
 
     @Test
-    void closeStale_closesAllStaleJobs() {
-        ProcessingJob a =
-                openJob(
-                        UUID.randomUUID(),
-                        42L,
-                        1,
-                        LocalDateTime.now().minus(Duration.ofMinutes(10)));
-        ProcessingJob b =
-                openJob(
-                        UUID.randomUUID(),
-                        42L,
-                        1,
-                        LocalDateTime.now().minus(Duration.ofMinutes(20)));
-        when(jobRepo.findStale(eq(JobStatus.OPEN), any(LocalDateTime.class)))
-                .thenReturn(List.of(a, b));
+    void closeStale_closesWhatHasBeenIdleForLongerThanTheWindow() {
+        UUID sent = UUID.randomUUID();
+        UUID unsent = UUID.randomUUID();
+        when(jobRepo.closeStale(any(), any(), eq(100))).thenReturn(List.of(sent, unsent));
+        when(chargeRepo.findUnmeteredJobIds(List.of(sent, unsent))).thenReturn(List.of(unsent));
 
-        int closed = service.closeStale();
+        assertThat(service.closeStale(100))
+                .isEqualTo(new JobService.ClosedJobs(2, List.of(unsent)));
 
-        assertThat(closed).isEqualTo(2);
-        assertThat(a.getStatus()).isEqualTo(JobStatus.CLOSED);
-        assertThat(b.getStatus()).isEqualTo(JobStatus.CLOSED);
-        verify(jobRepo).saveAll(List.of(a, b));
-    }
-
-    @Test
-    void closeStale_emptyResult_noSave() {
-        when(jobRepo.findStale(eq(JobStatus.OPEN), any(LocalDateTime.class))).thenReturn(List.of());
-        assertThat(service.closeStale()).isZero();
-        verify(jobRepo, never()).saveAll(any());
+        ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+        ArgumentCaptor<LocalDateTime> now = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(jobRepo).closeStale(cutoff.capture(), now.capture(), eq(100));
+        assertThat(cutoff.getValue()).isEqualTo(now.getValue().minusMinutes(5));
     }
 
     @Test
