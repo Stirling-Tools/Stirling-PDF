@@ -2,6 +2,8 @@ package stirling.software.SPDF.controller.api.misc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -11,6 +13,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Optional;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -39,6 +42,9 @@ import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.misc.AutoRotateAnalysisResult;
 import stirling.software.SPDF.model.api.misc.AutoRotatePdfRequest;
 import stirling.software.SPDF.model.api.misc.PageRotation;
+import stirling.software.SPDF.service.ocr.NativeTesseractService;
+import stirling.software.SPDF.service.ocr.OcrLanguageInstaller;
+import stirling.software.SPDF.utils.AutoRotateDetection.OsdResult;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -56,6 +62,8 @@ class AutoRotateControllerTest {
     @Mock private EndpointConfiguration endpointConfiguration;
     @Mock private RuntimePathConfig runtimePathConfig;
     @Mock private ApplicationProperties applicationProperties;
+    @Mock private NativeTesseractService nativeTesseract;
+    @Mock private OcrLanguageInstaller languageInstaller;
 
     @InjectMocks private AutoRotateController controller;
 
@@ -265,6 +273,26 @@ class AutoRotateControllerTest {
         assertThat(page.getMethod()).isEqualTo("none");
         assertThat(page.getNote()).isEqualTo("tesseractUnavailable");
         assertThat(result.getUndetected()).isEqualTo(1);
+    }
+
+    @Test
+    void detectsScannedPagesWithTheBundledEngineWhenTheCliIsMissing() throws Exception {
+        when(nativeTesseract.isAvailable()).thenReturn(true);
+        when(languageInstaller.ensureOsd()).thenReturn(true);
+        when(nativeTesseract.detectOrientation(any(), anyInt()))
+                .thenReturn(Optional.of(new OsdResult(180, 20)));
+        PDDocument document = docWithUprightText(0);
+        AutoRotatePdfRequest request = request(document);
+        request.setDryRun(true);
+        request.setDetectionMode("osd");
+
+        ResponseEntity<?> response = controller.autoRotatePdf(request);
+
+        AutoRotateAnalysisResult result = (AutoRotateAnalysisResult) response.getBody();
+        AutoRotateAnalysisResult.PageResult page = result.getPages().get(0);
+        assertThat(page.getMethod()).isEqualTo("osd");
+        assertThat(page.getCorrection()).isEqualTo(180);
+        assertThat(page.isApply()).isTrue();
     }
 
     @Test

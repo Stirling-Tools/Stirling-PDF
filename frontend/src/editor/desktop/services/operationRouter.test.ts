@@ -45,6 +45,10 @@ vi.mock("@editor/services/endpointAvailabilityService", () => ({
 vi.mock("@editor/services/selfHostedServerMonitor", () => ({
   selfHostedServerMonitor: { getSnapshot: vi.fn(() => ({ status: "online" })) },
 }));
+const purviewOn = vi.hoisted(() => ({ value: true }));
+vi.mock("@editor/services/purview", () => ({
+  purviewEnabled: () => purviewOn.value,
+}));
 vi.mock("@editor/i18n", () => ({
   default: { t: (_k: string, fallback: string) => fallback || _k },
 }));
@@ -64,6 +68,7 @@ beforeEach(() => {
   });
   vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("saas");
   vi.mocked(authService.isAuthenticated).mockResolvedValue(true);
+  purviewOn.value = true;
 });
 
 describe("server-owned automation", () => {
@@ -74,6 +79,10 @@ describe("server-owned automation", () => {
     "/api/v1/processing-folders",
     "/api/v1/automation/meter",
     "/api/v1/pipeline/handleData",
+    "/api/v1/rights-management/open",
+    "/api/v1/rights-management/status",
+    "/api/v1/connected-accounts",
+    "/api/v1/connected-accounts/microsoft/connect",
   ];
   test.each(endpoints)("refuses %s in local mode", async (endpoint) => {
     vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
@@ -103,6 +112,13 @@ describe("server-owned automation", () => {
       ).resolves.toBe(true);
     },
   );
+  test("with Purview off, connected accounts keep routing like any other endpoint", async () => {
+    purviewOn.value = false;
+    vi.mocked(connectionModeService.getCurrentMode).mockResolvedValue("local");
+    await expect(
+      operationRouter.getBaseUrl("/api/v1/connected-accounts"),
+    ).resolves.toBe("http://localhost:62994");
+  });
   test("rejects a configured server without a session", async () => {
     vi.mocked(authService.isAuthenticated).mockResolvedValue(false);
     await expect(
