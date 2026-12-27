@@ -679,6 +679,19 @@ class JobChargeServiceTest {
     }
 
     @Test
+    void closeStale_metersEachUnsentJobAndOneFailureDoesNotStopTheRest() {
+        UUID bad = UUID.randomUUID();
+        UUID good = UUID.randomUUID();
+        when(jobService.closeStale(10))
+                .thenReturn(new JobService.ClosedJobs(3, List.of(bad, good)));
+        when(shadowRepo.findFirstByJobIdOrderByIdAsc(bad)).thenThrow(new RuntimeException("db"));
+
+        assertThat(service.closeStale(10)).isEqualTo(3);
+
+        verify(shadowRepo).findFirstByJobIdOrderByIdAsc(good);
+    }
+
+    @Test
     void markFirstStepFailed_flipsShadowRowAndClosesProcess() {
         UUID jobId = UUID.randomUUID();
         PaygShadowCharge row = chargedShadowRow(jobId, 100L, 4, BillingCategory.API);

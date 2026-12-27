@@ -1,6 +1,7 @@
 package stirling.software.saas.payg.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +28,16 @@ public interface PaygShadowChargeRepository extends JpaRepository<PaygShadowChar
      * defensively if a duplicate ever appears.
      */
     Optional<PaygShadowCharge> findFirstByJobIdOrderByIdAsc(UUID jobId);
+
+    /** Those of {@code jobIds} whose team is billed through Stripe, which has not had them yet. */
+    @Query(
+            "SELECT DISTINCT s.jobId FROM PaygShadowCharge s, PaygTeamExtensions t"
+                    + " WHERE s.jobId IN :jobIds AND t.teamId = s.teamId"
+                    + " AND t.paygSubscriptionId IS NOT NULL"
+                    + " AND NOT EXISTS (SELECT 1 FROM PaygMeterEventLog e"
+                    + " WHERE e.idempotencyKey = CONCAT('process:', CAST(s.jobId AS string), ':close')"
+                    + " AND e.postedToStripeAt IS NOT NULL)")
+    List<UUID> findUnmeteredJobIds(@Param("jobIds") Collection<UUID> jobIds);
 
     /**
      * Paid (Stripe-metered) documents for a team in a period: {@code SUM(payg_units −

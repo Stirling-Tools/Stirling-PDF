@@ -1,72 +1,65 @@
 package stirling.software.saas.payg.job;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 import stirling.software.saas.payg.charge.JobChargeService;
 
-/**
- * Smoke test for the scheduler wiring. Confirms the scheduler closes each stale job through {@link
- * JobChargeService#close} (so the Stripe meter afterCommit hook fires per job), isolates per-job
- * failures, and tolerates an empty stale set without erroring. The close/meter logic itself is
- * exercised in {@code JobChargeServiceTest}.
- */
 class StaleJobCloserTest {
 
-    private static ProcessingJob job(UUID id) {
-        ProcessingJob j = new ProcessingJob();
-        j.setId(id);
-        return j;
+    private final JobChargeService chargeService = mock(JobChargeService.class);
+    private final StaleJobCloser closer = new StaleJobCloser(chargeService);
+
+    @Test
+    void goesOnUntilABatchIsNotFull() {
+        when(chargeService.closeStale(StaleJobCloser.BATCH))
+                .thenReturn(StaleJobCloser.BATCH, StaleJobCloser.BATCH, 3);
+
+        closer.closeStale();
+
+        verify(chargeService, times(3)).closeStale(StaleJobCloser.BATCH);
     }
 
     @Test
-    void closeStale_closesEachStaleJobThroughChargeService() {
-        JobService jobService = Mockito.mock(JobService.class);
-        JobChargeService chargeService = Mockito.mock(JobChargeService.class);
-        UUID a = UUID.randomUUID();
-        UUID b = UUID.randomUUID();
-        when(jobService.findStale()).thenReturn(List.of(job(a), job(b)));
+    void aFailedRunIsTriedAgainOnTheNextTick() {
+        when(chargeService.closeStale(anyInt()))
+                .thenThrow(new RuntimeException("db"))
+                .thenReturn(0);
 
-        new StaleJobCloser(jobService, chargeService).closeStale();
+        closer.closeStale();
+        closer.closeStale();
 
-        // Routed through the charge service (meter hook), NOT the bulk closeStale flip.
-        verify(chargeService).close(a);
-        verify(chargeService).close(b);
-        verify(jobService, never()).closeStale();
+        verify(chargeService, times(2)).closeStale(anyInt());
     }
 
     @Test
-    void closeStale_oneJobFailing_doesNotStrandTheRest() {
-        JobService jobService = Mockito.mock(JobService.class);
-        JobChargeService chargeService = Mockito.mock(JobChargeService.class);
-        UUID bad = UUID.randomUUID();
-        UUID good = UUID.randomUUID();
-        when(jobService.findStale()).thenReturn(List.of(job(bad), job(good)));
-        when(chargeService.close(bad)).thenThrow(new RuntimeException("boom"));
+    void aRunDoesNotStartWhileTheLastOneIsStillGoing() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch finish = new CountDownLatch(1);
+        when(chargeService.closeStale(anyInt()))
+                .thenAnswer(
+                        call -> {
+                            started.countDown();
+                            finish.await(10, TimeUnit.SECONDS);
+                            return 0;
+                        });
+        Thread slow = Thread.ofVirtual().start(closer::closeStale);
+        started.await(10, TimeUnit.SECONDS);
 
-        // Must not propagate — the sweep continues to the next job.
-        new StaleJobCloser(jobService, chargeService).closeStale();
+        closer.closeStale();
+        verify(chargeService, times(1)).closeStale(anyInt());
 
-        verify(chargeService).close(bad);
-        verify(chargeService).close(good);
-    }
-
-    @Test
-    void closeStale_emptyStaleSet_doesNotTouchChargeService() {
-        JobService jobService = Mockito.mock(JobService.class);
-        JobChargeService chargeService = Mockito.mock(JobChargeService.class);
-        when(jobService.findStale()).thenReturn(List.of());
-
-        new StaleJobCloser(jobService, chargeService).closeStale();
-
-        verify(chargeService, never()).close(any());
+        finish.countDown();
+        slow.join();
+        closer.closeStale();
+        verify(chargeService, times(2)).closeStale(anyInt());
     }
 }
