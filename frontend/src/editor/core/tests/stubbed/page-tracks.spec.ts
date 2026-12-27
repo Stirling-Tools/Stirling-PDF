@@ -1321,6 +1321,10 @@ test.describe("Page Editor tracks", () => {
         });
       const start = await layout();
       expect(start.columns).toBeGreaterThan(2);
+      const marked = await tiles.evaluateAll((nodes) => {
+        for (const node of nodes) node.setAttribute("data-kept", "");
+        return nodes.length;
+      });
 
       const box = await tiles.first().boundingBox();
       if (!box) throw new Error("tile is not laid out");
@@ -1335,6 +1339,8 @@ test.describe("Page Editor tracks", () => {
         .poll(async () => (await layout()).columns)
         .toBe(start.columns + 1);
       await page.keyboard.up("Control");
+      // Moved to other rows, not built again, which is slow on a long document.
+      await expect(page.locator("[data-kept]")).toHaveCount(marked);
 
       const zoomIn = page.getByRole("button", { name: "Zoom in" });
       await zoomIn.click();

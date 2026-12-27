@@ -316,6 +316,10 @@ export default function PageTracks() {
   const [lane, setLane] = useState<LaneSize>({ widthRem: 0, heightRem: 0 });
   const { zoom, columns, canZoomIn, canZoomOut, naturalColumns, maxColumns } =
     columnZoom(lane, columnChoice);
+  // Read by the zoom handlers, so they keep their identity as the zoom changes
+  // and the bar's buttons are not registered again on every pinch event.
+  const zoomStateRef = useRef({ lane, columnChoice });
+  zoomStateRef.current = { lane, columnChoice };
   const [zoomAnchorPageId, setZoomAnchorPageId] = useState<string | null>(null);
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
@@ -356,6 +360,7 @@ export default function PageTracks() {
   const zoomTo = useCallback(
     (next: ColumnChoice, at?: ZoomPoint) => {
       if (!scroller) return;
+      const from = zoomStateRef.current.columnChoice;
       const view = scroller.getBoundingClientRect();
       const anchor = zoomGestureAnchor(
         zoomGestureRef.current,
@@ -370,15 +375,16 @@ export default function PageTracks() {
         setColumnChoice(next);
       });
       zoomGestureRef.current =
-        anchor &&
-        restoreZoomAnchor(scroller, anchor, centringFor(columnChoice, next));
+        anchor && restoreZoomAnchor(scroller, anchor, centringFor(from, next));
     },
-    [scroller, columnChoice],
+    [scroller],
   );
   const stepZoom = useCallback(
-    (direction: ZoomDirection, at?: ZoomPoint) =>
-      zoomTo(stepColumns(lane, columnChoice, direction), at),
-    [zoomTo, lane, columnChoice],
+    (direction: ZoomDirection, at?: ZoomPoint) => {
+      const { lane, columnChoice } = zoomStateRef.current;
+      zoomTo(stepColumns(lane, columnChoice, direction), at);
+    },
+    [zoomTo],
   );
   const zoomIn = useCallback(() => stepZoom("in"), [stepZoom]);
   const setColumns = useCallback(

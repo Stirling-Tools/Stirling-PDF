@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -101,17 +101,34 @@ function ShiftButton({
   );
 }
 
-function TrackPageTileImpl({
+type TileContentProps = Pick<
+  TrackPageTileProps,
+  | "page"
+  | "trackFileId"
+  | "position"
+  | "isLast"
+  | "selected"
+  | "thumbnails"
+  | "onSelect"
+  | "onViewPage"
+  | "onRotate"
+  | "onDelete"
+  | "onDuplicate"
+  | "onCrop"
+  | "onShift"
+>;
+
+/**
+ * The page, its number and its controls. Apart from the tile so that a tile
+ * which only moves, as every one does when the zoom changes, does not render
+ * them again.
+ */
+const TileContent = React.memo(function TileContent({
   page,
   trackFileId,
   position,
   isLast,
-  offsetX,
-  offsetY,
   selected,
-  dragging,
-  dropBefore,
-  dropAfterLast,
   thumbnails,
   onSelect,
   onViewPage,
@@ -120,29 +137,12 @@ function TrackPageTileImpl({
   onDuplicate,
   onCrop,
   onShift,
-}: TrackPageTileProps) {
+}: TileContentProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
-  const dragData = { type: "page", pageId: page.id, fileId: trackFileId };
-  const {
-    attributes,
-    listeners,
-    setNodeRef: setDragRef,
-  } = useDraggable({ id: pageDroppableId(page.id), data: dragData });
-  const { setNodeRef: setDropRef } = useDroppable({
-    id: pageDroppableId(page.id),
-    data: dragData,
-  });
-
-  const setRefs = useCallback(
-    (element: HTMLElement | null) => {
-      setDragRef(element);
-      setDropRef(element);
-      thumbnails.observe(page)(element);
-    },
-    [setDragRef, setDropRef, thumbnails, page],
-  );
-
+  // The hover controls are most of the cost of a tile and start out hidden, so
+  // a tile appears with its page first and they follow in the background.
+  const showControls = useDeferredValue(true, false);
   const thumbnail = useTrackThumbnail(thumbnails, page);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [pageBox, setPageBox] = useState<HTMLDivElement | null>(null);
@@ -157,13 +157,6 @@ function TrackPageTileImpl({
         },
       ),
     [onCrop, page],
-  );
-
-  const handleClick = useCallback(
-    (event: React.MouseEvent) => {
-      onSelect(trackFileId, page.id, { shift: event.shiftKey });
-    },
-    [onSelect, trackFileId, page.id],
   );
 
   const stop = (event: React.MouseEvent) => event.stopPropagation();
@@ -242,38 +235,7 @@ function TrackPageTileImpl({
   );
 
   return (
-    <div
-      ref={setRefs}
-      className={[
-        styles.tile,
-        selected ? styles.tileSelected : "",
-        dragging ? styles.tileDragging : "",
-        dropBefore ? styles.dropBefore : "",
-        dropAfterLast ? styles.dropAfterLast : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      style={{ left: offsetX, top: offsetY }}
-      {...attributes}
-      {...listeners}
-      data-page-id={page.id}
-      data-selected={selected}
-      data-drop-before={dropBefore || undefined}
-      data-drop-after-last={dropAfterLast || undefined}
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      aria-label={t("pageTracks.page", "Page {{number}}", {
-        number: position,
-      })}
-      onClick={handleClick}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect(trackFileId, page.id, { shift: false });
-        }
-      }}
-    >
+    <>
       <div className={styles.thumbBox} data-page-area>
         <div className={styles.tileCheckbox} onClick={stop}>
           <Checkbox
@@ -314,7 +276,7 @@ function TrackPageTileImpl({
           )}
         </div>
 
-        {page.kind === "source" && thumbnail && (
+        {page.kind === "source" && thumbnail && (showControls || page.crop) && (
           <PageCropFrame
             image={image}
             rotation={page.rotation}
@@ -325,7 +287,7 @@ function TrackPageTileImpl({
           />
         )}
 
-        {position > 1 && (
+        {showControls && position > 1 && (
           <ShiftButton
             direction="left"
             label={t("pageTracks.moveLeft", "Move left")}
@@ -333,7 +295,7 @@ function TrackPageTileImpl({
             onShift={() => onShift(page.id, -1)}
           />
         )}
-        {!isLast && (
+        {showControls && !isLast && (
           <ShiftButton
             direction="right"
             label={t("pageTracks.moveRight", "Move right")}
@@ -342,18 +304,96 @@ function TrackPageTileImpl({
           />
         )}
 
-        <HoverActionMenu
-          show={isMobile}
-          actions={hoverActions}
-          position="inside"
-          visibility="cssHover"
-          className={styles.pagePill}
-        />
+        {showControls && (
+          <HoverActionMenu
+            show={isMobile}
+            actions={hoverActions}
+            position="inside"
+            visibility="cssHover"
+            className={styles.pagePill}
+          />
+        )}
       </div>
 
       <div className={styles.pageNumber} data-page-index={position}>
         {position}
       </div>
+    </>
+  );
+});
+
+function TrackPageTileImpl({
+  offsetX,
+  offsetY,
+  dragging,
+  dropBefore,
+  dropAfterLast,
+  ...content
+}: TrackPageTileProps) {
+  const { page, trackFileId, position, selected, thumbnails, onSelect } =
+    content;
+  const { t } = useTranslation();
+  const dragData = { type: "page", pageId: page.id, fileId: trackFileId };
+  const {
+    attributes,
+    listeners,
+    setNodeRef: setDragRef,
+  } = useDraggable({ id: pageDroppableId(page.id), data: dragData });
+  const { setNodeRef: setDropRef } = useDroppable({
+    id: pageDroppableId(page.id),
+    data: dragData,
+  });
+
+  const setRefs = useCallback(
+    (element: HTMLElement | null) => {
+      setDragRef(element);
+      setDropRef(element);
+      thumbnails.observe(page)(element);
+    },
+    [setDragRef, setDropRef, thumbnails, page],
+  );
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent) => {
+      onSelect(trackFileId, page.id, { shift: event.shiftKey });
+    },
+    [onSelect, trackFileId, page.id],
+  );
+
+  return (
+    <div
+      ref={setRefs}
+      className={[
+        styles.tile,
+        selected ? styles.tileSelected : "",
+        dragging ? styles.tileDragging : "",
+        dropBefore ? styles.dropBefore : "",
+        dropAfterLast ? styles.dropAfterLast : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ left: offsetX, top: offsetY }}
+      {...attributes}
+      {...listeners}
+      data-page-id={page.id}
+      data-selected={selected}
+      data-drop-before={dropBefore || undefined}
+      data-drop-after-last={dropAfterLast || undefined}
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      aria-label={t("pageTracks.page", "Page {{number}}", {
+        number: position,
+      })}
+      onClick={handleClick}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect(trackFileId, page.id, { shift: false });
+        }
+      }}
+    >
+      <TileContent {...content} />
     </div>
   );
 }
