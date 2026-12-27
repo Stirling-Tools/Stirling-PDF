@@ -50,6 +50,7 @@ export interface ViewerContextType {
   toggleBookmarkSidebar: () => void;
   isAttachmentSidebarVisible: boolean;
   toggleAttachmentSidebar: () => void;
+  closeAttachmentSidebar: () => void;
   isLayerSidebarVisible: boolean;
   toggleLayerSidebar: () => void;
   hasLayers: boolean;

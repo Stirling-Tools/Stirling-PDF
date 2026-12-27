@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -905,7 +906,9 @@ describe("Login", () => {
       expect(
         await screen.findByText("Signing in with default credentials"),
       ).toBeInTheDocument();
-      expect(springAuth.signInWithPassword).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(springAuth.signInWithPassword).toHaveBeenCalledTimes(1);
+      });
       expect(springAuth.signInWithPassword).toHaveBeenCalledWith({
         email: "admin",
         password: "stirling",

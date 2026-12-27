@@ -38,3 +38,6 @@ frontend/src/editor/core/tests/stubbed/startup-login.spec.ts:generic-api-key:42
 
 # Storybook storage-encryption status uses a mock master-key fingerprint.
 frontend/src/processor/proprietary/components/infrastructure/EncryptionPanel.stories.tsx:generic-api-key:33
+
+# Metadata copy test uses a Purview label key, which embeds a label GUID.
+app/common/src/test/java/stirling/software/common/service/CustomPDFDocumentFactoryTest.java:generic-api-key:174

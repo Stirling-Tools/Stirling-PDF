@@ -707,7 +707,11 @@ export default defineConfig(async ({ mode, command }) => {
     // Worker bundles are a separate Rollup pass and do NOT inherit `plugins`,
     // so without this `@editor/*` resolves in the app and fails in a worker.
     worker: {
-      plugins: () => [tsconfigPaths({ projects: [tsconfigProject] })],
+      // The render worker loads the engine's font fallback, which needs the patch too.
+      plugins: () => [
+        embedpdfEnginesPlugin(),
+        tsconfigPaths({ projects: [tsconfigProject] }),
+      ],
       // Worker sub-builds do not inherit the main build's output options, so
       // without this a worker asset referenced from inside a worker is emitted
       // as .mjs again (see mjsToJsAssetFileNames above).
@@ -828,7 +832,8 @@ export default defineConfig(async ({ mode, command }) => {
       },
     },
     optimizeDeps: {
-      exclude: ["@embedpdf/pdfium"],
+      // Both load a .wasm beside their module via import.meta.url, which pre-bundling would break.
+      exclude: ["@embedpdf/pdfium", "harfbuzzjs"],
     },
     // base: "./" produces relative asset URLs which work when dist/ is served
     // at any path (e.g. Spring Boot bundling the frontend at /). But under

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { FileId } from "@editor/types/file";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
+import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import { LanguagePicker } from "@editor/tools/pdfTextEditor/components/inspector/LanguagePicker";
 import {
   reviewLanguage,
@@ -32,23 +33,26 @@ export function ReportLanguageField({
       : (report.summary.language ?? null);
   const editable = live ? live.editable : !report.summary.encrypted;
   const label = t("pdfTextEditor.inspector.language.documentLabel", "Language");
+  const revealRef = useRevealedControl<HTMLDivElement>("language");
   return (
     <>
-      <LanguagePicker
-        own={language}
-        inherited={null}
-        placeholder={t(
-          "pdfTextEditor.inspector.language.placeholder",
-          "Select language",
-        )}
-        onChange={(lang) => {
-          reviewLanguage.set({ requested: { fileId, language: lang } });
-          onOpenInReview();
-        }}
-        label={label}
-        testId="a11y-report-language-picker"
-        disabled={!editable}
-      />
+      <div ref={revealRef}>
+        <LanguagePicker
+          own={language}
+          inherited={null}
+          placeholder={t(
+            "pdfTextEditor.inspector.language.placeholder",
+            "Select language",
+          )}
+          onChange={(lang) => {
+            reviewLanguage.set({ requested: { fileId, language: lang } });
+            onOpenInReview();
+          }}
+          label={label}
+          testId="a11y-report-language-picker"
+          disabled={!editable}
+        />
+      </div>
       {!editable && (
         <p className="a11y-note">
           {t(

@@ -26,6 +26,7 @@ interface TeamMemberDTO {
   email: string;
   role: string;
   joinedAt: string;
+  lastSignInAt: string | null;
 }
 
 interface InvitationDTO {
@@ -61,6 +62,7 @@ function seed(): Store {
         email: "leader@acme.com",
         role: "LEADER",
         joinedAt: "2026-01-05T09:00:00Z",
+        lastSignInAt: "2026-12-15T08:40:00Z",
       },
       {
         id: 2,
@@ -68,6 +70,7 @@ function seed(): Store {
         email: "priya@acme.com",
         role: "MEMBER",
         joinedAt: "2026-02-11T09:00:00Z",
+        lastSignInAt: "2026-11-28T16:05:00Z",
       },
       {
         id: 3,
@@ -75,6 +78,7 @@ function seed(): Store {
         email: "marcus@acme.com",
         role: "MEMBER",
         joinedAt: "2026-03-02T09:00:00Z",
+        lastSignInAt: null,
       },
     ],
     invitations: [

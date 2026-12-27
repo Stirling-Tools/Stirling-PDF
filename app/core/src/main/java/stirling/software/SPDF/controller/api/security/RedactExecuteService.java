@@ -87,6 +87,8 @@ class RedactExecuteService {
                         && ranges.isEmpty()
                         && imageBoxes.isEmpty()
                         && request.getRedactImagePages() == null;
+        requireSearchableTerms("textValues", orEmpty(request.getTextValues()));
+        requireSearchableTerms("regexPatterns", orEmpty(request.getRegexPatterns()));
         requireValidPatterns(regexPatterns);
 
         log.info(
@@ -122,23 +124,11 @@ class RedactExecuteService {
                     foundTexts.size());
 
             // Text removal (content-stream rewriting) — skipped in overlay-only mode.
-            boolean needsOverlayOnly = overlayOnly;
             if (hasTextOps && !foundTexts.isEmpty() && !overlayOnly) {
-                needsOverlayOnly = applyTextRemoval(document, request);
+                applyTextRemoval(document, request);
             } else if (overlayOnly) {
                 log.info(
                         "[redact/execute] overlay-only mode requested — skipping content-stream rewriting");
-            }
-
-            // Reload fresh document on fallback so we overlay onto clean content.
-            if (needsOverlayOnly && !foundTexts.isEmpty()) {
-                log.info("[redact/execute] reloading document for clean overlay pass");
-                document.close();
-                document = pdfDocumentFactory.load(request.getFileInput());
-                foundTexts.clear();
-                if (hasTextOps) {
-                    foundTexts.putAll(collectTextMatches(document, request));
-                }
             }
 
             // Non-text operations.
@@ -167,7 +157,7 @@ class RedactExecuteService {
                             style.getColor(),
                             style.getPadding(),
                             convertToImage,
-                            !needsOverlayOnly);
+                            !overlayOnly);
             return new Outcome(out, totalMatches, textOnly);
 
         } catch (IllegalArgumentException | ToolFailedException e) {
@@ -182,6 +172,24 @@ class RedactExecuteService {
                 } catch (IOException e) {
                     log.warn("Failed to close document: {}", e.getMessage());
                 }
+            }
+        }
+    }
+
+    /** The scanner skips overlong terms, which would return 200 with the text still present. */
+    private static void requireSearchableTerms(String field, List<String> terms) {
+        for (int i = 0; i < terms.size(); i++) {
+            String term = terms.get(i);
+            if (term != null && term.trim().length() > TextRedactionService.MAX_TERM_LENGTH) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.invalidArgument",
+                        "Invalid argument: {0}",
+                        field
+                                + "["
+                                + i
+                                + "] is longer than "
+                                + TextRedactionService.MAX_TERM_LENGTH
+                                + " characters");
             }
         }
     }
@@ -230,13 +238,13 @@ class RedactExecuteService {
      * map.
      */
     private Map<Integer, List<PDFText>> collectTextMatches(
-            PDDocument document, RedactExecuteRequest request) {
+            PDDocument document, RedactExecuteRequest request) throws ToolFailedException {
         Map<Integer, List<PDFText>> found = new HashMap<>();
 
         String[] terms = cleanStrings(request.getTextValues());
         if (terms.length > 0) {
             textRedactionService
-                    .findTextToRedact(document, terms, false, false)
+                    .requireTextToRedact(document, terms, false, false)
                     .forEach(
                             (page, hits) ->
                                     found.computeIfAbsent(page, k -> new ArrayList<>())
@@ -246,7 +254,7 @@ class RedactExecuteService {
         String[] patterns = cleanStrings(request.getRegexPatterns());
         if (patterns.length > 0) {
             textRedactionService
-                    .findTextToRedact(document, patterns, true, false)
+                    .requireTextToRedact(document, patterns, true, false)
                     .forEach(
                             (page, hits) ->
                                     found.computeIfAbsent(page, k -> new ArrayList<>())
@@ -261,10 +269,10 @@ class RedactExecuteService {
     // -----------------------------------------------------------------------
 
     /**
-     * Attempts content-stream text removal for all text/regex targets. Returns {@code true} if the
-     * document fell back to overlay-only mode.
+     * Removes all text/regex targets from the content streams, or fails: a box-only fallback would
+     * leave the matched text extractable under a 200.
      */
-    private boolean applyTextRemoval(PDDocument document, RedactExecuteRequest request)
+    private void applyTextRemoval(PDDocument document, RedactExecuteRequest request)
             throws ToolFailedException {
         try {
             boolean fallback = false;
@@ -272,7 +280,7 @@ class RedactExecuteService {
             String[] terms = cleanStrings(request.getTextValues());
             if (terms.length > 0) {
                 Map<Integer, List<PDFText>> exactFound =
-                        textRedactionService.findTextToRedact(document, terms, false, false);
+                        textRedactionService.requireTextToRedact(document, terms, false, false);
                 if (!exactFound.isEmpty()) {
                     fallback |=
                             textRedactionService.performTextReplacement(
@@ -283,7 +291,7 @@ class RedactExecuteService {
             String[] patterns = cleanStrings(request.getRegexPatterns());
             if (patterns.length > 0) {
                 Map<Integer, List<PDFText>> regexFound =
-                        textRedactionService.findTextToRedact(document, patterns, true, false);
+                        textRedactionService.requireTextToRedact(document, patterns, true, false);
                 if (!regexFound.isEmpty()) {
                     fallback |=
                             textRedactionService.performTextReplacement(
@@ -292,19 +300,13 @@ class RedactExecuteService {
             }
 
             if (fallback) {
-                log.warn(
-                        "[redact/execute] font compatibility issue — falling back to overlay-only");
-            } else {
-                log.info("[redact/execute] content-stream text removal applied successfully");
+                throw ExceptionUtils.createRedactionUnverifiableException(null);
             }
-            return fallback;
+            log.info("[redact/execute] content-stream text removal applied successfully");
         } catch (ToolFailedException e) {
             throw e;
         } catch (Exception e) {
-            log.warn(
-                    "[redact/execute] text removal failed, falling back to overlay: {}",
-                    e.getMessage());
-            return true;
+            throw ExceptionUtils.createRedactionUnverifiableException(e);
         }
     }
 

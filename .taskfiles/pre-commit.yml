@@ -11,12 +11,7 @@ vars:
     '.github/scripts/*.py'
     'app/core/src/main/resources/static/python/*.py'
     ':(exclude)scripts/lint/fixtures/*'
-  SPELL_FILES: >-
-    '*.html'
-    '*.css'
-    '*.js'
-    '*.py'
-    '*.md'
+  SPELL_EXCLUDES: >-
     ':(exclude).vscode/*'
     ':(exclude).devcontainer/*'
     ':(exclude)app/core/src/main/resources/*'
@@ -113,7 +108,9 @@ tasks:
   codespell:
     deps: [install]
     cmds:
-      - uv run --project engine --locked --group pre-commit codespell --ignore-words-list=thirdParty,tabEl,tabEls,Sie,ist,fulfilment --quiet-level=2 $(git ls-files {{.SPELL_FILES}})
+      # Two runs: Windows caps a command line at 32767 characters, and one list is longer.
+      - for: ["'*.md'", "'*.html' '*.css' '*.js' '*.py'"]
+        cmd: uv run --project engine --locked --group pre-commit codespell --ignore-words-list=thirdParty,tabEl,tabEls,Sie,ist,fulfilment --quiet-level=2 $(git ls-files {{.ITEM}} {{.SPELL_EXCLUDES}})
 
   toml-sort:
     deps: [install]

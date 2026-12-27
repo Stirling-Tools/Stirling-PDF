@@ -261,6 +261,12 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                                     """);
                     return;
                 }
+
+                // Sign-in is a stateless JWT, so this is where a user is seen. API-key calls are
+                // automation with their own per-key last-used, not a person being active.
+                if (!(authentication instanceof ApiKeyAuthenticationToken)) {
+                    existingUser.ifPresent(sessionPersistentRegistry::recordActivity);
+                }
             }
         }
 

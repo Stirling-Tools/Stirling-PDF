@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 
@@ -22,6 +23,9 @@ function auth() {
   };
 }
 
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => false,
+}));
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {
     getCachedMode: () => null,

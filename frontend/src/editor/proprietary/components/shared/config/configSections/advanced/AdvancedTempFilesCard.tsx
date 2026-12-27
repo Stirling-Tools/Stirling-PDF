@@ -122,37 +122,6 @@ export function AdvancedTempFilesCard({
             label={
               <SettingsFieldLabel
                 info={t(
-                  "admin.settings.advanced.tempFileManagement.maxAgeHours.description",
-                  "Maximum age in hours before temp files are cleaned up",
-                )}
-              >
-                {t(
-                  "admin.settings.advanced.tempFileManagement.maxAgeHours.label",
-                  "Max Age (hours)",
-                )}
-              </SettingsFieldLabel>
-            }
-            value={settings.tempFileManagement?.maxAgeHours ?? 24}
-            onChange={(value) =>
-              setSettings({
-                ...settings,
-                tempFileManagement: {
-                  ...settings.tempFileManagement,
-                  maxAgeHours: Number(value),
-                },
-              })
-            }
-            min={1}
-            max={720}
-            disabled={!loginEnabled}
-          />
-        </div>
-
-        <div>
-          <NumberInput
-            label={
-              <SettingsFieldLabel
-                info={t(
                   "admin.settings.advanced.tempFileManagement.cleanupIntervalMinutes.description",
                   "How often to run cleanup (in minutes)",
                 )}

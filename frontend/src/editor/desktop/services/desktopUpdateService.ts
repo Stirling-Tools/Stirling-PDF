@@ -84,6 +84,20 @@ class DesktopUpdateService {
     }
   }
 
+  async getLicenseUpdateBlock(version: string): Promise<string | null> {
+    try {
+      return await invoke<string | null>("get_license_update_block", {
+        version,
+      });
+    } catch (error) {
+      console.error(
+        "[DesktopUpdateService] get_license_update_block failed:",
+        error,
+      );
+      return null;
+    }
+  }
+
   /**
    * Download and install the available update.
    *

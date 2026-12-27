@@ -13,7 +13,7 @@ const wrapped = new WeakSet<object>();
  * Turns an image clockwise by `turns` quarter turns, as bytes and a data URL. A JPEG stays
  * JPEG: as PNG a photo grows several times over, and it has no transparency to keep.
  */
-async function turnImage(
+export async function turnImage(
   data: ArrayBuffer,
   turns: number,
 ): Promise<{ buffer: ArrayBuffer; dataUrl: string } | null> {
@@ -39,6 +39,27 @@ async function turnImage(
   return { buffer: bytes.buffer, dataUrl };
 }
 
+/** Quarter turns that show an image upright on a page with its own /Rotate of `pageTurns`. */
+export function uprightTurns(pageTurns: number): number {
+  return (4 - (((pageTurns % 4) + 4) % 4)) % 4;
+}
+
+/** A `size` rect centred on `centre`, moved as needed to stay on the page. */
+export function rectCentredOnPage(
+  centre: Position,
+  size: Size,
+  page: Size,
+): Rect {
+  const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max));
+  return {
+    origin: {
+      x: clamp(centre.x - size.width / 2, page.width - size.width),
+      y: clamp(centre.y - size.height / 2, page.height - size.height),
+    },
+    size,
+  };
+}
+
 /**
  * Swaps a rect's width and height about `centre` (default: its own), keeping it on the
  * page and shrinking it evenly if it no longer fits.
@@ -49,18 +70,14 @@ export function turnRect(rect: Rect, page: Size, centre?: Position): Rect {
     page.width / rect.size.height,
     page.height / rect.size.width,
   );
-  const width = rect.size.height * scale;
-  const height = rect.size.width * scale;
-  const cx = centre?.x ?? rect.origin.x + rect.size.width / 2;
-  const cy = centre?.y ?? rect.origin.y + rect.size.height / 2;
-  const clamp = (v: number, max: number) => Math.max(0, Math.min(v, max));
-  return {
-    origin: {
-      x: clamp(cx - width / 2, page.width - width),
-      y: clamp(cy - height / 2, page.height - height),
+  return rectCentredOnPage(
+    centre ?? {
+      x: rect.origin.x + rect.size.width / 2,
+      y: rect.origin.y + rect.size.height / 2,
     },
-    size: { width, height },
-  };
+    { width: rect.size.height * scale, height: rect.size.width * scale },
+    page,
+  );
 }
 
 /**
@@ -81,8 +98,7 @@ export function uprightImageStampHandler<
     annotationType: base.annotationType,
     create(context) {
       // pageRotation includes the view rotation; only the page's own /Rotate is undone.
-      const pageTurns = (((context.pageRotation - getViewTurns()) % 4) + 4) % 4;
-      const turns = (4 - pageTurns) % 4;
+      const turns = uprightTurns(context.pageRotation - getViewTurns());
       if (turns === 0) return base.create(context);
       // EmbedPDF clamps the unturned rect to the page, which shifts it near an edge.
       let clickedAt: Position | undefined;

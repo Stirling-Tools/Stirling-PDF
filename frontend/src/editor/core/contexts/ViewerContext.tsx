@@ -266,6 +266,10 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
     [toggleContentPanel],
   );
 
+  const closeAttachmentSidebar = useCallback(() => {
+    setContentPanel((prev) => (prev === "attachments" ? null : prev));
+  }, []);
+
   const toggleLayerSidebar = useCallback(
     () => toggleContentPanel("layers"),
     [toggleContentPanel],
@@ -507,6 +511,7 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
       toggleBookmarkSidebar,
       isAttachmentSidebarVisible,
       toggleAttachmentSidebar,
+      closeAttachmentSidebar,
       isLayerSidebarVisible,
       toggleLayerSidebar,
       hasLayers,
@@ -598,6 +603,7 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
       toggleBookmarkSidebar,
       isAttachmentSidebarVisible,
       toggleAttachmentSidebar,
+      closeAttachmentSidebar,
       isLayerSidebarVisible,
       toggleLayerSidebar,
       hasLayers,

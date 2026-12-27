@@ -527,6 +527,37 @@ test.describe("PDF text editor - add text, checked in the bitmap", () => {
     ).toBeLessThan(black.count * 0.15);
   });
 
+  test("the next add-text box starts in the colour last picked", async ({
+    page,
+  }) => {
+    // Fails if Add text ignores the colour picked for the box before it and
+    // draws every new box in the default black.
+    test.setTimeout(120_000);
+    await openEditor(page, PARAGRAPH_PDF);
+    const firstBox: Rect = { x: 60, y: 230, w: 480, h: 40 };
+    const secondBox: Rect = { x: 60, y: 300, w: 480, h: 50 };
+
+    await addTextAt(page, 0, 150, 260);
+    await settledInk(page, 0, firstBox);
+    await openFormatMenu(page, "colour");
+    await page.getByTestId("pdf-editor-colour").fill("#c02020"); // theme-allow-color test input for the picker, not a UI colour
+    await page.getByTestId("pdf-editor-colour").blur();
+    await settledInk(page, 0, firstBox, "any");
+
+    await addTextAt(page, 0, 150, 335);
+    const next = await settledInk(page, 0, secondBox, "any");
+
+    expect(next.count, "the second box must be inked").toBeGreaterThan(40);
+    expect(
+      next.meanR - next.meanG,
+      `the second box must be red: r=${next.meanR} g=${next.meanG}`,
+    ).toBeGreaterThan(50);
+    expect(
+      next.meanR - next.meanB,
+      `the second box must be red: r=${next.meanR} b=${next.meanB}`,
+    ).toBeGreaterThan(50);
+  });
+
   test("a fresh add-text box keeps its bitmap glyphs through blur and re-focus", async ({
     page,
   }) => {
