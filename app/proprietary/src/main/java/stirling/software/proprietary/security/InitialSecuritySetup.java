@@ -71,7 +71,8 @@ public class InitialSecuritySetup {
 
     private static final Duration TURN_LEASE = Duration.ofMinutes(1);
 
-    private Duration longestWait = TURN_LEASE;
+    // Longer than a turn, so the turn of a node that died is taken over
+    private Duration longestWait = TURN_LEASE.plusSeconds(30);
 
     @PostConstruct
     public void init() {
