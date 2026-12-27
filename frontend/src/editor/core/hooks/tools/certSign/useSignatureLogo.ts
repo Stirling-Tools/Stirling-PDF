@@ -3,6 +3,7 @@ import {
   getSignatureLogo,
   onSignatureLogoChange,
 } from "@editor/services/signatureLogoService";
+import { useBackendHealth } from "@editor/hooks/useBackendHealth";
 import { useImageFile } from "@editor/hooks/tools/certSign/useImageFile";
 
 export interface LoadedSignatureLogo {
@@ -16,9 +17,11 @@ export function useSignatureLogo(): LoadedSignatureLogo | null {
     null,
   );
   const [version, setVersion] = useState(0);
+  const { isOnline } = useBackendHealth();
 
   useEffect(() => onSignatureLogoChange(() => setVersion((v) => v + 1)), []);
 
+  // Desktop can open the tool before its backend is up, so fetch again once it is.
   useEffect(() => {
     let cancelled = false;
     getSignatureLogo().then((next) => {
@@ -27,7 +30,7 @@ export function useSignatureLogo(): LoadedSignatureLogo | null {
     return () => {
       cancelled = true;
     };
-  }, [version]);
+  }, [version, isOnline]);
 
   const image = useImageFile(logo?.blob ?? null);
   return image && logo ? { image, custom: logo.custom } : null;

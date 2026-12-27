@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { authService, UserInfo } from "@editor/services/authService";
-import { buildOAuthCallbackHtml } from "@editor/utils/oauthCallbackHtml";
+import { oauthCallbackPages } from "@editor/components/SetupWizard/oauthCallbackPages";
 import { ProviderMark } from "@editor/auth/ui/ProviderMark";
 import { STIRLING_SAAS_URL } from "@editor/constants/connection";
 import { Button } from "@editor/ui/Button";
@@ -51,25 +51,7 @@ export const DesktopOAuthButtons: React.FC<DesktopOAuthButtonsProps> = ({
     try {
       setOauthLoading(true);
 
-      // Build callback page HTML with translations and dark mode support
-      const successHtml = buildOAuthCallbackHtml({
-        title: t("oauth.success.title", "Authentication Successful"),
-        message: t(
-          "oauth.success.message",
-          "You can close this window and return to Stirling PDF.",
-        ),
-        isError: false,
-      });
-
-      const errorHtml = buildOAuthCallbackHtml({
-        title: t("oauth.error.title", "Authentication Failed"),
-        message: t(
-          "oauth.error.message",
-          "Authentication was not successful. You can close this window and try again.",
-        ),
-        isError: true,
-        errorPlaceholder: true, // {error} will be replaced by Rust
-      });
+      const { successHtml, errorHtml } = oauthCallbackPages(t);
 
       const normalizedServer = serverUrl.replace(/\/+$/, "");
       const usingSupabaseFlow =

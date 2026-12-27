@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Pattern;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 /**
@@ -17,9 +18,10 @@ import lombok.NoArgsConstructor;
  * signature (visual signature) metadata. Supports multiple wet signatures.
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-public class SignDocumentRequest {
+public class SignDocumentRequest extends StampAppearanceRequest {
 
     // Certificate-related fields
     @NotNull(message = "Certificate type is required")

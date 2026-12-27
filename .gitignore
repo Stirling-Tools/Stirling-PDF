@@ -314,3 +314,6 @@ scripts/pdf-collection/
 # Local screenshot artifacts from *-screenshots.spec.ts
 frontend/screenshots/
 frontend/src-tauri/libs/.variant
+
+# Jazzer fuzzing corpus
+.cifuzz-corpus/

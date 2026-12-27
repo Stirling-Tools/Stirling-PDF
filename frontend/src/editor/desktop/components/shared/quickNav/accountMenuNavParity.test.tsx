@@ -23,6 +23,9 @@ function auth() {
   };
 }
 
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => false,
+}));
 vi.mock("@editor/services/connectionModeService", () => ({
   connectionModeService: {
     getCachedMode: () => null,
