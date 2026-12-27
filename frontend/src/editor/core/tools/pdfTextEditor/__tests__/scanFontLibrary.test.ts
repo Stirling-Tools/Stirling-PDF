@@ -268,6 +268,48 @@ describe("script scan faces", () => {
     }
   });
 
+  it("waits for a shared Droid load across concurrent scripts and retries after failure", async () => {
+    let releaseAttempt: (() => void) | undefined;
+    let droidCalls = 0;
+    const droidId = idOf("DroidSansFallbackFull.ttf");
+    get.mockImplementation(async (url: string) => {
+      if (url === SERVER_FONTS_URL) {
+        return { data: manifest(["Droid Sans Fallback Full"]) };
+      }
+      if (url.endsWith(droidId)) {
+        droidCalls += 1;
+        if (droidCalls === 1) {
+          await new Promise<void>((resolve) => {
+            releaseAttempt = resolve;
+          });
+        }
+        throw new Error("unavailable");
+      }
+      throw new Error(`unexpected url: ${url}`);
+    });
+
+    const hangul = loadScriptScanFaces(["hangul"]);
+    const kana = loadScriptScanFaces(["kana"]);
+    let kanaSettled = false;
+    void kana.then(() => {
+      kanaSettled = true;
+    });
+    await vi.waitFor(() => expect(releaseAttempt).toBeDefined());
+    await Promise.resolve();
+    expect(kanaSettled).toBe(false);
+    expect(droidCalls).toBe(1);
+
+    releaseAttempt?.();
+    await Promise.all([hangul, kana]);
+    expect(labels()).not.toContain("Droid Sans Fallback Full");
+    expect(droidCalls).toBe(2);
+
+    serve(["Droid Sans Fallback Full"]);
+    await loadScriptScanFaces(["kana"]);
+    expect(labels()).toContain("Droid Sans Fallback Full");
+    expect(downloads("DroidSansFallbackFull.ttf")).toBe(3);
+  });
+
   it("loads the server's Japanese font once for Japanese text", async () => {
     serve();
     await loadScriptScanFaces(scanScriptsOf("請求書 お支払い ください"));
