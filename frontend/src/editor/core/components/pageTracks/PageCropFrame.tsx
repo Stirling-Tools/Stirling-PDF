@@ -26,7 +26,7 @@ import {
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
 
 interface PageCropFrameProps {
-  /** The page's thumbnail, which the frame lies over and turns with. */
+  /** The page's image, which the frame lies over and turns with. */
   image: HTMLImageElement | null;
   rotation: number;
   /** The page's size in points, before rotation; 0 x 0 when unknown. */
@@ -56,9 +56,9 @@ interface Drag {
 const CORNERS: CropCorner[] = ["nw", "ne", "se", "sw"];
 
 /**
- * The crop of one page tile: the kept area outlined with the rest dimmed, and
- * corner handles shown on hover that drag the crop in or out. Laid over the
- * thumbnail in the page's unrotated frame and turned with it, so a crop stays
+ * The crop of one page: the kept area outlined with the rest dimmed, and
+ * corner handles (shown on hover on a tile) that drag the crop in or out. Laid over the
+ * image in the page's unrotated frame and turned with it, so a crop stays
  * on the same part of the page however the page is rotated.
  */
 export function PageCropFrame({
@@ -127,9 +127,13 @@ export function PageCropFrame({
       const width = image.offsetWidth;
       const height = image.offsetHeight;
       if (!width || !height) return;
+      // A box still scaling in as its dialog opens is measured at that scale.
+      const scale = boxRect.width / box.offsetWidth || 1;
+      const centreX = imageRect.left + imageRect.width / 2 - boxRect.left;
+      const centreY = imageRect.top + imageRect.height / 2 - boxRect.top;
       setPlacement({
-        left: imageRect.left + imageRect.width / 2 - boxRect.left - width / 2,
-        top: imageRect.top + imageRect.height / 2 - boxRect.top - height / 2,
+        left: centreX / scale - width / 2,
+        top: centreY / scale - height / 2,
         width,
         height,
       });
@@ -231,6 +235,7 @@ export function PageCropFrame({
       <div
         ref={frameRef}
         className={styles.cropFrame}
+        data-crop-frame
         data-cropped={Boolean(shown) || undefined}
         data-dragging={live ? true : undefined}
         data-previewing={!live && selectionPreview ? true : undefined}

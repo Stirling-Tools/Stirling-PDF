@@ -1395,6 +1395,15 @@ test.describe("Page Editor tracks", () => {
       await expect(count).toHaveValue(String(natural));
 
       await count.click();
+      // The input selects its number just after the click, to be typed over.
+      await expect
+        .poll(() =>
+          count.evaluate(
+            (input: HTMLInputElement) =>
+              (input.selectionEnd ?? 0) - (input.selectionStart ?? 0),
+          ),
+        )
+        .toBeGreaterThan(0);
       await page.keyboard.type("3");
       await expect.poll(columnsShown).toBe(3);
       await expect(count).toHaveValue("3");
@@ -1543,6 +1552,44 @@ test.describe("Page Editor tracks", () => {
         timeout: 30_000,
       })
       .toBeGreaterThan(pillBefore.width + 1);
+  });
+
+  test("the hover controls of a row's first and last pages stay inside the track", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    const rotated = track(page, "rotated-pages.pdf");
+    const tiles = rotated.locator("[data-page-id]");
+    await expect(tiles).toHaveCount(4, { timeout: 30_000 });
+
+    await page.getByRole("button", { name: "Wrap pages" }).click();
+    const zoomIn = page.getByRole("button", { name: "Zoom in" });
+    const rowLength = () =>
+      tiles.evaluateAll((nodes) => {
+        const tops = nodes.map((node) => node.getBoundingClientRect().top);
+        return tops.filter((top) => Math.abs(top - tops[0]) < 1).length;
+      });
+    await expect
+      .poll(
+        async () => {
+          const length = await rowLength();
+          if (length > 2) await zoomIn.click();
+          return length;
+        },
+        { intervals: [100] },
+      )
+      .toBe(2);
+
+    const edges = await rotated.boundingBox();
+    if (!edges) throw new Error("track not laid out");
+    for (const index of [0, 1]) {
+      await tiles.nth(index).hover();
+      const pill = tiles.nth(index).locator('[data-hover-action-menu="true"]');
+      const box = await pill.boundingBox();
+      if (!box) throw new Error("hover controls are not laid out");
+      expect(box.x).toBeGreaterThanOrEqual(edges.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(edges.x + edges.width);
+    }
   });
 
   test("the page's view button opens a large preview of that page", async ({

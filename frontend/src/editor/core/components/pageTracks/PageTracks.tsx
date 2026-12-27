@@ -81,7 +81,11 @@ import {
   rootFontSizePx,
 } from "@editor/components/pageTracks/constants";
 import { usePageTracksWorkbenchBarButtons } from "@editor/components/pageTracks/hooks/usePageTracksWorkbenchBarButtons";
-import { Track, totalPageCount } from "@editor/components/pageTracks/types";
+import {
+  type PageCrop,
+  Track,
+  totalPageCount,
+} from "@editor/components/pageTracks/types";
 import type { SeenCrop } from "@editor/components/pageTracks/pageCrop";
 import {
   CropPreviewContext,
@@ -558,6 +562,13 @@ export default function PageTracks() {
       dispatch({ type: "cropAsSeen", pageIds: ids, crop });
     },
     [dispatch, selection.selectedIds],
+  );
+  // For the page view, which shows one page: cropping the rest of a selection
+  // from there would change pages the user cannot see.
+  const cropOnlyPage = useCallback(
+    (pageId: string, crop: PageCrop | null) =>
+      dispatch({ type: "crop", crops: [{ pageId, crop }] }),
+    [dispatch],
   );
   const [cropPreview] = useState(createCropPreviewStore);
 
@@ -1226,6 +1237,7 @@ export default function PageTracks() {
         onDelete={deletePages}
         onDuplicate={duplicatePages}
         onCrop={cropPage}
+        onCropOnly={cropOnlyPage}
         onShiftPage={shiftPage}
         onClose={setCloseRequest}
       />

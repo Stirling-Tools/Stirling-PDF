@@ -20,7 +20,7 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { SelectByNumberPopover } from "@editor/components/pageTracks/SelectByNumberPopover";
 import { TrackNameField } from "@editor/components/pageTracks/TrackNameField";
 import { FileId } from "@editor/types/file";
-import { Track } from "@editor/components/pageTracks/types";
+import { type PageCrop, Track } from "@editor/components/pageTracks/types";
 import type { SeenCrop } from "@editor/components/pageTracks/pageCrop";
 import { TrackThumbnailStore } from "@editor/components/pageTracks/hooks/useTrackThumbnails";
 import { PageClickModifiers } from "@editor/components/pageTracks/hooks/useTrackSelection";
@@ -174,6 +174,8 @@ export interface TrackRowProps {
   onDuplicate: (pageIds: string[]) => void;
   /** Sets a page's crop, as seen on screen, or clears it with null. A selected page's goes to the whole selection. */
   onCrop: (pageId: string, crop: SeenCrop | null) => void;
+  /** Sets the crop of just this page, in its unrotated frame, or clears it with null. */
+  onCropOnly: (pageId: string, crop: PageCrop | null) => void;
   onShiftPage: (pageId: string, by: -1 | 1) => void;
   /** Asks to close the file; the parent confirms before anything closes. */
   onClose: (fileId: FileId) => void;
@@ -208,6 +210,7 @@ function TrackRowImpl({
   onDelete,
   onDuplicate,
   onCrop,
+  onCropOnly,
   onShiftPage,
   onClose,
 }: TrackRowProps) {
@@ -600,6 +603,7 @@ function TrackRowImpl({
               style={
                 {
                   "--pt-col-gap": `${wrapColStride - geometry.tileWidthPx}px`,
+                  "--pt-lane-w": `${wrap ? laneWidth : virtualizer.getTotalSize()}px`,
                   width: wrap ? "100%" : virtualizer.getTotalSize(),
                   height: wrap ? virtualizer.getTotalSize() : undefined,
                 } as React.CSSProperties
@@ -771,6 +775,7 @@ function TrackRowImpl({
               setViewPageId(track.pages[next]?.id ?? null)
             }
             thumbnails={thumbnails}
+            onCrop={onCropOnly}
             onClose={() => setViewPageId(null)}
           />
         </div>

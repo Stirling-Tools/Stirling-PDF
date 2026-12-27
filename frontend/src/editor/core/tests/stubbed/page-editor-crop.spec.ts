@@ -9,7 +9,7 @@ import {
 
 /**
  * Cropping in the Page Editor: dragging a tile's crop corner, cropping a
- * selection, removing a crop, and that a save writes the crop into the file.
+ * selection, cropping in the page view, removing a crop, and that a save writes the crop into the file.
  */
 
 const SAMPLE_PDF = path.join(
@@ -24,6 +24,7 @@ const ROTATED_PDF = path.join(
 test.use({ autoGoto: false, viewport: { width: 1600, height: 900 } });
 
 type Page = import("@playwright/test").Page;
+type Locator = import("@playwright/test").Locator;
 
 function track(page: Page) {
   return page.locator(`section[aria-label="sample.pdf"]`);
@@ -67,8 +68,18 @@ async function dragTopLeftCorner(
 ) {
   const first = tile(page, index);
   await first.hover();
-  const handle = first.locator('[data-corner="nw"]');
-  const imageBox = await first.locator("img").boundingBox();
+  await dragTopLeftHandle(page, first, across, down);
+}
+
+/** The same drag on whatever shows a page's crop handles. */
+async function dragTopLeftHandle(
+  page: Page,
+  shown: Locator,
+  across: number,
+  down: number,
+) {
+  const handle = shown.locator('[data-corner="nw"]');
+  const imageBox = await shown.locator("img").boundingBox();
   const handleBox = await handle.boundingBox();
   if (!imageBox || !handleBox) throw new Error("tile not laid out");
   const startX = handleBox.x + handleBox.width / 2;
@@ -81,6 +92,28 @@ async function dragTopLeftCorner(
     { steps: 8 },
   );
   await page.mouse.up();
+}
+
+/** The crop frame lies exactly over the page, and all of it is on screen. */
+async function expectFrameOnPage(view: Locator) {
+  const frame = view.locator("[data-crop-frame]");
+  await expect(frame).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(async () => {
+      const image = await view.locator("img").boundingBox();
+      const box = await frame.boundingBox();
+      if (!image || !box) return Infinity;
+      return Math.max(
+        Math.abs(image.x - box.x),
+        Math.abs(image.y - box.y),
+        Math.abs(image.width - box.width),
+        Math.abs(image.height - box.height),
+      );
+    })
+    .toBeLessThan(2);
+  for (const corner of await view.locator("[data-corner]").all()) {
+    await expect(corner).toBeInViewport({ ratio: 1 });
+  }
 }
 
 test.describe("Page editor crop", () => {
@@ -162,6 +195,101 @@ test.describe("Page editor crop", () => {
     await tiles.nth(0).hover();
     await tiles.nth(0).getByRole("button", { name: "Remove crop" }).click();
     await expect(cropped).toHaveCount(0);
+  });
+
+  test("a page can be cropped in the page view, and the list keeps the crop", async ({
+    page,
+  }) => {
+    await openPageEditor(page);
+    await tile(page, 0).hover();
+    await tile(page, 0).getByRole("button", { name: "View page" }).click();
+    const view = page.getByRole("dialog");
+    await expectFrameOnPage(view);
+
+    await dragTopLeftHandle(page, view, 0.3, 0.2);
+    await expect(view.locator("[data-cropped]")).toHaveCount(1);
+    await expectFrameOnPage(view);
+
+    // Dragged back out and let go past the dialog: the crop goes, the view stays.
+    const handle = await view.locator('[data-corner="nw"]').boundingBox();
+    if (!handle) throw new Error("handle not laid out");
+    await page.mouse.move(
+      handle.x + handle.width / 2,
+      handle.y + handle.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(5, 5, { steps: 8 });
+    await page.mouse.up();
+    await expect(view.locator("[data-cropped]")).toHaveCount(0);
+    await expect(view).toBeVisible();
+    await dragTopLeftHandle(page, view, 0.3, 0.2);
+    await expect(view.locator("[data-cropped]")).toHaveCount(1);
+
+    await page.keyboard.press("Escape");
+    await expect(view).toBeHidden();
+    await expect(tile(page, 0).locator("[data-cropped]")).toHaveCount(1);
+    await expect(tile(page, 0)).toHaveAttribute("data-selected", "false");
+
+    // The view opens on the crop the list has.
+    await tile(page, 0).hover();
+    await tile(page, 0).getByRole("button", { name: "View page" }).click();
+    await expect(view.locator("[data-cropped]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(view).toBeHidden();
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(tile(page, 0).locator("[data-cropped]")).toHaveCount(0);
+  });
+
+  test("the page view crops only the page it shows, turned or not", async ({
+    page,
+  }) => {
+    await page.goto("/editor", {
+      waitUntil: "domcontentloaded",
+      timeout: 120_000,
+    });
+    await uploadFiles(page, [ROTATED_PDF]);
+    await dismissTourTooltip(page);
+    await switchView(page, "Page Editor");
+    const rotated = page.locator(`section[aria-label="rotated-pages.pdf"]`);
+    const tiles = rotated.locator("[data-page-id]");
+    await expect(tiles).toHaveCount(4, { timeout: 30_000 });
+    await expect(tiles.nth(0).locator("img")).toBeVisible({ timeout: 60_000 });
+    await tiles.nth(0).click();
+    await tiles.nth(3).click({ modifiers: ["Shift"] });
+    await expect(
+      rotated.locator('[data-page-id][data-selected="true"]'),
+    ).toHaveCount(4);
+
+    await tiles.nth(0).hover();
+    await tiles.nth(0).getByRole("button", { name: "View page" }).click();
+    const view = page.getByRole("dialog");
+    for (let i = 0; i < 4; i++) {
+      await expect(view).toContainText(`Page ${i + 1} of 4`);
+      await expectFrameOnPage(view);
+      if (i < 3) await page.keyboard.press("ArrowRight");
+    }
+
+    const handle = await view.locator('[data-corner="se"]').boundingBox();
+    if (!handle) throw new Error("handle not laid out");
+    const x = handle.x + handle.width / 2;
+    const y = handle.y + handle.height / 2;
+    const image = await view.locator("img").boundingBox();
+    if (!image) throw new Error("page not laid out");
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(
+      (x + image.x + image.width / 2) / 2,
+      (y + image.y + image.height / 2) / 2,
+      { steps: 6 },
+    );
+    await page.mouse.up();
+    await expect(view.locator("[data-cropped]")).toHaveCount(1);
+
+    await page.keyboard.press("Escape");
+    await expect(view).toBeHidden();
+    await expect(tiles.nth(3).locator("[data-cropped]")).toHaveCount(1);
+    await expect(rotated.locator("[data-cropped]")).toHaveCount(1);
   });
 
   test("Remove crop and Undo take a crop back off", async ({ page }) => {

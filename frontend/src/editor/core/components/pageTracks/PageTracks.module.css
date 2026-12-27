@@ -488,7 +488,22 @@
      so in wrap mode the pill stops at the next row's top edge. */
   padding: 0.125rem 0.5rem;
   z-index: 2;
-  transform: translateX(-50%) scale(var(--pt-control-zoom, 1));
+  /* Centred on the page, unless the track's edge would then cut its buttons
+     off, as it would on a row's first and last pages: then it stops short of
+     the edge. The percentages are of the pill before it is scaled. */
+  --pill-inset: calc(var(--pt-tile-w) / 2 + var(--pt-lane-pad-x) - 0.25rem);
+  --pill-scale: var(--pt-control-zoom, 1);
+  transform: translateX(
+      max(
+        50% * (var(--pill-scale) - 1) - var(--pt-tile-x) - var(--pill-inset),
+        min(
+          -50%,
+          var(--pt-lane-w) - var(--pt-tile-w) - var(--pt-tile-x) +
+            var(--pill-inset) - 50% * (var(--pill-scale) + 1)
+        )
+      )
+    )
+    scale(var(--pill-scale));
   transform-origin: center top;
 }
 
@@ -531,22 +546,60 @@
   justify-content: center;
   min-width: 12rem;
   min-height: 12rem;
+  /* Room for the crop handles, which overhang the page. */
+  padding: 0.75rem;
 }
 
-/* Fills most of the screen; the quarter-turn variant swaps the caps so a
-   rotated (landscape) page still fits within the viewport after the CSS turn. */
+/* The box around the page as shown. Leaves room for the modal's header and
+   padding within its 90dvh, so the bottom handles are not scrolled off. */
+.pageViewPage {
+  --view-max-w: 80vw;
+  --view-max-h: min(82vh, calc(90dvh - 7rem));
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .pageViewImage {
-  max-width: 80vw;
-  max-height: 82vh;
+  flex: none;
+  max-width: var(--view-max-w);
+  max-height: var(--view-max-h);
   object-fit: contain;
   border-radius: 0.375rem;
   background: var(--c-surface);
   box-shadow: var(--shadow-md);
 }
 
-.pageViewQuarter {
-  max-width: 82vh;
-  max-height: 80vw;
+/* A quarter turn is applied after layout, so the image is held to the
+   opposite axes to fit the screen once turned. */
+.pageViewQuarter .pageViewImage {
+  max-width: var(--view-max-h);
+  max-height: var(--view-max-w);
+}
+
+/*
+ * A page of known size fills the screen at its own proportions, so it stays
+ * put when the sharp render replaces the placeholder. --view-w and --view-h
+ * are the page before its turn; the box takes its size after.
+ */
+.pageViewFitted {
+  --view-w: min(var(--view-max-w), calc(var(--view-max-h) * var(--view-ar)));
+  --view-h: min(var(--view-max-h), calc(var(--view-max-w) / var(--view-ar)));
+  width: var(--view-w);
+  height: var(--view-h);
+}
+
+.pageViewFitted.pageViewQuarter {
+  --view-w: min(var(--view-max-h), calc(var(--view-max-w) * var(--view-ar)));
+  --view-h: min(var(--view-max-w), calc(var(--view-max-h) / var(--view-ar)));
+  width: var(--view-h);
+  height: var(--view-w);
+}
+
+.pageViewFitted .pageViewImage {
+  width: var(--view-w);
+  height: var(--view-h);
 }
 
 /* ── Unsaved-changes marker on the save button ───────────────────────────── */
@@ -693,6 +746,7 @@
 }
 
 .tile:hover .cropArea,
+.pageViewPage .cropFrame .cropArea,
 .cropFrame[data-dragging] .cropArea,
 .cropFrame[data-previewing] .cropArea {
   border-style: dashed;
@@ -715,6 +769,7 @@
 }
 
 .tile:hover .cropHandle,
+.pageViewPage .cropFrame .cropHandle,
 .cropFrame[data-dragging] .cropHandle {
   opacity: 1;
   pointer-events: auto;
