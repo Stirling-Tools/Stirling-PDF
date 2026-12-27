@@ -258,6 +258,8 @@ public class DocParseService {
     }
 
     private String currentUserId() {
-        return userService != null ? userService.getCurrentUsername() : null;
+        // Body owner ids must match the X-User-Id header the engine checks them against
+        String username = userService != null ? userService.getCurrentUsername() : null;
+        return username != null ? AiEngineClient.engineUserId(username) : null;
     }
 }

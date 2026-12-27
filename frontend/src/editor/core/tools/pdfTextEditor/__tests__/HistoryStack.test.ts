@@ -223,4 +223,57 @@ describe("HistoryStack coalescing", () => {
     h.execute(keyed("run:1"), fakeDoc);
     expect(h.size().undo).toBe(2);
   });
+
+  it("foldTopInto joins the top step into the command below it", () => {
+    const h = new HistoryStack();
+    const before = makeCmd("before");
+    const insert = makeCmd("insert");
+    const font = makeCmd("font");
+    h.execute(before.cmd, fakeDoc);
+    h.execute(insert.cmd, fakeDoc);
+    h.execute(font.cmd, fakeDoc);
+    expect(h.foldTopInto(insert.cmd, font.cmd)).toBe(true);
+    expect(h.size().undo).toBe(2);
+    h.undo(fakeDoc);
+    expect(font.revert).toHaveBeenCalledOnce();
+    expect(insert.revert).toHaveBeenCalledOnce();
+    expect(before.revert).not.toHaveBeenCalled();
+  });
+
+  it("foldTopInto keeps an edit made in between as its own step", () => {
+    const h = new HistoryStack();
+    const insert = makeCmd("insert");
+    const other = makeCmd("other");
+    const font = makeCmd("font");
+    h.execute(insert.cmd, fakeDoc);
+    h.execute(other.cmd, fakeDoc);
+    h.execute(font.cmd, fakeDoc);
+    expect(h.foldTopInto(insert.cmd, font.cmd)).toBe(false);
+    expect(h.size().undo).toBe(3);
+  });
+
+  it("foldTopInto keeps a top step that is not the given one, such as a lock or another font pick", () => {
+    const h = new HistoryStack();
+    const insert = makeCmd("insert");
+    const initialFont = makeCmd("font");
+    const laterPick = makeCmd("pick");
+    h.execute(insert.cmd, fakeDoc);
+    h.execute(laterPick.cmd, fakeDoc);
+    expect(h.foldTopInto(insert.cmd, initialFont.cmd)).toBe(false);
+    expect(h.size().undo).toBe(2);
+    h.undo(fakeDoc);
+    expect(laterPick.revert).toHaveBeenCalledOnce();
+    expect(insert.revert).not.toHaveBeenCalled();
+  });
+
+  it("foldTopInto leaves the stack alone once the command was undone", () => {
+    const h = new HistoryStack();
+    const before = makeCmd("before");
+    const insert = makeCmd("insert");
+    h.execute(before.cmd, fakeDoc);
+    h.execute(insert.cmd, fakeDoc);
+    h.undo(fakeDoc);
+    expect(h.foldTopInto(insert.cmd, before.cmd)).toBe(false);
+    expect(h.size()).toEqual({ undo: 1, redo: 1 });
+  });
 });

@@ -54,6 +54,7 @@ import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
 import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
 import type { FilesPageSortMode } from "@editor/contexts/FilesPageContext";
 import { OpenInNewWindowMenuItem } from "@editor/components/filesPage/OpenInNewWindowMenuItem";
+import { RevealInFileManagerMenuItem } from "@editor/components/shared/RevealInFileManagerMenuItem";
 import { useLongPress } from "@editor/components/filesPage/useLongPress";
 import { useIsTouch } from "@editor/hooks/useIsMobile";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -1049,6 +1050,7 @@ function FileActionsMenu({
           {t("filesPage.addToWorkspace", "Add to workspace")}
         </Menu.Item>
         <OpenInNewWindowMenuItem file={file} disabled={locked} />
+        <RevealInFileManagerMenuItem path={file.localFilePath} />
         {!isBrowserOnlyFile(file) && (
           <Menu.Item
             leftSection={<Icon name="folder-input" size={20} />}
@@ -1285,7 +1287,7 @@ const FileCard = React.memo(function FileCard({
           e.preventDefault();
           if (!disabledReason) actions.selectFile(file.id, e.shiftKey, true);
         }
-        if (e.key === "Enter") onDoubleClick();
+        if (e.target === e.currentTarget && e.key === "Enter") onDoubleClick();
       }}
       className={`files-page-card${isSelected ? " is-selected" : ""}${isInWorkspace ? " is-in-workspace" : ""}${locked ? " is-locked" : ""} ${privateContentClassName}`}
       title={disabledReason ?? (locked ? lockedHint : undefined)}
@@ -1945,7 +1947,7 @@ const FileRow = React.memo(function FileRow({
           e.preventDefault();
           if (!disabledReason) actions.selectFile(file.id, e.shiftKey, true);
         }
-        if (e.key === "Enter") onOpen();
+        if (e.target === e.currentTarget && e.key === "Enter") onOpen();
       }}
       className={`files-page-list-row${isSelected ? " is-selected" : ""}${isInWorkspace ? " is-in-workspace" : ""}${locked ? " is-locked" : ""} ${privateContentClassName}`}
       title={disabledReason ?? (locked ? lockedHint : undefined)}
@@ -2132,7 +2134,7 @@ const DiskFileCard = React.memo(function DiskFileCard({
           e.preventDefault();
           if (!locked) actions.selectDiskFile(entry, e.shiftKey);
         }
-        if (e.key === "Enter") onOpen();
+        if (e.target === e.currentTarget && e.key === "Enter") onOpen();
       }}
       title={disabledReason ?? (processingLocked ? lockedHint : entry.path)}
     >
@@ -2216,6 +2218,7 @@ const DiskFileCard = React.memo(function DiskFileCard({
               >
                 {t("filesPage.addToWorkspace", "Add to workspace")}
               </Menu.Item>
+              <RevealInFileManagerMenuItem path={entry.path} />
               {hasOriginal && (
                 <Menu.Item
                   leftSection={<Icon name="rotate-ccw-clock" size={20} />}
@@ -2282,7 +2285,7 @@ const DiskFileRow = React.memo(function DiskFileRow({
           e.preventDefault();
           if (!locked) actions.selectDiskFile(entry, e.shiftKey);
         }
-        if (e.key === "Enter") onOpen();
+        if (e.target === e.currentTarget && e.key === "Enter") onOpen();
       }}
       title={disabledReason ?? (processingLocked ? lockedHint : entry.path)}
     >
@@ -2396,6 +2399,7 @@ const DiskFileRow = React.memo(function DiskFileRow({
               >
                 {t("filesPage.addToWorkspace", "Add to workspace")}
               </Menu.Item>
+              <RevealInFileManagerMenuItem path={entry.path} />
               {hasOriginal && (
                 <Menu.Item
                   leftSection={<Icon name="rotate-ccw-clock" size={20} />}

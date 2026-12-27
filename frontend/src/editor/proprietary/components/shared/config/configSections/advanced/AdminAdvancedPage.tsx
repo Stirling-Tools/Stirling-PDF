@@ -68,7 +68,6 @@ export default function AdminAdvancedPage() {
           baseTmpDir: "",
           systemTempDir: "",
           prefix: "stirling-pdf-",
-          maxAgeHours: 24,
           cleanupIntervalMinutes: 30,
           startupCleanup: true,
           cleanupSystemTemp: false,
@@ -125,8 +124,6 @@ export default function AdminAdvancedPage() {
           settings.tempFileManagement.systemTempDir;
         deltaSettings["system.tempFileManagement.prefix"] =
           settings.tempFileManagement.prefix;
-        deltaSettings["system.tempFileManagement.maxAgeHours"] =
-          settings.tempFileManagement.maxAgeHours;
         deltaSettings["system.tempFileManagement.cleanupIntervalMinutes"] =
           settings.tempFileManagement.cleanupIntervalMinutes;
         deltaSettings["system.tempFileManagement.startupCleanup"] =

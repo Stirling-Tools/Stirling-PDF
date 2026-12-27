@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { createRef } from "react";
 import { render } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";

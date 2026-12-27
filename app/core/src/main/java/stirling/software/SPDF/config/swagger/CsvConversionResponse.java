@@ -29,7 +29,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                                                 type = "string",
                                                 format = "binary",
                                                 description =
-                                                        "CSV file containing extracted table data")),
+                                                        "One CSV: the only table, or with singleFile every table, a blank line between tables")),
                         @Content(
                                 mediaType = "application/zip",
                                 schema =
@@ -37,7 +37,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
                                                 type = "string",
                                                 format = "binary",
                                                 description =
-                                                        "ZIP archive containing multiple CSV files when multiple tables are extracted"))
+                                                        "ZIP archive with one CSV per table, when there is more than one and singleFile is off"))
                     }),
             @ApiResponse(
                     responseCode = "400",

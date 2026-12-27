@@ -30,6 +30,7 @@ import stirling.software.common.constants.JwtConstants;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.access.service.ResourceAccessService;
 import stirling.software.proprietary.access.service.TeamLeadLookup;
+import stirling.software.proprietary.audit.AuditContext;
 import stirling.software.proprietary.audit.AuditEventType;
 import stirling.software.proprietary.audit.AuditLevel;
 import stirling.software.proprietary.audit.Audited;
@@ -46,6 +47,7 @@ import stirling.software.proprietary.security.service.RefreshRateLimitService;
 import stirling.software.proprietary.security.service.TotpService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.DesktopClientUtils;
+import stirling.software.proprietary.security.util.UsernameRules;
 import stirling.software.proprietary.service.AiUserDataService;
 
 /** REST API Controller for authentication operations. */
@@ -113,6 +115,10 @@ public class AuthController {
             }
 
             String username = request.getUsername().trim();
+            // Unauthenticated input: only a well-formed name may become the audit principal.
+            if (UsernameRules.isValid(username)) {
+                httpRequest.setAttribute(AuditContext.REQ_ATTR_PRINCIPAL, username);
+            }
             String ip = httpRequest.getRemoteAddr();
 
             // Check if account is blocked due to too many failed attempts

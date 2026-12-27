@@ -293,6 +293,7 @@ public class UserService implements UserServiceInterface {
         // Tool usage keys on the username, so a recreated name would inherit it
         toolUsageStatRepository.deleteByPrincipal(user.getUsername());
         toolChainStatRepository.deleteByPrincipal(user.getUsername());
+        sessionRegistry.removeAllSessions(user.getUsername());
 
         // Drop ACL grants held by this user and detach grants they issued
         resourceGrantRepository.deleteByPrincipalTypeAndPrincipalId(
@@ -461,6 +462,7 @@ public class UserService implements UserServiceInterface {
             // whoever is given that name next.
             toolUsageStatRepository.deleteByPrincipal(previousUsername);
             toolChainStatRepository.deleteByPrincipal(previousUsername);
+            sessionRegistry.renamePrincipal(previousUsername, newUsername);
         }
         exportAfterCommit();
     }

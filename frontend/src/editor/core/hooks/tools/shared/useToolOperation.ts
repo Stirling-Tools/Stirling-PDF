@@ -9,6 +9,7 @@ import { useFileContext } from "@editor/contexts/FileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
 import { ViewerContext } from "@editor/contexts/ViewerContext";
 import { toolAcceptsFile } from "@editor/utils/toolIOCompat";
+import { purview } from "@editor/services/purview";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
 import {
   prepareUnlockedFile,
@@ -179,11 +180,15 @@ export const useToolOperation = <TParams>(
       }).then(refreshNotificationsNow);
 
       // Skipped where nothing could use it: a custom processor's request cannot be replayed
-      // generically, and a build with no bell has nothing to read the stash.
+      // generically, an all-or-nothing batch gives each file its own parameters (one stash
+      // would replay the first file's for all), and a build with no bell has nothing to read it.
       if (
         !runtimeEndpoint ||
         config.toolType === ToolType.custom ||
-        !notificationsAvailable
+        (config.toolType === ToolType.singleFile &&
+          config.allOrNothing?.(params)) ||
+        !notificationsAvailable ||
+        fileIds.some((id) => purview()?.isKnownRightsManagedPdf(id))
       ) {
         return;
       }
@@ -207,6 +212,10 @@ export const useToolOperation = <TParams>(
     [config, notificationsAvailable],
   );
 
+  const combinesFiles =
+    config.toolType !== ToolType.singleFile &&
+    config.operationType !== "extractPages";
+
   const editsInBrowser = useCallback(
     (endpoint: string | undefined) =>
       !endpoint &&
@@ -228,6 +237,12 @@ export const useToolOperation = <TParams>(
             endpoint ?? undefined,
             selectors.getStirlingFileStub(file.fileId) ?? file,
           ) &&
+          // A tool that combines files must refuse a protected one, not quietly leave it out.
+          (combinesFiles ||
+            purview()?.rightsManagedToolAccepts(
+              endpoint ?? undefined,
+              file.fileId,
+            ) !== false) &&
           !signedPdfEditRefused(
             getPdfAccess(file),
             endpoint ?? undefined,
@@ -235,7 +250,7 @@ export const useToolOperation = <TParams>(
           ),
       );
     },
-    [config.endpoint, editsInBrowser, selectors],
+    [combinesFiles, config.endpoint, editsInBrowser, selectors],
   );
 
   const eligibleFilesRef = useRef<StirlingFile[]>([]);
@@ -367,8 +382,7 @@ export const useToolOperation = <TParams>(
         const permitted = await preflightPdfOperation(
           validFiles,
           runtimeEndpoint,
-          config.toolType !== ToolType.singleFile &&
-            config.operationType !== "extractPages",
+          combinesFiles,
           (file) =>
             fileActions.requestPdfOwnerAccess(
               file.fileId,
@@ -404,7 +418,10 @@ export const useToolOperation = <TParams>(
             // Individual file processing - separate API call per file
             const apiCallsConfig: ApiCallsConfig<TParams> = {
               endpoint: config.endpoint,
+              endpointName: config.endpointName,
               buildFormData: config.buildFormData,
+              paramsPerFile: config.paramsPerFile,
+              allOrNothing: config.allOrNothing,
               filePrefix: config.filePrefix,
               responseHandler: config.responseHandler,
               preserveBackendFilename: config.preserveBackendFilename,
@@ -499,11 +516,19 @@ export const useToolOperation = <TParams>(
 
             processedFiles = result.files;
             const consumedAllInputs = result.consumedAllInputs || false;
+            // filesForAPI is index-aligned with validFiles.
+            const sourceIdsOf = (inputs: File[]) =>
+              inputs
+                .map((input) => validFiles[filesForAPI.indexOf(input)]?.fileId)
+                .filter((id): id is FileId => id !== undefined);
+            unprocessedSourceIds = sourceIdsOf(result.skippedInputs ?? []);
 
             // If consumedAllInputs flag is set, mark all inputs as successful
             // (used for operations that combine N inputs into fewer outputs)
             if (consumedAllInputs) {
               successSourceIds = validFiles.map((f) => f.fileId);
+            } else if (result.succeededInputs) {
+              successSourceIds = sourceIdsOf(result.succeededInputs);
             } else {
               // Try to map outputs back to inputs by filename (before extension)
               const inputBaseNames = new Map<string, FileId>();
