@@ -20,6 +20,8 @@ import {
 } from "@editor/utils/cropCoordinates";
 import { pdfWorkerManager } from "@editor/services/pdfWorkerManager";
 import DocumentThumbnail from "@editor/components/shared/filePreview/DocumentThumbnail";
+import { useReadablePdf } from "@editor/hooks/useReadablePdf";
+import { useRightsManagedThumbnail } from "@editor/hooks/useRightsManagedPdf";
 
 interface CropSettingsProps {
   parameters: CropParametersHook;
@@ -34,29 +36,39 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   // follow the viewer when the user switches files with the tool open.
   const [selectedStub = null] = useViewScopedFileStubs();
   const [selectedFile = null] = useViewScopedFiles();
+  const readable = useReadablePdf(selectedFile);
+  const decryptedThumbnail = useRightsManagedThumbnail(selectedStub?.id);
 
   const [pdfBounds, setPdfBounds] = useState<PDFBounds | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const loadPDFDimensions = async () => {
       if (!selectedStub || !selectedFile) {
         setPdfBounds(null);
         return;
       }
+      if (!readable) {
+        setPdfBounds(null);
+        return;
+      }
 
       try {
-        // Get PDF dimensions from the actual file
-        const arrayBuffer = await selectedFile.arrayBuffer();
+        const arrayBuffer = await readable.file.arrayBuffer();
 
         // Load PDF to get actual dimensions
         const pdf = await pdfWorkerManager.createDocument(arrayBuffer, {
           disableAutoFetch: true,
           disableStream: true,
           stopAtErrors: false,
+          password: readable.password,
         });
 
         const firstPage = await pdf.getPage(1);
         const viewport = firstPage.getViewport({ scale: 1 });
+        // Cleanup PDF
+        pdfWorkerManager.destroyDocument(pdf);
+        if (cancelled) return;
 
         const pdfWidth = viewport.width;
         const pdfHeight = viewport.height;
@@ -73,10 +85,8 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
         if (parameters.parameters.cropArea === DEFAULT_CROP_AREA) {
           parameters.resetToFullPDF(bounds);
         }
-
-        // Cleanup PDF
-        pdfWorkerManager.destroyDocument(pdf);
       } catch (error) {
+        if (cancelled) return;
         console.error("Failed to load PDF dimensions:", error);
         // Fallback to A4 dimensions if PDF loading fails
         const bounds = calculatePDFBounds(
@@ -97,7 +107,10 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     };
 
     loadPDFDimensions();
-  }, [selectedStub, selectedFile, parameters]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStub, selectedFile, readable, parameters]);
 
   // Listen for tour events to set crop area
   useEffect(() => {
@@ -212,7 +225,9 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
               >
                 <DocumentThumbnail
                   file={selectedStub}
-                  thumbnail={selectedStub?.thumbnailUrl ?? null}
+                  thumbnail={
+                    decryptedThumbnail ?? selectedStub?.thumbnailUrl ?? null
+                  }
                   style={{
                     width: pdfBounds.thumbnailWidth,
                     height: pdfBounds.thumbnailHeight,

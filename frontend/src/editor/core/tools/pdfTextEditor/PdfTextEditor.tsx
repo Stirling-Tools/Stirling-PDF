@@ -1,3 +1,4 @@
+import type { Command } from "@editor/tools/pdfTextEditor/commands/Command";
 import {
   assertFilesNotBlocked,
   policySourceIds,
@@ -11,6 +12,7 @@ import {
   getPdfAccess,
   rememberPdfAccess,
 } from "@editor/services/pdfAccessService";
+import { purview } from "@editor/services/purview";
 import { useFileContext, useFileSelection } from "@editor/contexts/FileContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
 import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
@@ -38,12 +40,14 @@ import { useDeferredPanelView } from "@editor/tools/pdfTextEditor/hooks/useDefer
 import { useEditorTestGlobal } from "@editor/tools/pdfTextEditor/hooks/useEditorTestGlobal";
 import { useSelectionActions } from "@editor/tools/pdfTextEditor/hooks/useSelectionActions";
 import { useFontChangeWarning } from "@editor/tools/pdfTextEditor/components/fontPickFailure";
+import { newTextFontWarning } from "@editor/tools/pdfTextEditor/util/newTextStyle";
 import { useEditorKeyboardShortcuts } from "@editor/tools/pdfTextEditor/hooks/useEditorKeyboardShortcuts";
 import { useEditorClipboard } from "@editor/tools/pdfTextEditor/hooks/useEditorClipboard";
 import { useOpenAtViewerText } from "@editor/tools/pdfTextEditor/hooks/useOpenAtViewerText";
 import { SaveRiskModal } from "@editor/tools/pdfTextEditor/components/SaveRiskModal";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
 import { DiscardChangesModal } from "@editor/tools/pdfTextEditor/components/DiscardChangesModal";
+import { EmbedFontsFirstModal } from "@editor/tools/pdfTextEditor/components/EmbedFontsFirstModal";
 import { HelpOverlay } from "@editor/tools/pdfTextEditor/components/HelpOverlay";
 import { PasswordPromptModal } from "@editor/tools/pdfTextEditor/components/PasswordPromptModal";
 import { PermissionsPasswordButton } from "@editor/tools/pdfTextEditor/components/PermissionsPasswordButton";
@@ -237,7 +241,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       toolId: ToolId = "pdfTextEditor",
       isCurrent: () => boolean = () => true,
     ): Promise<File | null> => {
-      const edited = new File([blob], filename, { type: "application/pdf" });
+      let edited = new File([blob], filename, { type: "application/pdf" });
       const sourceId = sourceFileIdRef.current;
       const parentStub = sourceId
         ? selectors.getStirlingFileStub(sourceId)
@@ -251,7 +255,13 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         if (toolId === "ocr")
           assertEditorOcrAllowed(store.document, sourceId, t);
         const sourceAccess = getPdfAccess(sourceId);
-        if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
+        const module = purview();
+        const rightsManaged = module?.getOpenedRightsManagedPdf(sourceId);
+        if (module && rightsManaged) {
+          assertPdfSessionEditable(sourceAccess);
+          if (!(await module.isMicrosoftProtectedPdf(edited)))
+            edited = await module.protectLikeOriginal(rightsManaged, edited);
+        } else if (toolId === "pdfTextEditor" && sourceAccess?.encrypted) {
           assertPdfSessionEditable(sourceAccess);
           // PDFium native text exports preserve encryption and credentials; regression tests cover each supported cipher.
           rememberPdfAccess(edited, sourceAccess);
@@ -292,21 +302,30 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
   );
 
+  /** Resolves true once the rewritten file is open in the editor. */
   const reopenRewritten = useCallback(
-    async (toolId: ToolId, file: File, isCurrent: () => boolean) => {
+    async (
+      toolId: ToolId,
+      file: File,
+      isCurrent: () => boolean,
+    ): Promise<boolean> => {
       const stored = await applyToWorkbench(file, file.name, toolId, isCurrent);
-      if (!stored || !isCurrent()) return;
+      if (!stored || !isCurrent()) return false;
       setOpenedFileName(stored.name);
       const loading = load(stored);
       const token = store.currentLoadToken;
-      await loading;
-      if (mountedRef.current && store.isCurrentLoad(token)) pinWorkbench();
+      const installed = await loading;
+      const opened =
+        installed && mountedRef.current && store.isCurrentLoad(token);
+      if (opened) pinWorkbench();
+      return opened;
     },
     [applyToWorkbench, load, pinWorkbench, setOpenedFileName, store],
   );
   const applyOcrResult = useCallback(
-    (file: File, isCurrent: () => boolean) =>
-      reopenRewritten("ocr", file, isCurrent),
+    async (file: File, isCurrent: () => boolean) => {
+      await reopenRewritten("ocr", file, isCurrent);
+    },
     [reopenRewritten],
   );
   const applyEmbeddedFonts = useCallback(
@@ -429,13 +448,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
 
-  useReviewStart({ store, startAt, sourceFileId, setActiveFileId });
-  useReviewLanguageBridge(store, state, sourceFileId, reviewing);
-  useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
-  useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
-  useReviewDocumentTitleBridge(store, state, sourceFileId, reviewing);
-  useReviewTabOrderBridge(store, state, sourceFileId, reviewing);
-  useReviewFontEmbeddingBridge({
+  const fontEmbedding = useReviewFontEmbeddingBridge({
     store,
     state,
     sourceFileId,
@@ -443,6 +456,57 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     reviewing,
     onComplete: applyEmbeddedFonts,
   });
+  const [askingToEmbedFonts, setAskingToEmbedFonts] = useState(false);
+  const embedFontsAnswerRef = useRef<((embed: boolean) => void) | null>(null);
+  // A question still open when the editor goes declines, so auto-tag stops.
+  useEffect(
+    () => () => {
+      embedFontsAnswerRef.current?.(false);
+      embedFontsAnswerRef.current = null;
+    },
+    [],
+  );
+  const answerEmbedFonts = useCallback((embed: boolean) => {
+    setAskingToEmbedFonts(false);
+    const answer = embedFontsAnswerRef.current;
+    embedFontsAnswerRef.current = null;
+    answer?.(embed);
+  }, []);
+  const { embed: embedFonts } = fontEmbedding;
+  const embedFontsFirst = useCallback(async (): Promise<boolean> => {
+    // embedFonts sends whatever document is open when called, so a file switch
+    // confirmed during the save would otherwise be embedded and tagged instead.
+    // Compared by document: a save swaps the file id.
+    const doc = store.document;
+    const agreed = await new Promise<boolean>((resolve) => {
+      embedFontsAnswerRef.current = resolve;
+      setAskingToEmbedFonts(true);
+    });
+    if (!agreed || store.document !== doc) return false;
+    if (store.getState().dirty) {
+      try {
+        await saveBeforeLeaving();
+      } catch {
+        return false;
+      }
+      if (store.document !== doc) return false;
+    }
+    return embedFonts();
+  }, [store, saveBeforeLeaving, embedFonts]);
+
+  useReviewStart({
+    store,
+    startAt,
+    sourceFileId,
+    setActiveFileId,
+    showViewer: pinWorkbench,
+    fonts: { available: fontEmbedding.available, embedFirst: embedFontsFirst },
+  });
+  useReviewLanguageBridge(store, state, sourceFileId, reviewing);
+  useReviewConformanceClaimBridge(store, state, sourceFileId, reviewing);
+  useReviewMarkedTaggedBridge(store, state, sourceFileId, reviewing);
+  useReviewDocumentTitleBridge(store, state, sourceFileId, reviewing);
+  useReviewTabOrderBridge(store, state, sourceFileId, reviewing);
 
   useRegisterViewerPageTool(
     useMemo(
@@ -779,6 +843,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     enabled: workbench === "viewer",
     hasSelection,
     getSelectedText,
+    canCopy: () => store.contentCopyAllowed,
     deleteSelection: reviewing ? noop : sel.deleteSelection,
     insertPastedText: reviewing ? noop : insertPastedText,
     insertPastedImage: reviewing ? noop : insertPastedImage,
@@ -895,6 +960,17 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         : (file: File, at: PagePoint) => void insertImageFile(file, at),
       mergeSelection: handleMergeSelection,
       ungroupSelection: handleUngroupSelection,
+      applyNewTextFont: (
+        family: string,
+        familyPicked: boolean,
+        onRecorded: (step: Command) => void,
+      ) =>
+        warnAboutFontChange(async () =>
+          newTextFontWarning(
+            await sel.changeFontFamily(family, onRecorded),
+            familyPicked,
+          ),
+        ),
       // The viewer mounts only the pages near the viewport.
       revealPage: (pageIndex: number) =>
         scrollActions.scrollToPage(pageIndex + 1),
@@ -911,6 +987,8 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     reviewing,
     handleMergeSelection,
     handleUngroupSelection,
+    sel.changeFontFamily,
+    warnAboutFontChange,
   ]);
 
   const sidebarProps = {
@@ -963,6 +1041,11 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         loading={state.loading}
         onSubmit={handleSubmitPassword}
         onCancel={handleCancelPassword}
+      />
+      <EmbedFontsFirstModal
+        opened={askingToEmbedFonts}
+        onConfirm={() => answerEmbedFonts(true)}
+        onCancel={() => answerEmbedFonts(false)}
       />
       <DiscardChangesModal
         incomingFileName={pendingSwitch?.name ?? null}

@@ -140,6 +140,27 @@ describe("Users page (SaaS flavor, end-to-end via SaasTeamController mocks)", ()
     );
   });
 
+  it("shows usage without offering extra seats on unlimited teams", async () => {
+    server.use(
+      http.get("/api/v1/team/my", () =>
+        HttpResponse.json([
+          {
+            teamId: 1,
+            name: "Acme",
+            isLeader: true,
+            currentUserId: 1,
+            current: true,
+            maxSeats: null,
+            memberCount: 3,
+          },
+        ]),
+      ),
+    );
+    renderUsers();
+    expect(await screen.findByText("4 seats · Unlimited")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add seats" })).toBeNull();
+  });
+
   it("offers team-scope removal, not org deletion", async () => {
     renderUsers();
     await screen.findByText("priya@acme.com");

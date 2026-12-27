@@ -1,4 +1,4 @@
-import { createContext, useContext, useId } from "react";
+import { createContext, useContext, useId, type RefObject } from "react";
 import { Tooltip } from "@mantine/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,8 @@ import {
   useReviewMode,
   useReviewing,
 } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { isIssueFix } from "@editor/hooks/tools/checkAccessibility/reportFocus";
+import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import {
   PAGE_SCOPED_TARGETS,
   fixTargetFor,
@@ -151,8 +153,11 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
   const documentTitle = useDocumentTitleFix();
   const cautionId = useId();
   const target = fixTargetFor(issue);
+  const revealRef = useRevealedControl<HTMLButtonElement>(
+    target && isIssueFix(target) ? target : null,
+  );
   if (!fix || !target) return null;
-  if (target === "embedFonts") return <EmbedFontsButton />;
+  if (target === "embedFonts") return <EmbedFontsButton ref={revealRef} />;
   const page = PAGE_SCOPED_TARGETS.has(target) ? issue.pages?.[0] : undefined;
   const setting = settingFix(target, markedTagged, tabOrder, documentTitle);
   // A file with no title at all is fixed by typing one into the title field.
@@ -170,6 +175,7 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
       aria-describedby={caution ? cautionId : undefined}
       data-testid="a11y-fix-issue"
       data-fix={target}
+      ref={revealRef}
     >
       {setting?.done ? doneLabel(t, target) : fixLabel(t, target, page)}
     </Button>
@@ -187,7 +193,11 @@ export function IssueFixButton({ issue }: { issue: AccessibilityIssue }) {
  * Embeds the fonts through the review. It replaces the file, so it waits until
  * the review has nothing unsaved; the report's re-check then clears the issue.
  */
-function EmbedFontsButton() {
+function EmbedFontsButton({
+  ref,
+}: {
+  ref: RefObject<HTMLButtonElement | null>;
+}) {
   const { t } = useTranslation();
   const fonts = useFontEmbeddingFix();
   const reasonId = useId();
@@ -208,6 +218,7 @@ function EmbedFontsButton() {
       onClick={saveFirst ? undefined : fonts.apply}
       data-testid="a11y-fix-issue"
       data-fix="embedFonts"
+      ref={ref}
     >
       {fonts.running
         ? t("checkAccessibility.fix.embeddingFonts", "Embedding fonts...")

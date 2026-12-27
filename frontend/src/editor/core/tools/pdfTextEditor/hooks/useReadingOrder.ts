@@ -68,6 +68,11 @@ interface PageOrder {
   layout: string[];
 }
 
+/** Whether the review can show `doc`'s reading order: only tagged content has one to set. */
+export function canEditReadingOrder(doc: EditorDocument): boolean {
+  return doc.treatAsTagged() && doc.canSetReadingOrder();
+}
+
 /**
  * The document's reading order, page by page. The page the review is on (the
  * selected item's, or else the one in view) is open; the user opens and

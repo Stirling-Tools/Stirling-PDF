@@ -141,15 +141,15 @@ export const useRedactManualTips = (): SidebarTooltipContent => {
         ),
       },
       {
-        title: t("redact.tooltip.manual.apply.title", "Apply Redactions"),
+        title: t("redact.tooltip.manual.apply.title", "Save Redactions"),
         description: t(
           "redact.tooltip.manual.apply.text",
-          "After marking content, click 'Apply' to permanently redact all marked areas. The pending count shows how many redactions are ready to be applied.",
+          "After marking content, click 'Save' to permanently redact all marked areas. You'll be asked to confirm first.",
         ),
         bullets: [
           t(
             "redact.tooltip.manual.apply.bullet1",
-            "Mark as many areas as needed before applying",
+            "Mark as many areas as needed before saving",
           ),
           t(
             "redact.tooltip.manual.apply.bullet2",
@@ -157,7 +157,7 @@ export const useRedactManualTips = (): SidebarTooltipContent => {
           ),
           t(
             "redact.tooltip.manual.apply.bullet3",
-            "Redactions cannot be undone after applying",
+            "Redactions cannot be undone after saving. The unredacted file stays in the version history",
           ),
         ],
       },

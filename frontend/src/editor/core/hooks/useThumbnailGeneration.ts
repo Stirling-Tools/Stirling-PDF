@@ -11,6 +11,8 @@ interface ThumbnailRequest {
   pageId: string;
   file: File;
   pageNumber: number;
+  /** Workbench file the page belongs to, when it is read from a decrypted copy. */
+  ownerId?: FileId;
   resolve: (thumbnail: string | null) => void;
   reject: (error: Error) => void;
 }
@@ -99,7 +101,7 @@ async function processRequestQueue() {
               thumbnailGenerationService.addThumbnailToCache(
                 request.pageId,
                 result.thumbnail,
-                fileId,
+                request.ownerId ?? fileId,
               );
               request.resolve(result.thumbnail);
             } else {
@@ -198,6 +200,7 @@ export function useThumbnailGeneration() {
       pageId: string,
       file: File,
       pageNumber: number,
+      ownerId?: FileId,
     ): Promise<string | null> => {
       // Check cache first for immediate return
       const cached = thumbnailGenerationService.getThumbnailFromCache(pageId);
@@ -217,6 +220,7 @@ export function useThumbnailGeneration() {
           pageId,
           file,
           pageNumber,
+          ownerId,
           resolve: (result: string | null) => {
             activeRequests.delete(pageId);
             resolve(result);

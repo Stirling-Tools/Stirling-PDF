@@ -40,7 +40,22 @@ import {
 import { reviewFontEmbedding } from "@editor/tools/pdfTextEditor/store/reviewFontEmbedding";
 import type { CheckAccessibilityOperationHook } from "@editor/hooks/tools/checkAccessibility/useCheckAccessibilityOperation";
 import { createAccessibilityReportPdf } from "@editor/hooks/tools/checkAccessibility/accessibilityReportPdf";
-import { assessAccessibilityReport } from "@editor/utils/accessibilityAssessment";
+import {
+  assessAccessibilityReport,
+  categoryOf,
+  type AccessibilityCategoryId,
+} from "@editor/utils/accessibilityAssessment";
+import {
+  isIssueFix,
+  reportFocus,
+  useReportFocus,
+  type ReportControl,
+  type ReportField,
+} from "@editor/hooks/tools/checkAccessibility/reportFocus";
+import {
+  ReportRevealContext,
+  type ReportReveal,
+} from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import { resultLabel } from "@editor/utils/accessibilityReportContent";
 import type { FileId } from "@editor/types/file";
 import {
@@ -72,6 +87,14 @@ import { useReviewAvailable } from "@editor/tools/pdfTextEditor/hooks/useEditOrR
 import { reviewPanelSlot } from "@editor/tools/pdfTextEditor/store/reviewPanelSlot";
 
 const NO_TICKS: ReadonlySet<number> = new Set();
+
+/** The area reportFixes shows each field under: must match it. */
+const FIELD_AREA: Record<ReportField, AccessibilityCategoryId> = {
+  documentTitle: "metadata",
+  language: "language",
+  conformanceClaim: "metadata",
+  markedTagged: "metadata",
+};
 
 interface AccessibilityResultsProps {
   operation: CheckAccessibilityOperationHook;
@@ -158,6 +181,12 @@ export function AccessibilityResults({
   const claim = useCheckedFileClaim(
     selected?.fileId ?? null,
     selected?.report ?? null,
+    onSelectFile,
+  );
+  const reveal = useRequestedControl(
+    results,
+    isLoading,
+    selected?.fileId ?? null,
     onSelectFile,
   );
 
@@ -292,6 +321,7 @@ export function AccessibilityResults({
 
   return (
     <ReportFixProviders
+      reveal={reveal}
       fix={reviewAvailable ? fixInDocument : null}
       untaggedLeft={untaggedLeft}
       markedTagged={markedTagged}
@@ -300,7 +330,9 @@ export function AccessibilityResults({
       fonts={fonts}
       claim={reviewAvailable ? claim : null}
     >
-      <div className="a11y-results" data-testid="a11y-results">
+      {/* Holds focus from the review card, which can open after the report
+          has focused a control the search asked for. */}
+      <div className="a11y-results" data-testid="a11y-results" data-holds-focus>
         {(results.length > 1 || isLoading) && (
           <div className="a11y-picker">
             <Select
@@ -407,8 +439,60 @@ export function AccessibilityResults({
   );
 }
 
+/**
+ * Takes up a control the search asked for: shows its file's result, then
+ * reveals the control for one commit. A request for a file the run did not
+ * cover, or could not check, is dropped once the run ends.
+ */
+function useRequestedControl(
+  results: AccessibilityReportEntry[],
+  isLoading: boolean,
+  selectedFileId: FileId | null,
+  onSelectFile: (fileId: FileId) => void,
+): ReportReveal | null {
+  const request = useReportFocus();
+  const [reveal, setReveal] = useState<ReportReveal | null>(null);
+  // After the commit that brought it, whose effects have shown the control: a
+  // section or control mounting later must not take it as a new request.
+  useEffect(() => {
+    if (reveal) setReveal(null);
+  }, [reveal]);
+  useEffect(() => {
+    if (!request) return;
+    const entry = results.find((item) => item.fileId === request.fileId);
+    if (!entry?.report) {
+      // No results yet means the run has not started.
+      if (!isLoading && results.length > 0) reportFocus.set(null);
+      return;
+    }
+    if (selectedFileId !== entry.fileId) {
+      onSelectFile(entry.fileId);
+      return;
+    }
+    reportFocus.set(null);
+    const area = controlArea(request.control, entry.report);
+    if (!area) return;
+    // The reading order takes the report's place.
+    if (reviewMode.get().editingReadingOrder)
+      reviewMode.set({ editingReadingOrder: false });
+    setReveal({ control: request.control, area });
+  }, [request, results, isLoading, selectedFileId, onSelectFile]);
+  return reveal;
+}
+
+/** The area holding `control`; null for an issue's fix the report does not raise. */
+function controlArea(
+  control: ReportControl,
+  report: AccessibilityReport,
+): AccessibilityCategoryId | null {
+  if (!isIssueFix(control)) return FIELD_AREA[control];
+  const issue = report.issues.find((item) => fixTargetFor(item) === control);
+  return issue ? categoryOf(issue) : null;
+}
+
 /** What the report's fixes read about its file. */
 function ReportFixProviders({
+  reveal,
   fix,
   untaggedLeft,
   markedTagged,
@@ -418,6 +502,7 @@ function ReportFixProviders({
   claim,
   children,
 }: {
+  reveal: ReportReveal | null;
   fix: AccessibilityFixFn | null;
   untaggedLeft: boolean;
   markedTagged: CheckedFileMarkedTagged | null;
@@ -428,20 +513,22 @@ function ReportFixProviders({
   children: ReactNode;
 }) {
   return (
-    <AccessibilityFixContext.Provider value={fix}>
-      <UntaggedContentContext.Provider value={untaggedLeft}>
-        <MarkedTaggedContext.Provider value={markedTagged}>
-          <TabOrderContext.Provider value={tabOrder}>
-            <DocumentTitleContext.Provider value={documentTitle}>
-              <FontEmbeddingContext.Provider value={fonts}>
-                <ConformanceClaimContext.Provider value={claim}>
-                  {children}
-                </ConformanceClaimContext.Provider>
-              </FontEmbeddingContext.Provider>
-            </DocumentTitleContext.Provider>
-          </TabOrderContext.Provider>
-        </MarkedTaggedContext.Provider>
-      </UntaggedContentContext.Provider>
-    </AccessibilityFixContext.Provider>
+    <ReportRevealContext.Provider value={reveal}>
+      <AccessibilityFixContext.Provider value={fix}>
+        <UntaggedContentContext.Provider value={untaggedLeft}>
+          <MarkedTaggedContext.Provider value={markedTagged}>
+            <TabOrderContext.Provider value={tabOrder}>
+              <DocumentTitleContext.Provider value={documentTitle}>
+                <FontEmbeddingContext.Provider value={fonts}>
+                  <ConformanceClaimContext.Provider value={claim}>
+                    {children}
+                  </ConformanceClaimContext.Provider>
+                </FontEmbeddingContext.Provider>
+              </DocumentTitleContext.Provider>
+            </TabOrderContext.Provider>
+          </MarkedTaggedContext.Provider>
+        </UntaggedContentContext.Provider>
+      </AccessibilityFixContext.Provider>
+    </ReportRevealContext.Provider>
   );
 }

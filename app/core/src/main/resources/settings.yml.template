@@ -120,6 +120,9 @@ premium:
       clientSecret: "" # Client secret; needed for connected accounts (redirect URI <server>/api/v1/connected-accounts/callback/microsoft)
       allowAccountConnections: true # set to 'false' to stop users connecting their own Microsoft account
       allowEditorSaves: true # set to 'false' to stop the editor saving files back to OneDrive; the server then refuses those saves
+      rightsManagement:
+        enabled: false # Open and edit PDFs encrypted by Microsoft Purview sensitivity labels. Needs the x86_64 'fat' Docker image; stays off elsewhere. The Entra app also needs Azure Rights Management Services 'user_impersonation' and Microsoft Information Protection Sync Service 'UnifiedPolicy.User.Read' (delegated)
+        helperPath: /opt/stirling-mip/bin/stirling-mip # Microsoft Information Protection helper bundled in the x86_64 'fat' Docker image
   enterpriseFeatures:
     audit:
       enabled: true # Enable audit logging for security and compliance tracking
@@ -263,7 +266,6 @@ system:
     libreofficeDir: "" # Unused since Office Convert replaced it; kept so a rollback keeps your value
     systemTempDir: "" # Only used if cleanupSystemTemp is true
     prefix: stirling-pdf- # Prefix for temp file names
-    maxAgeHours: 24 # Maximum age in hours before temp files are cleaned up
     cleanupIntervalMinutes: 30 # How often to run cleanup (in minutes)
     startupCleanup: true # Clean up old temp files on startup
     cleanupSystemTemp: false # Whether to clean broader system temp directory

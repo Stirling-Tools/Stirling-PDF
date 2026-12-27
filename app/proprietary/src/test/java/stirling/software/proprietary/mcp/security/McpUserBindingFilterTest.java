@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -21,6 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.UserService;
 
@@ -62,8 +65,7 @@ class McpUserBindingFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
 
-        new McpUserBindingFilter(users, "email", true)
-                .doFilter(new MockHttpServletRequest(), response, chain);
+        filter(true, true).doFilter(new MockHttpServletRequest(), response, chain);
 
         assertEquals(403, response.getStatus());
         assertNull(chain.getRequest());
@@ -85,14 +87,14 @@ class McpUserBindingFilterTest {
         when(users.findByUsernameIgnoreCase("admin")).thenReturn(Optional.of(user("admin")));
         SecurityContextHolder.getContext().setAuthentication(token("x", "admin"));
 
-        new McpUserBindingFilter(users, "email", false)
+        filter(false, true)
                 .doFilter(
                         new MockHttpServletRequest(),
                         new MockHttpServletResponse(),
                         new MockFilterChain());
 
         assertEquals(
-                McpUserBindingFilter.UNBOUND_PREFIX + "admin",
+                LocalMcpAuthenticationPolicy.UNBOUND_PREFIX + "admin",
                 SecurityContextHolder.getContext().getAuthentication().getName());
     }
 
@@ -105,8 +107,7 @@ class McpUserBindingFilterTest {
                 .setAuthentication(token(UUID.randomUUID().toString(), "legacy@example.com"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        new McpUserBindingFilter(users, "email", true, false, false)
-                .doFilter(new MockHttpServletRequest(), response, new MockFilterChain());
+        filter(true, false).doFilter(new MockHttpServletRequest(), response, new MockFilterChain());
 
         assertEquals(403, response.getStatus());
     }
@@ -123,24 +124,69 @@ class McpUserBindingFilterTest {
                 .setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        new McpUserBindingFilter(users, "email", true)
-                .doFilter(new MockHttpServletRequest(), response, new MockFilterChain());
+        filter(true, true).doFilter(new MockHttpServletRequest(), response, new MockFilterChain());
 
         assertEquals(403, response.getStatus());
         assertTrue(response.getContentAsString().contains("Guest sessions"));
     }
 
+    private McpUserBindingFilter filter(
+            boolean requireExistingAccount, boolean matchUnlinkedByUsername) {
+        var settings = new ApplicationProperties.Mcp.Auth();
+        settings.setUsernameClaim("email");
+        settings.setRequireExistingAccount(requireExistingAccount);
+        settings.setMatchUnlinkedByUsername(matchUnlinkedByUsername);
+        return new McpUserBindingFilter(new LocalMcpAuthenticationPolicy(users, settings));
+    }
+
+    @Test
+    void builtinUsesTheSubjectEvenWhenAnotherUsernameClaimIsConfigured() throws Exception {
+        var settings = new ApplicationProperties.Mcp.Auth();
+        settings.setMode("builtin");
+        settings.setUsernameClaim("email");
+        settings.setRequireExistingAccount(false);
+        when(users.findByUsernameIgnoreCase("alice")).thenReturn(Optional.of(user("alice")));
+        SecurityContextHolder.getContext().setAuthentication(token("alice", "other@example.com"));
+
+        new McpUserBindingFilter(new LocalMcpAuthenticationPolicy(users, settings))
+                .doFilter(
+                        new MockHttpServletRequest(),
+                        new MockHttpServletResponse(),
+                        new MockFilterChain());
+
+        assertEquals("alice", SecurityContextHolder.getContext().getAuthentication().getName());
+        verify(users, never()).findByUsernameIgnoreCase("other@example.com");
+    }
+
+    @Test
+    void builtinAlwaysRequiresAnExistingAccountAndNeverAutoProvisions() throws Exception {
+        var settings = new ApplicationProperties.Mcp.Auth();
+        settings.setMode("builtin");
+        settings.setRequireExistingAccount(false);
+        settings.setAutoProvisionUsers(true);
+        SecurityContextHolder.getContext()
+                .setAuthentication(token("missing", "missing@example.com"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+
+        new McpUserBindingFilter(new LocalMcpAuthenticationPolicy(users, settings))
+                .doFilter(new MockHttpServletRequest(), response, chain);
+
+        assertEquals(403, response.getStatus());
+        assertNull(chain.getRequest());
+        verify(users, never()).saveUserCore(any());
+    }
+
     private int status(JwtAuthenticationToken token) throws Exception {
         SecurityContextHolder.getContext().setAuthentication(token);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        new McpUserBindingFilter(users, "email", true)
-                .doFilter(new MockHttpServletRequest(), response, new MockFilterChain());
+        filter(true, true).doFilter(new MockHttpServletRequest(), response, new MockFilterChain());
         return response.getStatus();
     }
 
     private Authentication run(JwtAuthenticationToken token) throws Exception {
         SecurityContextHolder.getContext().setAuthentication(token);
-        new McpUserBindingFilter(users, "email", true)
+        filter(true, true)
                 .doFilter(
                         new MockHttpServletRequest(),
                         new MockHttpServletResponse(),
