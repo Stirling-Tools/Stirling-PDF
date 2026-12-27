@@ -31,7 +31,7 @@ const WatermarkFormatting = ({
         onChange={(value) =>
           onParameterChange("fontSize", typeof value === "number" ? value : 12)
         }
-        unit={parameters.watermarkType === "text" ? "pt" : "px"}
+        unit="pt"
         min={1}
         disabled={disabled}
       />
@@ -76,7 +76,7 @@ const WatermarkFormatting = ({
               typeof value === "number" ? value : 50,
             )
           }
-          unit="px"
+          unit="pt"
           min={0}
           max={200}
           disabled={disabled}
@@ -90,7 +90,7 @@ const WatermarkFormatting = ({
               typeof value === "number" ? value : 50,
             )
           }
-          unit="px"
+          unit="pt"
           min={0}
           max={200}
           disabled={disabled}

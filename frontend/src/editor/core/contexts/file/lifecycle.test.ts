@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FileLifecycleManager } from "@editor/contexts/file/lifecycle";
 import type { FileId } from "@editor/types/file";

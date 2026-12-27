@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { FileId } from "@editor/types/file";
 import { expectConsole } from "@editor/tests/failOnConsole";

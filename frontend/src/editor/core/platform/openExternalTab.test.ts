@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { openExternalTab } from "@editor/platform/openExternalTab";
 import { expectConsole } from "@editor/tests/failOnConsole";

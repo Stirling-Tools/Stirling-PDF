@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { UIProvider } from "@processor/contexts/UIContext";
 import {
   afterAll,

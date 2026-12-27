@@ -11,6 +11,7 @@ import {
   SignRequestDetail,
   SessionSummary,
   SessionDetail,
+  SessionStampSettings,
 } from "@editor/types/signingSession";
 import { getSubmittedSignaturePreviews } from "@editor/utils/signingPreviews";
 import { needsSignature } from "@editor/utils/signingItems";
@@ -21,14 +22,13 @@ import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFile
 import { useSigningSessions } from "@editor/hooks/signing/useSigningSessions";
 import { markSigningItemSeen } from "@editor/services/signingSeenStore";
 import { useAuth } from "@editor/auth/UseSession";
-import type { SignatureSettings } from "@editor/components/tools/certSign/SignatureSettingsInput";
 
 /** The session workflow currently shown in the workspace. */
 export type SigningView = "list" | "detail" | "request";
 
 /** The owner's appearance settings as session workflowMetadata; unset keys are omitted, not null. */
 export function buildWorkflowMetadata(
-  settings: SignatureSettings,
+  settings: Partial<SessionStampSettings>,
 ): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries({
@@ -36,7 +36,8 @@ export function buildWorkflowMetadata(
       pageNumber: settings.pageNumber,
       reason: settings.reason?.trim() || undefined,
       location: settings.location?.trim() || undefined,
-      showLogo: settings.showLogo,
+      showLogo: settings.showWatermark,
+      showCertificateDetails: settings.showCertificateDetails,
       includeSummaryPage: settings.includeSummaryPage,
     }).filter(([, value]) => value !== undefined && value !== null),
   );
@@ -573,7 +574,7 @@ export function useSigningSessionController(
   };
 
   const createSession = async (
-    signatureSettings: SignatureSettings,
+    signatureSettings: SessionStampSettings,
     selectedUserIds: number[],
     dueDate: string,
     document?: StirlingFile,

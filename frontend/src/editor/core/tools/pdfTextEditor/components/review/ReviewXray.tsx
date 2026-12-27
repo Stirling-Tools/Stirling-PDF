@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import { BLOCK_GROUP_ITEMS } from "@editor/tools/pdfTextEditor/model/PageStructure";
 import type { PageSnapshot } from "@editor/tools/pdfTextEditor/types";
 import type { ReviewItem } from "@editor/tools/pdfTextEditor/util/accessibilityProgress";
 import { textTag } from "@editor/tools/pdfTextEditor/util/textAccessibility";
@@ -91,13 +92,11 @@ function textBadge(
   const run = page.runs.find((r) => r.id === id);
   if (!run) return "";
   const tag = textTag(doc, run);
-  if (
-    tag.kind === "tagged" &&
-    run.mcid !== undefined &&
-    doc.groupOf(run.pageIndex, run.mcid)?.type === "TOC"
-  ) {
-    return typeName(t, "TOCI");
-  }
+  const group =
+    tag.kind === "tagged" && run.mcid !== undefined
+      ? doc.groupOf(run.pageIndex, run.mcid)
+      : null;
+  if (group) return typeName(t, BLOCK_GROUP_ITEMS[group.type]);
   if (tag.kind === "tagged") {
     const type = tag.block.type;
     if (type === "P" || /^H[1-6]$/.test(type ?? "")) return type ?? "";

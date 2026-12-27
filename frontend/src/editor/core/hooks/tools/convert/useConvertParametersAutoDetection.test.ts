@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * Tests for auto-detection and smart conversion features in useConvertParameters
  * This covers the analyzeFileTypes function and related smart detection logic

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Logo } from "@editor/ui/Logo";
 
 const meta: Meta<typeof Logo> = {
