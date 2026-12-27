@@ -10,7 +10,7 @@ export function useFavoriteToolItems(
     return favoriteTools
       .map((toolId) => {
         const tool = toolRegistry[toolId];
-        return tool ? { id: toolId, tool } : null;
+        return tool && !tool.hiddenFromToolList ? { id: toolId, tool } : null;
       })
       .filter((x): x is { id: ToolId; tool: ToolRegistryEntry } => x !== null)
       .filter(

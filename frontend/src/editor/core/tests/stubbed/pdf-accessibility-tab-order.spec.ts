@@ -85,12 +85,6 @@ test("makes the tab order follow the tags from the report's fix, saved with Save
   await expandFully(
     report.getByRole("button", { name: "Tags & structure", exact: true }),
   );
-  await expandFully(
-    report.getByRole("button", {
-      name: "Tab order doesn't follow the document",
-      exact: true,
-    }),
-  );
   const fix = page.locator(
     '[data-testid="a11y-fix-issue"][data-fix="tabOrder"]',
   );

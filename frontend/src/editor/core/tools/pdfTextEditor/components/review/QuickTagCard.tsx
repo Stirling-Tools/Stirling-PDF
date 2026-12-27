@@ -12,6 +12,7 @@ import type { TFunction } from "i18next";
 import { Button } from "@editor/ui/Button";
 import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
+import { Dropdown } from "@editor/ui/Dropdown";
 import {
   DESCRIBABLE_TYPES,
   isDescribableType,
@@ -71,10 +72,14 @@ const CARD_WIDTH = 300;
 const GAP_PX = 12;
 /** The column the viewer clears beside its pages for the card: its width and a gap either side. */
 export const REVIEW_COLUMN_REM = (CARD_WIDTH + GAP_PX * 2) / 16;
-/** The types most text is, in key order 1-8; the rest stay in the full picker. */
+/** The types most text is, in key order 1-8. */
 const QUICK_TYPES = (
   ["P", "H1", "H2", "H3", "Quote", "Note", "Code", "Formula"] as const
 ).filter((type) => (TEXT_BLOCK_TYPES as readonly string[]).includes(type));
+/** Every other type whole text can be, behind More so the card keeps one row of keyed chips. */
+const MORE_TYPES = TEXT_BLOCK_TYPES.filter(
+  (type) => !(QUICK_TYPES as readonly string[]).includes(type),
+);
 
 interface Props {
   store: EditorStore;
@@ -139,6 +144,9 @@ export function QuickTagCard({ store, controller, review }: Props) {
   const asksText = (item?.kind === "text" || multiText) && tag !== null;
   const typed = tag ? canTypeText(tag) : false;
   const textChoices = textTypeChoices(tag, controller, typed);
+  const moreTextChoices = MORE_TYPES.map((type) =>
+    typeChoice(tag, type, typed),
+  );
   const artifactable = tag ? canBeArtifact(tag) : false;
   const inTaggedTable = controller.table?.kind === "tagged";
   const imageA11y =
@@ -219,6 +227,7 @@ export function QuickTagCard({ store, controller, review }: Props) {
           {controller.list && <ListQuestion control={controller.list} />}
           <TextTypeChips
             choices={textChoices}
+            more={moreTextChoices}
             enabled={typed}
             inTaggedTable={inTaggedTable}
             onPick={applyText}
@@ -415,29 +424,31 @@ function textTypeChoices(
   controller: Controller,
   typed: boolean,
 ): TextTypeChoice[] {
-  const isType = (type: StructureType) =>
-    tag?.kind === "tagged" && tag.block.type === type;
-  const choices: TextTypeChoice[] = QUICK_TYPES.map((type) => ({
-    type,
-    active: isType(type),
-    enabled: typed,
-  }));
-  if (controller.textCanCaption || isType("Caption")) {
-    choices.push({
-      type: "Caption",
-      active: isType("Caption"),
-      enabled: controller.textCanCaption,
-    });
-  }
+  const choices = QUICK_TYPES.map((type) => typeChoice(tag, type, typed));
+  const caption = typeChoice(tag, "Caption", controller.textCanCaption);
+  if (caption.enabled || caption.active) choices.push(caption);
   return choices;
+}
+
+function typeChoice(
+  tag: TextTag | null,
+  type: StructureType,
+  enabled: boolean,
+): TextTypeChoice {
+  const active = tag?.kind === "tagged" && tag.block.type === type;
+  return { type, active, enabled };
 }
 
 function TextTypeChips({
   choices,
+  more,
   enabled,
   inTaggedTable,
   onPick,
-}: Omit<TextChipsProps, "tag"> & { choices: readonly TextTypeChoice[] }) {
+}: Omit<TextChipsProps, "tag"> & {
+  choices: readonly TextTypeChoice[];
+  more: readonly TextTypeChoice[];
+}) {
   const { t } = useTranslation();
   if (inTaggedTable && !enabled) return null;
   return (
@@ -460,8 +471,51 @@ function TextTypeChips({
             {i < 9 && <kbd>{i + 1}</kbd>}
           </button>
         ))}
+        {more.length > 0 && <MoreTypesChip choices={more} onPick={onPick} />}
       </div>
     </>
+  );
+}
+
+/** The types behind More; it names the one the text is, when it is one of them. */
+function MoreTypesChip({
+  choices,
+  onPick,
+}: {
+  choices: readonly TextTypeChoice[];
+  onPick: (choice: TextTagChoice) => void;
+}) {
+  const { t } = useTranslation();
+  const active = choices.find((choice) => choice.active);
+  return (
+    <Dropdown.Root align="start">
+      <Dropdown.Trigger>
+        <button
+          type="button"
+          className="review-chip"
+          data-active={!!active}
+          disabled={!choices.some((choice) => choice.enabled)}
+          data-testid="pdf-editor-quick-tag-more"
+        >
+          {active
+            ? typeName(t, active.type)
+            : t("pdfTextEditor.review.card.moreTypes", "More")}
+          <Icon name="chevron-down" size={14} />
+        </button>
+      </Dropdown.Trigger>
+      <Dropdown.Menu className="review-card__menu" autoFocus>
+        {choices.map((choice) => (
+          <Dropdown.Item
+            key={choice.type}
+            active={choice.active}
+            disabled={!choice.enabled}
+            onSelect={() => onPick(choice.type)}
+          >
+            {typeName(t, choice.type)}
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Menu>
+    </Dropdown.Root>
   );
 }
 
@@ -1017,7 +1071,10 @@ function blockedMessage(
   }
 }
 
-/** Moves focus into the card the first time it shows, unless the user is typing somewhere. */
+/**
+ * Moves focus into the card the first time it shows, unless the user is typing
+ * somewhere or focus is in a region marked `data-holds-focus`.
+ */
 function useFocusOnOpen(): (card: HTMLElement) => void {
   const focused = useRef(false);
   return (card) => {
@@ -1026,7 +1083,9 @@ function useFocusOnOpen(): (card: HTMLElement) => void {
     const active = document.activeElement;
     if (
       isFocusInContentEditable() ||
-      active?.closest("input, textarea, select, [role='combobox']")
+      active?.closest(
+        "input, textarea, select, [role='combobox'], [data-holds-focus]",
+      )
     )
       return;
     card.focus({ preventScroll: true });

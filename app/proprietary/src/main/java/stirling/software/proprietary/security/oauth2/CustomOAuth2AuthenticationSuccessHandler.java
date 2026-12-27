@@ -138,8 +138,10 @@ public class CustomOAuth2AuthenticationSuccessHandler
                 if (jwtService.isJwtEnabled()) {
                     Map<String, Object> claims = Map.of("authType", AuthenticationType.OAUTH2);
 
-                    // Detect desktop client and issue longer-lived tokens
-                    boolean isDesktopClient = DesktopClientUtils.isDesktopClient(request);
+                    // Desktop SSO completes in the system browser, so also trust the Tauri state
+                    boolean isDesktopClient =
+                            DesktopClientUtils.isDesktopClient(request)
+                                    || TauriOAuthUtils.isTauriState(request);
                     String jwt;
                     if (isDesktopClient) {
                         // Desktop: Use configured desktop token expiry (default 30 days)

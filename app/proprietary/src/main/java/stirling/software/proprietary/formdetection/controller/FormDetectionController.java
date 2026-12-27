@@ -39,6 +39,7 @@ import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.formdetection.model.DetectedField;
 import stirling.software.proprietary.formdetection.render.PageRasterizer;
 import stirling.software.proprietary.formdetection.service.FormDetectionService;
+import stirling.software.proprietary.formdetection.service.OccupiedAreaFilter;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -134,8 +135,9 @@ public class FormDetectionController {
         // here; that is still the file's fault rather than the server's.
         try (PDDocument document = pdfDocumentFactory.load(file)) {
             FormUtils.repairMissingWidgetPageReferences(document);
+            OccupiedAreaFilter.Result filtered = OccupiedAreaFilter.filter(document, detections);
             List<NewFormFieldDefinition> defs = new ArrayList<>();
-            for (DetectedField f : detections) {
+            for (DetectedField f : filtered.kept()) {
                 defs.add(toDefinition(f));
             }
             List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
@@ -144,7 +146,7 @@ public class FormDetectionController {
                             document, baseName(file) + ".pdf", tempFileManager);
             return ResponseEntity.status(pdf.getStatusCode())
                     .headers(pdf.getHeaders())
-                    .header(SUMMARY_HEADER, summaryHeader(written))
+                    .header(SUMMARY_HEADER, summaryHeader(written, filtered))
                     .body(pdf.getBody());
         } catch (IOException e) {
             log.debug("Auto Form Detection could not apply fields: {}", e.getMessage());
@@ -186,9 +188,12 @@ public class FormDetectionController {
 
     /**
      * Compact JSON of the fields actually written, so the panel cannot over-report ones that
-     * addFields skipped, and reports the type each ended up as rather than the detected one.
+     * addFields skipped, and reports the type each ended up as rather than the detected one. {@code
+     * occupied} and {@code unchecked} carry the filter's counts, so the panel can tell "nothing
+     * found" from "nothing new to add" and flag pages it could not check.
      */
-    private String summaryHeader(List<FormUtils.CreatedField> written) {
+    private String summaryHeader(
+            List<FormUtils.CreatedField> written, OccupiedAreaFilter.Result filtered) {
         Map<String, Integer> byType = new LinkedHashMap<>();
         TreeSet<Integer> pages = new TreeSet<>();
         for (FormUtils.CreatedField f : written) {
@@ -197,9 +202,16 @@ public class FormDetectionController {
         }
         return objectMapper.writeValueAsString(
                 Map.of(
-                        "total", written.size(),
-                        "byType", byType,
-                        "pagesWithFields", pages.size()));
+                        "total",
+                        written.size(),
+                        "byType",
+                        byType,
+                        "pagesWithFields",
+                        pages.size(),
+                        "occupied",
+                        filtered.occupied(),
+                        "unchecked",
+                        filtered.unchecked()));
     }
 
     private static String baseName(MultipartFile file) {
