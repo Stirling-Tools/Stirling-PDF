@@ -88,6 +88,8 @@ import { alert } from "@editor/components/toast";
 import { hasPdfPermissionOverride } from "@editor/services/pdfPermissions";
 
 import { reportFilesRemoved } from "@editor/services/failureReporting";
+import { purview, subscribePurview } from "@editor/services/purview";
+import type { OpenedRightsManagedPdf } from "@editor/services/rightsManagedPdf";
 import {
   addPendingUnlocks,
   setPendingUnlocks,
@@ -867,6 +869,47 @@ function FileContextInner({
     };
   }, [activeEncryptedFileId, inspectionAttempt]);
 
+  const rightsManagedPagesRead = useRef(new WeakSet<OpenedRightsManagedPdf>());
+  useEffect(() => {
+    const readOpenedPages = () => {
+      const module = purview();
+      if (!module) return;
+      for (const fileId of stateRef.current.files.ids) {
+        const opened = module.getOpenedRightsManagedPdf(fileId);
+        if (!opened || rightsManagedPagesRead.current.has(opened)) continue;
+        rightsManagedPagesRead.current.add(opened);
+        void generateProcessedFileMetadata(opened.plaintext).then(
+          (metadata) => {
+            const stub = stateRef.current.files.byId[fileId];
+            // A failed read leaves the page editor waiting, so let the next change retry it.
+            if (!metadata) rightsManagedPagesRead.current.delete(opened);
+            if (!metadata || !stub) return;
+            if (module.getOpenedRightsManagedPdf(fileId) !== opened) return;
+            const { thumbnailUrl: _thumbnailUrl, ...pagesOnly } = metadata;
+            dispatch({
+              type: "UPDATE_FILE_RECORD",
+              payload: {
+                id: fileId,
+                updates: {
+                  processedFile: {
+                    ...pagesOnly,
+                    pages: pagesOnly.pages.map(
+                      ({ thumbnail: _thumbnail, ...page }) => page,
+                    ),
+                    isEncrypted: stub.processedFile?.isEncrypted,
+                    rightsManagedPages: true,
+                  },
+                },
+              },
+            });
+          },
+        );
+      }
+    };
+    readOpenedPages();
+    return subscribePurview(readOpenedPages);
+  }, [state.files.ids]);
+
   const admitProtectionCopy = useCallback(
     async (fileId: FileId, file: File, copy: File, copyAccess: PdfAccess) => {
       const pending = pendingAdmissions.current.get(fileId);
@@ -1185,7 +1228,7 @@ function FileContextInner({
       inputStirlingFileStubs: StirlingFileStub[],
       outputFileIds: FileId[],
     ): Promise<void> => {
-      return undoConsumeFiles(
+      await undoConsumeFiles(
         inputFiles,
         inputStirlingFileStubs,
         outputFileIds,
@@ -1194,6 +1237,7 @@ function FileContextInner({
         indexedDB,
         outputFileIds.map((id) => stateRef.current.files.byId[id]),
       );
+      purview()?.forgetRightsManagedPdfs(outputFileIds);
     },
     [indexedDB, dispatchWithUnlock],
   );
@@ -1239,6 +1283,7 @@ function FileContextInner({
       removeFiles: async (fileIds: FileId[], deleteFromStorage?: boolean) => {
         cancelPendingAdmissions(fileIds);
         forgetPdfAccess(fileIds);
+        purview()?.forgetRightsManagedPdfs(fileIds);
         // Remove from memory and cleanup resources
         lifecycleManager.removeFiles(fileIds, stateRef);
 
@@ -1270,6 +1315,7 @@ function FileContextInner({
         ownerRequests.current.clear();
         cancelPendingAdmissions([...pendingAdmissions.current.keys()]);
         clearPdfAccess();
+        purview()?.clearRightsManagedPdfs();
         lifecycleManager.cleanupAllFiles();
         filesRef.current.clear();
         dispatch({ type: "RESET_CONTEXT" });
@@ -1310,6 +1356,7 @@ function FileContextInner({
         ownerRequests.current.clear();
         cancelPendingAdmissions([...pendingAdmissions.current.keys()]);
         clearPdfAccess();
+        purview()?.clearRightsManagedPdfs();
         // First clear all files from memory
         lifecycleManager.cleanupAllFiles();
         filesRef.current.clear();
@@ -1451,6 +1498,7 @@ function FileContextInner({
             pending.resolve(false);
           pendingAdmissions.current.clear();
           clearPdfAccess();
+          purview()?.clearRightsManagedPdfs();
           lifecycleManager.destroy();
         }
       });

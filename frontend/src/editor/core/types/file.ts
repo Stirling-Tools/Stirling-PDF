@@ -101,6 +101,8 @@ export interface CloudOrigin {
   name: string;
   eTag: string | null;
   webUrl: string | null;
+  /** Purview protected in OneDrive, so an unprotected copy must not replace it. */
+  protected?: boolean;
   /** Stirling created this item (a copy or a folder save), so Save may update it. */
   stirlingCopy?: boolean;
   /** The file version last read from or saved to OneDrive. */

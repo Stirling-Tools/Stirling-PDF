@@ -56,7 +56,7 @@ import {
 import { reportFocus } from "@editor/hooks/tools/checkAccessibility/reportFocus";
 import {
   useEditOrReview,
-  useReviewAvailable,
+  useCanOpenReview,
 } from "@editor/tools/pdfTextEditor/hooks/useEditOrReview";
 import {
   PORTAL_ENTITY_SCOPE_DEFS,
@@ -637,12 +637,7 @@ export function useSuperSearch(
     },
     [openTool, startReview],
   );
-  // Not while the tool is unavailable: selecting it does nothing, so a review
-  // asked for would never open.
-  const accessibilityAvailable =
-    useReviewAvailable() &&
-    !!toolRegistry.checkAccessibility &&
-    toolAvailability.checkAccessibility?.available !== false;
+  const accessibilityAvailable = useCanOpenReview();
 
   // --- Assemble ----------------------------------------------------------
   const gates = useSuperSearchGates();

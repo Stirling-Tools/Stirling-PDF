@@ -14,6 +14,7 @@ import { endpointAvailabilityService } from "@editor/services/endpointAvailabili
 import { selfHostedServerMonitor } from "@editor/services/selfHostedServerMonitor";
 import { requiresSignIn } from "@editor/services/signInRequiredEndpoints";
 import { STIRLING_SAAS_BACKEND_API_URL } from "@editor/constants/connection";
+import { purviewEnabled } from "@editor/services/purview";
 import {
   CONVERSION_ENDPOINTS,
   ENDPOINT_NAMES,
@@ -40,8 +41,15 @@ export class OperationRouter {
     const path = endpoint.startsWith("http")
       ? new URL(endpoint).pathname
       : endpoint;
-    return /^\/api\/v1\/(policies|processing-folders|automation|pipeline)(?:[/?]|$)/.test(
-      path,
+    if (
+      /^\/api\/v1\/(policies|processing-folders|automation|pipeline)(?:[/?]|$)/.test(
+        path,
+      )
+    )
+      return true;
+    return (
+      purviewEnabled() &&
+      /^\/api\/v1\/(rights-management|connected-accounts)(?:[/?]|$)/.test(path)
     );
   }
 

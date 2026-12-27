@@ -1,3 +1,4 @@
+import { parseCssColor } from "@editor/tools/pdfTextEditor/model/Color";
 import {
   useCallback,
   useEffect,
@@ -25,6 +26,11 @@ import {
   subscribeScanFaces,
 } from "@editor/tools/pdfTextEditor/util/scanFontLibrary";
 import { deriveToolbarState } from "@editor/tools/pdfTextEditor/util/toolbarState";
+import {
+  rememberNewTextFamily,
+  rememberNewTextFill,
+  rememberNewTextSize,
+} from "@editor/tools/pdfTextEditor/util/newTextStyle";
 import {
   rangeFontIds,
   selectedPartOfRun,
@@ -598,10 +604,22 @@ export function useToolbarController(
     canRedo: history.canRedo,
     onUndo: () => store.undo(),
     onRedo: () => store.redo(),
-    onChangeFontSize: sel.changeFontSize,
-    onChangeFill: sel.changeFill,
+    onChangeFontSize: async (size: number) => {
+      const doc = store.document;
+      if (await sel.changeFontSize(size)) rememberNewTextSize(doc, size);
+    },
+    onChangeFill: async (hex: string) => {
+      const doc = store.document;
+      const fill = parseCssColor(hex);
+      if ((await sel.changeFill(hex)) && fill) rememberNewTextFill(doc, fill);
+    },
     onChangeOutline: sel.changeOutline,
-    onChangeFontFamily: sel.changeFontFamily,
+    onChangeFontFamily: (family: string) => {
+      const doc = store.document;
+      return sel.changeFontFamily(family, () =>
+        rememberNewTextFamily(doc, family),
+      );
+    },
     onToggleBold: sel.toggleBold,
     onToggleItalic: sel.toggleItalic,
     onChangeFontWeight: sel.changeFontWeight,

@@ -127,9 +127,20 @@ public class ConnectedAccountService {
         return accounts.findByOwnerUserIdOrderByCreatedAtAsc(user.getId());
     }
 
+    public List<ConnectedAccount> list(User user, CloudProvider provider) {
+        return list(user).stream()
+                .filter(account -> provider.id().equals(account.getProvider()))
+                .toList();
+    }
+
     public Optional<ConnectedAccount> findOwned(User user, long accountId) {
         return accounts.findById(accountId)
                 .filter(account -> account.getOwnerUserId().equals(user.getId()));
+    }
+
+    public Optional<ConnectedAccount> findOwned(User user, long accountId, CloudProvider provider) {
+        return findOwned(user, accountId)
+                .filter(account -> provider.id().equals(account.getProvider()));
     }
 
     public Optional<ConnectedAccount> find(long accountId) {
