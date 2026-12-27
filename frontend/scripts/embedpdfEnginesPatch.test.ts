@@ -67,4 +67,13 @@ describe("embedpdfEnginesPatch raster transfer", () => {
   it("leaves an unrelated engines file alone", () => {
     expect(patch("index.js")).toBeNull();
   });
+
+  it("handles runtime font base URL updates inside the PDFium worker", () => {
+    const worker = patch("lib/pdfium/web/worker-engine.js");
+    expect(worker).toContain('type === "stirlingSetFontBaseUrl"');
+    expect(worker).toContain("stirlingSetBaseUrl(nextBaseUrl)");
+    expect(worker).toContain(
+      "await runner.prepare();\\n      applyStirlingFontBaseUrl();",
+    );
+  });
 });

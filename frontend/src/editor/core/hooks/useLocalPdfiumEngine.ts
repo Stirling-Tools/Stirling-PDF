@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { type Logger, type PdfEngine } from "@embedpdf/models";
 import type { FontFallbackConfig } from "@embedpdf/engines/pdfium-worker-engine";
+import {
+  getFontBaseUrl,
+  subscribeToFontBaseUrl,
+} from "@editor/services/fontBaseUrl";
 import { startEagerWasmCompilation } from "@editor/services/wasmPrecompiler";
 
 interface LocalPdfiumEngineOptions {
@@ -42,6 +46,26 @@ function destroyEngine(engine: PdfEngine<Blob> | null): void {
   }
 }
 
+/**
+ * Push an updated font base URL to an existing worker engine without
+ * recreating it (recreation would discard unsaved edits).
+ */
+function postFontBaseUrl(engine: PdfEngine<Blob>, baseUrl: string): void {
+  const executor = (engine as { executor?: unknown }).executor;
+  if (!executor || typeof executor !== "object" || !("worker" in executor)) {
+    return;
+  }
+  const worker = executor.worker;
+  if (
+    worker &&
+    typeof worker === "object" &&
+    "postMessage" in worker &&
+    typeof worker.postMessage === "function"
+  ) {
+    worker.postMessage({ type: "stirlingSetFontBaseUrl", baseUrl });
+  }
+}
+
 export function useLocalPdfiumEngine({
   wasmUrl,
   logger,
@@ -52,6 +76,7 @@ export function useLocalPdfiumEngine({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const engineRef = useRef<PdfEngine<Blob> | null>(null);
+  const initialFontBaseRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +101,7 @@ export function useLocalPdfiumEngine({
         // The worker engine resolves pdfium from wasmUrl itself, so the
         // precompiled module (a main-thread optimization) must not gate
         // creation; awaiting it here would only delay the engine.
+        initialFontBaseRef.current = fontFallback?.baseUrl ?? null;
         const pdfEngine = createPdfiumEngine(wasmUrl, {
           logger,
           encoderPoolSize,
@@ -103,6 +129,22 @@ export function useLocalPdfiumEngine({
       destroyEngine(current);
     };
   }, [wasmUrl, logger, encoderPoolSize, fontFallback]);
+
+  useEffect(() => {
+    if (!engine) return;
+    const unsubscribe = subscribeToFontBaseUrl((baseUrl) => {
+      postFontBaseUrl(engine, baseUrl);
+    });
+    const currentBase = getFontBaseUrl();
+    if (
+      initialFontBaseRef.current &&
+      currentBase !== initialFontBaseRef.current
+    ) {
+      initialFontBaseRef.current = currentBase;
+      postFontBaseUrl(engine, currentBase);
+    }
+    return unsubscribe;
+  }, [engine]);
 
   return { engine, isLoading, error };
 }

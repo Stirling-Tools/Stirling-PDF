@@ -22,3 +22,16 @@ export function getFontBaseUrl(): string {
   }
   return `${window.location.origin}${BASE_PATH}/fonts`;
 }
+
+export function subscribeToFontBaseUrl(
+  listener: (baseUrl: string) => void,
+): () => void {
+  let last = getFontBaseUrl();
+  return tauriBackendService.subscribeToStatus(() => {
+    const next = getFontBaseUrl();
+    if (next !== last) {
+      last = next;
+      listener(next);
+    }
+  });
+}

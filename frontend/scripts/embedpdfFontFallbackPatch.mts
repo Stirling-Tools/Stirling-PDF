@@ -27,7 +27,7 @@ import type { Plugin } from "vite";
 const EXPECTED_VERSION = "2.15.1";
 // Part of the plugin names, which feed Vite's dependency-prebundle hash: a
 // change here rebuilds caches that hold the previous engine code.
-const PATCH_REVISION = "2";
+const PATCH_REVISION = "3";
 const ENGINES_DIST =
   /[\\/]node_modules[\\/]@embedpdf[\\/]engines[\\/]dist[\\/]/;
 const MATCH_ANCHOR =
@@ -54,6 +54,18 @@ const FAMILY_METHOD = `stirlingFamilyEntry(charset, pitchFamily, face) {
     else if (pitchFamily & 16) family = "serif";
     return family ? families[family] : void 0;
   }
+  stirlingSetBaseUrl(nextBaseUrl) {
+    const prevBaseUrl = this.fontConfig.baseUrl;
+    if (!nextBaseUrl || nextBaseUrl === prevBaseUrl) return;
+    this.fontConfig.baseUrl = nextBaseUrl;
+    if (!prevBaseUrl) return;
+    const prevPrefix = prevBaseUrl + "/";
+    for (const handle of this.fontHandles.values()) {
+      if (!handle.data && handle.url.startsWith(prevPrefix)) {
+        handle.url = nextBaseUrl + "/" + handle.url.slice(prevPrefix.length);
+      }
+    }
+  }
   `;
 
 const EDITS: { from: string | RegExp; to: string }[] = [
@@ -69,6 +81,35 @@ const EDITS: { from: string | RegExp; to: string }[] = [
     // Bundlers rename `fonts` per chunk (fonts, fonts2), so match the identifier.
     from: /const entry = (fonts\d*)\[charset\] \?\? defaultFont;/,
     to: "const entry = familyEntry ?? $1[charset] ?? defaultFont;",
+  },
+];
+
+const WORKER_EDITS: { from: string; to: string }[] = [
+  {
+    from: `let runner = null;
+self.onmessage = async (event) => {
+  const { type, wasmUrl, logger: serializedLogger, fontFallback } = event.data;
+  if (type === "wasmInit" && wasmUrl && !runner) {`,
+    to: `let runner = null;
+let stirlingFontBaseUrl = null;
+const applyStirlingFontBaseUrl = () => {
+  const manager = runner?.native?.getFontFallbackManager?.();
+  if (stirlingFontBaseUrl && manager?.stirlingSetBaseUrl) {
+    manager.stirlingSetBaseUrl(stirlingFontBaseUrl);
+  }
+};
+self.onmessage = async (event) => {
+  const { type, wasmUrl, logger: serializedLogger, fontFallback, baseUrl } = event.data;
+  if (type === "stirlingSetFontBaseUrl" && typeof baseUrl === "string") {
+    stirlingFontBaseUrl = baseUrl;
+    applyStirlingFontBaseUrl();
+    return;
+  }
+  if (type === "wasmInit" && wasmUrl && !runner) {`,
+  },
+  {
+    from: "await runner.prepare();",
+    to: "await runner.prepare();\n      applyStirlingFontBaseUrl();",
   },
 ];
 
@@ -116,8 +157,9 @@ export function patchEmbedpdfFontFallback(
   if (anchorAt === -1) return null;
   // The worker engine embeds its source as a string literal with `\n` escapes.
   const escaped = code.startsWith("\\n", anchorAt + MATCH_ANCHOR.length);
+  const edits = escaped ? [...EDITS, ...WORKER_EDITS] : EDITS;
   let out = code;
-  for (const edit of EDITS) {
+  for (const edit of edits) {
     const to = escaped ? escapeNewlines(edit.to) : edit.to;
     if (edit.from instanceof RegExp) {
       const count = out.match(new RegExp(edit.from, "g"))?.length ?? 0;

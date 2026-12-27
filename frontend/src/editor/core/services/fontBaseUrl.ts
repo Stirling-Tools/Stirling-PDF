@@ -25,3 +25,13 @@ export function getFontBaseUrl(): string {
   const resolved = new URL(apiBase, `${window.location.origin}/`);
   return `${resolved.origin}${resolved.pathname.replace(/\/$/, "")}/fonts`;
 }
+
+/**
+ * Subscribe to runtime changes of the fallback-font base URL. Web builds keep
+ * a static base; desktop overrides this to track backend restarts.
+ */
+export function subscribeToFontBaseUrl(
+  _listener: (baseUrl: string) => void,
+): () => void {
+  return () => {};
+}
