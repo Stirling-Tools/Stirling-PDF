@@ -120,6 +120,17 @@ class ValkeyJobStoreStoppedNodeTest {
     }
 
     @Test
+    void aJobNobodyLookedAtForALongTimeStillFails() {
+        job(JobState.PENDING, Instant.now());
+        worker.deregister("worker");
+        assertEquals(JobState.PENDING, read().state());
+        assertTrue(template.getExpire(MISSING) > Duration.ofMinutes(30).toSeconds());
+        missingSince(Duration.ofMinutes(29));
+
+        assertEquals(JobState.FAILED, read().state());
+    }
+
+    @Test
     void aNodeThatComesBackKeepsItsJobAndStartsTheCountAgain() {
         job(JobState.RUNNING, Instant.now());
         worker.deregister("worker");

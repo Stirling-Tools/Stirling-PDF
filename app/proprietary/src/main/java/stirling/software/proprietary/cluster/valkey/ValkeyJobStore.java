@@ -125,7 +125,8 @@ public class ValkeyJobStore implements JobStore {
     static final String MISSING_PREFIX = "stirling:node-missing:";
     // Well past a Valkey failover, after which live nodes need a moment to register again
     private static final Duration GONE_AFTER = Duration.ofSeconds(60);
-    static final Duration MISSING_TTL = GONE_AFTER.multipliedBy(10);
+    // Outlives the jobs, so one that is rarely looked at still ends
+    static final Duration MISSING_TTL = Duration.ofDays(1);
 
     private final StringRedisTemplate template;
 
