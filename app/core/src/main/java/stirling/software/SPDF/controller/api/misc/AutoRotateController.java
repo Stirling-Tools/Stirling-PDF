@@ -3,7 +3,6 @@ package stirling.software.SPDF.controller.api.misc;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,6 +36,8 @@ import stirling.software.SPDF.model.api.misc.AutoRotateAnalysisResult;
 import stirling.software.SPDF.model.api.misc.AutoRotateAnalysisResult.PageResult;
 import stirling.software.SPDF.model.api.misc.AutoRotatePdfRequest;
 import stirling.software.SPDF.model.api.misc.PageRotation;
+import stirling.software.SPDF.service.ocr.NativeTesseractService;
+import stirling.software.SPDF.service.ocr.OcrLanguageInstaller;
 import stirling.software.SPDF.utils.AutoRotateDetection;
 import stirling.software.SPDF.utils.AutoRotateDetection.OsdResult;
 import stirling.software.SPDF.utils.AutoRotateDetection.TextDirection;
@@ -56,7 +57,7 @@ import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
-import stirling.software.common.util.TempDirectory;
+import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.common.util.propertyeditor.JsonListPropertyEditor;
@@ -82,6 +83,8 @@ public class AutoRotateController {
     private final EndpointConfiguration endpointConfiguration;
     private final RuntimePathConfig runtimePathConfig;
     private final ApplicationProperties applicationProperties;
+    private final NativeTesseractService nativeTesseract;
+    private final OcrLanguageInstaller languageInstaller;
 
     @InitBinder
     public void initBinder(WebDataBinder binder) {
@@ -150,7 +153,6 @@ public class AutoRotateController {
             throws IOException, InterruptedException {
         double threshold =
                 request.getConfidenceThreshold() == null ? 14.0 : request.getConfidenceThreshold();
-        boolean tesseractAvailable = endpointConfiguration.isGroupEnabled("tesseract");
         boolean useText = !"osd".equals(mode);
         boolean useOsd = !"text".equals(mode);
 
@@ -190,17 +192,19 @@ public class AutoRotateController {
             }
 
             if (useOsd && METHOD_NONE.equals(result.getMethod())) {
-                if (tesseractAvailable) {
-                    osdCandidates.add(i);
-                } else {
-                    result.setNote("tesseractUnavailable");
-                }
+                osdCandidates.add(i);
             }
             results.add(result);
         }
 
         if (!osdCandidates.isEmpty()) {
-            runOsdOnPages(document, osdCandidates, results, threshold);
+            // The CLI where it is installed, else the engine packaged with the app
+            boolean useCli = endpointConfiguration.isGroupEnabled("tesseract");
+            if (useCli || (nativeTesseract.isAvailable() && languageInstaller.ensureOsd())) {
+                runOsdOnPages(document, osdCandidates, results, threshold, useCli);
+            } else {
+                osdCandidates.forEach(i -> results.get(i).setNote("tesseractUnavailable"));
+            }
         }
 
         if (request.isInferUndetected()) {
@@ -258,7 +262,8 @@ public class AutoRotateController {
             PDDocument document,
             List<Integer> pageIndexes,
             List<PageResult> results,
-            double threshold)
+            double threshold,
+            boolean useCli)
             throws IOException, InterruptedException {
         String tessDataPath = runtimePathConfig.getTessDataPath();
         boolean haveOsdData =
@@ -270,73 +275,74 @@ public class AutoRotateController {
         }
         final int renderDpi = dpi;
 
-        try (TempDirectory tempDir = new TempDirectory(tempFileManager)) {
-            PDFRenderer renderer = new LimitedPDFRenderer(document);
-            renderer.setSubsamplingAllowed(true);
-            // One reused path, deleted after every page: the images are throwaway input for
-            // Tesseract, so a long document must not accumulate one file per page on disk.
-            File imageFile = new File(tempDir.getPath().toFile(), "osd-page.bmp");
+        PDFRenderer renderer = new LimitedPDFRenderer(document);
+        renderer.setSubsamplingAllowed(true);
 
-            for (int pageIndex : pageIndexes) {
-                PageResult result = results.get(pageIndex);
-                try {
-                    // Rendering honours the page's current /Rotate, so OSD sees the page exactly
-                    // as a viewer would and its verdict is always an additive correction.
-                    BufferedImage image =
-                            ExceptionUtils.handleOomRendering(
-                                    pageIndex + 1,
-                                    renderDpi,
-                                    () ->
-                                            renderer.renderImageWithDPI(
-                                                    pageIndex, renderDpi, ImageType.GRAY));
+        for (int pageIndex : pageIndexes) {
+            PageResult result = results.get(pageIndex);
+            try {
+                // Rendering honours the page's current /Rotate, so OSD sees the page exactly
+                // as a viewer would and its verdict is always an additive correction.
+                BufferedImage image =
+                        ExceptionUtils.handleOomRendering(
+                                pageIndex + 1,
+                                renderDpi,
+                                () ->
+                                        renderer.renderImageWithDPI(
+                                                pageIndex, renderDpi, ImageType.GRAY));
 
-                    if (AutoRotateDetection.isBlankRender(image)) {
-                        // Nothing for OSD to read; skip the process spawn entirely.
-                        result.setNote("blankPage");
-                        continue;
-                    }
-
-                    // BMP, not PNG: the file is deleted straight after Tesseract reads it, so
-                    // paying for compression only to discard the result is wasted work.
-                    ImageIO.write(image, "bmp", imageFile);
-
-                    List<String> command = new ArrayList<>();
-                    command.add("tesseract");
-                    command.add(imageFile.getAbsolutePath());
-                    command.add("stdout");
-                    command.add("--psm");
-                    command.add("0");
-                    if (haveOsdData) {
-                        command.add("--tessdata-dir");
-                        command.add(tessDataPath);
-                    }
-
-                    ProcessExecutorResult processResult =
-                            ProcessExecutor.getInstance(ProcessExecutor.Processes.TESSERACT)
-                                    .runCommandWithOutputHandling(command);
-
-                    Optional<OsdResult> osd =
-                            AutoRotateDetection.parseOsd(processResult.getMessages());
-                    if (osd.isEmpty()) {
-                        result.setNote("osdNoVerdict");
-                        continue;
-                    }
-                    result.setConfidence(osd.get().confidence());
-                    result.setCorrection(osd.get().rotate());
-                    if (osd.get().confidence() >= threshold) {
-                        result.setMethod(METHOD_OSD);
-                        result.setApply(osd.get().rotate() != 0);
-                    } else {
-                        result.setNote("belowThreshold");
-                    }
-                } catch (IOException e) {
-                    // Textless pages make Tesseract exit non-zero; skip, never guess.
-                    log.debug("OSD failed for page {}: {}", pageIndex + 1, e.getMessage());
-                    result.setNote("osdFailed");
-                } finally {
-                    Files.deleteIfExists(imageFile.toPath());
+                if (AutoRotateDetection.isBlankRender(image)) {
+                    // Nothing for OSD to read; skip the process spawn entirely.
+                    result.setNote("blankPage");
+                    continue;
                 }
+
+                Optional<OsdResult> osd =
+                        useCli
+                                ? runOsdCommand(image, haveOsdData ? tessDataPath : null)
+                                : nativeTesseract.detectOrientation(image, renderDpi);
+                if (osd.isEmpty()) {
+                    result.setNote("osdNoVerdict");
+                    continue;
+                }
+                result.setConfidence(osd.get().confidence());
+                result.setCorrection(osd.get().rotate());
+                if (osd.get().confidence() >= threshold) {
+                    result.setMethod(METHOD_OSD);
+                    result.setApply(osd.get().rotate() != 0);
+                } else {
+                    result.setNote("belowThreshold");
+                }
+            } catch (IOException e) {
+                // Textless pages make Tesseract exit non-zero; skip, never guess.
+                log.debug("OSD failed for page {}: {}", pageIndex + 1, e.getMessage());
+                result.setNote("osdFailed");
             }
+        }
+    }
+
+    private Optional<OsdResult> runOsdCommand(BufferedImage image, String tessDataPath)
+            throws IOException, InterruptedException {
+        try (TempFile imageFile = new TempFile(tempFileManager, ".bmp")) {
+            // BMP, not PNG: the file is deleted straight after Tesseract reads it, so paying for
+            // compression only to discard the result is wasted work.
+            ImageIO.write(image, "bmp", imageFile.getFile());
+
+            List<String> command = new ArrayList<>();
+            command.add("tesseract");
+            command.add(imageFile.getAbsolutePath());
+            command.add("stdout");
+            command.add("--psm");
+            command.add("0");
+            if (tessDataPath != null) {
+                command.add("--tessdata-dir");
+                command.add(tessDataPath);
+            }
+
+            ProcessExecutorResult processResult =
+                    ProcessExecutor.getInstance(ProcessExecutor.Processes.TESSERACT)
+                            .runCommandWithOutputHandling(command);
+            return AutoRotateDetection.parseOsd(processResult.getMessages());
         }
     }
 

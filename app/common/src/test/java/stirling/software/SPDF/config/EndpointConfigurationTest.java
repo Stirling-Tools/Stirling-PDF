@@ -84,6 +84,19 @@ class EndpointConfigurationTest {
     }
 
     @Test
+    void svgToPdfIsRegisteredAsAConvertEndpoint() {
+        ApplicationProperties properties = new ApplicationProperties();
+        EndpointConfiguration endpoints = new EndpointConfiguration(properties, false, null, null);
+
+        assertTrue(endpoints.getAllEndpoints().contains("svg-to-pdf"));
+        assertTrue(endpoints.getEndpointsForGroup("Convert").contains("svg-to-pdf"));
+        assertTrue(endpoints.getEndpointAvailability("svg-to-pdf").isEnabled());
+
+        endpoints.disableGroup("Convert");
+        assertFalse(endpoints.isEndpointEnabled("svg-to-pdf"));
+    }
+
+    @Test
     void currentGroupsInConfigAreUnaffected() {
         ApplicationProperties properties = new ApplicationProperties();
         properties.getEndpoints().setGroupsToRemove(List.of("veraPDF"));
