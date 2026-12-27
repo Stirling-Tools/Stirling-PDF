@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -46,6 +47,55 @@ export interface DropHint {
   beforePageId: string | null;
 }
 
+interface GapActionsProps {
+  /** The page after the gap; null for the gap after the last one. */
+  beforePageId: string | null;
+  /** 1-based position of the page after the gap; one past the end for the last gap. */
+  beforePosition: number;
+  onSplit: (startPageId: string) => void;
+  onInsert: (beforePageId: string | null) => void;
+}
+
+/** The gap's buttons, apart from the gap so that one which only moves does not render them again. */
+const GapActions = React.memo(function GapActions({
+  beforePageId,
+  beforePosition,
+  onSplit,
+  onInsert,
+}: GapActionsProps) {
+  const { t } = useTranslation();
+  const splitLabel = t("pageTracks.splitHere", "Split here");
+  const insertLabel = t("pageTracks.insertBlank", "Insert blank page");
+  return (
+    <>
+      <Tooltip content={insertLabel} position="top">
+        <button
+          type="button"
+          className={styles.gapAction}
+          aria-label={insertLabel}
+          data-insert-before={beforePosition}
+          onClick={() => onInsert(beforePageId)}
+        >
+          <Icon name="plus" size="1em" />
+        </button>
+      </Tooltip>
+      {beforePageId !== null && beforePosition > 1 && (
+        <Tooltip content={splitLabel} position="top">
+          <button
+            type="button"
+            className={styles.gapAction}
+            aria-label={splitLabel}
+            data-split-before={beforePosition}
+            onClick={() => onSplit(beforePageId)}
+          >
+            <Icon name="scissors" size="1em" />
+          </button>
+        </Tooltip>
+      )}
+    </>
+  );
+});
+
 /**
  * The controls in the gap before a page, or after the last one. The gaps at
  * either end of a track only insert: there is nothing there to split.
@@ -54,23 +104,16 @@ function GapHandle({
   left,
   top,
   width,
-  beforePosition,
-  onSplit,
-  onInsert,
-}: {
+  ...actions
+}: GapActionsProps & {
   /** laneInner x of the gap centre. */
   left: number;
   /** laneInner y of the page's top. */
   top: number;
   width: number;
-  /** 1-based position of the page after the gap; one past the end for the last gap. */
-  beforePosition: number;
-  onSplit?: () => void;
-  onInsert: () => void;
 }) {
-  const { t } = useTranslation();
-  const splitLabel = t("pageTracks.splitHere", "Split here");
-  const insertLabel = t("pageTracks.insertBlank", "Insert blank page");
+  // Hidden until hovered, so they can follow the pages (see TileContent).
+  const showActions = useDeferredValue(true, false);
   return (
     <div
       className={styles.gapHandle}
@@ -78,30 +121,7 @@ function GapHandle({
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
     >
-      <Tooltip content={insertLabel} position="top">
-        <button
-          type="button"
-          className={styles.gapAction}
-          aria-label={insertLabel}
-          data-insert-before={beforePosition}
-          onClick={onInsert}
-        >
-          <Icon name="plus" size="1em" />
-        </button>
-      </Tooltip>
-      {onSplit && (
-        <Tooltip content={splitLabel} position="top">
-          <button
-            type="button"
-            className={styles.gapAction}
-            aria-label={splitLabel}
-            data-split-before={beforePosition}
-            onClick={onSplit}
-          >
-            <Icon name="scissors" size="1em" />
-          </button>
-        </Tooltip>
-      )}
+      {showActions && <GapActions {...actions} />}
     </div>
   );
 }
@@ -357,21 +377,24 @@ function TrackRowImpl({
     [anchorItem],
   );
 
+  const itemSize = wrap ? geometry.rowStride : geometry.colStride;
+  // The virtualiser lays its items out again when this changes identity, which
+  // it has to when their size does: `estimateSize` alone goes unnoticed.
+  const getItemKey = useMemo(() => {
+    void itemSize;
+    return (index: number) => index;
+  }, [itemSize]);
+
   const virtualizer = useVirtualizer({
+    getItemKey,
     count: wrap ? rowCount : pageCount,
     rangeExtractor,
     horizontal: !wrap,
     getScrollElement: () => (wrap ? scrollerRef.current : laneRef.current),
-    estimateSize: () => (wrap ? geometry.rowStride : geometry.colStride),
+    estimateSize: () => itemSize,
     overscan: wrap ? 3 : TRACK_GEOMETRY.overscan,
     scrollMargin: wrap ? scrollMargin : 0,
   });
-
-  // Zoom changes every tile's size, so drop the cached measurements and
-  // re-derive them from the new estimate.
-  useLayoutEffect(() => {
-    virtualizer.measure();
-  }, [virtualizer, zoom, wrap]);
 
   const setLaneRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -582,7 +605,7 @@ function TrackRowImpl({
                 } as React.CSSProperties
               }
             >
-              {virtualizer.getVirtualItems().map((item) => {
+              {virtualizer.getVirtualItems().flatMap((item) => {
                 // Single row: each virtual item is a page, placed along the lane.
                 if (!wrap) {
                   const page = track.pages[item.index];
@@ -626,12 +649,9 @@ function TrackRowImpl({
                           item.index > 0 ? geometry.gapPx : geometry.lanePadPx
                         }
                         beforePosition={item.index + 1}
-                        onSplit={
-                          item.index > 0
-                            ? () => handleSplitPage(page.id)
-                            : undefined
-                        }
-                        onInsert={() => handleInsertBlank(page.id)}
+                        beforePageId={page.id}
+                        onSplit={handleSplitPage}
+                        onInsert={handleInsertBlank}
                       />
                       {item.index === pageCount - 1 && (
                         <GapHandle
@@ -643,13 +663,16 @@ function TrackRowImpl({
                           top={0}
                           width={geometry.gapPx}
                           beforePosition={pageCount + 1}
-                          onInsert={() => handleInsertBlank(null)}
+                          beforePageId={null}
+                          onSplit={handleSplitPage}
+                          onInsert={handleInsertBlank}
                         />
                       )}
                     </React.Fragment>
                   );
                 }
                 // Wrap: each virtual item is a row of up to `columns` pages.
+                // Flattened, so a page keeps its tile when it changes rows.
                 const rowTop = item.start - scrollMargin;
                 const rowStartIndex = item.index * columns;
                 const gapBefore = wrapColStride - geometry.tileWidthPx;
@@ -695,12 +718,9 @@ function TrackRowImpl({
                         top={rowTop}
                         width={col > 0 ? gapBefore : geometry.lanePadPx}
                         beforePosition={pageIndex + 1}
-                        onSplit={
-                          pageIndex > 0
-                            ? () => handleSplitPage(page.id)
-                            : undefined
-                        }
-                        onInsert={() => handleInsertBlank(page.id)}
+                        beforePageId={page.id}
+                        onSplit={handleSplitPage}
+                        onInsert={handleInsertBlank}
                       />
                       {pageIndex === pageCount - 1 && (
                         <GapHandle
@@ -719,7 +739,9 @@ function TrackRowImpl({
                             col < columns - 1 ? gapBefore : geometry.lanePadPx
                           }
                           beforePosition={pageCount + 1}
-                          onInsert={() => handleInsertBlank(null)}
+                          beforePageId={null}
+                          onSplit={handleSplitPage}
+                          onInsert={handleInsertBlank}
                         />
                       )}
                     </React.Fragment>
