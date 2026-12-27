@@ -372,7 +372,13 @@ function TrackPageTileImpl({
       ]
         .filter(Boolean)
         .join(" ")}
-      style={{ left: offsetX, top: offsetY }}
+      style={
+        {
+          left: offsetX,
+          top: offsetY,
+          "--pt-tile-x": `${offsetX}px`,
+        } as React.CSSProperties
+      }
       {...attributes}
       {...listeners}
       data-page-id={page.id}
