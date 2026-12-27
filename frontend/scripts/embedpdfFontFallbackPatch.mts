@@ -27,7 +27,7 @@ import type { Plugin } from "vite";
 const EXPECTED_VERSION = "2.15.1";
 // Part of the plugin names, which feed Vite's dependency-prebundle hash: a
 // change here rebuilds caches that hold the previous engine code.
-const PATCH_REVISION = "3";
+const PATCH_REVISION = "4";
 const ENGINES_DIST =
   /[\\/]node_modules[\\/]@embedpdf[\\/]engines[\\/]dist[\\/]/;
 const MATCH_ANCHOR =
@@ -83,6 +83,16 @@ const EDITS: { from: string | RegExp; to: string }[] = [
     to: "const entry = familyEntry ?? $1[charset] ?? defaultFont;",
   },
 ];
+
+const ESM_SCHEME_EDIT = {
+  from: '!url.startsWith("http://") && !url.startsWith("https://") && !url.startsWith("/")',
+  to: '!/^[a-z][a-z0-9+.-]*:/i.test(url) && !url.startsWith("/")',
+};
+
+const CJS_SCHEME_EDIT = {
+  from: 'l.startsWith("http://")||l.startsWith("https://")||l.startsWith("/")',
+  to: '/^[a-z][a-z0-9+.-]*:/i.test(l)||l.startsWith("/")',
+};
 
 const WORKER_EDITS: { from: string; to: string }[] = [
   {
@@ -157,7 +167,10 @@ export function patchEmbedpdfFontFallback(
   if (anchorAt === -1) return null;
   // The worker engine embeds its source as a string literal with `\n` escapes.
   const escaped = code.startsWith("\\n", anchorAt + MATCH_ANCHOR.length);
-  const edits = escaped ? [...EDITS, ...WORKER_EDITS] : EDITS;
+  const schemeEdit = file.endsWith(".cjs") ? CJS_SCHEME_EDIT : ESM_SCHEME_EDIT;
+  const edits = escaped
+    ? [...EDITS, schemeEdit, ...WORKER_EDITS]
+    : [...EDITS, schemeEdit];
   let out = code;
   for (const edit of edits) {
     const to = escaped ? escapeNewlines(edit.to) : edit.to;

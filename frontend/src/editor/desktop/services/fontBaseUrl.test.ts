@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  getBundledFontUrl,
   getFontBaseUrl,
   subscribeToFontBaseUrl,
 } from "@editor/services/fontBaseUrl";
@@ -72,5 +73,27 @@ describe("desktop getFontBaseUrl", () => {
     getBackendUrl.mockReturnValue("http://127.0.0.1:43003");
     for (const listener of listeners) listener();
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads bundled hot faces from the webview origin and leaves trimmed faces relative", () => {
+    vi.stubGlobal("window", {
+      location: { origin: "tauri://localhost" },
+    });
+    try {
+      expect(getBundledFontUrl("LiberationSans-Regular.ttf")).toBe(
+        `tauri://localhost${BASE_PATH}/fonts/LiberationSans-Regular.ttf`,
+      );
+      expect(getBundledFontUrl("NotoSans-Regular.ttf")).toBe(
+        `tauri://localhost${BASE_PATH}/fonts/NotoSans-Regular.ttf`,
+      );
+      expect(getBundledFontUrl("DejaVuSans-BoldOblique.ttf")).toBe(
+        `tauri://localhost${BASE_PATH}/fonts/DejaVuSans-BoldOblique.ttf`,
+      );
+      expect(getBundledFontUrl("NotoSansJP-Regular.ttf")).toBe(
+        "NotoSansJP-Regular.ttf",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

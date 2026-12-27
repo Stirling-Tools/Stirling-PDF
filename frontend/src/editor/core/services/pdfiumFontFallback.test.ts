@@ -168,6 +168,30 @@ describe("pdfiumFontFallback", () => {
     );
   });
 
+  it("keeps custom-scheme font URLs intact instead of prepending baseUrl", () => {
+    const manager = new FontFallbackManager({
+      baseUrl: "http://127.0.0.1:41001/fonts",
+      fonts: {
+        [FontCharset.ANSI]:
+          "tauri://localhost/fonts/LiberationSans-Regular.ttf",
+      },
+    });
+    const internals = manager as unknown as {
+      mapFont(
+        weight: number,
+        italic: number,
+        charset: number,
+        pitchFamily: number,
+        face: string,
+      ): number;
+      fontHandles: Map<number, { url: string }>;
+    };
+    const handle = internals.mapFont(400, 0, FontCharset.ANSI, 0, "Helvetica");
+    expect(internals.fontHandles.get(handle)?.url).toBe(
+      "tauri://localhost/fonts/LiberationSans-Regular.ttf",
+    );
+  });
+
   it("maps every charset with a face and leaves the rest to the default", () => {
     const config = getLocalFontFallbackConfig();
 

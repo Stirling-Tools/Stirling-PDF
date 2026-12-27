@@ -75,5 +75,6 @@ describe("embedpdfEnginesPatch raster transfer", () => {
     expect(worker).toContain(
       "await runner.prepare();\\n      applyStirlingFontBaseUrl();",
     );
+    expect(worker).toContain("!/^[a-z][a-z0-9+.-]*:/i.test(url)");
   });
 });

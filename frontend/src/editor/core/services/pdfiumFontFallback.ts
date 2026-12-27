@@ -1,4 +1,7 @@
-import { getFontBaseUrl } from "@editor/services/fontBaseUrl";
+import {
+  getBundledFontUrl,
+  getFontBaseUrl,
+} from "@editor/services/fontBaseUrl";
 import type {
   FontEntry,
   FontFallbackConfig,
@@ -7,10 +10,18 @@ import type {
 import { FontCharset } from "@embedpdf/models";
 
 const liberation = (family: "Sans" | "Serif" | "Mono"): FontVariant[] => [
-  { url: `Liberation${family}-Regular.ttf`, weight: 400 },
-  { url: `Liberation${family}-Bold.ttf`, weight: 700 },
-  { url: `Liberation${family}-Italic.ttf`, weight: 400, italic: true },
-  { url: `Liberation${family}-BoldItalic.ttf`, weight: 700, italic: true },
+  { url: getBundledFontUrl(`Liberation${family}-Regular.ttf`), weight: 400 },
+  { url: getBundledFontUrl(`Liberation${family}-Bold.ttf`), weight: 700 },
+  {
+    url: getBundledFontUrl(`Liberation${family}-Italic.ttf`),
+    weight: 400,
+    italic: true,
+  },
+  {
+    url: getBundledFontUrl(`Liberation${family}-BoldItalic.ttf`),
+    weight: 700,
+    italic: true,
+  },
 ];
 
 // The WASM PDFium build ships no standard-14 fonts, so a document's
@@ -36,13 +47,13 @@ export type LocalFontFallbackConfig = FontFallbackConfig & {
 export function getLocalFontFallbackConfig(): LocalFontFallbackConfig {
   return {
     baseUrl: getFontBaseUrl(),
-    defaultFont: "NotoSans-Regular.ttf",
+    defaultFont: getBundledFontUrl("NotoSans-Regular.ttf"),
     fonts: {
       [FontCharset.ANSI]: METRIC_COMPATIBLE_SANS,
       [FontCharset.DEFAULT]: METRIC_COMPATIBLE_SANS,
       [FontCharset.CYRILLIC]: METRIC_COMPATIBLE_SANS,
       [FontCharset.GREEK]: METRIC_COMPATIBLE_SANS,
-      [FontCharset.VIETNAMESE]: "NotoSans-Regular.ttf",
+      [FontCharset.VIETNAMESE]: getBundledFontUrl("NotoSans-Regular.ttf"),
       [FontCharset.EASTERNEUROPEAN]: METRIC_COMPATIBLE_SANS,
       [FontCharset.ARABIC]: "NotoSansArabic-Regular.ttf",
       [FontCharset.HEBREW]: "NotoSansHebrew-Regular.ttf",
@@ -58,10 +69,18 @@ export function getLocalFontFallbackConfig(): LocalFontFallbackConfig {
       serif: liberation("Serif"),
       monospace: liberation("Mono"),
       wide: [
-        { url: "DejaVuSans.ttf", weight: 400 },
-        { url: "DejaVuSans-Bold.ttf", weight: 700 },
-        { url: "DejaVuSans-Oblique.ttf", weight: 400, italic: true },
-        { url: "DejaVuSans-BoldOblique.ttf", weight: 700, italic: true },
+        { url: getBundledFontUrl("DejaVuSans.ttf"), weight: 400 },
+        { url: getBundledFontUrl("DejaVuSans-Bold.ttf"), weight: 700 },
+        {
+          url: getBundledFontUrl("DejaVuSans-Oblique.ttf"),
+          weight: 400,
+          italic: true,
+        },
+        {
+          url: getBundledFontUrl("DejaVuSans-BoldOblique.ttf"),
+          weight: 700,
+          italic: true,
+        },
       ],
     },
   };

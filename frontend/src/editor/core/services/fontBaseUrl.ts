@@ -35,3 +35,11 @@ export function subscribeToFontBaseUrl(
 ): () => void {
   return () => {};
 }
+
+/**
+ * Resolve a fallback font filename that may be bundled directly in the app.
+ * Web serves all fonts from `getFontBaseUrl()`, so filenames stay relative.
+ */
+export function getBundledFontUrl(file: string): string {
+  return file;
+}

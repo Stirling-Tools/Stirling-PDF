@@ -35,3 +35,14 @@ export function subscribeToFontBaseUrl(
     }
   });
 }
+
+// Must stay in sync with KEPT_BUNDLED_FONT_FILES in frontend/vite.config.ts.
+const BUNDLED_FONT_FILES =
+  /^(NotoSans-Regular|Liberation(Sans|Serif|Mono)-(Regular|Bold|Italic|BoldItalic)|DejaVuSans(-Bold|-Oblique|-BoldOblique)?)\.ttf$/;
+
+export function getBundledFontUrl(file: string): string {
+  if (typeof window === "undefined" || !BUNDLED_FONT_FILES.test(file)) {
+    return file;
+  }
+  return `${window.location.origin}${BASE_PATH}/fonts/${file}`;
+}
