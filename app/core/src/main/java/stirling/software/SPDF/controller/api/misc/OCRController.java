@@ -318,8 +318,6 @@ public class OCRController {
                 new ArrayList<>(
                         Arrays.asList(
                                 runtimePathConfig.getOcrMyPdfPath(),
-                                "--verbose",
-                                "2",
                                 "--output-type",
                                 "pdf",
                                 "--pdf-renderer",
