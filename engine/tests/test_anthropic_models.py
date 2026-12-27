@@ -111,7 +111,7 @@ def test_claude_on_azure_uses_its_resource(monkeypatch: pytest.MonkeyPatch) -> N
     model = _build_model("anthropic-foundry:claude-haiku-5-5")
 
     assert isinstance(model, AnthropicModel)
-    assert "my-resource.services.ai.azure.com" in str(model.client.base_url)
+    assert httpx2.URL(str(model.client.base_url)).host == "my-resource.services.ai.azure.com"
 
 
 def test_claude_on_google_needs_a_region(monkeypatch: pytest.MonkeyPatch) -> None:
