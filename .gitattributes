@@ -4,3 +4,4 @@
 app/core/src/main/resources/static/css/fonts/* linguist-vendored
 
 frontend/src/editor/core/tests/test-fixtures/signature-*.pdf binary
+app/common/src/fuzz/resources/** binary

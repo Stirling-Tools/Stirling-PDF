@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   workspace: true,
   loginEnabled: false,
   admin: true,
+  offlineLicensed: false,
 }));
 const ProprietaryPreferences = vi.hoisted(
   () => (_props: { accountSlot?: string }) => null,
@@ -90,6 +91,9 @@ vi.mock("@editor/services/connectionModeService", () => ({
     subscribeToModeChanges: () => () => {},
   },
 }));
+vi.mock("@editor/hooks/useOfflineLicensed", () => ({
+  useOfflineLicensed: () => state.offlineLicensed,
+}));
 vi.mock("@editor/services/authService", () => ({
   authService: {
     subscribeToAuth: (listener: (status: string) => void) => {
@@ -134,6 +138,7 @@ beforeEach(() => {
   state.workspace = true;
   state.loginEnabled = false;
   state.admin = true;
+  state.offlineLicensed = false;
 });
 
 function preferencesPage(sections: SettingsNav["sections"]) {
@@ -198,6 +203,21 @@ it("renders the desktop Preferences page in local mode without login", async () 
   expect(page.type).toBe(DesktopGeneralSection);
   expect(page.props.accountSlot).toBeUndefined();
 });
+
+it.each([true, false])(
+  "hides Connection Mode only on an offline licence: %s",
+  async (offlineLicensed) => {
+    state.mode = "local";
+    state.offlineLicensed = offlineLicensed;
+    const { result } = renderHook(() => useSettingsNav(vi.fn()));
+    await waitFor(() => expect(result.current.pending).toBe(false));
+    const keys = result.current.sections.flatMap((group) =>
+      group.items.map((item) => item.key),
+    );
+    expect(keys).toContain("general");
+    expect(keys.includes("connectionMode")).toBe(!offlineLicensed);
+  },
+);
 
 it("finishes loading without billing when the connection lookup fails", async () => {
   state.connectionFails = true;

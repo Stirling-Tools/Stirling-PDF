@@ -88,6 +88,21 @@ export interface SignRequestDetail {
   reason?: string;
   location?: string;
   showLogo?: boolean;
+  showCertificateDetails?: boolean;
+  includeSummaryPage?: boolean;
+  /** Signature fields other participants already sign into. */
+  claimedFields?: string[];
+}
+
+/** What the owner decides for every participant's stamp when requesting signatures. */
+export interface SessionStampSettings {
+  showSignature: boolean;
+  pageNumber: number;
+  reason: string;
+  location: string;
+  showWatermark: boolean;
+  showCertificateDetails: boolean;
+  includeSummaryPage: boolean;
 }
 
 /** Public participant progress; contains neither certificate credentials nor share tokens. */

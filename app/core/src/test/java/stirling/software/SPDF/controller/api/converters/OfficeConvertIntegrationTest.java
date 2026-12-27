@@ -774,7 +774,7 @@ class OfficeConvertIntegrationTest {
             pdf.save(out);
             input = out.toByteArray();
         }
-        var request = new stirling.software.SPDF.model.api.converters.TableExtractionRequest();
+        var request = new stirling.software.SPDF.model.api.converters.PdfToExcelRequest();
         request.setPageNumbers(pages);
         request.setFileInput(
                 new MockMultipartFile("fileInput", "tables.pdf", "application/pdf", input));

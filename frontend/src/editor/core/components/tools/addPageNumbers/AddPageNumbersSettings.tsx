@@ -19,6 +19,7 @@ import {
   BACKEND_INT_MAX,
   BATES_DEFAULT_DIGITS,
   BATES_MAX_DIGITS,
+  MAX_ZERO_PAD,
   type PageNumberingStyle,
 } from "@editor/components/tools/addPageNumbers/useAddPageNumbersParameters";
 import { infoLabelProps } from "@editor/components/tools/shared/infoLabel";
@@ -283,6 +284,7 @@ const AddPageNumbersSettings = ({
                 onParameterChange("zeroPad", typeof v === "number" ? v : 0)
               }
               min={0}
+              max={MAX_ZERO_PAD}
               allowDecimal={false}
               disabled={disabled}
             />

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.service.PdfMetadataService;
 import stirling.software.proprietary.model.api.ua.PdfUaConversionOutcome;
 import stirling.software.proprietary.model.api.ua.UaValidationResult;
 import stirling.software.proprietary.pdf.ua.PdfUaProfile;
@@ -57,10 +59,12 @@ public class PdfUaConversionService {
         // Ghostscript over the whole file, which discards the structure tree, /Lang and XFA, so
         // every guard and every "what did the source say" question must be answered from here.
         SourceFacts facts;
+        Map<String, String> customInfo;
         try (PDDocument original = load(input)) {
             rejectUnsupportedSource(original);
             warnSignatures(original, warnings);
             facts = SourceFacts.of(original);
+            customInfo = PdfMetadataService.readCustomInfo(original);
         }
 
         byte[] source = input;
@@ -82,6 +86,7 @@ public class PdfUaConversionService {
         PdfUaTagger tagger = new PdfUaTagger();
         try (PDDocument document = load(source)) {
             rejectEncrypted(document);
+            PdfMetadataService.writeCustomInfo(document, customInfo);
             taggingResult = tagger.tag(document, effective);
             warnings.addAll(taggingResult.getWarnings());
             tagger.declareConformance(document, profile);

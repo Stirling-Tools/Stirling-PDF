@@ -12,6 +12,8 @@ export interface EditorClipboardCallbacks {
   hasSelection: () => boolean;
   /** Text of the selected runs, or null when the selection carries none. */
   getSelectedText: () => string | null;
+  /** False when the document's rights forbid taking its text to the clipboard. */
+  canCopy?: () => boolean;
   deleteSelection: () => void;
   insertPastedText: (text: string, stripFormatting: boolean) => void;
   /** Called for a clipboard that holds an image and no text, such as a screenshot. */
@@ -91,7 +93,14 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       }
     }
 
+    function onCopy(e: ClipboardEvent): void {
+      // Native copy out of the page's text; other fields hold the user's own.
+      const fromPage = (e.target as Element | null)?.closest?.("[data-run-id]");
+      if (fromPage && ref.current.canCopy?.() === false) e.preventDefault();
+    }
+
     function onCut(e: ClipboardEvent): void {
+      onCopy(e);
       if (e.target === getSink()) sinkCutObserved = true;
     }
 
@@ -151,6 +160,10 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       // copy/cut over its own text.
       if (isFocusInContentEditable() || isModalOpen()) return;
       if (!ref.current.hasSelection()) return;
+      if (ref.current.canCopy?.() === false) {
+        e.preventDefault();
+        return;
+      }
       flushPending();
       const text = ref.current.getSelectedText();
       const restoreTo = document.activeElement as HTMLElement | null;
@@ -175,6 +188,7 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       });
     }
 
+    window.addEventListener("copy", onCopy);
     window.addEventListener("cut", onCut);
     window.addEventListener("paste", onPaste);
     window.addEventListener("keydown", onKeyDown);
@@ -184,6 +198,7 @@ export function useEditorClipboard(cbs: EditorClipboardCallbacks) {
       if (pendingTimer !== null) clearTimeout(pendingTimer);
       pendingTimer = null;
       pendingRelease = null;
+      window.removeEventListener("copy", onCopy);
       window.removeEventListener("cut", onCut);
       window.removeEventListener("paste", onPaste);
       window.removeEventListener("keydown", onKeyDown);

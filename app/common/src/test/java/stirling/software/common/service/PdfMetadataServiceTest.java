@@ -11,7 +11,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Calendar;
+import java.util.Map;
 
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -436,6 +438,139 @@ class PdfMetadataServiceTest {
                 PDDocumentInformation info = doc.getDocumentInformation();
                 assertEquals("Metadata Author", info.getAuthor());
                 assertEquals(LABEL, info.getCreator());
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("custom Info entries")
+    class CustomInfoTests {
+
+        private static final String LABEL_PREFIX =
+                "MSIP_Label_d593f315-c2d3-4de9-9393-7c54d9006cd7_";
+
+        private PDDocument labelled() {
+            PDDocument pdf = new PDDocument();
+            PDDocumentInformation info = pdf.getDocumentInformation();
+            info.setTitle("Report");
+            info.setAuthor("Someone");
+            info.setProducer("Word");
+            info.setCreator("Word");
+            info.setKeywords("k");
+            info.setSubject("s");
+            info.setCreationDate(Calendar.getInstance());
+            info.setModificationDate(Calendar.getInstance());
+            info.setTrapped("False");
+            info.setCustomMetadataValue(LABEL_PREFIX + "Enabled", "true");
+            info.setCustomMetadataValue(LABEL_PREFIX + "Name", "Confidential");
+            info.setCustomMetadataValue(LABEL_PREFIX + "Method", "Standard");
+            info.getCOSObject().setItem(COSName.getPDFName("NotText"), COSName.getPDFName("X"));
+            return pdf;
+        }
+
+        @Test
+        @DisplayName("readCustomInfo returns only non-standard text entries")
+        void readsOnlyCustomTextEntries() throws Exception {
+            try (PDDocument pdf = labelled()) {
+                assertEquals(
+                        Map.of(
+                                LABEL_PREFIX + "Enabled", "true",
+                                LABEL_PREFIX + "Name", "Confidential",
+                                LABEL_PREFIX + "Method", "Standard"),
+                        PdfMetadataService.readCustomInfo(pdf));
+            }
+        }
+
+        @Test
+        @DisplayName("readCustomInfo leaves out PDF/X conformance declarations")
+        void skipsPdfxDeclarations() throws Exception {
+            try (PDDocument pdf = new PDDocument()) {
+                PDDocumentInformation info = pdf.getDocumentInformation();
+                info.setCustomMetadataValue("GTS_PDFXVersion", "PDF/X-3:2002");
+                info.setCustomMetadataValue("GTS_PDFXConformance", "PDF/X-3:2002");
+                info.setCustomMetadataValue("GTS_PDFXCustomerTag", "Batch 7");
+                assertEquals(
+                        Map.of("GTS_PDFXCustomerTag", "Batch 7"),
+                        PdfMetadataService.readCustomInfo(pdf));
+            }
+        }
+
+        @Test
+        @DisplayName("readCustomInfo is empty for a document with only standard entries")
+        void emptyWithoutCustomEntries() throws Exception {
+            try (PDDocument pdf = new PDDocument()) {
+                pdf.getDocumentInformation().setTitle("t");
+                assertEquals(Map.of(), PdfMetadataService.readCustomInfo(pdf));
+            }
+        }
+
+        @Test
+        @DisplayName("copyCustomInfo carries custom entries and leaves standard ones alone")
+        void copiesCustomEntriesOnly() throws Exception {
+            try (PDDocument source = labelled();
+                    PDDocument target = new PDDocument()) {
+                target.getDocumentInformation().setTitle("Kept");
+                PdfMetadataService.copyCustomInfo(source, target);
+                PDDocumentInformation info = target.getDocumentInformation();
+                assertEquals("true", info.getCustomMetadataValue(LABEL_PREFIX + "Enabled"));
+                assertEquals("Confidential", info.getCustomMetadataValue(LABEL_PREFIX + "Name"));
+                assertEquals("Standard", info.getCustomMetadataValue(LABEL_PREFIX + "Method"));
+                assertEquals("Kept", info.getTitle());
+                assertNull(info.getAuthor());
+                assertNull(info.getTrapped());
+            }
+        }
+
+        @Test
+        @DisplayName("agreedCustomInfo keeps entries every input with custom entries shares")
+        void agreedKeepsSharedEntries() {
+            Map<String, String> label =
+                    Map.of(LABEL_PREFIX + "Name", "Confidential", LABEL_PREFIX + "Enabled", "true");
+            Map<String, String> labelAndDept = new java.util.HashMap<>(label);
+            labelAndDept.put("Department", "Finance");
+            assertEquals(
+                    label,
+                    PdfMetadataService.agreedCustomInfo(
+                            java.util.List.of(label, Map.of(), labelAndDept)));
+        }
+
+        @Test
+        @DisplayName("agreedCustomInfo drops entries the inputs disagree on")
+        void agreedDropsConflicts() {
+            assertEquals(
+                    Map.of(),
+                    PdfMetadataService.agreedCustomInfo(
+                            java.util.List.of(
+                                    Map.of(LABEL_PREFIX + "Name", "Public"),
+                                    Map.of(LABEL_PREFIX + "Name", "Confidential"))));
+            assertEquals(
+                    Map.of(),
+                    PdfMetadataService.agreedCustomInfo(
+                            java.util.List.of(
+                                    Map.of("MSIP_Label_a_Enabled", "true"),
+                                    Map.of("MSIP_Label_b_Enabled", "true"))));
+        }
+
+        @Test
+        @DisplayName("replaceCustomInfo removes custom entries that are not in the new set")
+        void replaceRemovesOtherCustomEntries() throws Exception {
+            try (PDDocument pdf = labelled()) {
+                PdfMetadataService.replaceCustomInfo(pdf, Map.of("Department", "Finance"));
+                assertEquals(
+                        Map.of("Department", "Finance"), PdfMetadataService.readCustomInfo(pdf));
+                assertEquals("Report", pdf.getDocumentInformation().getTitle());
+            }
+        }
+
+        @Test
+        @DisplayName("writeCustomInfo replaces an existing value and keeps other entries")
+        void writeReplacesExistingValue() throws Exception {
+            try (PDDocument target = new PDDocument()) {
+                target.getDocumentInformation().setCustomMetadataValue("A", "old");
+                target.getDocumentInformation().setCustomMetadataValue("B", "keep");
+                PdfMetadataService.writeCustomInfo(target, Map.of("A", "new"));
+                assertEquals("new", target.getDocumentInformation().getCustomMetadataValue("A"));
+                assertEquals("keep", target.getDocumentInformation().getCustomMetadataValue("B"));
             }
         }
     }
