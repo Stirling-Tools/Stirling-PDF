@@ -119,6 +119,8 @@ export interface TrackRowProps {
   wrap: boolean;
   /** Scales the page tiles (and their gaps) without resizing the rest of the UI. */
   zoom: number;
+  /** Pages per row in wrap mode; null for as many as fit. */
+  columns: number | null;
   /** A page whose tile stays rendered wherever it lies, so a zoom can find it after the pages reflow and scroll back to it. */
   zoomAnchorPageId: string | null;
   /** The scrolling container wrap-mode rows are virtualised against. */
@@ -166,6 +168,7 @@ function TrackRowImpl({
   dropHint,
   wrap,
   zoom,
+  columns: chosenColumns,
   zoomAnchorPageId,
   scrollerRef,
   layoutVersion,
@@ -254,7 +257,8 @@ function TrackRowImpl({
 
   const pageCount = track.pages.length;
 
-  // Wrap mode packs as many whole tiles as the lane's content width allows.
+  // Unless zoomed, wrap mode packs as many whole tiles as the lane's content
+  // width allows.
   const [laneWidth, setLaneWidth] = useState(0);
   // Seed the width synchronously before the first wrap paint so the column
   // count is right immediately; the observer keeps it current on resize.
@@ -279,17 +283,19 @@ function TrackRowImpl({
   }, [collapsed]);
 
   const columns = useMemo(() => {
-    if (!wrap || laneWidth <= 0) return 1;
+    if (!wrap) return 1;
+    if (chosenColumns !== null) return chosenColumns;
+    if (laneWidth <= 0) return 1;
     return columnsThatFit(laneWidth, geometry.tileWidthPx, geometry.gapPx);
-  }, [wrap, laneWidth, geometry.tileWidthPx, geometry.gapPx]);
+  }, [wrap, chosenColumns, laneWidth, geometry.tileWidthPx, geometry.gapPx]);
 
   const rowCount = wrap ? Math.ceil(pageCount / columns) : pageCount;
 
   // Spread the spare width so a wrapped row fills the lane edge to edge instead
   // of bunching left. The stride is per-column (not per-row), so a short last
   // row still lines its tiles up under the columns above it.
-  // A single column, narrower than the lane at its natural size, sits in the middle of the lane rather
-  // than against its left edge.
+  // A single column can be narrower than the lane: it sits in the middle
+  // rather than against the left edge.
   const wrapIndent =
     wrap && columns === 1
       ? Math.max(0, (laneWidth - geometry.tileWidthPx) / 2)
