@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.nio.file.Path;
@@ -15,6 +17,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -22,9 +26,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
@@ -36,6 +43,7 @@ import stirling.software.common.cluster.ClusterNode;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.JobStoreEntry.JobState;
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
+import stirling.software.common.configuration.SchedulingConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.FileStorage;
 
@@ -207,6 +215,68 @@ class ValkeyJobFileTrackerLiveTest {
         mcp.setResultTtlMinutes(60);
         assertEquals(Duration.ofMinutes(70), ValkeyJobFileTracker.keepFor(30, mcp));
         assertEquals(Duration.ofMinutes(100), ValkeyJobFileTracker.keepFor(90, mcp));
+    }
+
+    @Test
+    void resultsKeptForWeeksAreStillCleanedUp() throws Exception {
+        String file = store(node("gone", 1));
+        registry.deregister("gone");
+        survivor =
+                new ValkeyJobFileTracker(
+                        template,
+                        files,
+                        registry,
+                        new ValkeyJobStore(template),
+                        "survivor",
+                        Duration.ofDays(14),
+                        1);
+
+        assertEquals(0, sweepAt(Duration.ofDays(13)));
+        assertTrue(files.exists(file));
+        assertEquals(0, sweepAt(Duration.ofDays(15)));
+        assertEquals(1, sweepAt(Duration.ofDays(15)));
+        assertFalse(files.exists(file));
+    }
+
+    @Test
+    void aSlowSweepDoesNotHoldUpTheHeartbeat() throws Exception {
+        CountDownLatch sweepStarted = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch beats = new CountDownLatch(3);
+        StringRedisTemplate stuck = mock(StringRedisTemplate.class);
+        when(stuck.opsForZSet())
+                .thenAnswer(
+                        call -> {
+                            sweepStarted.countDown();
+                            release.await(30, TimeUnit.SECONDS);
+                            throw new IllegalStateException("released");
+                        });
+        ValkeyJobFileTracker slow =
+                new ValkeyJobFileTracker(stuck, files, registry, null, "slow", KEEP, 1);
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment()
+                    .getSystemProperties()
+                    .put("stirling.job.leftoverSweepMs", "50");
+            context.registerBean("slow", Object.class, () -> slow);
+            context.registerBean(Heartbeat.class, () -> new Heartbeat(sweepStarted, beats));
+            context.register(SchedulingConfig.class, Scheduling.class);
+            context.refresh();
+
+            assertTrue(beats.await(10, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+            System.clearProperty("stirling.job.leftoverSweepMs");
+        }
+    }
+
+    @EnableScheduling
+    static class Scheduling {}
+
+    record Heartbeat(CountDownLatch sweepStarted, CountDownLatch beats) {
+        @Scheduled(fixedDelay = 20)
+        public void beat() {
+            if (sweepStarted.getCount() == 0) beats.countDown();
+        }
     }
 
     @Test
