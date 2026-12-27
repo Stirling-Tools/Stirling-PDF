@@ -216,12 +216,15 @@ public class CompressController {
                                 imageQualityForLevel(optimizeLevel))
                         : null;
 
-        if (!optimize(work.getPath(), images, grayscale) && isQpdfEnabled()) {
-            try {
-                applyQpdfCompression(request, optimizeLevel, work.getPath());
-            } catch (IOException e) {
-                log.warn("QPDF compression failed: {}", e.getMessage());
+        if (!optimize(work.getPath(), images, grayscale)) {
+            if (isQpdfEnabled()) {
+                try {
+                    applyQpdfCompression(request, optimizeLevel, work.getPath());
+                } catch (IOException e) {
+                    log.warn("QPDF compression failed: {}", e.getMessage());
+                }
             }
+            requireReadable(work.getPath());
         }
         if ((Boolean.TRUE.equals(request.getLinearize())
                         || Boolean.TRUE.equals(request.getNormalize()))
@@ -230,6 +233,13 @@ public class CompressController {
             applyQpdfFinishing(request, work.getPath());
         }
         return work;
+    }
+
+    /** A damaged or locked file must be reported, not returned as "could not be reduced". */
+    private void requireReadable(Path file) throws IOException {
+        try (PDDocument ignored = pdfDocumentFactory.load(file.toFile())) {
+            log.debug("Nothing could compress the file, but it is a readable PDF");
+        }
     }
 
     private boolean isSigned(Path file) {

@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.converters;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -20,6 +21,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.ConvertToPdfRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFileManager;
@@ -177,5 +179,12 @@ class ConvertImgPDFControllerTest {
     @Test
     void controllerIsConstructed() {
         assertNotNull(controller);
+    }
+
+    @Test
+    void aRequestWithoutAFileIsRefused() {
+        assertThrows(
+                ExceptionUtils.FileValidationException.class,
+                () -> controller.convertToPdf(new ConvertToPdfRequest()));
     }
 }

@@ -40,6 +40,7 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.service.JobOwnershipService;
+import stirling.software.common.util.ExceptionUtils;
 
 @ExtendWith(MockitoExtension.class)
 class AutoJobPostMappingIntegrationTest {
@@ -120,6 +121,20 @@ class AutoJobPostMappingIntegrationTest {
         verify(request)
                 .setAttribute(
                         eq(JobExecutorService.PENDING_INPUT_FILE_IDS_ATTR), eq(List.of("copy-id")));
+    }
+
+    @Test
+    void aRequestWithoutAFileIsRefusedBeforeAnyJobStarts() {
+        PDFFile noFile = new PDFFile();
+        noFile.setFileId(" ");
+        when(joinPoint.getArgs()).thenReturn(new Object[] {noFile});
+        when(request.getParameter("async")).thenReturn("true");
+
+        assertThrows(
+                ExceptionUtils.FileValidationException.class,
+                () -> autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping));
+
+        verifyNoInteractions(jobExecutorService);
     }
 
     @Test

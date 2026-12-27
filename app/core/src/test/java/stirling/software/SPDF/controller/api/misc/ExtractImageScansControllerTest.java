@@ -35,6 +35,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.ExtractImageScansRequest;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ImageMemoryLimit;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
@@ -225,5 +226,12 @@ class ExtractImageScansControllerTest {
                             .anyMatch(n -> n.startsWith("scan-test-")),
                     "controller temp files should be cleaned up");
         }
+    }
+
+    @Test
+    void aRequestWithoutAFileIsRefused() {
+        assertThrows(
+                ExceptionUtils.FileValidationException.class,
+                () -> controller.extractImageScans(new ExtractImageScansRequest()));
     }
 }
