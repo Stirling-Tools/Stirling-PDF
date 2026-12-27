@@ -1,6 +1,4 @@
-// Timeout delays (ms) to allow PDF viewer to complete rendering before activating placement mode
-export const PLACEMENT_ACTIVATION_DELAY = 60; // Standard delay for signature changes
-export const FILE_SWITCH_ACTIVATION_DELAY = 80; // Slightly longer delay when switching files
+export const SELECT_AFTER_SCROLL_DELAY = 60; // ms for the viewer to scroll to a page before selecting on it
 
 // Signature preview sizing
 export const MAX_PREVIEW_WIDTH_RATIO = 0.35; // Max preview width as percentage of container

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getApiBaseUrl } from "@editor/services/apiClientConfig";
 import { getFontBaseUrl } from "@editor/services/fontBaseUrl";

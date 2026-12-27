@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.configuration.ee.KeygenLicenseVerifier.License;
@@ -456,6 +457,54 @@ class LegacyServerRegistrationServiceTest {
         } finally {
             Thread.interrupted();
         }
+    }
+
+    @Test
+    void unsafeCloudAddressWaitsADayWithAConfigurationWarning() throws Exception {
+        prepareReport();
+        properties.setSyncInterval(Duration.ofMinutes(1));
+        when(client.register(any()))
+                .thenThrow(new ServerRegistrationClient.UnsafeTransportException());
+        service.reportNow();
+        when(clock.instant()).thenReturn(NOW.plus(Duration.ofDays(1)).minusNanos(1));
+        service.reportNow();
+        verify(client).register(any());
+        verify(states, never()).acknowledge(any(), any());
+        assertThat(logs.list)
+                .singleElement()
+                .satisfies(
+                        event -> {
+                            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+                            assertThat(event.getFormattedMessage())
+                                    .contains("cloud address must use HTTPS");
+                        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 5, 59})
+    void shortIntervalIsRaisedToAMinuteInsteadOfFailingStartup(int seconds) {
+        properties.setSyncInterval(Duration.ofSeconds(seconds));
+        var registrar = new ScheduledTaskRegistrar();
+        service.configureTasks(registrar);
+        assertThat(registrar.getFixedDelayTaskList())
+                .singleElement()
+                .satisfies(
+                        task ->
+                                assertThat(task.getIntervalDuration())
+                                        .isEqualTo(Duration.ofMinutes(1)));
+    }
+
+    @Test
+    void defaultIntervalIsADay() {
+        var registrar = new ScheduledTaskRegistrar();
+        service.configureTasks(registrar);
+        assertThat(registrar.getFixedDelayTaskList())
+                .singleElement()
+                .satisfies(
+                        task ->
+                                assertThat(task.getIntervalDuration())
+                                        .isEqualTo(Duration.ofHours(24)));
+        assertThat(logs.list).isEmpty();
     }
 
     private void prepareReport() {

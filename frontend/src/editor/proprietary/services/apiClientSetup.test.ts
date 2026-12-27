@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { AxiosInstance } from "axios";
 import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
 import { allowConsole, expectConsole } from "@editor/tests/failOnConsole";

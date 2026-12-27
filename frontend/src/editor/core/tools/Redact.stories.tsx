@@ -159,14 +159,8 @@ export const ManualModeWithMarks: Story = {
       { x: 0.6, y: 0.4 },
       '[data-page-index="0"]',
     );
-    await panel.findByRole(
-      "button",
-      { name: /^Apply Redactions \(1\)/ },
-      STAGE_TIMEOUT,
-    );
-    await expect(
-      panel.getByRole("button", { name: "Save Changes" }),
-    ).toBeEnabled();
+    const save = panel.getByRole("button", { name: "Save" });
+    await waitFor(() => expect(save).toBeEnabled(), STAGE_TIMEOUT);
   },
 };
 
@@ -201,7 +195,7 @@ export const AdvancedTooltip: Story = {
 
 export const ConvertToImageTooltip: Story = {
   play: openTooltip(
-    { info: /^Converts the PDF to an image-based PDF/ },
+    { info: /^Turns every page into an image/ },
     { after: openAdvanced },
   ),
 };

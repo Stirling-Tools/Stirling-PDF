@@ -171,7 +171,7 @@ test("redacting from the text selection menu queues a pending redaction", async 
 
   // The plugin mirrors REDACT annotations into its pending state, so the mark
   // is immediately actionable rather than only drawable.
-  await expect(page.getByText(/Apply Redactions/).first()).toBeVisible({
+  await expect(page.getByTestId("redaction-save")).toBeEnabled({
     timeout: 10_000,
   });
 });
@@ -203,18 +203,22 @@ test("saving redactions keeps the live document mounted", async ({ page }) => {
   await expect(redactInMenu).toBeVisible({ timeout: 5_000 });
   await redactInMenu.click();
 
-  const save = page.getByRole("button", { name: "Save Changes" }).first();
+  const save = page.getByTestId("redaction-save");
   await expect(save).toBeEnabled({ timeout: 15_000 });
-  await expect(page.getByText(/Apply Redactions/).first()).toBeVisible({
-    timeout: 10_000,
-  });
   await save.click();
+
+  // Cancelling keeps the mark, so there is still something to save.
+  const warning = page.getByRole("dialog", { name: "Save redactions?" });
+  await warning.getByRole("button", { name: "Cancel" }).click();
+  await expect(warning).toBeHidden();
+  await expect(save).toBeEnabled();
+
+  await save.click();
+  await page.getByTestId("redaction-save-confirm").click();
 
   // The committed save clears the pending set and keeps the redacted live
   // document: the same page nodes stay mounted, so the view cannot move.
-  await expect(page.getByText(/Apply Redactions/).first()).not.toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(save).toBeDisabled({ timeout: 30_000 });
   expect(
     await page.evaluate(
       () => document.querySelector('[data-reload-probe="1"]') !== null,

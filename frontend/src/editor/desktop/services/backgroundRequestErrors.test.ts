@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { TestQueryProvider } from "@editor/tests/utils/TestQueryProvider";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

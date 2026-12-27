@@ -96,8 +96,8 @@ public class CustomLogoutSuccessHandler extends SimpleUrlLogoutSuccessHandler {
                         return;
                     }
                 }
-                // Redirect to login page after logout
-                String path = checkForErrors(request);
+                // checkForErrors returns only the query, so the login path must be prepended
+                String path = "/login?" + checkForErrors(request);
                 getRedirectStrategy().sendRedirect(request, response, path);
             }
         }
@@ -299,6 +299,8 @@ public class CustomLogoutSuccessHandler extends SimpleUrlLogoutSuccessHandler {
             path = "errorOAuth=maxUsersReached";
         } else if (request.getParameter("userIsDisabled") != null) {
             path = "errorOAuth=userIsDisabled";
+        } else if (request.getParameter("invalidUsername") != null) {
+            path = "errorOAuth=invalidUsername";
         } else if ((errorMessage = request.getParameter("error")) != null) {
             path = "errorOAuth=" + sanitizeInput(errorMessage);
         } else if (request.getParameter("badCredentials") != null) {

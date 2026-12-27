@@ -2,6 +2,7 @@ import type { StirlingFileStub } from "@editor/types/fileContext";
 import { isAxiosError } from "axios";
 import apiClient from "@editor/services/apiClient";
 import type { CloudOrigin } from "@editor/types/file";
+import { loadPurview, purviewEnabled } from "@editor/services/purview";
 import type { ConnectedAccount } from "@editor/services/connectedAccountsService";
 
 export type OneDriveSaveTarget =
@@ -23,6 +24,7 @@ export class OneDriveSaveError extends Error {
       | "reconnect"
       | "network"
       | "server"
+      | "unprotected"
       | "failed",
     message: string,
   ) {
@@ -62,9 +64,18 @@ export async function saveToOneDrive(
   file: File,
   target: OneDriveSaveTarget,
 ): Promise<CloudOrigin> {
+  const origin = target.kind === "folder" ? null : target.origin;
+  const isProtected = purviewEnabled()
+    ? await (await loadPurview())?.isMicrosoftProtectedPdf(file)
+    : undefined;
+  if (purviewEnabled() && origin?.protected && !isProtected)
+    throw unprotectedError();
   const accountId = targetAccountId(target);
   const form = new FormData();
   form.append("fileInput", file);
+  // The browser only looks for a marker; the server parses the upload before replacing.
+  if (purviewEnabled() && origin?.protected)
+    form.append("mustBeProtected", "true");
   if (target.kind === "replace") {
     if (!target.origin.eTag) {
       throw new OneDriveSaveError(
@@ -106,6 +117,7 @@ export async function saveToOneDrive(
       name: saved.name,
       eTag: saved.eTag,
       webUrl: saved.webUrl,
+      ...(isProtected !== undefined && { protected: isProtected }),
       stirlingCopy:
         target.kind !== "replace" || Boolean(target.origin.stirlingCopy),
     };
@@ -113,6 +125,12 @@ export async function saveToOneDrive(
     throw saveError(error);
   }
 }
+
+const unprotectedError = () =>
+  new OneDriveSaveError(
+    "unprotected",
+    "This copy is no longer protected with Microsoft Purview, so it was not saved to OneDrive.",
+  );
 
 function saveError(error: unknown): OneDriveSaveError {
   const server = new OneDriveSaveError(
@@ -134,6 +152,8 @@ function saveError(error: unknown): OneDriveSaveError {
       "The file changed in OneDrive since you opened it.",
     );
   }
+  if (response.status === 422 && code === "unprotected")
+    return unprotectedError();
   if (response.status === 410 && code === "missing") {
     return new OneDriveSaveError(
       "missing",

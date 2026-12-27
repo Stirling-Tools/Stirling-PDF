@@ -596,6 +596,11 @@ export const TOOL_IO: ToolIOTable = {
     produces: "PDF",
     arity: "SISO",
   },
+  "/api/v1/misc/embed-fonts": {
+    accepts: ["PDF"],
+    produces: "PDF",
+    arity: "SISO",
+  },
   "/api/v1/misc/extract-attachments": {
     accepts: ["PDF"],
     produces: "ZIP",
@@ -734,11 +739,6 @@ export const TOOL_IO: ToolIOTable = {
   "/api/v1/security/get-info-on-pdf": {
     accepts: ["PDF"],
     produces: "JSON",
-    arity: "SISO",
-  },
-  "/api/v1/security/redact": {
-    accepts: ["PDF"],
-    produces: "PDF",
     arity: "SISO",
   },
   "/api/v1/security/redact-execute": {

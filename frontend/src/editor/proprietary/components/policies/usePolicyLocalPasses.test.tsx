@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The Classification policy hook: classifies each settled document locally and escalates an unsure
 // verdict to the AI engine itself. Drives the real policyRunStore and mocks only IO (storage, the
 // heuristic engine, the meter, the shared dispatch primitive).

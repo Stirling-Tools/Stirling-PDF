@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { buildLabelGroups } from "@editor/components/shared/fileSidebarGroupingLogic";
 import type { SidebarCategory } from "@editor/services/fileSidebarCategories";

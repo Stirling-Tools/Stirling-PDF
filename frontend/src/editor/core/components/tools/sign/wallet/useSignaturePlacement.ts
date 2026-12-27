@@ -1,44 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSignature } from "@editor/contexts/SignatureContext";
-import { useViewer } from "@editor/contexts/ViewerContext";
 import type { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
-import {
-  FILE_SWITCH_ACTIVATION_DELAY,
-  PLACEMENT_ACTIVATION_DELAY,
-} from "@editor/constants/signConstants";
 import type { WalletEntry } from "@editor/components/tools/sign/wallet/walletEntry";
-
-const ARM_RETRY_DELAYS = [PLACEMENT_ACTIVATION_DELAY, 600, 1500];
-
-function useRetriedActivation(
-  onActivate: () => void,
-  isPlacementMode: boolean,
-) {
-  const placementModeRef = useRef(isPlacementMode);
-  const timers = useRef<number[]>([]);
-
-  useEffect(() => {
-    placementModeRef.current = isPlacementMode;
-  }, [isPlacementMode]);
-
-  const cancel = useCallback(() => {
-    timers.current.forEach((timer) => window.clearTimeout(timer));
-    timers.current = [];
-  }, []);
-
-  const activate = useCallback(() => {
-    cancel();
-    timers.current = ARM_RETRY_DELAYS.map((delay, attempt) =>
-      window.setTimeout(() => {
-        if (attempt === 0 || !placementModeRef.current) onActivate();
-      }, delay),
-    );
-  }, [cancel, onActivate]);
-
-  useEffect(() => cancel, [cancel]);
-
-  return useMemo(() => ({ activate, cancel }), [activate, cancel]);
-}
 
 const OVERLAY_SELECTOR = '[role="dialog"], [role="menu"]';
 
@@ -59,19 +22,6 @@ function useEscapeKey(enabled: boolean, onEscape: () => void) {
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [enabled, onEscape]);
-}
-
-function useRearmOnFileSwitch(armed: boolean, onActivate: () => void) {
-  const { activeFileIndex } = useViewer();
-  const previous = useRef(activeFileIndex);
-
-  useEffect(() => {
-    if (activeFileIndex === previous.current) return;
-    previous.current = activeFileIndex;
-    if (!armed) return;
-    const timer = window.setTimeout(onActivate, FILE_SWITCH_ACTIVATION_DELAY);
-    return () => window.clearTimeout(timer);
-  }, [activeFileIndex, armed, onActivate]);
 }
 
 // The viewer can mount after a signature is armed (slow loads), so activate once it is ready.
@@ -103,7 +53,6 @@ export function useSignaturePlacement({
 }: SignaturePlacementOptions) {
   const { isPlacementMode, isApplyingSignatures } = useSignature();
   const [armedKey, setArmedKey] = useState<string | null>(null);
-  const activation = useRetriedActivation(onActivate, isPlacementMode);
 
   const arm = useCallback(
     (entry: WalletEntry) => {
@@ -113,24 +62,22 @@ export function useSignaturePlacement({
       );
       onParameterChange("signatureData", entry.dataUrl);
       setArmedKey(entry.key);
-      activation.activate();
+      onActivate();
     },
-    [activation, onParameterChange],
+    [onActivate, onParameterChange],
   );
 
   const stop = useCallback(() => {
-    activation.cancel();
     setArmedKey(null);
     onDeactivate();
     onParameterChange("signatureData", undefined);
-  }, [activation, onDeactivate, onParameterChange]);
+  }, [onDeactivate, onParameterChange]);
 
   useEffect(() => {
     if (isApplyingSignatures && armedKey !== null) stop();
   }, [isApplyingSignatures, armedKey, stop]);
 
   useEscapeKey(armedKey !== null, stop);
-  useRearmOnFileSwitch(armedKey !== null, onActivate);
   useActivateWhenViewerReady(armedKey !== null, onActivate);
 
   const placingKey = isPlacementMode ? armedKey : null;
