@@ -208,12 +208,15 @@ class PdfQuestionAgent:
         )
         # Ollama/custom block tool-calling under native json-schema output, so deliver the
         # structured result via a tool call or the model answers ungrounded. See agents.output_mode.
-        provider = self.runtime.settings.chat_provider
+        settings = self.runtime.settings
+        provider = settings.provider_of(settings.smart_model_name)
         agent = Agent(
             name="pdf_question",
             model=self.runtime.smart_model,
             output_type=structured_output(
-                [PdfQuestionAnswerResponse, PdfQuestionNotFoundResponse], chat_provider=provider
+                [PdfQuestionAnswerResponse, PdfQuestionNotFoundResponse],
+                model=self.runtime.smart_model,
+                chat_provider=provider,
             ),
             retries=output_retries(provider),
             system_prompt=PDF_QUESTION_SYSTEM_PROMPT,

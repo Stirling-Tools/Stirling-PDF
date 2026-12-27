@@ -142,6 +142,10 @@ class AppSettings(BaseSettings):
         validation_alias="STIRLING_CONFIG_CACHE_POLL_INTERVAL_SECONDS",
     )
 
+    def provider_of(self, model_name: str) -> str:
+        """The provider behind a chat model: the pushed one, else the prefix of its `provider:model` name."""
+        return self.chat_provider or model_name.partition(":")[0]
+
 
 def _configure_logging(level_name: str, log_file: str, http_debug: bool) -> None:
     """Configure the ``stirling`` logger hierarchy."""

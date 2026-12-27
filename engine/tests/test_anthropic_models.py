@@ -104,6 +104,16 @@ async def test_claude_on_google_stays_on_the_eu_endpoint(
     assert api.sent[0]["thinking"] == {"type": "disabled"}
 
 
+def test_claude_on_azure_uses_its_resource(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_RESOURCE", "my-resource")
+    monkeypatch.setenv("ANTHROPIC_FOUNDRY_API_KEY", "key")
+
+    model = _build_model("anthropic-foundry:claude-haiku-5-5")
+
+    assert isinstance(model, AnthropicModel)
+    assert "my-resource.services.ai.azure.com" in str(model.client.base_url)
+
+
 def test_claude_on_google_needs_a_region(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CLOUD_ML_REGION", raising=False)
 

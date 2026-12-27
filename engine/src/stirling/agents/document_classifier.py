@@ -4,8 +4,8 @@ import logging
 
 from pydantic import Field
 from pydantic_ai import Agent
-from pydantic_ai.output import NativeOutput
 
+from stirling.agents.output_mode import structured_output
 from stirling.contracts import (
     ClassifyDocumentRequest,
     ClassifyDocumentResponse,
@@ -111,7 +111,7 @@ class DocumentClassifierAgent:
         self._agent = Agent(
             name="classification",
             model=runtime.fast_model,
-            output_type=NativeOutput(_ClassifierOutput),
+            output_type=structured_output([_ClassifierOutput], model=runtime.fast_model),
             system_prompt=_SYSTEM_PROMPT,
             model_settings=runtime.fast_model_settings,
         )

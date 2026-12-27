@@ -85,6 +85,7 @@ def _router_model_settings(runtime: AppRuntime) -> ModelSettings:
 
 class OrchestratorAgent:
     def __init__(self, runtime: AppRuntime) -> None:
+        provider = runtime.settings.provider_of(runtime.settings.fast_model_name)
         self.runtime = runtime
         self.agent = Agent(
             name="orchestrator",
@@ -133,7 +134,7 @@ class OrchestratorAgent:
                 ),
             ],
             # Local models pick a delegate less reliably; extra retries. No-op for real providers.
-            retries=output_retries(runtime.settings.chat_provider),
+            retries=output_retries(provider),
             deps_type=OrchestratorDeps,
             system_prompt=(
                 "You are the top-level orchestrator. "
@@ -152,7 +153,7 @@ class OrchestratorAgent:
             model_settings=runtime.fast_model_settings,
         )
         # Local models can't drive the zero-arg tool delegates; route by name instead (#6163: unify these paths).
-        self._route_via_enum = uses_tool_output(runtime.settings.chat_provider)
+        self._route_via_enum = uses_tool_output(provider)
         # The router has no tools, so NativeOutput works on Ollama here; a lone output tool
         # would tempt a local model to answer in plain text and never call it.
         self._router = (
@@ -160,7 +161,7 @@ class OrchestratorAgent:
                 name="orchestrator_router",
                 model=runtime.fast_model,
                 output_type=NativeOutput([_RouteDecision]),
-                retries=output_retries(runtime.settings.chat_provider),
+                retries=output_retries(provider),
                 system_prompt=_ROUTER_SYSTEM_PROMPT,
                 model_settings=_router_model_settings(runtime),
             )

@@ -8,7 +8,7 @@ dependencies = []
 [dependency-groups]
 # Runtime dependencies for the AI document engine service.
 engine = [
-    # The `vertex` extra signs in to Google Cloud, for Claude served by Google.
+    # The `vertex` extra signs in to Google Cloud, for Claude hosted there.
     "anthropic[vertex]>=2.20.0",
     "cryptography>=50.0.2",
     "fastapi>=0.162.2",
@@ -20,8 +20,9 @@ engine = [
     "psycopg[binary,pool]>=3.3.6",
     "pydantic>=2.14.3",
     # Explicit extras: the `pydantic-ai` meta-package pulls all 20 providers (~230MB).
+    # `openai` also covers every OpenAI-compatible provider: Azure, Ollama, OpenRouter, DeepSeek and so on.
     # No `voyageai` extra either; stirling.documents.voyage speaks its API directly.
-    "pydantic-ai-slim[anthropic,openai]>=2.77.0,<3.0.0",
+    "pydantic-ai-slim[anthropic,bedrock,google,groq,mistral,openai]>=2.77.0,<3.0.0",
     "pydantic-settings>=2.16.3",
     "python-dotenv>=1.2.4",
     # Lets the image's init script read aiEngine.enabled from settings.yml before starting us.

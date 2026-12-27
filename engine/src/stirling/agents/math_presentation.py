@@ -72,7 +72,7 @@ class MathIntentClassifier:
             output_type=_MathIntentDecision,
             # Local models emit valid structured output only intermittently; extra
             # retries make this hot-path classifier reliable. No-op for real providers.
-            retries=output_retries(runtime.settings.chat_provider),
+            retries=output_retries(runtime.settings.provider_of(runtime.settings.fast_model_name)),
             system_prompt=_MATH_INTENT_SYSTEM_PROMPT,
             model_settings=runtime.fast_model_settings,
         )
