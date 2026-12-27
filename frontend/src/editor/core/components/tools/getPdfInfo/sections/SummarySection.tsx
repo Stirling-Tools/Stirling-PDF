@@ -1,3 +1,4 @@
+import { purview } from "@editor/services/purview";
 import React, { useMemo } from "react";
 import { Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
@@ -97,21 +98,26 @@ const SummarySection: React.FC<SummarySectionProps> = ({
     };
 
     const documentInformation: Record<string, unknown> = {
-      [t("getPdfInfo.summary.title", "Title")]: metadata.Title,
+      [t("changeMetadata.title.label", "Title")]: metadata.Title,
       [t("getPdfInfo.summary.author", "Author")]: metadata.Author,
       [t("getPdfInfo.summary.created", "Created")]: metadata.CreationDate,
       [t("getPdfInfo.summary.modified", "Modified")]: metadata.ModificationDate,
     };
 
-    const securityStatusText = encryption.IsEncrypted
+    const securityStatusText = purview()?.isRightsManagedReport(encryption)
       ? t(
-          "getPdfInfo.summary.security.encrypted",
-          "Encrypted PDF - Password protection present",
+          "getPdfInfo.summary.security.rightsManaged",
+          "Protected by Microsoft Purview",
         )
-      : t(
-          "getPdfInfo.summary.security.unencrypted",
-          "Unencrypted PDF - No password protection",
-        );
+      : encryption.IsEncrypted
+        ? t(
+            "getPdfInfo.summary.security.encrypted",
+            "Encrypted PDF - Password protection present",
+          )
+        : t(
+            "getPdfInfo.summary.security.unencrypted",
+            "Unencrypted PDF - No password protection",
+          );
 
     const restrictedCount = summary.restrictedPermissionsCount ?? 0;
     const permissionsAllAllowed = Object.values(permissions).every(

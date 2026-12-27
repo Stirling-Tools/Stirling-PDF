@@ -53,11 +53,12 @@ export const SortFilesTooltip: Story = {
   play: openTooltip({ step: "Sort Files" }),
 };
 
-export const BothSettingsOn: Story = {
+export const AllSettingsOn: Story = {
   play: async (context) => {
     for (const name of [
       "Remove digital signature in the merged file?",
-      "Generate table of contents in the merged file?",
+      "Add a bookmark for each file",
+      "Add a contents page listing each file",
     ])
       await toggle(context, "checkbox", name);
   },

@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.integration.purview.protection.ProtectedPdfDetector;
 import stirling.software.proprietary.policy.microsoft.ConnectedDriveWriter;
 import stirling.software.proprietary.security.model.User;
 
@@ -46,6 +47,8 @@ public class ConnectedDriveController {
             @RequestParam(value = "eTag", required = false) String eTag,
             @RequestParam(value = "parentId", required = false) String parentId,
             @RequestParam(value = "name", required = false) String name,
+            @RequestParam(value = "mustBeProtected", defaultValue = "false")
+                    boolean mustBeProtected,
             @AuthenticationPrincipal User user) {
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -63,6 +66,17 @@ public class ConnectedDriveController {
         try {
             content = Files.createTempFile("stirling-drive-save-", ".bin");
             file.transferTo(content);
+            if (mustBeProtected
+                    && ProtectedPdfDetector.protectionOf(content)
+                            != ProtectedPdfDetector.Protection.PURVIEW) {
+                return ResponseEntity.unprocessableContent()
+                        .body(
+                                Map.of(
+                                        "code",
+                                        "unprotected",
+                                        "message",
+                                        "The upload is not protected with Microsoft Purview"));
+            }
             return ResponseEntity.ok(writer.save(account.getId(), target, content));
         } catch (ConnectedDriveWriter.ConflictException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT)

@@ -9,7 +9,7 @@ import java.util.List;
  *
  * @param page 0-indexed page number.
  * @param text PDFBox plain-text extraction result (null if not requested).
- * @param tables Tabula CSV strings, one per table found on the page (null if not requested).
+ * @param tables CSV strings, one per table found on the page (null if not requested).
  * @param ocrText OCRmyPDF output text (null if not requested or OCR not available).
  * @param ocrConfidence Mean character confidence from OCRmyPDF, 0.0–1.0 (null if OCR not run).
  */

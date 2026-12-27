@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 vi.mock("@editor/portal/hooks/useServerPlan", () => ({
   useServerPlan: () => ({ serverPlan: undefined, loading: false }),
 }));

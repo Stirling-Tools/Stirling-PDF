@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.apache.pdfbox.cos.COSArray;
@@ -47,11 +49,19 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 import org.apache.pdfbox.util.Matrix;
+import org.bouncycastle.asn1.ASN1Encodable;
+import org.bouncycastle.asn1.ASN1Integer;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
+import org.bouncycastle.asn1.ASN1Sequence;
+import org.bouncycastle.asn1.misc.MiscObjectIdentifiers;
+import org.bouncycastle.asn1.misc.ScryptParams;
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.pkcs.KeyDerivationFunc;
+import org.bouncycastle.asn1.pkcs.PBES2Parameters;
+import org.bouncycastle.asn1.pkcs.PBKDF2Params;
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
-import org.bouncycastle.asn1.x500.RDN;
-import org.bouncycastle.asn1.x500.X500Name;
-import org.bouncycastle.asn1.x500.style.BCStyle;
-import org.bouncycastle.asn1.x500.style.IETFUtils;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.openssl.PEMDecryptorProvider;
 import org.bouncycastle.openssl.PEMEncryptedKeyPair;
@@ -85,6 +95,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
+import stirling.software.SPDF.model.api.security.CertificateInfoRequest;
 import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
 import stirling.software.SPDF.pdf.signature.CreateSignatureBase;
@@ -99,10 +110,13 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.SignatureLogoStore;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.KeyDerivationLimits;
+import stirling.software.common.util.KeystoreLimits;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -114,6 +128,18 @@ import stirling.software.common.util.WebResponseUtils;
 public class CertSignController {
 
     private static final int SIGNER_INFO_ALLOWANCE = 4096;
+
+    private static final Set<ASN1ObjectIdentifier> ALLOWED_PBKDF2_PRFS =
+            Set.of(
+                    PKCSObjectIdentifiers.id_hmacWithSHA1,
+                    PKCSObjectIdentifiers.id_hmacWithSHA224,
+                    PKCSObjectIdentifiers.id_hmacWithSHA256,
+                    PKCSObjectIdentifiers.id_hmacWithSHA384,
+                    PKCSObjectIdentifiers.id_hmacWithSHA512,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_224,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_256,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_384,
+                    NISTObjectIdentifiers.id_hmacWithSHA3_512);
 
     static {
         Security.addProvider(new BouncyCastleProvider());
@@ -182,6 +208,64 @@ public class CertSignController {
                         "server", serverCertificateService.getServerCertificate(), "SERVER", null));
     }
 
+    @PostMapping(
+            value = "/cert-sign/certificate-info",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(
+            summary = "Describe an uploaded signing certificate",
+            description =
+                    "The certificate a PEM, PKCS12/PFX or JKS upload would sign with: name,"
+                            + " issuer and validity, so the signer can be shown before signing."
+                            + " Nothing is stored.")
+    public HardwareCertificateInfo describeCertificate(
+            @ModelAttribute CertificateInfoRequest request) throws Exception {
+        String certType = Objects.toString(request.getCertType(), "");
+        String password = Objects.toString(request.getPassword(), "");
+        X509Certificate cert =
+                switch (certType) {
+                    case "PEM" ->
+                            (X509Certificate)
+                                    getCertificateFromPEM(
+                                            validateFilePresent(
+                                                            request.getCertFile(),
+                                                            "PEM certificate",
+                                                            "certificate file is required")
+                                                    .getBytes());
+                    case "PKCS12", "PFX" ->
+                            signingCertificate(
+                                    KeyStore.getInstance("PKCS12"),
+                                    validateFilePresent(
+                                            request.getP12File(),
+                                            "PKCS12 keystore",
+                                            "PKCS12/PFX keystore file is required"),
+                                    password,
+                                    "PKCS12 keystore");
+                    case "JKS" ->
+                            signingCertificate(
+                                    KeyStore.getInstance("JKS"),
+                                    validateFilePresent(
+                                            request.getJksFile(),
+                                            "JKS keystore",
+                                            "JKS keystore file is required"),
+                                    password,
+                                    "JKS keystore");
+                    default ->
+                            throw ExceptionUtils.createIllegalArgumentException(
+                                    "error.invalidArgument",
+                                    "Invalid argument: {0}",
+                                    "certificate type: " + certType);
+                };
+        return HardwareKeyStoreService.toInfo(null, cert, certType, null);
+    }
+
+    // The same entry signing would pick, so the name shown is the one that signs.
+    private static X509Certificate signingCertificate(
+            KeyStore ks, MultipartFile file, String password, String label) throws Exception {
+        loadKeyStore(ks, file, password, label);
+        return (X509Certificate)
+                new CreateSignature(ks, password.toCharArray()).getCertificateChain()[0];
+    }
+
     public static void sign(
             CustomPDFDocumentFactory pdfDocumentFactory,
             MultipartFile input,
@@ -229,6 +313,68 @@ public class CertSignController {
             String reason,
             Boolean showLogo)
             throws IOException {
+        sign(
+                pdfDocumentFactory,
+                input,
+                output,
+                instance,
+                showSignature,
+                pageNumber,
+                box,
+                fieldName,
+                0,
+                name,
+                location,
+                reason,
+                showLogo);
+    }
+
+    /** Styles {@code instance} from {@code appearance}, then signs as the overloads above do. */
+    public static void sign(
+            CustomPDFDocumentFactory pdfDocumentFactory,
+            MultipartFile input,
+            OutputStream output,
+            CreateSignature instance,
+            PdfSigningService.Appearance appearance,
+            SignatureLogoStore signatureLogoStore)
+            throws IOException {
+        instance.setStampStyle(
+                StampStyle.from(
+                        appearance,
+                        appearance.showWatermark() ? signatureLogoStore.effective() : null));
+        instance.setShowCertificateDetails(appearance.showCertificateDetails());
+        SignatureStampPlacement.Box box = SignatureStampPlacement.boxOf(appearance);
+        sign(
+                pdfDocumentFactory,
+                input,
+                output,
+                instance,
+                appearance.showSignature(),
+                appearance.pageIndex(),
+                box,
+                appearance.fieldName(),
+                appearance.defaultSlot(),
+                appearance.name(),
+                appearance.location(),
+                appearance.reason(),
+                appearance.showWatermark());
+    }
+
+    private static void sign(
+            CustomPDFDocumentFactory pdfDocumentFactory,
+            MultipartFile input,
+            OutputStream output,
+            CreateSignature instance,
+            Boolean showSignature,
+            Integer pageNumber,
+            SignatureStampPlacement.Box box,
+            String fieldName,
+            int defaultSlot,
+            String name,
+            String location,
+            String reason,
+            Boolean showLogo)
+            throws IOException {
         try (PDDocument doc = pdfDocumentFactory.load(input)) {
             PDSignature signature = new PDSignature();
             signature.setFilter(PDSignature.FILTER_ADOBE_PPKLITE);
@@ -242,7 +388,8 @@ public class CertSignController {
                         signatureReservation(instance.getCertificateChain()));
                 if (Boolean.TRUE.equals(showSignature)) {
                     SignatureStampPlacement placement =
-                            SignatureStampPlacement.resolve(doc, pageNumber, box, fieldName);
+                            SignatureStampPlacement.resolve(
+                                    doc, pageNumber, box, fieldName, defaultSlot);
                     if (placement.field() != null) {
                         // addSignature signs into the existing field whose /V is this signature.
                         placement.field().getCOSObject().setItem(COSName.V, signature);
@@ -468,8 +615,8 @@ public class CertSignController {
             description =
                     "Adds a digital signature to the PDF and returns the signed file. certType"
                             + " SERVER signs with this server's own certificate, so no file or"
-                            + " password is needed, and the signer shown is the server's"
-                            + " organisation rather than the user. PEM, PKCS12/PFX and JKS sign"
+                            + " password is needed, and the certificate names the server's"
+                            + " organisation; set name to show a person as the signer. PEM, PKCS12/PFX and JKS sign"
                             + " with an uploaded certificate and key; WINDOWS_STORE, MACOS_KEYCHAIN and"
                             + " PKCS11 work only in the desktop app. Make signing the last change to the file:"
                             + " any later edit (compress, watermark, add a password, flatten and"
@@ -505,18 +652,29 @@ public class CertSignController {
                 signatureImage == null || signatureImage.isEmpty()
                         ? null
                         : SignatureLogoStore.toPng(signatureImage.getBytes(), "signatureImage");
-        SignatureStampPlacement.Box box =
-                SignatureStampPlacement.Box.of(
-                        request.getX(), request.getY(), request.getWidth(), request.getHeight());
-        String fieldName = request.getFieldName();
-        if (!Boolean.TRUE.equals(showSignature)
-                && (box != null || StringUtils.isNotBlank(fieldName))) {
-            throw ExceptionUtils.createIllegalArgumentException(
-                    "error.invalidArgument",
-                    "Invalid argument: {0}",
-                    "showSignature - x, y, width, height and fieldName place the visible"
-                            + " signature, so they need showSignature=true");
-        }
+        PdfSigningService.Appearance appearance =
+                new PdfSigningService.Appearance(
+                        Boolean.TRUE.equals(showSignature),
+                        pageNumber,
+                        request.getX(),
+                        request.getY(),
+                        request.getWidth(),
+                        request.getHeight(),
+                        request.getFieldName(),
+                        0,
+                        name,
+                        location,
+                        reason,
+                        request.getStampGraphic(),
+                        graphicImage,
+                        Boolean.TRUE.equals(showWatermark),
+                        Boolean.TRUE.equals(request.getShowCertificateDetails()),
+                        request.getTimeZone(),
+                        request.getSignedByLabel(),
+                        request.getDateLabel(),
+                        request.getReasonLabel(),
+                        request.getLocationLabel());
+        SignatureStampPlacement.boxOf(appearance);
 
         if (StringUtils.isBlank(certType)) {
             throw ExceptionUtils.createIllegalArgumentException(
@@ -635,35 +793,9 @@ public class CertSignController {
                             : request.getAlias();
             CreateSignature createSignature = new CreateSignature(ks, pin, alias, signingProvider);
             requireExpectedCertificate(createSignature, request.getExpectedCertificateSha256());
-            createSignature.setStampStyle(
-                    StampStyle.of(
-                            Boolean.TRUE.equals(showSignature) && Boolean.TRUE.equals(showWatermark)
-                                    ? signatureLogoStore.effective()
-                                    : null,
-                            request.getStampGraphic(),
-                            graphicImage,
-                            request.getTimeZone(),
-                            request.getSignedByLabel(),
-                            request.getDateLabel(),
-                            request.getReasonLabel(),
-                            request.getLocationLabel()));
-            createSignature.setShowCertificateDetails(
-                    Boolean.TRUE.equals(request.getShowCertificateDetails()));
             signedOut = tempFileManager.createManagedTempFile(".pdf");
             try (OutputStream os = new FileOutputStream(signedOut.getFile())) {
-                sign(
-                        pdfDocumentFactory,
-                        pdf,
-                        os,
-                        createSignature,
-                        showSignature,
-                        pageNumber,
-                        box,
-                        fieldName,
-                        name,
-                        location,
-                        reason,
-                        showWatermark);
+                sign(pdfDocumentFactory, pdf, os, createSignature, appearance, signatureLogoStore);
             } catch (IOException | RuntimeException e) {
                 signedOut.close();
                 throw e;
@@ -696,8 +828,15 @@ public class CertSignController {
     // A wrong password surfaces as an IOException caused by UnrecoverableKeyException.
     private static void loadKeyStore(KeyStore ks, MultipartFile file, String password, String label)
             throws IOException, NoSuchAlgorithmException, CertificateException {
-        try (InputStream in = file.getInputStream()) {
-            ks.load(in, password.toCharArray());
+        try {
+            byte[] keystore = file.getBytes();
+            if (!KeystoreLimits.allows(keystore, password.toCharArray())) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.invalidArgument",
+                        "Invalid argument: {0}",
+                        label + " - unsupported encryption parameters");
+            }
+            ks.load(new ByteArrayInputStream(keystore), password.toCharArray());
         } catch (IOException e) {
             if (e.getCause() instanceof UnrecoverableKeyException) {
                 throw wrongPassword(label);
@@ -724,6 +863,13 @@ public class CertSignController {
             JcaPEMKeyConverter converter = new JcaPEMKeyConverter().setProvider("BC");
             PrivateKeyInfo pkInfo;
             if (pemObject instanceof PKCS8EncryptedPrivateKeyInfo pkcs8EncryptedPrivateKeyInfo) {
+                if (!hasSupportedEncryptionParameters(
+                        pkcs8EncryptedPrivateKeyInfo.getEncryptionAlgorithm())) {
+                    throw ExceptionUtils.createIllegalArgumentException(
+                            "error.invalidArgument",
+                            "Invalid argument: {0}",
+                            "PEM private key - unsupported encryption parameters");
+                }
                 InputDecryptorProvider decProv =
                         new JceOpenSSLPKCS8DecryptorProviderBuilder()
                                 .build(requirePemPassword(password));
@@ -753,6 +899,47 @@ public class CertSignController {
             }
             return converter.getPrivateKey(pkInfo);
         }
+    }
+
+    private static boolean hasSupportedEncryptionParameters(AlgorithmIdentifier encryption) {
+        ASN1Encodable parameters = encryption.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        try {
+            if (PKCSObjectIdentifiers.id_PBES2.equals(encryption.getAlgorithm())) {
+                return hasSupportedKeyDerivation(
+                        PBES2Parameters.getInstance(parameters).getKeyDerivationFunc());
+            }
+            ASN1Sequence pbeParameters = ASN1Sequence.getInstance(parameters);
+            return pbeParameters.size() == 2
+                    && KeyDerivationLimits.allowsIterations(
+                            ASN1Integer.getInstance(pbeParameters.getObjectAt(1)).getValue());
+        } catch (RuntimeException e) {
+            // BouncyCastle's ASN.1 parsers report malformed input with several unchecked types,
+            // not only IllegalArgumentException.
+            return false;
+        }
+    }
+
+    private static boolean hasSupportedKeyDerivation(KeyDerivationFunc kdf) {
+        ASN1Encodable parameters = kdf.getParameters();
+        if (parameters == null) {
+            return false;
+        }
+        if (PKCSObjectIdentifiers.id_PBKDF2.equals(kdf.getAlgorithm())) {
+            PBKDF2Params pbkdf2 = PBKDF2Params.getInstance(parameters);
+            return ALLOWED_PBKDF2_PRFS.contains(pbkdf2.getPrf().getAlgorithm())
+                    && KeyDerivationLimits.allowsIterations(pbkdf2.getIterationCount());
+        }
+        if (MiscObjectIdentifiers.id_scrypt.equals(kdf.getAlgorithm())) {
+            ScryptParams scrypt = ScryptParams.getInstance(parameters);
+            return KeyDerivationLimits.allowsScrypt(
+                    scrypt.getCostParameter(),
+                    scrypt.getBlockSize(),
+                    scrypt.getParallelizationParameter());
+        }
+        return false;
     }
 
     private static char[] requirePemPassword(String password) {
@@ -809,12 +996,7 @@ public class CertSignController {
 
         String signerName() {
             X509Certificate cert = (X509Certificate) getCertificateChain()[0];
-            // https://stackoverflow.com/questions/2914521/
-            X500Name x500Name = new X500Name(cert.getSubjectX500Principal().getName());
-            RDN[] cns = x500Name.getRDNs(BCStyle.CN);
-            return cns.length > 0
-                    ? IETFUtils.valueToString(cns[0].getFirst().getValue())
-                    : cert.getSubjectX500Principal().getName();
+            return DistinguishedNames.commonName(cert.getSubjectX500Principal());
         }
 
         public InputStream createVisibleSignature(
@@ -893,7 +1075,7 @@ public class CertSignController {
                                     image == null
                                             ? 0
                                             : (float) image.getWidth() / image.getHeight(),
-                                    detailLines(signature, signerName()),
+                                    detailLines(signature, name),
                                     line -> widthAtSizeOne(text, line));
                     if (image != null) {
                         StampLayout.Rect area = layout.logo();

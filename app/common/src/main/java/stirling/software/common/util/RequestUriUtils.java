@@ -163,7 +163,6 @@ public class RequestUriUtils {
                 || requestURI.endsWith(".txt")
                 || requestURI.endsWith(".map")
                 || requestURI.endsWith(".svg")
-                || requestURI.endsWith("popularity.txt")
                 || requestURI.endsWith(".js")
                 || requestURI.endsWith(".toml")
                 || requestURI.endsWith(".wasm")

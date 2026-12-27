@@ -30,11 +30,15 @@ export function AccessibilityIssueItem({ issue }: AccessibilityIssueItemProps) {
             {summary && <span className="a11y-issue__meta">{summary}</span>}
           </span>
         }
+        persistent={
+          <div className="a11y-issue__actions">
+            <IssueFixButton issue={issue} />
+            <DeclareConformanceButton issue={issue} />
+          </div>
+        }
       >
         <div className="a11y-issue__body">
           {explanation && <p className="a11y-issue__rule">{explanation}</p>}
-          <IssueFixButton issue={issue} />
-          <DeclareConformanceButton issue={issue} />
           <Collapsible
             open={showDetails}
             onToggle={() => setShowDetails((value) => !value)}

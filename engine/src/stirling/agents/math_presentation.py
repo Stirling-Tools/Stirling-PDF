@@ -66,7 +66,7 @@ class MathIntentClassifier:
     """
 
     def __init__(self, runtime: AppRuntime) -> None:
-        self._agent: Agent[None, _MathIntentDecision] = Agent(
+        self._agent: Agent[object, _MathIntentDecision] = Agent(
             model=runtime.fast_model,
             output_type=_MathIntentDecision,
             # Local models emit valid structured output only intermittently; extra

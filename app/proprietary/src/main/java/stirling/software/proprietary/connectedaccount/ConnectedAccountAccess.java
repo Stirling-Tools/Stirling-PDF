@@ -23,12 +23,21 @@ public class ConnectedAccountAccess {
         return value != null && !value.toString().isBlank();
     }
 
+    public static Long accountIdOf(Map<String, Object> options) {
+        if (!usesAccount(options)) {
+            return null;
+        }
+        try {
+            return Long.parseLong(options.get(ACCOUNT_OPTION).toString().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public ConnectedAccount require(
             Map<String, Object> options, CloudProvider provider, String owner) {
-        long id;
-        try {
-            id = Long.parseLong(options.get(ACCOUNT_OPTION).toString().trim());
-        } catch (NumberFormatException e) {
+        Long id = accountIdOf(options);
+        if (id == null) {
             throw new IllegalArgumentException("'accountId' is not a valid account reference");
         }
         if (!service.isAvailable(provider)) {

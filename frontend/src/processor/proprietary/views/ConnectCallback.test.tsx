@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@editor/portal/api/http";
 import type { ReactNode } from "react";

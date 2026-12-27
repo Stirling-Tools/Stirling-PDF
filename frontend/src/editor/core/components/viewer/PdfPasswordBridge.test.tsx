@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, render, waitFor, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PdfPasswordBridge } from "@editor/components/viewer/PdfPasswordBridge";

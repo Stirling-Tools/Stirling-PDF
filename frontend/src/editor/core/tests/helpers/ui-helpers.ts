@@ -225,6 +225,18 @@ export async function toggleViewerPanel(
   await page.getByTestId(VIEWER_PANEL_TOGGLES[name]).click();
 }
 
+/** Opens one of the viewer's side panels, leaving it be if it is already open. */
+export async function showViewerPanel(
+  page: Page,
+  name: keyof typeof VIEWER_PANEL_TOGGLES,
+): Promise<void> {
+  const toggle = page.getByTestId(VIEWER_PANEL_TOGGLES[name]);
+  if ((await toggle.getAttribute("aria-pressed")) !== "true") {
+    await toggle.click();
+  }
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+}
+
 /** Picks a choice from the viewer's View menu, then puts the menu away. */
 export async function choosePageView(page: Page, name: string): Promise<void> {
   await page.getByTestId("viewer-page-view-menu").click();

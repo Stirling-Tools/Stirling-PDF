@@ -136,6 +136,29 @@ class CustomOAuth2UserServiceUserInfoTest {
     }
 
     @Test
+    void emptyUsernameClaim_rejectedAsInvalidUsername() {
+        userInfoServer.expect(never(), requestTo(USERINFO_URI));
+        OidcUserRequest request = request(idTokenClaims(" "), USERINFO_URI);
+
+        OAuth2AuthenticationException e =
+                assertThrows(OAuth2AuthenticationException.class, () -> service.loadUser(request));
+        assertThat(e.getError().getErrorCode()).isEqualTo("invalidUsername");
+    }
+
+    @Test
+    void nonStringUsernameClaim_rejectedAsInvalidUsername() {
+        userInfoServer.expect(never(), requestTo(USERINFO_URI));
+        Map<String, Object> claims = idTokenClaims(null);
+        claims.put("email", List.of("a@example.com", "b@example.com"));
+
+        OAuth2AuthenticationException e =
+                assertThrows(
+                        OAuth2AuthenticationException.class,
+                        () -> service.loadUser(request(claims, USERINFO_URI)));
+        assertThat(e.getError().getErrorCode()).isEqualTo("invalidUsername");
+    }
+
+    @Test
     void noUserInfoEndpoint_neverCallsUserInfo() {
         assertThat(service.shouldRetrieveUserInfo(request(idTokenClaims(null), null))).isFalse();
     }
