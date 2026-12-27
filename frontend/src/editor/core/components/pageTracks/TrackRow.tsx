@@ -29,6 +29,10 @@ import {
   TRACK_GEOMETRY,
   rootFontSizePx,
 } from "@editor/components/pageTracks/constants";
+import {
+  columnsThatFit,
+  controlZoomAt,
+} from "@editor/components/pageTracks/columnZoom";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
 
 export const trackDroppableId = (fileId: FileId) => `track:${fileId}`;
@@ -225,7 +229,7 @@ function TrackRowImpl({
     const px = rootFontSizePx();
     const tileWidthRem = TRACK_GEOMETRY.tileWidthRem * zoom;
     const tileHeightRem = TRACK_GEOMETRY.tileCanvasHeightRem * zoom;
-    const controlZoom = Math.min(zoom, TRACK_GEOMETRY.controlZoomMax);
+    const controlZoom = controlZoomAt(zoom);
     const tileFooterRem = TRACK_GEOMETRY.tileFooterHeightRem * controlZoom;
     const gapRem = TRACK_GEOMETRY.gapRem * controlZoom;
     return {
@@ -276,18 +280,15 @@ function TrackRowImpl({
 
   const columns = useMemo(() => {
     if (!wrap || laneWidth <= 0) return 1;
-    return Math.max(
-      1,
-      Math.floor((laneWidth + geometry.gapPx) / geometry.colStride),
-    );
-  }, [wrap, laneWidth, geometry.gapPx, geometry.colStride]);
+    return columnsThatFit(laneWidth, geometry.tileWidthPx, geometry.gapPx);
+  }, [wrap, laneWidth, geometry.tileWidthPx, geometry.gapPx]);
 
   const rowCount = wrap ? Math.ceil(pageCount / columns) : pageCount;
 
   // Spread the spare width so a wrapped row fills the lane edge to edge instead
   // of bunching left. The stride is per-column (not per-row), so a short last
   // row still lines its tiles up under the columns above it.
-  // A single column, as at full zoom, sits in the middle of the lane rather
+  // A single column, narrower than the lane at its natural size, sits in the middle of the lane rather
   // than against its left edge.
   const wrapIndent =
     wrap && columns === 1

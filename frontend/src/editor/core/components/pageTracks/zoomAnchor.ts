@@ -8,14 +8,11 @@ export interface ZoomAnchor {
   at: ZoomPoint;
 }
 
-/** Zoom events this close together are one pinch. */
-const GESTURE_GAP_MS = 300;
-/** A pointer, or a page, that moves less than this during a pinch has stayed put. */
+/** A pointer, or a page, that moves less than this between zoom steps has stayed put. */
 const SAME_POINT_PX = 4;
 
 export interface ZoomGesture {
   anchor: ZoomAnchor;
-  time: number;
   /** Where the anchored page was left on screen; null when it was not rendered. */
   placed: PagePlacement | null;
 }
@@ -26,22 +23,19 @@ interface PagePlacement {
 }
 
 /**
- * The anchor for a zoom at `at`: the gesture's own while the pinch continues
- * at the same point, so a page pushed off the pointer at a scroll limit (the
- * top of the view, the start of a lane) comes back under it once the view can
- * scroll, rather than the anchor passing to whichever page drifted there. An
- * ordinary scroll in between moves the page from where the pinch left it,
- * which ends the gesture.
+ * The anchor for a zoom step at `at`: the previous step's while the pointer
+ * and its page have both stayed put, so a page that a reflow moved to another
+ * column, or a scroll limit pushed off the pointer, comes back under it on a
+ * later step rather than the anchor passing to whichever page landed there.
+ * Anything else that moves the page, such as an ordinary scroll, starts afresh.
  */
 export function zoomGestureAnchor(
   gesture: ZoomGesture | null,
   scroller: HTMLElement,
   at: ZoomPoint,
-  now: number,
 ): ZoomAnchor | null {
   if (
     gesture &&
-    isGestureLive(gesture, now) &&
     Math.abs(gesture.anchor.at.clientX - at.clientX) < SAME_POINT_PX &&
     Math.abs(gesture.anchor.at.clientY - at.clientY) < SAME_POINT_PX &&
     samePlacement(gesture.placed, placementOf(scroller, gesture.anchor.pageId))
@@ -49,11 +43,6 @@ export function zoomGestureAnchor(
     return gesture.anchor;
   }
   return captureZoomAnchor(scroller, at);
-}
-
-/** Whether a zoom at `now` still belongs to the pinch `gesture` recorded. */
-export function isGestureLive(gesture: ZoomGesture, now: number): boolean {
-  return now - gesture.time < GESTURE_GAP_MS;
 }
 
 const tileSelector = (pageId: string) =>

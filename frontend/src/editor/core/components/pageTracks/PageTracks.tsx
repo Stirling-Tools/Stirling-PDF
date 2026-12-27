@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -66,13 +65,17 @@ import { useTrackSave } from "@editor/components/pageTracks/hooks/useTrackSave";
 import { usePageTracksShortcuts } from "@editor/components/pageTracks/hooks/usePageTracksShortcuts";
 import {
   usePinchZoom,
+  type ZoomDirection,
   type ZoomPoint,
 } from "@editor/components/pageTracks/hooks/usePinchZoom";
 import {
+  columnZoom,
+  stepColumns,
+  type ColumnChoice,
+} from "@editor/components/pageTracks/columnZoom";
+import {
   restoreZoomAnchor,
-  isGestureLive,
   zoomGestureAnchor,
-  type ZoomAnchor,
   type ZoomGesture,
 } from "@editor/components/pageTracks/zoomAnchor";
 import {
@@ -97,33 +100,23 @@ const TRACK_PREFIX = "track:";
 const ZONE_PREFIX = "zone:";
 const HANDLE_PREFIX = "trackhandle:";
 
-const ZOOM_MIN = 0.5;
-/** The ceiling in a view too narrow for one page to fill it at this zoom. */
-const ZOOM_MAX_FLOOR = 3;
-const ZOOM_BUTTON_FACTOR = 1.25;
 /** Must match the border width of `.track` in PageTracks.module.css. */
 const TRACK_BORDER_PX = 1;
 
-const clampZoom = (value: number, max: number): number =>
-  Math.min(max, Math.max(ZOOM_MIN, value));
-
 /**
- * The zoom at which one page fills a lane's width, so zooming in can go as
- * far as one page per row: the view less its padding, the track's border and
- * the lane's own padding, over a tile's width at zoom 1.
+ * The width a lane has for its pages, in rem: the view less its padding, the
+ * track's border and the lane's own padding.
  */
-function fitOnePageZoom(content: HTMLElement): number {
+function laneWidthRem(content: HTMLElement): number {
   const style = getComputedStyle(content);
-  const px = rootFontSizePx();
   const laneWidth =
     content.clientWidth -
     parseFloat(style.paddingLeft) -
     parseFloat(style.paddingRight) -
-    2 * TRACK_BORDER_PX -
-    2 * TRACK_GEOMETRY.lanePaddingXRem * px;
-  return Math.max(
-    ZOOM_MAX_FLOOR,
-    Math.floor((laneWidth / (TRACK_GEOMETRY.tileWidthRem * px)) * 100) / 100,
+    2 * TRACK_BORDER_PX;
+  // clientWidth is rounded, so up to a pixel of it may not be there.
+  return (
+    (laneWidth - 1) / rootFontSizePx() - 2 * TRACK_GEOMETRY.lanePaddingXRem
   );
 }
 
@@ -320,18 +313,19 @@ export default function PageTracks() {
   );
   const toggleWrap = useCallback(() => setWrap((prev) => !prev), []);
 
-  // Scales the page tiles only: the tracks, headers and bar keep their size.
-  const [zoom, setZoom] = useState(1);
-  const [maxZoom, setMaxZoom] = useState(ZOOM_MAX_FLOOR);
+  // Zooming picks how many pages sit across a lane, and the page tiles are
+  // sized to fill it; the tracks, headers and bar keep their size.
+  const [columnChoice, setColumnChoice] = useState<ColumnChoice>(null);
+  const [laneRem, setLaneRem] = useState(0);
+  const { zoom, canZoomIn, canZoomOut } = columnZoom(laneRem, columnChoice);
   const [zoomAnchorPageId, setZoomAnchorPageId] = useState<string | null>(null);
-  const zoomIn = useCallback(
-    () => setZoom((z) => clampZoom(z * ZOOM_BUTTON_FACTOR, maxZoom)),
-    [maxZoom],
+  const stepZoom = useCallback(
+    (direction: ZoomDirection) =>
+      setColumnChoice((choice) => stepColumns(laneRem, choice, direction)),
+    [laneRem],
   );
-  const zoomOut = useCallback(
-    () => setZoom((z) => clampZoom(z / ZOOM_BUTTON_FACTOR, maxZoom)),
-    [maxZoom],
-  );
+  const zoomIn = useCallback(() => stepZoom("in"), [stepZoom]);
+  const zoomOut = useCallback(() => stepZoom("out"), [stepZoom]);
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -354,10 +348,10 @@ export default function PageTracks() {
     if (!content || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       setLayoutVersion((version) => version + 1);
-      setMaxZoom(fitOnePageZoom(content));
+      setLaneRem(laneWidthRem(content));
     });
     observer.observe(content);
-    setMaxZoom(fitOnePageZoom(content));
+    setLaneRem(laneWidthRem(content));
     return () => observer.disconnect();
   }, [content]);
 
@@ -367,58 +361,20 @@ export default function PageTracks() {
   // anchor page is kept rendered, as a reflow can move it far down the track.
   const zoomGestureRef = useRef<ZoomGesture | null>(null);
   const pinchZoom = useCallback(
-    (factor: number, at: ZoomPoint) => {
+    (direction: ZoomDirection, at: ZoomPoint) => {
       const scroller = scrollerRef.current;
       if (!scroller) return;
-      const anchor = zoomGestureAnchor(
-        zoomGestureRef.current,
-        scroller,
-        at,
-        performance.now(),
-      );
+      const anchor = zoomGestureAnchor(zoomGestureRef.current, scroller, at);
       flushSync(() => {
         setZoomAnchorPageId(anchor?.pageId ?? null);
-        setZoom((z) => clampZoom(z * factor, maxZoom));
+        stepZoom(direction);
       });
       const placed = anchor && restoreZoomAnchor(scroller, anchor);
-      // Timed from the end of this step: re-laying out a big document can take
-      // longer than the gesture gap, and would otherwise split one pinch.
-      zoomGestureRef.current = anchor && {
-        anchor,
-        time: performance.now(),
-        placed,
-      };
+      zoomGestureRef.current = anchor && { anchor, placed };
     },
-    [maxZoom],
+    [stepZoom],
   );
   usePinchZoom(scroller, pinchZoom);
-
-  // The cap shrinks when a classic scrollbar appears mid-pinch and narrows the
-  // lanes, so the clamp keeps the pinch's page under the pointer as well.
-  const clampAnchorRef = useRef<ZoomAnchor | null>(null);
-  useEffect(() => {
-    if (zoom <= maxZoom) return;
-    // Only a pinch still under way: one that has ended would scroll back to
-    // its page on a later resize. Placement is not checked, as the scrollbar
-    // that lowered the cap can itself move the page.
-    const gesture = zoomGestureRef.current;
-    clampAnchorRef.current =
-      gesture && isGestureLive(gesture, performance.now())
-        ? gesture.anchor
-        : null;
-    setZoom(maxZoom);
-  }, [zoom, maxZoom]);
-  useLayoutEffect(() => {
-    const anchor = clampAnchorRef.current;
-    const scroller = scrollerRef.current;
-    clampAnchorRef.current = null;
-    if (!anchor || !scroller) return;
-    const placed = restoreZoomAnchor(scroller, anchor);
-    const gesture = zoomGestureRef.current;
-    if (gesture?.anchor === anchor) {
-      zoomGestureRef.current = { ...gesture, placed, time: performance.now() };
-    }
-  }, [zoom]);
 
   // Ctrl/Cmd + '+' / '-' zoom, '0' resets. Matches the Multi-Tool shortcuts.
   useEffect(() => {
@@ -440,7 +396,7 @@ export default function PageTracks() {
         zoomOut();
       } else if (event.key === "0") {
         event.preventDefault();
-        setZoom(1);
+        setColumnChoice(null);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
@@ -1197,8 +1153,8 @@ export default function PageTracks() {
     saving: saving || autoCropRunning,
     wrap,
     onToggleWrap: toggleWrap,
-    canZoomIn: zoom < maxZoom,
-    canZoomOut: zoom > ZOOM_MIN,
+    canZoomIn,
+    canZoomOut,
     onZoomIn: zoomIn,
     onZoomOut: zoomOut,
     onToggleSelectAll: toggleSelectAll,
