@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -46,6 +47,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.HandlerMethod;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
+import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.billing.AiCallRecord;
@@ -174,6 +176,26 @@ class InstanceEntitlementInterceptorTest {
         interceptor.afterCompletion(request, response, new Object(), null);
         verifyNoInteractions(
                 freeTierUsageService, entitlementCache, meterProvider, tempFileManager);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aBackgroundJobCountsOnlyOnceItSucceeds(boolean succeeds) throws Exception {
+        when(gate.evaluate(anyBoolean(), anyBoolean()))
+                .thenReturn(GateDecision.allow(GateDecision.Reason.FREE_TIER));
+        InstanceEntitlementInterceptor interceptor = interceptor();
+        MockMultipartHttpServletRequest req = fileRequest("/api/v1/ai/tools/x");
+        MockHttpServletResponse resp = new MockHttpServletResponse();
+        interceptor.preHandle(req, resp, new Object());
+        engineCalled(req, AiCallRecord.Where.LOCAL);
+        CompletableFuture<Boolean> outcome = new CompletableFuture<>();
+        req.setAttribute(JobExecutorService.JOB_OUTCOME_ATTR, outcome);
+
+        interceptor.afterCompletion(req, resp, new Object(), null);
+        verifyNoInteractions(freeTierUsageService);
+        outcome.complete(succeeds);
+
+        verify(freeTierUsageService, times(succeeds ? 1 : 0)).accrue(any(), anyLong(), any());
     }
 
     @ParameterizedTest

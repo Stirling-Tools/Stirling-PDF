@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -194,6 +195,12 @@ public class JobService {
         job.setStatus(JobStatus.CLOSED);
         job.setClosedAt(LocalDateTime.now());
         return jobRepository.save(job);
+    }
+
+    /** Counts these as active now, so {@link #findStale} leaves them alone. */
+    @Transactional
+    public void keepOpen(Collection<UUID> jobIds) {
+        jobRepository.touch(jobIds, JobStatus.OPEN, LocalDateTime.now());
     }
 
     /** Returns open jobs whose {@code last_step_at} is older than the workflow window. */

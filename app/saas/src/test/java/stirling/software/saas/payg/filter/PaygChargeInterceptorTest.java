@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -14,7 +15,9 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 import stirling.software.proprietary.security.database.repository.UserRepository;
@@ -770,6 +774,82 @@ class PaygChargeInterceptorTest {
         verify(chargeService).openProcess(ctxCaptor.capture(), anyList());
         assertThat(ctxCaptor.getValue().billingCategory())
                 .isEqualTo(stirling.software.saas.payg.model.BillingCategory.AUTOMATION);
+    }
+
+    private CompletableFuture<Boolean> backgroundJob(
+            UUID jobId, ChargeOutcome.Disposition disposition) throws Exception {
+        authenticateWithApiKey(makeUser(7L, 42L));
+        when(chargeService.openProcess(any(), anyList()))
+                .thenReturn(new ChargeOutcome(jobId, 1, disposition));
+        MockMultipartHttpServletRequest req = newMultipart();
+        req.addFile(new MockMultipartFile("file", "x.pdf", "application/pdf", "abc".getBytes()));
+        MockHttpServletResponse res = new MockHttpServletResponse();
+        interceptor.preHandle(req, res, handlerMethodForFakeController());
+        CompletableFuture<Boolean> outcome = new CompletableFuture<>();
+        req.setAttribute(JobExecutorService.JOB_OUTCOME_ATTR, outcome);
+        interceptor.afterCompletion(req, res, handlerMethodForFakeController(), null);
+        return outcome;
+    }
+
+    @Test
+    void backgroundJob_isMeteredOnlyOnceItSucceeds() throws Exception {
+        UUID jobId = UUID.randomUUID();
+        CompletableFuture<Boolean> outcome = backgroundJob(jobId, ChargeOutcome.Disposition.OPENED);
+        verify(chargeService, never()).meterJobUsage(any());
+
+        outcome.complete(true);
+
+        verify(chargeService).meterJobUsage(jobId);
+        verify(chargeService, never()).refundUnlessJoined(any(), any());
+        verify(jobService).appendStep(eq(jobId), any(), eq(JobStepStatus.OK), any(), any(), any());
+    }
+
+    @Test
+    void backgroundJob_thatFailsIsRefundedAndNeverMetered() throws Exception {
+        UUID jobId = UUID.randomUUID();
+        when(chargeService.refundUnlessJoined(eq(jobId), any())).thenReturn(true);
+
+        backgroundJob(jobId, ChargeOutcome.Disposition.OPENED).complete(false);
+
+        verify(chargeService).refundUnlessJoined(jobId, "background-job-failed");
+        verify(chargeService, never()).meterJobUsage(any());
+        assertThat(meterRegistry.counter("payg.filter.refunds").count()).isEqualTo(1.0);
+    }
+
+    @Test
+    void backgroundJob_thatFailsAfterOtherWorkJoinedItIsStillMetered() throws Exception {
+        UUID jobId = UUID.randomUUID();
+        when(chargeService.refundUnlessJoined(eq(jobId), any())).thenReturn(false);
+
+        backgroundJob(jobId, ChargeOutcome.Disposition.OPENED).complete(false);
+
+        verify(chargeService).meterJobUsage(jobId);
+    }
+
+    @Test
+    void backgroundJob_thatJoinedAndFailsGivesItsStepBack() throws Exception {
+        UUID jobId = UUID.randomUUID();
+
+        backgroundJob(jobId, ChargeOutcome.Disposition.JOINED).complete(false);
+
+        verify(chargeService).decrementStepCount(jobId);
+        verify(chargeService, never()).refundUnlessJoined(any(), any());
+    }
+
+    @Test
+    void backgroundJob_chargeIsKeptOpenUntilTheLastJobOnItEnds() throws Exception {
+        UUID jobId = UUID.randomUUID();
+        CompletableFuture<Boolean> first = backgroundJob(jobId, ChargeOutcome.Disposition.OPENED);
+        CompletableFuture<Boolean> second = backgroundJob(jobId, ChargeOutcome.Disposition.JOINED);
+
+        interceptor.keepUnsettledOpen();
+        second.complete(true);
+        interceptor.keepUnsettledOpen();
+        verify(jobService, times(2)).keepOpen(Set.of(jobId));
+
+        first.complete(true);
+        interceptor.keepUnsettledOpen();
+        verify(jobService, times(2)).keepOpen(any());
     }
 
     // --- helpers --------------------------------------------------------------------------------

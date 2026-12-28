@@ -31,6 +31,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.job.JobResponse;
+import stirling.software.common.model.job.JobResult;
 import stirling.software.common.util.ExecutorFactory;
 import stirling.software.common.util.RegexPatternUtils;
 
@@ -46,6 +47,12 @@ public class JobExecutorService {
      * can delete them.
      */
     public static final String PENDING_INPUT_FILE_IDS_ATTR = "autoJobPendingInputFileIds";
+
+    /**
+     * Request attribute set for background jobs only: a {@code CompletableFuture<Boolean>} that
+     * says, once the job has ended, whether it succeeded. The response is sent long before that.
+     */
+    public static final String JOB_OUTCOME_ATTR = "autoJobOutcome";
 
     private final TaskManager taskManager;
     private final FileStorage fileStorage;
@@ -174,6 +181,7 @@ public class JobExecutorService {
 
             CompletableFuture<ResponseEntity<?>> future =
                     jobQueue.queueJob(jobId, resourceWeight, wrappedWork, timeoutToUse);
+            CompletableFuture<Boolean> outcome = publishOutcome();
             // A rejected job never runs, so fail its task here; otherwise the client polls
             // forever and the abandoned-task sweep drops it without deleting its input copies.
             future.whenComplete(
@@ -181,6 +189,7 @@ public class JobExecutorService {
                         if (failure instanceof RejectedExecutionException) {
                             taskManager.setError(capturedJobIdForQueue, failure.getMessage());
                         }
+                        outcome.complete(failure == null && succeeded(capturedJobIdForQueue));
                     });
 
             return ResponseEntity.ok().body(new JobResponse<>(true, jobId, null));
@@ -189,6 +198,7 @@ public class JobExecutorService {
             registerPendingInputFiles(jobId);
 
             final String capturedJobId = jobId;
+            CompletableFuture<Boolean> outcome = publishOutcome();
 
             try {
                 executor.execute(
@@ -211,11 +221,13 @@ public class JobExecutorService {
                                 taskManager.setError(jobId, e.getMessage());
                             } finally {
                                 stirling.software.common.util.JobContext.clear();
+                                outcome.complete(succeeded(jobId));
                             }
                         });
             } catch (RejectedExecutionException e) {
                 // Executor shut down: fail the task so its input copies are cleaned up.
                 taskManager.setError(capturedJobId, "Job rejected: " + e.getMessage());
+                outcome.complete(false);
             }
 
             return ResponseEntity.ok().body(new JobResponse<>(true, jobId, null));
@@ -265,6 +277,24 @@ public class JobExecutorService {
             } finally {
                 stirling.software.common.util.JobContext.clear();
             }
+        }
+    }
+
+    private CompletableFuture<Boolean> publishOutcome() {
+        CompletableFuture<Boolean> outcome = new CompletableFuture<>();
+        if (request != null) {
+            request.setAttribute(JOB_OUTCOME_ATTR, outcome);
+        }
+        return outcome;
+    }
+
+    private boolean succeeded(String jobId) {
+        try {
+            JobResult result = taskManager.getJobResult(jobId);
+            return result != null && result.isComplete() && result.getError() == null;
+        } catch (RuntimeException e) {
+            log.warn("Could not read how job {} ended: {}", jobId, e.getMessage());
+            return true;
         }
     }
 
