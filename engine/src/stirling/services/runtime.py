@@ -261,12 +261,15 @@ def _build_model(
             client = hosted_client(http_client=_build_anthropic_http_client())
             return AnthropicModel(hosted_name, provider=AnthropicProvider(anthropic_client=client))
         if host == "ollama":
+            ollama_url = os.environ.get("OLLAMA_BASE_URL", "").strip()
+            if not ollama_url:
+                raise ValueError(f"Model {model_name} needs OLLAMA_BASE_URL, the address of the Ollama server.")
             # Same handling as an Ollama server set in the admin settings
             return _build_model(
                 hosted_name,
                 provider="ollama",
                 api_key=os.environ.get("OLLAMA_API_KEY"),
-                base_url=os.environ["OLLAMA_BASE_URL"],
+                base_url=ollama_url,
             )
         if model_name.startswith("openai:"):
             # pydantic-ai maps `openai:` to the Responses API; the config-push path below runs

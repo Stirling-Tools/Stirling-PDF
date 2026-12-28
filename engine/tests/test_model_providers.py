@@ -65,6 +65,18 @@ def test_ollama_from_the_environment_uses_its_own_server() -> None:
     assert model.base_url == "http://ollama.test:11434/v1/"
 
 
+@pytest.mark.parametrize("url", [None, "", " "])
+def test_ollama_without_an_address_says_what_is_missing(monkeypatch: pytest.MonkeyPatch, url: str | None) -> None:
+    # Without this check the prompts would go to the OpenAI address
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://openai.test/v1")
+    monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
+    if url is not None:
+        monkeypatch.setenv("OLLAMA_BASE_URL", url)
+
+    with pytest.raises(ValueError, match="OLLAMA_BASE_URL"):
+        _build_model("ollama:qwen3:8b")
+
+
 def test_the_provider_comes_from_the_model_name_until_one_is_pushed(app_settings: AppSettings) -> None:
     assert app_settings.provider_of("ollama:qwen3:8b") == "ollama"
 
