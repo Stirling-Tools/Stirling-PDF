@@ -217,21 +217,14 @@ public class PolicyController {
             return ResponseEntity.ok(PolicyRunView.of(run));
         }
         // Not local: read the run's shared projection so any node can serve its status.
+        // Every run records externalOutput, one-off runs too; ordinary jobs never do.
         Optional<JobStoreEntry> entry = jobStore.get(runId);
-        if (entry.isPresent() && isRun(entry.get())) {
+        if (entry.isPresent()
+                && entry.get().resultMeta() != null
+                && entry.get().resultMeta().containsKey("externalOutput")) {
             return ResponseEntity.ok(PolicyRunView.ofEntry(entry.get()));
         }
         return ResponseEntity.notFound().build();
-    }
-
-    /** Every run records where its output goes, one-off runs too; ordinary jobs never do. */
-    private static boolean isRun(JobStoreEntry entry) {
-        return isStoredPolicyRun(entry)
-                || (entry.resultMeta() != null && entry.resultMeta().containsKey("externalOutput"));
-    }
-
-    private static boolean isStoredPolicyRun(JobStoreEntry entry) {
-        return entry.resultMeta() != null && entry.resultMeta().containsKey("policyId");
     }
 
     @GetMapping("/runs")

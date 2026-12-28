@@ -44,8 +44,6 @@ import stirling.software.common.util.RegexPatternUtils;
 @Tag(name = "Job Management", description = "Job Management API")
 public class JobController {
 
-    private static final Peer NOT_A_PEER = new Peer(null, null);
-
     private final TaskManager taskManager;
     private final FileStorage fileStorage;
     private final JobQueue jobQueue;
@@ -68,9 +66,10 @@ public class JobController {
     public ResponseEntity<?> getJobStatus(@PathVariable("jobId") String jobId) {
         // Sticky-410 must run before user-auth: a 403 here would leak job existence and defeat
         // LB re-routing. The owner node is where the real auth check should happen.
-        Peer peer = lookupPeer(jobId, true);
-        if (peer.refusal() != null) {
-            return peer.refusal();
+        JobResult result = findJob(jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardMissing(result, jobId);
+        if (peerOwned.isPresent()) {
+            return peerOwned.get();
         }
 
         if (!validateJobAccess(jobId)) {
@@ -79,7 +78,6 @@ public class JobController {
                     .body(Map.of("message", "You are not authorized to access this job"));
         }
 
-        JobResult result = resultOf(peer, jobId);
         if (result == null) {
             return ResponseEntity.notFound().build();
         }
@@ -101,9 +99,10 @@ public class JobController {
     @GetMapping("/job/{jobId}/result")
     @Operation(summary = "Get job result")
     public ResponseEntity<?> getJobResult(@PathVariable("jobId") String jobId) {
-        Peer peer = lookupPeer(jobId, true);
-        if (peer.refusal() != null) {
-            return peer.refusal();
+        JobResult result = findJob(jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardMissing(result, jobId);
+        if (peerOwned.isPresent()) {
+            return peerOwned.get();
         }
 
         if (!validateJobAccess(jobId)) {
@@ -112,7 +111,6 @@ public class JobController {
                     .body(Map.of("message", "You are not authorized to access this job"));
         }
 
-        JobResult result = resultOf(peer, jobId);
         if (result == null) {
             return ResponseEntity.notFound().build();
         }
@@ -167,9 +165,9 @@ public class JobController {
     public ResponseEntity<?> cancelJob(@PathVariable("jobId") String jobId) {
         log.debug("Request to cancel job: {}", jobId);
 
-        Peer peer = lookupPeer(jobId, false);
-        if (peer.refusal() != null) {
-            return peer.refusal();
+        Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
+        if (peerOwned.isPresent()) {
+            return peerOwned.get();
         }
 
         if (!validateJobAccess(jobId)) {
@@ -250,9 +248,10 @@ public class JobController {
     @GetMapping("/job/{jobId}/result/files")
     @Operation(summary = "Get job result files")
     public ResponseEntity<?> getJobFiles(@PathVariable("jobId") String jobId) {
-        Peer peer = lookupPeer(jobId, true);
-        if (peer.refusal() != null) {
-            return peer.refusal();
+        JobResult result = findJob(jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardMissing(result, jobId);
+        if (peerOwned.isPresent()) {
+            return peerOwned.get();
         }
 
         if (!validateJobAccess(jobId)) {
@@ -261,7 +260,6 @@ public class JobController {
                     .body(Map.of("message", "You are not authorized to access this job"));
         }
 
-        JobResult result = resultOf(peer, jobId);
         if (result == null) {
             return ResponseEntity.notFound().build();
         }
@@ -296,9 +294,10 @@ public class JobController {
                 return ResponseEntity.notFound().build();
             }
 
-            Peer peer = lookupPeer(jobKey, true);
-            if (peer.refusal() != null) {
-                return peer.refusal();
+            JobResult job = findJob(jobKey);
+            Optional<ResponseEntity<?>> notOwner = guardMissing(job, jobKey);
+            if (notOwner.isPresent()) {
+                return notOwner.get();
             }
 
             if (!validateJobAccess(jobKey)) {
@@ -307,7 +306,7 @@ public class JobController {
                         .body(Map.of("message", "You are not authorized to access this file"));
             }
 
-            ResultFile resultFile = fileOf(peer, fileId);
+            ResultFile resultFile = findFile(job, fileId);
 
             if (resultFile != null) {
                 return ResponseEntity.ok(resultFile);
@@ -353,9 +352,10 @@ public class JobController {
                 return ResponseEntity.notFound().build();
             }
 
-            Peer peer = lookupPeer(jobKey, true);
-            if (peer.refusal() != null) {
-                return peer.refusal();
+            JobResult job = findJob(jobKey);
+            Optional<ResponseEntity<?>> notOwner = guardMissing(job, jobKey);
+            if (notOwner.isPresent()) {
+                return notOwner.get();
             }
 
             if (!validateJobAccess(jobKey)) {
@@ -364,7 +364,7 @@ public class JobController {
                         .body(Map.of("message", "You are not authorized to access this file"));
             }
 
-            ResultFile resultFile = fileOf(peer, fileId);
+            ResultFile resultFile = findFile(job, fileId);
 
             String fileName = resultFile != null ? resultFile.getFileName() : "download";
             String contentType =
@@ -387,18 +387,53 @@ public class JobController {
         return jobOwnershipService != null;
     }
 
-    /** At most one is set: a response to return as is, or a job that another node ran. */
-    private record Peer(ResponseEntity<?> refusal, JobResult result) {}
+    /** The job held here, or as shared by the node that ran it; null if neither. */
+    private JobResult findJob(String jobId) {
+        JobResult local = taskManager.getJobResult(jobId);
+        if (local != null || !fileStorage.isShared()) {
+            return local;
+        }
+        try {
+            return jobStore.get(jobId)
+                    .filter(JobStoreEntry::isServable)
+                    .filter(entry -> !isForgotten(entry))
+                    .map(JobStoreEntry::toJobResult)
+                    .orElse(null);
+        } catch (RuntimeException e) {
+            log.warn("Shared lookup failed for jobId={}: {}", jobId, e.getMessage());
+            return null;
+        }
+    }
+
+    /** A restart that keeps its node id loses its running jobs, so they will never finish. */
+    private boolean isForgotten(JobStoreEntry entry) {
+        return entry.completedAt() == null
+                && clusterBackplane.localNodeId().equals(entry.owningNodeId());
+    }
+
+    private ResultFile findFile(JobResult job, String fileId) {
+        ResultFile local = taskManager.findResultFileByFileId(fileId);
+        if (local != null || job == null) {
+            return local;
+        }
+        return job.getAllResultFiles().stream()
+                .filter(file -> fileId.equals(file.getFileId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Optional<ResponseEntity<?>> guardMissing(JobResult found, String jobId) {
+        return found != null ? Optional.empty() : guardNonOwner(jobId);
+    }
 
     /**
-     * Finds a job another node ran. When {@code serveShared} and nodes share their files, this node
-     * answers for it; otherwise the caller gets 410 Gone and retries. Uses a short-TTL local cache
-     * to avoid repeated Valkey lookups on the hot download path. When the backplane is unreachable,
-     * a locally-held job is still served and anything else gets a retryable 503.
+     * Returns 410 Gone when the job is owned by a peer node, empty otherwise. Uses a short-TTL
+     * local cache to avoid repeated Valkey lookups on the hot download path. When the backplane is
+     * unreachable, a locally-held job is still served and anything else gets a retryable 503.
      */
-    private Peer lookupPeer(String jobId, boolean serveShared) {
+    private Optional<ResponseEntity<?>> guardNonOwner(String jobId) {
         if (clusterBackplane == null || jobStore == null) {
-            return NOT_A_PEER;
+            return Optional.empty();
         }
         Optional<JobStoreEntry> entry;
         Optional<Optional<JobStoreEntry>> cached = ownershipCache.get(jobId);
@@ -411,42 +446,26 @@ public class JobController {
                 // Backplane unreachable: if we hold the job locally serve it, otherwise return a
                 // retryable 503 (same contract as the file endpoints) instead of a misleading 404.
                 if (taskManager.getJobResult(jobId) == null) {
-                    return new Peer(backplaneUnavailable(jobId, ex), null);
+                    return Optional.of(backplaneUnavailable(jobId, ex));
                 }
                 log.warn(
                         "JobStore lookup failed for jobId={}; serving locally-held job: {}",
                         jobId,
                         ex.getMessage());
-                return NOT_A_PEER;
+                return Optional.empty();
             }
-            // A peer's running job is read fresh, so its completion shows at once.
-            // One holding its result is too big to keep a copy of for every job asked about.
-            if (!isRunningOnPeer(entry) && !holdsResult(entry)) {
-                ownershipCache.put(jobId, entry);
-            }
+            ownershipCache.put(jobId, entry);
         }
         if (entry.isEmpty()) {
-            return NOT_A_PEER;
+            return Optional.empty();
         }
         String owner = entry.get().owningNodeId();
         if (owner == null || owner.isBlank()) {
-            return NOT_A_PEER;
+            return Optional.empty();
         }
         String localId = clusterBackplane.localNodeId();
         if (owner.equals(localId)) {
-            // A restart with a fixed node id forgets its jobs, but a finished one is still stored
-            return serveShared && taskManager.getJobResult(jobId) == null
-                    ? sharedResult(entry.get())
-                            .filter(JobResult::isComplete)
-                            .map(result -> new Peer(null, result))
-                            .orElse(NOT_A_PEER)
-                    : NOT_A_PEER;
-        }
-        if (serveShared) {
-            Optional<JobResult> shared = sharedResult(entry.get());
-            if (shared.isPresent()) {
-                return new Peer(null, shared.get());
-            }
+            return Optional.empty();
         }
         log.info(
                 "Sticky-session miss for jobId={} (owner={}, local={}); returning 410 so client"
@@ -457,7 +476,7 @@ public class JobController {
         if (stickyMissRecorder != null) {
             stickyMissRecorder.recordStickyMiss();
         }
-        return new Peer(
+        return Optional.of(
                 ResponseEntity.status(410)
                         .header("Retry-After", "0")
                         .body(
@@ -469,40 +488,7 @@ public class JobController {
                                         "ownedBy",
                                         owner,
                                         "currentNode",
-                                        localId == null ? "" : localId)),
-                null);
-    }
-
-    private Optional<JobResult> sharedResult(JobStoreEntry entry) {
-        return fileStorage.isShared() ? TaskManager.fromPeer(entry) : Optional.empty();
-    }
-
-    private boolean isRunningOnPeer(Optional<JobStoreEntry> entry) {
-        return entry.isPresent()
-                && entry.get().shared() != null
-                && !clusterBackplane.localNodeId().equals(entry.get().owningNodeId())
-                && entry.get().state() != JobStoreEntry.JobState.COMPLETE
-                && entry.get().state() != JobStoreEntry.JobState.FAILED;
-    }
-
-    private static boolean holdsResult(Optional<JobStoreEntry> entry) {
-        return entry.map(JobStoreEntry::shared)
-                .map(JobStoreEntry.SharedResult::resultJson)
-                .isPresent();
-    }
-
-    private JobResult resultOf(Peer peer, String jobId) {
-        return peer.result() != null ? peer.result() : taskManager.getJobResult(jobId);
-    }
-
-    private ResultFile fileOf(Peer peer, String fileId) {
-        if (peer.result() == null) {
-            return taskManager.findResultFileByFileId(fileId);
-        }
-        return peer.result().getAllResultFiles().stream()
-                .filter(file -> fileId.equals(file.getFileId()))
-                .findFirst()
-                .orElse(null);
+                                        localId == null ? "" : localId)));
     }
 
     /**

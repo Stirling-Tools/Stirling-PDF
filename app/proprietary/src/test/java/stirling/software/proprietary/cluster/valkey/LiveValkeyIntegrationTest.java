@@ -3,7 +3,6 @@ package stirling.software.proprietary.cluster.valkey;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -105,7 +104,7 @@ class LiveValkeyIntegrationTest {
                                 List.of(
                                         new ResultFile(
                                                 "live-file-1", "a.pdf", "application/pdf", 9)),
-                                "{\"pages\":3}",
+                                Map.of("pages", 3),
                                 List.of("note")));
         storeA.put(entry, Duration.ofSeconds(30));
 
@@ -114,14 +113,26 @@ class LiveValkeyIntegrationTest {
         assertEquals("node-A", seen.get().owningNodeId());
         assertEquals(JobStoreEntry.JobState.RUNNING, seen.get().state());
         assertEquals(entry.shared(), seen.get().shared());
-        JobStoreEntry listed =
-                storeB.all().stream()
-                        .filter(e -> "live-job-1".equals(e.jobId()))
-                        .findFirst()
-                        .orElseThrow();
-        assertEquals(entry.shared().files(), listed.shared().files());
-        assertNull(listed.shared().resultJson(), "listing must not load result bodies");
         assertEquals("live-job-1", storeB.findJobIdByFileId("live-file-1").orElse(null));
+    }
+
+    @Test
+    void aLargeResultStaysOnTheNodeThatMadeIt() {
+        ValkeyJobStore store = new ValkeyJobStore(templateA);
+        store.put(
+                new JobStoreEntry(
+                        "live-big",
+                        JobStoreEntry.JobState.COMPLETE,
+                        "node-A",
+                        Instant.now(),
+                        Instant.now(),
+                        null,
+                        List.of(),
+                        Map.of(),
+                        new JobStoreEntry.SharedResult(List.of(), "x".repeat(100_000), List.of())),
+                Duration.ofSeconds(30));
+
+        assertFalse(store.get("live-big").orElseThrow().isServable());
     }
 
     @Test

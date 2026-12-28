@@ -43,19 +43,8 @@ public class ValkeyJobStore implements JobStore {
     private static final String JOB_PREFIX = "stirling:job:";
     private static final String FILE_INDEX_PREFIX = "stirling:file2job:";
 
-    // Can be large, so it has its own field, which listing every job skips
-    private static final String RESULT_JSON = "resultJson";
-    private static final List<Object> LISTED_FIELDS =
-            List.of(
-                    "jobId",
-                    "state",
-                    "owningNodeId",
-                    "createdAt",
-                    "completedAt",
-                    "error",
-                    "fileIds",
-                    "resultMeta",
-                    "shared");
+    // A larger result stays on the node that made it, as listing jobs reads every entry whole
+    private static final int MAX_SHARED_CHARS = 64 * 1024;
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final TypeReference<List<String>> LIST_STRING =
@@ -148,13 +137,8 @@ public class ValkeyJobStore implements JobStore {
         fields.put(
                 "resultMeta",
                 writeJson(entry.resultMeta() == null ? Map.of() : entry.resultMeta()));
-
         if (entry.shared() != null) {
-            SharedResult shared = entry.shared();
-            fields.put("shared", writeJson(new SharedResult(shared.files(), null, shared.notes())));
-            if (shared.resultJson() != null) {
-                fields.put(RESULT_JSON, shared.resultJson());
-            }
+            fields.put("shared", writeShared(entry.shared()));
         }
 
         List<String> indexKeys = new ArrayList<>();
@@ -235,25 +219,14 @@ public class ValkeyJobStore implements JobStore {
         List<JobStoreEntry> result = new ArrayList<>();
         try (Cursor<String> cursor = template.scan(options)) {
             while (cursor.hasNext()) {
-                String key = cursor.next();
-                List<Object> values = template.opsForHash().multiGet(key, LISTED_FIELDS);
-                Map<Object, Object> entries = new HashMap<>();
-                for (int i = 0; i < values.size(); i++) {
-                    if (values.get(i) != null) {
-                        entries.put(LISTED_FIELDS.get(i), values.get(i));
-                    }
-                }
-                toEntry(key, entries).ifPresent(result::add);
+                readEntry(cursor.next()).ifPresent(result::add);
             }
         }
         return result;
     }
 
     private Optional<JobStoreEntry> readEntry(String key) {
-        return toEntry(key, template.opsForHash().entries(key));
-    }
-
-    private Optional<JobStoreEntry> toEntry(String key, Map<Object, Object> entries) {
+        Map<Object, Object> entries = template.opsForHash().entries(key);
         if (entries == null || entries.isEmpty()) {
             return Optional.empty();
         }
@@ -287,7 +260,7 @@ public class ValkeyJobStore implements JobStore {
                         error,
                         fileIds,
                         resultMeta,
-                        parseShared(entries, key)));
+                        parseShared(entries.get("shared"), key)));
     }
 
     private Instant parseInstant(Object v, String key, String field) {
@@ -313,22 +286,6 @@ public class ValkeyJobStore implements JobStore {
         return readJsonList(v.toString(), key);
     }
 
-    private SharedResult parseShared(Map<Object, Object> entries, String key) {
-        Object v = entries.get("shared");
-        if (v == null) {
-            return null;
-        }
-        try {
-            SharedResult shared = MAPPER.readValue(v.toString(), SharedResult.class);
-            Object json = entries.get(RESULT_JSON);
-            return new SharedResult(
-                    shared.files(), json == null ? null : json.toString(), shared.notes());
-        } catch (JacksonException e) {
-            log.warn("JobStore {} field 'shared' is not valid JSON - treating as missing", key);
-            return null;
-        }
-    }
-
     private Map<String, String> parseMap(Object v, String key) {
         if (v == null) {
             return new HashMap<>();
@@ -341,6 +298,32 @@ public class ValkeyJobStore implements JobStore {
                     key,
                     v);
             return new HashMap<>();
+        }
+    }
+
+    private static String writeShared(SharedResult shared) {
+        if (shared.result() != null) {
+            try {
+                String json = MAPPER.writeValueAsString(shared);
+                if (json.length() <= MAX_SHARED_CHARS) {
+                    return json;
+                }
+            } catch (JacksonException e) {
+                log.debug("Job result cannot be shared with other nodes", e);
+            }
+        }
+        return writeJson(new SharedResult(shared.files(), null, shared.notes()));
+    }
+
+    private SharedResult parseShared(Object v, String key) {
+        if (v == null) {
+            return null;
+        }
+        try {
+            return MAPPER.readValue(v.toString(), SharedResult.class);
+        } catch (JacksonException e) {
+            log.warn("JobStore {} field 'shared' is not valid JSON - treating as missing", key);
+            return null;
         }
     }
 

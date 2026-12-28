@@ -71,15 +71,6 @@ public record PolicyRunView(
                     case FAILED -> PolicyRunStatus.FAILED;
                     case RUNNING, PENDING -> PolicyRunStatus.RUNNING;
                 };
-        boolean named = entry.shared() != null && entry.shared().files() != null;
-        List<ResultFile> outputs =
-                named
-                        ? entry.shared().files()
-                        : entry.fileIds() == null
-                                ? List.of()
-                                : entry.fileIds().stream()
-                                        .map(id -> ResultFile.builder().fileId(id).build())
-                                        .toList();
         String subscribed = meta.get(ERROR_SUBSCRIBED);
         long createdAt = entry.createdAt() == null ? 0L : entry.createdAt().toEpochMilli();
         return new PolicyRunView(
@@ -91,9 +82,19 @@ public record PolicyRunView(
                 entry.error(),
                 meta.get(ERROR_CODE),
                 subscribed == null ? null : Boolean.valueOf(subscribed),
-                outputs,
+                outputsOf(entry),
                 createdAt,
                 null,
                 Boolean.parseBoolean(meta.get("externalOutput")));
+    }
+
+    private static List<ResultFile> outputsOf(JobStoreEntry entry) {
+        if (entry.shared() != null) {
+            return entry.shared().files();
+        }
+        if (entry.fileIds() == null) {
+            return List.of();
+        }
+        return entry.fileIds().stream().map(id -> ResultFile.builder().fileId(id).build()).toList();
     }
 }
