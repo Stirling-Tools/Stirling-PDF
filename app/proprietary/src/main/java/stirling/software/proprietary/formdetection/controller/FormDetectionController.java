@@ -35,6 +35,7 @@ import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.FormUtils.NewFormFieldDefinition;
+import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.formdetection.model.DetectedField;
@@ -106,7 +107,7 @@ public class FormDetectionController {
                                     "This build does not include the detection engine"));
         }
 
-        File spooled = tempFileManager.convertMultipartFileToFile(file);
+        File spooled = spoolInput(file);
         try {
             List<DetectedField> detections;
             try {
@@ -165,6 +166,18 @@ public class FormDetectionController {
             }
         } finally {
             tempFileManager.deleteTempFile(spooled);
+        }
+    }
+
+    private File spoolInput(MultipartFile file) throws IOException {
+        TempFile spooled = tempFileManager.createManagedTempFile(".pdf");
+        try {
+            // transferTo moves the container's spooled upload instead of copying it again.
+            file.transferTo(spooled.getFile());
+            return spooled.getFile();
+        } catch (IOException | RuntimeException e) {
+            tempFileManager.deleteTempFile(spooled.getFile());
+            throw e;
         }
     }
 
