@@ -1,10 +1,6 @@
 package stirling.software.saas.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -18,17 +14,13 @@ import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -46,7 +38,7 @@ import stirling.software.proprietary.security.repository.TeamRepository;
 import stirling.software.saas.model.SupabaseUser;
 import stirling.software.saas.repository.SupabaseUserRepository;
 
-/** The one-statement sign-in and the clearing of remembered sign-ins, on real Postgres. */
+/** The one-statement sign-in on real Postgres. */
 @Testcontainers(disabledWithoutDocker = true)
 @DataJpaTest(
         properties = {
@@ -72,7 +64,6 @@ class SignInDatabaseTest {
                 TeamRepository.class,
                 SupabaseUserRepository.class
             })
-    @Import(SignInCacheEviction.class)
     static class Config {}
 
     @DynamicPropertySource
@@ -81,18 +72,14 @@ class SignInDatabaseTest {
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
-        registry.add("cluster.enabled", () -> "true");
-        registry.add("cluster.backplane", () -> "valkey");
     }
 
-    @MockitoBean SignInCache cache;
     @Autowired SupabaseUserRepository supabaseUsers;
     @Autowired UserRepository users;
     @Autowired TeamRepository teams;
     @Autowired TeamMembershipRepository memberships;
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManagerFactory entityManagerFactory;
-    @Autowired PlatformTransactionManager transactionManager;
 
     private final UUID authId = UUID.randomUUID();
     private User user;
@@ -122,7 +109,6 @@ class SignInDatabaseTest {
                 authId,
                 user.getId());
         join(team);
-        clearInvocations(cache);
     }
 
     @Test
@@ -172,56 +158,8 @@ class SignInDatabaseTest {
         assertThat(find()).as("not set up yet").isNotNull();
     }
 
-    @Test
-    void blockingAnAccountForgetsItOnceCommitted() {
-        inTransaction(
-                () -> {
-                    User changed = users.findById(user.getId()).orElseThrow();
-                    changed.setEnabled(false);
-                    users.flush();
-                    verify(cache, never()).userChanged(user.getId());
-                });
-        verify(cache, atLeastOnce()).userChanged(user.getId());
-    }
-
-    @Test
-    void changingARoleOrATeamForgetsTheAccount() {
-        inTransaction(
-                () ->
-                        users.findById(user.getId())
-                                .orElseThrow()
-                                .getAuthorities()
-                                .iterator()
-                                .next()
-                                .setAuthority("ROLE_ADMIN"));
-        verify(cache, atLeastOnce()).userChanged(user.getId());
-
-        clearInvocations(cache);
-        join(team("Second"));
-        verify(cache, atLeastOnce()).userChanged(user.getId());
-
-        clearInvocations(cache);
-        inTransaction(
-                () ->
-                        memberships.delete(
-                                memberships
-                                        .findByTeamIdAndUserId(team.getId(), user.getId())
-                                        .orElseThrow()));
-        verify(cache, atLeastOnce()).userChanged(user.getId());
-    }
-
-    @Test
-    void renamingATeamForgetsItsMembers() {
-        inTransaction(() -> teams.findById(team.getId()).orElseThrow().setName("Renamed"));
-        verify(cache).teamChanged(team.getId());
-    }
-
     private User find() {
         return supabaseUsers.findLinkedUserOutsideCompanySso(authId).orElse(null);
-    }
-
-    private void inTransaction(Runnable work) {
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> work.run());
     }
 
     private Team team(String name) {

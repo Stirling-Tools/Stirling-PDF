@@ -74,7 +74,6 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
     private final JwtDecoder jwtDecoder;
     private final ApiKeyAuthenticationService apiKeyAuthenticationService;
     private CompanySsoPolicy companySsoPolicy;
-    private SignInCache signInCache;
     private final AuthenticationEntryPoint authenticationEntryPoint =
             new BearerTokenAuthenticationEntryPoint();
 
@@ -91,12 +90,6 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
         this.saasTeamService = saasTeamService;
         this.jwtDecoder = jwtDecoder;
         this.apiKeyAuthenticationService = apiKeyAuthenticationService;
-    }
-
-    /** Only clusters have one; null keeps every request on the database. */
-    public SupabaseAuthenticationFilter withSignInCache(SignInCache cache) {
-        this.signInCache = cache;
-        return this;
     }
 
     /** The SaaS security configuration installs the policy before accepting requests. */
@@ -220,7 +213,7 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
                 throw new InvalidBearerTokenException("Invalid JWT: missing required claims");
             }
 
-            User user = findOrdinaryUser(request, jwt).orElseGet(() -> resolveUser(jwt));
+            User user = findOrdinaryUser(jwt).orElseGet(() -> resolveUser(jwt));
 
             // Full accounts carry the resolved User as principal for shared
             // instanceof-User authorization; anonymous sessions keep the raw Jwt.
@@ -248,40 +241,23 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
-    /** Every check, one statement each. Settles new, upgrading and company sign-in accounts. */
-    private User resolveUser(Jwt jwt) {
-        if (companySsoPolicy == null) return getOrCreateUser(jwt);
-        User user = companySsoPolicy.resolve(jwt).orElseGet(() -> getOrCreateUser(jwt));
-        companySsoPolicy.assertAccess(user, jwt);
-        return user;
-    }
-
-    /** Existing accounts outside company sign-in; page loads may use a recent copy. */
-    private Optional<User> findOrdinaryUser(HttpServletRequest request, Jwt jwt) {
+    /** Settles an existing account outside company sign-in with a single statement. */
+    private Optional<User> findOrdinaryUser(Jwt jwt) {
         if (companySsoPolicy == null || isAnonymous(jwt) || isCompanySignIn(jwt)) {
             return Optional.empty();
         }
-        UUID supabaseId;
-        try {
-            supabaseId = UUID.fromString(jwt.getSubject());
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
+        return supabaseUserService
+                .findLinkedUserOutsideCompanySso(UUID.fromString(jwt.getSubject()))
+                .filter(u -> !ANONYMOUS.toString().equalsIgnoreCase(u.getAuthenticationType()));
+    }
+
+    /** Every check, for new, upgrading, anonymous and company sign-in accounts. */
+    private User resolveUser(Jwt jwt) {
+        if (companySsoPolicy == null) {
+            return getOrCreateUser(jwt);
         }
-        boolean cacheable = signInCache != null && "GET".equals(request.getMethod());
-        if (cacheable) {
-            Optional<User> recent = signInCache.get(supabaseId);
-            if (recent.isPresent()) return recent;
-        }
-        Instant readAt = Instant.now();
-        Optional<User> user =
-                supabaseUserService
-                        .findLinkedUserOutsideCompanySso(supabaseId)
-                        .filter(
-                                u ->
-                                        !ANONYMOUS
-                                                .toString()
-                                                .equalsIgnoreCase(u.getAuthenticationType()));
-        if (cacheable) user.ifPresent(u -> signInCache.put(u, readAt));
+        User user = companySsoPolicy.resolve(jwt).orElseGet(() -> getOrCreateUser(jwt));
+        companySsoPolicy.assertAccess(user, jwt);
         return user;
     }
 

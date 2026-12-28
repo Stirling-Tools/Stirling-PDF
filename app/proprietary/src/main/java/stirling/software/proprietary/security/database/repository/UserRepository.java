@@ -23,7 +23,6 @@ public interface UserRepository extends JpaRepository<User, Long>, UserRepositor
             "SELECT u FROM User u JOIN u.authorities a WHERE a.authority = 'ROLE_ADMIN' AND (u.enabled IS NULL OR u.enabled = true) ORDER BY u.id ASC")
     List<User> findEnabledAdminsByIdAsc();
 
-    /** Both associations are EAGER, so fetch them in one statement rather than three. */
     @EntityGraph(attributePaths = {"team", "authorities"})
     Optional<User> findByUsernameIgnoreCase(String username);
 
@@ -39,7 +38,6 @@ public interface UserRepository extends JpaRepository<User, Long>, UserRepositor
                     + " LEFT JOIN FETCH u.authorities where u.id = :id")
     Optional<User> findByIdWithSettings(@Param("id") Long id);
 
-    /** Fetched like {@link #findByUsernameIgnoreCase}. */
     @EntityGraph(attributePaths = {"team", "authorities"})
     Optional<User> findByUsername(String username);
 
@@ -49,7 +47,7 @@ public interface UserRepository extends JpaRepository<User, Long>, UserRepositor
 
     Optional<User> findByEmailIgnoreCase(String email);
 
-    /** Fetched like {@link #findByUsernameIgnoreCase}. */
+    /** Both associations are EAGER, so fetch them in one statement rather than three. */
     @EntityGraph(attributePaths = {"team", "authorities"})
     Optional<User> findBySupabaseId(UUID supabaseId);
 
