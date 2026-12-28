@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.regex.Pattern;
 
+import javax.imageio.ImageIO;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -60,6 +62,9 @@ public class SPDFApplication {
     }
 
     public static void main(String[] args) throws IOException, InterruptedException {
+        // ImageIO's default FileCacheImageOutputStream writes every encoded image to a cache
+        // temp file before the target stream; keep the per-image cache in memory instead.
+        ImageIO.setUseCache(false);
         JpdfiumNativePreloader.preloadBundledNatives();
         SpringApplication app = new SpringApplication(SPDFApplication.class);
 
