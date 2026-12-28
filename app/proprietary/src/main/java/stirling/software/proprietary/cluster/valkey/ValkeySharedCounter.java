@@ -76,8 +76,8 @@ public class ValkeySharedCounter implements SharedCounter {
     }
 
     @Override
-    public void reset(String name) {
-        ask(() -> template.delete(PREFIX + name));
+    public boolean reset(String name) {
+        return ask(() -> template.delete(PREFIX + name)).isPresent();
     }
 
     @Override

@@ -27,7 +27,10 @@ public interface SharedCounter {
         return Optional.empty();
     }
 
-    default void reset(String name) {}
+    /** False when the count could not be cleared. */
+    default boolean reset(String name) {
+        return true;
+    }
 
     /** All counts whose name starts with {@code prefix}, keyed by the rest of the name. */
     default Optional<Map<String, Long>> withPrefix(String prefix) {

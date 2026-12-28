@@ -103,13 +103,14 @@ public class LoginAttemptService {
         return sharedFailures > MAX_ATTEMPT;
     }
 
-    public void resetAttempts(String key) {
+    /** False when the cluster's count could not be cleared, so the user may still be locked. */
+    public boolean resetAttempts(String key) {
         if (key == null || key.trim().isEmpty()) {
-            return;
+            return true;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
         attemptsCache.remove(normalizedKey);
-        sharedCounter.reset(SHARED_PREFIX + normalizedKey);
+        return sharedCounter.reset(SHARED_PREFIX + normalizedKey);
     }
 
     public boolean isBlockingEnabled() {

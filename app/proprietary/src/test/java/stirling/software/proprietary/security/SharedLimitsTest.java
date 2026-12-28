@@ -60,6 +60,7 @@ class SharedLimitsTest {
 
         assertThat(service.isBlocked("alice")).isTrue();
         assertThat(service.getAllBlockedUsers()).containsExactly("alice");
+        assertThat(service.resetAttempts("alice")).isFalse();
     }
 
     @Test
@@ -120,8 +121,9 @@ class SharedLimitsTest {
         }
 
         @Override
-        public void reset(String name) {
+        public boolean reset(String name) {
             counts.remove(name);
+            return reachable;
         }
 
         @Override
