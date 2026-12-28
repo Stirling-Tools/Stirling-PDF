@@ -110,7 +110,7 @@ public class SplitPdfByChaptersController {
         }
 
         try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-            file.transferTo(sourceTempFile.getFile());
+            file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
             List<Bookmark> bookmarks = new ArrayList<>();
             int totalPages;
