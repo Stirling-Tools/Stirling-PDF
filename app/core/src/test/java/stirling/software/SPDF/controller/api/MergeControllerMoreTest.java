@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 import java.awt.Color;
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -47,6 +49,7 @@ import stirling.software.SPDF.model.api.general.MergePdfsRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 
@@ -205,26 +208,16 @@ class MergeControllerMoreTest {
             }
         }
 
-        @Test
-        @DisplayName("null fileInput is treated as an empty set and still returns OK")
-        void nullFileInput() throws Exception {
-            MergePdfsRequest req = new MergePdfsRequest();
-            req.setFileInput(null);
-            req.setSortType("orderProvided");
-            req.setRemoveCertSign(false);
-            ResponseEntity<Resource> response = mergeController.mergePdfs(req, null);
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getBody()).isNotNull();
-        }
-
-        @Test
-        @DisplayName("empty file array returns an empty (zero-byte) body")
-        void emptyFileArray() throws Exception {
-            ResponseEntity<Resource> response =
-                    mergeController.mergePdfs(
-                            request(new MockMultipartFile[0], "orderProvided", false, false, false),
-                            null);
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        @ParameterizedTest
+        @NullAndEmptySource
+        @DisplayName("no files is refused")
+        void noFilesIsRefused(MockMultipartFile[] files) {
+            assertThatThrownBy(
+                            () ->
+                                    mergeController.mergePdfs(
+                                            request(files, "orderProvided", false, false, false),
+                                            null))
+                    .isInstanceOf(ExceptionUtils.FileValidationException.class);
         }
     }
 
