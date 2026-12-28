@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -201,7 +202,9 @@ public class SplitPdfByChaptersController {
         String fileNumberFormatter = "%0" + (Integer.toString(bookmarks.size()).length()) + "d ";
         TempFile zipTempFile = new TempFile(tempFileManager, ".zip");
         try (ZipOutputStream zipOut =
-                new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                new ZipOutputStream(
+                        new BufferedOutputStream(
+                                Files.newOutputStream(zipTempFile.getPath()), 64 * 1024))) {
             if (hasForm) {
                 // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary. For form
                 // PDFs, do the per-chapter extract via PDFBox so form fields survive the split.
