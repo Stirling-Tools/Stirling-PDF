@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.converters;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.commonmark.Extension;
@@ -64,7 +65,7 @@ public class ConvertMarkdownToPdf {
     // A ZIP of Markdown plus its images is a first-class input here, not just a bare .md file.
     @ToolIO(
             accepts = {ToolFormat.MARKDOWN, ToolFormat.ZIP},
-            inputExtensions = {"md", "zip"},
+            inputExtensions = {"md", "markdown", "zip"},
             produces = ToolFormat.PDF)
     @Operation(
             summary = "Convert a Markdown file to PDF",
@@ -86,12 +87,15 @@ public class ConvertMarkdownToPdf {
                     "error.fileFormatRequired", "File must be in {0} format", ".md or .zip");
         }
 
-        boolean isZip = originalFilename.toLowerCase().endsWith(".zip");
-        boolean isMarkdown = originalFilename.toLowerCase().endsWith(".md");
+        String lowerFilename = originalFilename.toLowerCase(Locale.ROOT);
+        boolean isZip = lowerFilename.endsWith(".zip");
+        boolean isMarkdown = lowerFilename.endsWith(".md") || lowerFilename.endsWith(".markdown");
 
         if (!isZip && !isMarkdown) {
             throw ExceptionUtils.createIllegalArgumentException(
-                    "error.fileFormatRequired", "File must be in {0} format", ".md or .zip");
+                    "error.fileFormatRequired",
+                    "File must be in {0} format",
+                    ".md, .markdown or .zip");
         }
 
         byte[] pdfBytes;
