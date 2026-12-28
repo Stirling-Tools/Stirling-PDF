@@ -271,7 +271,7 @@ public class AutoJobAspect {
             Object arg = originalArgs[i];
 
             if (arg instanceof PDFFile pdfFile) {
-                if (pdfFile.getFileInput() == null
+                if ((pdfFile.getFileInput() == null || pdfFile.getFileInput().isEmpty())
                         && (pdfFile.getFileId() == null || pdfFile.getFileId().isBlank())) {
                     throw ExceptionUtils.createFileNullOrEmptyException();
                 }

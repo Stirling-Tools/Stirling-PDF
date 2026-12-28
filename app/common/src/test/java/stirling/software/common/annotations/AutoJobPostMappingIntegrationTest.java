@@ -24,12 +24,15 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -123,9 +126,13 @@ class AutoJobPostMappingIntegrationTest {
                         eq(JobExecutorService.PENDING_INPUT_FILE_IDS_ATTR), eq(List.of("copy-id")));
     }
 
-    @Test
-    void aRequestWithoutAFileIsRefusedBeforeAnyJobStarts() {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRequestWithoutAFileIsRefusedBeforeAnyJobStarts(boolean emptyPart) {
         PDFFile noFile = new PDFFile();
+        if (emptyPart) {
+            noFile.setFileInput(new MockMultipartFile("fileInput", new byte[0]));
+        }
         noFile.setFileId(" ");
         when(joinPoint.getArgs()).thenReturn(new Object[] {noFile});
         when(request.getParameter("async")).thenReturn("true");

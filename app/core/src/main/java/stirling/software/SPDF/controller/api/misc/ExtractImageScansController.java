@@ -72,7 +72,7 @@ public class ExtractImageScansController {
     public ResponseEntity<Resource> extractImageScans(
             @ModelAttribute ExtractImageScansRequest request) throws IOException {
         MultipartFile inputFile = request.getFileInput();
-        if (inputFile == null) {
+        if (inputFile == null || inputFile.isEmpty()) {
             throw ExceptionUtils.createFileNullOrEmptyException();
         }
 
