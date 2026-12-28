@@ -3,20 +3,28 @@ package stirling.software.proprietary.cluster;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.util.TestPropertyValues;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import stirling.software.common.cluster.ClusterNode;
 import stirling.software.common.cluster.InstanceRegistry;
+import stirling.software.common.configuration.SchedulingConfig;
 import stirling.software.common.model.ApplicationProperties;
 
 /** Verifies the bootstrap registers / heartbeats / deregisters as expected. */
@@ -82,6 +90,44 @@ class ClusterNodeBootstrapTest {
                 .register(
                         any(ClusterNode.class),
                         org.mockito.ArgumentMatchers.eq(Duration.ofSeconds(30)));
+    }
+
+    @Test
+    void aSlowTaskDoesNotHoldUpTheHeartbeat() throws Exception {
+        CountDownLatch beats = new CountDownLatch(4);
+        doAnswer(
+                        call -> {
+                            beats.countDown();
+                            return null;
+                        })
+                .when(registry)
+                .register(any(), any());
+        try (var context = new AnnotationConfigApplicationContext()) {
+            TestPropertyValues.of("cluster.enabled=true", "cluster.node.heartbeat-interval-ms:100")
+                    .applyTo(context);
+            context.getBeanFactory().registerSingleton("properties", props);
+            context.getBeanFactory().registerSingleton("registry", registry);
+            context.register(SchedulingConfig.class, SlowTask.class, ClusterNodeBootstrap.class);
+            context.refresh();
+            assertTrue(SlowTask.STARTED.await(10, TimeUnit.SECONDS));
+            context.getBean(ClusterNodeBootstrap.class).registerOnStartup();
+
+            assertTrue(beats.await(5, TimeUnit.SECONDS));
+        } finally {
+            SlowTask.STOP.countDown();
+        }
+    }
+
+    @EnableScheduling
+    static class SlowTask {
+        static final CountDownLatch STARTED = new CountDownLatch(1);
+        static final CountDownLatch STOP = new CountDownLatch(1);
+
+        @Scheduled(fixedDelay = 100)
+        void run() throws InterruptedException {
+            STARTED.countDown();
+            STOP.await(20, TimeUnit.SECONDS);
+        }
     }
 
     @Test

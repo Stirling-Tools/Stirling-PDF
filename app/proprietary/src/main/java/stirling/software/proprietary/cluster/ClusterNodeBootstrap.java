@@ -5,6 +5,7 @@ import java.net.UnknownHostException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -45,6 +46,7 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
     private volatile String nodeId;
     private volatile String internalAddress;
     private volatile boolean running = false;
+    private final AtomicBoolean beating = new AtomicBoolean();
 
     public ClusterNodeBootstrap(
             ApplicationProperties applicationProperties, InstanceRegistry instanceRegistry) {
@@ -67,7 +69,8 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
         registerSelf("register");
     }
 
-    @Scheduled(fixedDelayString = "${cluster.node.heartbeat-interval-ms:5000}")
+    // Fixed rate: all fixed-delay tasks share one thread, so a slow one would stop the heartbeat.
+    @Scheduled(fixedRateString = "${cluster.node.heartbeat-interval-ms:5000}")
     public void heartbeat() {
         // Heartbeat-after-stop race: SmartLifecycle.stop() deregisters, but the @Scheduled
         // tick keeps firing during a slow drain. Without this guard, the next tick re-registers
@@ -78,9 +81,16 @@ public class ClusterNodeBootstrap implements SmartLifecycle {
         if (nodeId == null) {
             return; // not yet registered (startup race)
         }
+        if (!beating.compareAndSet(false, true)) {
+            return; // the last one is still waiting for Valkey
+        }
         // Self-healing: register() is idempotent and re-populates every field, so a wiped
         // Valkey (FLUSHALL, hash eviction) recovers on the next tick without operator action.
-        registerSelf("heartbeat");
+        try {
+            registerSelf("heartbeat");
+        } finally {
+            beating.set(false);
+        }
     }
 
     private void registerSelf(String reason) {
