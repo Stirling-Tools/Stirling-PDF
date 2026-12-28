@@ -4,12 +4,19 @@ import java.io.ByteArrayOutputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.Condition;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.springframework.core.io.AbstractResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -157,6 +164,266 @@ public class WebResponseUtils {
                 e.addSuppressed(closeEx);
             }
             throw e;
+        }
+    }
+
+    /** Writes a response body directly to the client, pulling back-pressure through a pipe. */
+    @FunctionalInterface
+    public interface ResponseStreamWriter {
+        void writeTo(OutputStream out) throws Exception;
+    }
+
+    /**
+     * Return a response whose body is generated while it is sent, avoiding a complete response temp
+     * file. The writer runs on a virtual thread; the wrapped resources are closed before EOF is
+     * signalled to the client.
+     */
+    public static ResponseEntity<Resource> streamingFileToWebResponse(
+            String docName,
+            MediaType mediaType,
+            ResponseStreamWriter writer,
+            AutoCloseable... cleanup) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(mediaType);
+        headers.setContentDispositionFormData("attachment", encodeAttachmentName(docName));
+        return new ResponseEntity<>(
+                new StreamingResponseResource(writer, cleanup), headers, HttpStatus.OK);
+    }
+
+    /** Resource that pulls a generated response from a producer thread on first read. */
+    public static final class StreamingResponseResource extends AbstractResource {
+        private final ResponseStreamWriter writer;
+        private final AutoCloseable[] cleanup;
+        private final AtomicBoolean claimed = new AtomicBoolean();
+
+        StreamingResponseResource(ResponseStreamWriter writer, AutoCloseable... cleanup) {
+            this.writer = writer;
+            this.cleanup = cleanup;
+        }
+
+        @Override
+        public String getDescription() {
+            return "streaming response";
+        }
+
+        @Override
+        public boolean exists() {
+            return true;
+        }
+
+        @Override
+        public boolean isReadable() {
+            return true;
+        }
+
+        @Override
+        public long contentLength() {
+            return -1;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            if (!claimed.compareAndSet(false, true)) {
+                throw new IOException("Streaming response can only be read once");
+            }
+            ChunkPipe pipe = new ChunkPipe();
+            AtomicReference<Throwable> failure = new AtomicReference<>();
+            Thread.ofPlatform()
+                    .daemon()
+                    .name("spdf-response-stream")
+                    .start(
+                            () -> {
+                                try {
+                                    writer.writeTo(pipe);
+                                    pipe.flush();
+                                } catch (Throwable t) {
+                                    failure.set(t);
+                                } finally {
+                                    closeCleanup();
+                                    pipe.finish();
+                                }
+                            });
+            return pipe.inputStream(failure);
+        }
+
+        private void closeCleanup() {
+            for (AutoCloseable resource : cleanup) {
+                if (resource == null) {
+                    continue;
+                }
+                try {
+                    resource.close();
+                } catch (Exception e) {
+                    log.warn("Failed to clean up streaming response resource", e);
+                }
+            }
+        }
+    }
+
+    /**
+     * Fixed-slot byte pipe: bounded memory, producer blocks on backpressure, reader stays lock-free
+     * per read.
+     */
+    private static final class ChunkPipe extends java.io.OutputStream {
+        private static final int SLOT_SIZE = 64 * 1024;
+        private static final int SLOTS = 16;
+
+        private final byte[][] buffers = new byte[SLOTS][SLOT_SIZE];
+        private final int[] lengths = new int[SLOTS];
+        private final ReentrantLock lock = new ReentrantLock();
+        private final Condition notEmpty = lock.newCondition();
+        private final Condition notFull = lock.newCondition();
+        private int writeIndex;
+        private int readIndex;
+        private int filled;
+        private boolean writerDone;
+        private volatile boolean readerClosed;
+
+        @Override
+        public void write(int b) throws IOException {
+            write(new byte[] {(byte) b}, 0, 1);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            while (len > 0) {
+                int count;
+                lock.lock();
+                try {
+                    while (filled == SLOTS && !readerClosed) {
+                        notFull.await();
+                    }
+                    if (readerClosed) {
+                        throw new IOException("Response stream closed");
+                    }
+                    count = Math.min(len, SLOT_SIZE);
+                    System.arraycopy(b, off, buffers[writeIndex], 0, count);
+                    lengths[writeIndex] = count;
+                    writeIndex = (writeIndex + 1) % SLOTS;
+                    filled++;
+                    notEmpty.signal();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Interrupted writing stream", e);
+                } finally {
+                    lock.unlock();
+                }
+                off += count;
+                len -= count;
+            }
+        }
+
+        void finish() {
+            lock.lock();
+            try {
+                writerDone = true;
+                notEmpty.signalAll();
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        private static void throwIfFailed(AtomicReference<Throwable> failure) throws IOException {
+            Throwable t = failure.get();
+            if (t == null) {
+                return;
+            }
+            if (t instanceof IOException io) {
+                throw io;
+            }
+            if (t instanceof Error error) {
+                throw error;
+            }
+            throw new IOException("Response stream failed", t);
+        }
+
+        InputStream inputStream(AtomicReference<Throwable> failure) {
+            return new InputStream() {
+                private int slotPosition;
+                private int slotLength;
+                private boolean holdingSlot;
+                private boolean closed;
+
+                @Override
+                public int read() throws IOException {
+                    if (!ensureData()) {
+                        return -1;
+                    }
+                    return buffers[readIndex][slotPosition++] & 0xFF;
+                }
+
+                @Override
+                public int read(byte[] b, int off, int len) throws IOException {
+                    if (len == 0) {
+                        return 0;
+                    }
+                    if (!ensureData()) {
+                        return -1;
+                    }
+                    int count = Math.min(len, slotLength - slotPosition);
+                    System.arraycopy(buffers[readIndex], slotPosition, b, off, count);
+                    slotPosition += count;
+                    return count;
+                }
+
+                private boolean ensureData() throws IOException {
+                    if (slotPosition < slotLength) {
+                        return true;
+                    }
+                    if (holdingSlot) {
+                        releaseSlot();
+                    }
+                    lock.lock();
+                    try {
+                        while (filled == 0 && !writerDone && !closed) {
+                            try {
+                                notEmpty.await(100, TimeUnit.MILLISECONDS);
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                                throw new IOException("Interrupted reading stream", e);
+                            }
+                        }
+                        if (closed) {
+                            return false;
+                        }
+                        if (filled == 0) {
+                            throwIfFailed(failure);
+                            return false;
+                        }
+                        slotLength = lengths[readIndex];
+                        slotPosition = 0;
+                        holdingSlot = true;
+                        return true;
+                    } finally {
+                        lock.unlock();
+                    }
+                }
+
+                private void releaseSlot() {
+                    lock.lock();
+                    try {
+                        holdingSlot = false;
+                        readIndex = (readIndex + 1) % SLOTS;
+                        filled--;
+                        notFull.signal();
+                    } finally {
+                        lock.unlock();
+                    }
+                }
+
+                @Override
+                public void close() {
+                    closed = true;
+                    readerClosed = true;
+                    lock.lock();
+                    try {
+                        notFull.signalAll();
+                        notEmpty.signalAll();
+                    } finally {
+                        lock.unlock();
+                    }
+                }
+            };
         }
     }
 
