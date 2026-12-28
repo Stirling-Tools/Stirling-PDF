@@ -96,7 +96,7 @@ class ScheduleTriggerTest {
         trigger.sweep(t0);
 
         try (LockHandle otherNode =
-                lock.tryAcquire("policy-schedule:p1:s1", Duration.ofMinutes(1)).orElseThrow()) {
+                lock.tryAcquire("policy-schedule:2:p1:s1", Duration.ofMinutes(1)).orElseThrow()) {
             trigger.sweep(t0.plusSeconds(61));
             verify(policyRunner, never()).runInput(any(), any(), any());
         }

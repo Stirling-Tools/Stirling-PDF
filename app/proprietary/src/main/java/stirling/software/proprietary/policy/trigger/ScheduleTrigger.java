@@ -114,7 +114,9 @@ public class ScheduleTrigger implements PolicyTrigger {
                 continue;
             }
 
-            if (!claimDueTime(policy.id() + ":" + input.sourceId(), config, now)) {
+            // The length keeps ids that contain a ':' apart
+            String key = policy.id().length() + ":" + policy.id() + ":" + input.sourceId();
+            if (!claimDueTime(key, config, now)) {
                 continue;
             }
             log.info(

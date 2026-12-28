@@ -115,7 +115,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
                                 gate,
                                 contentHash == null ? null : contentHash.get(),
                                 ProcessedFileStatus.PROCESSING,
-                                now));
+                                nowMillis.get()));
                 return true;
             } catch (DataIntegrityViolationException concurrentClaim) {
                 return false;
@@ -136,6 +136,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
             return repository.reclaimAtNewGate(policyId, identityHash, gate, now) > 0;
         }
         String hash = contentHash.get();
+        now = nowMillis.get(); // Hashing can take longer than an unrenewed claim lasts
         if (hash.equals(observed.contentHash())) {
             if (observed.status() == ProcessedFileStatus.INTERRUPTED) {
                 return repository.retryInterruptedSameContent(
@@ -273,7 +274,11 @@ public class JpaProcessedLedger implements ProcessedLedger {
             return;
         }
         for (ClaimKey claim : ownClaims) {
-            repository.renewClaim(claim.policyId(), claim.identityHash(), nowMillis.get());
+            try {
+                repository.renewClaim(claim.policyId(), claim.identityHash(), nowMillis.get());
+            } catch (RuntimeException e) {
+                log.warn("Could not renew a claim of policy {}", claim.policyId(), e);
+            }
         }
         recoverInterrupted();
     }

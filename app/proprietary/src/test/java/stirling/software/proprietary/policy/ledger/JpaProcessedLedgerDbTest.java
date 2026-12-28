@@ -62,6 +62,24 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
         assertEquals(ProcessedFileStatus.INTERRUPTED, statusOf("orphan.pdf"));
     }
 
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void timeSpentHashingDoesNotAgeAClaim() {
+        AtomicLong clock = new AtomicLong(1_000_000);
+        JpaProcessedLedger node = new JpaProcessedLedger(repository, true, clock::get);
+        for (String version : List.of("v1", "v2")) {
+            assertTrue(node.claim("p", "big.pdf", version, () -> slowHash(clock, version)));
+            node.recoverInterrupted();
+            assertEquals(ProcessedFileStatus.PROCESSING, statusOf("big.pdf"));
+            node.settle("p", "big.pdf", version, version, true);
+        }
+    }
+
+    private static String slowHash(AtomicLong clock, String hash) {
+        clock.addAndGet(2 * JpaProcessedLedger.ABANDONED_AFTER_MS);
+        return hash;
+    }
+
     private ProcessedFileStatus statusOf(String identity) {
         return newLedger(() -> 0L).statesFor("p", List.of(identity)).get(identity).status();
     }
