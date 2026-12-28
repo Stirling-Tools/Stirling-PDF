@@ -225,8 +225,7 @@ public class MergeController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/merge-pdfs",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
-            heavy = true)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @StandardPdfResponse
     @ToolIO(
             accepts = {ToolFormat.PDF, ToolFormat.IMAGE},

@@ -2,6 +2,7 @@ package stirling.software.common.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -10,8 +11,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -51,9 +52,9 @@ public class JobExecutorService {
     public static final String PENDING_INPUT_FILE_IDS_ATTR = "autoJobPendingInputFileIds";
 
     // Internal calls and browsers give up after 5 minutes; past that the work would be for nobody
-    private static final long MAX_SYNC_WAIT_MS = 120_000;
+    private static final Duration MAX_SYNC_WAIT = Duration.ofMinutes(2);
     // With the 20 minute job timeout, still within the 30 minutes a cluster remembers a job
-    private static final long MAX_ASYNC_WAIT_MS = 600_000;
+    private static final Duration MAX_ASYNC_WAIT = Duration.ofMinutes(10);
 
     private final TaskManager taskManager;
     private final FileStorage fileStorage;
@@ -62,7 +63,7 @@ public class JobExecutorService {
     private final JobQueue jobQueue;
     private final HeavyJobLimiter heavyJobLimiter;
     private final ExecutorService executor = ExecutorFactory.newVirtualThreadExecutor();
-    // Where the tools run: off the virtual threads that also answer health checks when limited
+    // Where the tools run: with a limit, off the few real threads that also answer health checks
     private final ExecutorService workExecutor;
     private final long effectiveTimeoutMs;
 
@@ -86,7 +87,8 @@ public class JobExecutorService {
         this.heavyJobLimiter = heavyJobLimiter;
         this.workExecutor =
                 heavyJobLimiter.isEnabled()
-                        ? ExecutorFactory.newPlatformThreadExecutor("job-")
+                        ? Executors.newThreadPerTaskExecutor(
+                                Thread.ofPlatform().daemon().name("job-", 0).factory())
                         : executor;
 
         long sessionTimeoutMs = parseSessionTimeout(sessionTimeout);
@@ -99,23 +101,16 @@ public class JobExecutorService {
     @PreDestroy
     public void shutdown() {
         log.debug("Shutting down job executor");
-        stop(executor);
-        // Last, so a job still finishing can start its work
-        if (workExecutor != executor) {
-            stop(workExecutor);
-        }
-    }
-
-    private static void stop(ExecutorService service) {
-        service.shutdown();
+        executor.shutdown();
         try {
-            if (!service.awaitTermination(5, TimeUnit.SECONDS)) {
-                service.shutdownNow();
+            if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                executor.shutdownNow();
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            service.shutdownNow();
+            executor.shutdownNow();
         }
+        workExecutor.shutdownNow();
     }
 
     public ResponseEntity<?> runJobGeneric(boolean async, Supplier<Object> work) {
@@ -137,7 +132,7 @@ public class JobExecutorService {
     }
 
     /**
-     * @param heavy whether the job has to wait for one of the {@link HeavyJobLimiter} slots
+     * @param heavy whether the job counts towards {@link HeavyJobLimiter}
      */
     public ResponseEntity<?> runJobGeneric(
             boolean async,
@@ -240,17 +235,17 @@ public class JobExecutorService {
                                 stirling.software.common.util.JobContext.setJobId(capturedJobId);
                                 stirling.software.common.util.JobContext.setOwner(jobOwner);
                                 Object result =
-                                        runWork(jobId, jobOwner, work, timeoutToUse, heavy, true);
+                                        runWork(
+                                                heavy,
+                                                jobId,
+                                                jobOwner,
+                                                MAX_ASYNC_WAIT,
+                                                work,
+                                                timeoutToUse);
                                 processJobResult(capturedJobId, result);
                             } catch (TimeoutException te) {
                                 log.error("Job {} timed out after {} ms", jobId, timeoutToUse);
                                 taskManager.setError(jobId, "Job timed out");
-                            } catch (HeavyJobsBusyException e) {
-                                log.warn("Job {} never got its turn", jobId);
-                                taskManager.setError(jobId, e.getMessage());
-                            } catch (CancelledWhileWaitingException e) {
-                                // Whoever cancelled it has already recorded that
-                                log.debug("Job {} was cancelled while it waited", jobId);
                             } catch (Exception e) {
                                 log.error("Error executing job {}: {}", jobId, e.getMessage(), e);
                                 taskManager.setError(jobId, e.getMessage());
@@ -269,7 +264,7 @@ public class JobExecutorService {
                 log.debug("Running sync job with timeout {} ms", timeoutToUse);
 
                 stirling.software.common.util.JobContext.setJobId(jobId);
-                Object result = runWork(jobId, jobOwner, work, timeoutToUse, heavy, false);
+                Object result = runWork(heavy, jobId, jobOwner, MAX_SYNC_WAIT, work, timeoutToUse);
 
                 if (result instanceof ResponseEntity) {
                     return (ResponseEntity<?>) result;
@@ -280,7 +275,7 @@ public class JobExecutorService {
                 log.error("Synchronous job timed out after {} ms", timeoutToUse);
                 return ResponseEntity.internalServerError()
                         .body(Map.of("error", "Job timed out after " + timeoutToUse + " ms"));
-            } catch (HeavyJobsBusyException e) {
+            } catch (HeavyJobLimiter.ServerBusyException e) {
                 log.warn("Job {} never got its turn", jobId);
                 return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                         .header(HttpHeaders.RETRY_AFTER, "60")
@@ -592,87 +587,55 @@ public class JobExecutorService {
     }
 
     private Object runWork(
-            String jobId,
-            String owner,
-            Supplier<Object> work,
-            long timeoutMs,
             boolean heavy,
-            boolean async)
+            String jobId,
+            String user,
+            Duration maxWait,
+            Supplier<Object> work,
+            long timeoutMs)
             throws Exception {
         if (!heavy || !heavyJobLimiter.isEnabled()) {
             return executeWithTimeout(work, timeoutMs);
         }
-        try {
-            heavyJobLimiter.acquire(
-                    jobId,
-                    owner,
-                    Math.min(timeoutMs, async ? MAX_ASYNC_WAIT_MS : MAX_SYNC_WAIT_MS));
-        } catch (TimeoutException e) {
-            throw new HeavyJobsBusyException();
-        } catch (CancellationException e) {
-            throw new CancelledWhileWaitingException();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new Exception("The server stopped before this job could start", e);
-        }
-        // Work that ignores its timeout loses its slot too, or stuck jobs would use them all up
-        try {
-            if (async && taskManager.isComplete(jobId)) {
-                throw new CancelledWhileWaitingException();
-            }
-            return executeWithTimeout(work, timeoutMs);
-        } finally {
-            heavyJobLimiter.release(owner);
-        }
-    }
-
-    /** Other heavy jobs kept every slot busy for as long as this one could wait. */
-    private static class HeavyJobsBusyException extends Exception {
-        HeavyJobsBusyException() {
-            super("The server is busy with other large jobs, please try again later");
-        }
-    }
-
-    private static class CancelledWhileWaitingException extends Exception {
-        CancelledWhileWaitingException() {
-            super("Job was cancelled while it waited");
-        }
+        return heavyJobLimiter.run(
+                user,
+                maxWait,
+                () -> {
+                    if (taskManager.isComplete(jobId)) {
+                        throw new CancellationException("Job was cancelled by user");
+                    }
+                    return executeWithTimeout(work, timeoutMs);
+                });
     }
 
     private <T> T executeWithTimeout(Supplier<T> supplier, long timeoutMs)
             throws TimeoutException, Exception {
         String currentJobId = stirling.software.common.util.JobContext.getJobId();
 
-        CompletableFuture<T> future;
-        try {
-            future =
-                    CompletableFuture.supplyAsync(
-                            () -> {
+        java.util.concurrent.CompletableFuture<T> future =
+                java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> {
+                            if (currentJobId != null) {
+                                stirling.software.common.util.JobContext.setJobId(currentJobId);
+                            }
+                            try {
+                                return supplier.get();
+                            } finally {
                                 if (currentJobId != null) {
-                                    stirling.software.common.util.JobContext.setJobId(currentJobId);
+                                    stirling.software.common.util.JobContext.clear();
                                 }
-                                try {
-                                    return supplier.get();
-                                } finally {
-                                    if (currentJobId != null) {
-                                        stirling.software.common.util.JobContext.clear();
-                                    }
-                                }
-                            },
-                            workExecutor);
-        } catch (OutOfMemoryError e) {
-            // No native thread left. As an exception, so the job is marked failed
-            throw new RejectedExecutionException("The server has too many jobs running", e);
-        }
+                            }
+                        },
+                        workExecutor);
 
         try {
             return future.get(timeoutMs, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
+        } catch (java.util.concurrent.TimeoutException e) {
             future.cancel(true);
             throw new TimeoutException("Execution timed out after " + timeoutMs + " ms");
-        } catch (ExecutionException e) {
+        } catch (java.util.concurrent.ExecutionException e) {
             throw (Exception) e.getCause();
-        } catch (CancellationException e) {
+        } catch (java.util.concurrent.CancellationException e) {
             throw new Exception("Execution was cancelled", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

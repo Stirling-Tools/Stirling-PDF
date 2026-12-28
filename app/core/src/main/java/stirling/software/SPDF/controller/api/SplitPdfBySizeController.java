@@ -54,8 +54,7 @@ public class SplitPdfBySizeController {
     @AutoJobPostMapping(
             value = "/split-by-size-or-count",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
-            heavy = true)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @MultiFileResponse
     @ToolIO(produces = ToolFormat.PDF, arity = ToolArity.SIMO)
     @Operation(

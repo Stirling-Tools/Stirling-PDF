@@ -55,8 +55,7 @@ public class PosterPdfController {
     @AutoJobPostMapping(
             value = "/split-for-poster-print",
             consumes = "multipart/form-data",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
-            heavy = true)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @MultiFileResponse
     @ToolIO(produces = ToolFormat.PDF, arity = ToolArity.SIMO)
     @Operation(

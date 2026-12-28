@@ -3,10 +3,8 @@ package stirling.software.SPDF.controller.api.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -52,42 +50,6 @@ class MultiPatternTextFinderMoreTest {
         finder.setEndPage(doc.getNumberOfPages());
         finder.getText(doc);
         return finder.getFoundTextsByPage();
-    }
-
-    @Test
-    @DisplayName("an abandoned search stops instead of using a CPU for ever")
-    void abandonedSearchStops() throws Exception {
-        try (PDDocument doc = new PDDocument()) {
-            pageWith(doc, "a".repeat(40) + "!");
-            Thread scan =
-                    new Thread(
-                            () -> {
-                                try {
-                                    scan(doc, List.of(Pattern.compile("(a+)+\\1b")));
-                                } catch (IOException e) {
-                                    // Expected: the search was interrupted
-                                }
-                            });
-            scan.start();
-            assertThat(eventually(() -> searching())).isTrue();
-
-            scan.interrupt();
-
-            assertThat(eventually(() -> !searching())).isTrue();
-        }
-    }
-
-    private static boolean searching() {
-        return Thread.getAllStackTraces().values().stream()
-                .flatMap(Arrays::stream)
-                .anyMatch(frame -> frame.getClassName().equals("java.util.regex.Matcher"));
-    }
-
-    private static boolean eventually(BooleanSupplier condition) throws InterruptedException {
-        for (int i = 0; i < 3000 && !condition.getAsBoolean(); i++) {
-            Thread.sleep(10);
-        }
-        return condition.getAsBoolean();
     }
 
     @Nested

@@ -35,8 +35,7 @@ public class ConvertPDFToMarkdown {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf/markdown",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
-            heavy = true)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @MarkdownConversionResponse
     @ToolIO(produces = ToolFormat.MARKDOWN)
     @Operation(
