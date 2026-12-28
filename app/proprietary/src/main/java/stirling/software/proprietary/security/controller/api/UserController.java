@@ -824,10 +824,7 @@ public class UserController {
     @PostMapping("/admin/unlockUser/{username}")
     @Audited(type = AuditEventType.SETTINGS_CHANGED, level = AuditLevel.BASIC)
     public ResponseEntity<?> unlockUser(@PathVariable("username") String username) {
-        if (!loginAttemptService.resetAttempts(username)) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("error", "Could not unlock the account. Please try again."));
-        }
+        loginAttemptService.resetAttempts(username);
         return ResponseEntity.ok(Map.of("message", "User account unlocked successfully"));
     }
 

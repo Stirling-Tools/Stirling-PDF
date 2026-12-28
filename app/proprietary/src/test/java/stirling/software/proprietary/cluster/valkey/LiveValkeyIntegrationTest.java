@@ -109,21 +109,23 @@ class LiveValkeyIntegrationTest {
     }
 
     @Test
-    void sharedCounter_addsUpAcrossConnectionsAndExpires() throws InterruptedException {
+    void sharedCounterAddsUpAcrossConnectionsAndExpires() throws InterruptedException {
         ValkeySharedCounter a = new ValkeySharedCounter(templateA);
         ValkeySharedCounter b = new ValkeySharedCounter(templateB);
         Duration window = Duration.ofMillis(1500);
 
-        assertEquals(1, a.add("live:x", 1, window));
-        assertEquals(3, b.add("live:x", 2, window));
-        assertEquals(2, a.add("live:x", -1, window));
-        assertEquals(1, b.addAndExtend("live:y", Duration.ofMinutes(1)));
-        assertEquals(Map.of("x", 2L, "y", 1L), a.withPrefix("live:"));
+        a.increment("live:fixed", window);
+        a.incrementAndExtend("live:extended", window);
+        Thread.sleep(1000);
+        assertEquals(2, b.increment("live:fixed", window).orElseThrow());
+        assertEquals(2, b.incrementAndExtend("live:extended", window).orElseThrow());
+        assertEquals(Map.of("fixed", 2L, "extended", 2L), a.withPrefix("live:").orElseThrow());
 
-        b.reset("live:y");
-        assertEquals(0, a.get("live:y"));
-        Thread.sleep(1700);
-        assertEquals(0, a.get("live:x"), "a later add must not push the window out");
+        Thread.sleep(700);
+        assertEquals(0, a.get("live:fixed").orElseThrow());
+        assertEquals(2, a.get("live:extended").orElseThrow());
+        b.reset("live:extended");
+        assertEquals(0, a.get("live:extended").orElseThrow());
     }
 
     @Test

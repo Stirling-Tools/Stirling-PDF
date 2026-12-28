@@ -24,9 +24,8 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
     private static final int MAX_REQUESTS_PER_MINUTE = 20;
     private static final long WINDOW_MS = 60_000L;
 
-    // Present only in a cluster; without it, and while Valkey is unreachable, counts are local.
     @Autowired(required = false)
-    private SharedCounter sharedCounter;
+    private SharedCounter sharedCounter = SharedCounter.NONE;
 
     // value: [requestCount, windowStartMs]
     private final ConcurrentHashMap<String, long[]> requestCounts = new ConcurrentHashMap<>();
@@ -37,7 +36,24 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
             throws Exception {
 
         String ip = getClientIp(request);
-        if (countRequest(ip) > MAX_REQUESTS_PER_MINUTE) {
+        long now = System.currentTimeMillis();
+
+        long[] entry =
+                requestCounts.compute(
+                        ip,
+                        (key, existing) -> {
+                            if (existing == null || now - existing[1] >= WINDOW_MS) {
+                                return new long[] {1, now};
+                            }
+                            existing[0]++;
+                            return existing;
+                        });
+
+        long sharedCount =
+                sharedCounter
+                        .increment("participant:" + ip, Duration.ofMillis(WINDOW_MS))
+                        .orElse(0L);
+        if (Math.max(entry[0], sharedCount) > MAX_REQUESTS_PER_MINUTE) {
             log.warn(
                     "Rate limit exceeded for IP {} on participant endpoint {}",
                     ip,
@@ -50,28 +66,6 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
             return false;
         }
         return true;
-    }
-
-    private long countRequest(String ip) {
-        if (sharedCounter != null) {
-            try {
-                return sharedCounter.add("participant:" + ip, 1, Duration.ofMillis(WINDOW_MS));
-            } catch (RuntimeException e) {
-                log.debug("Shared participant limit unavailable, using local: {}", e.getMessage());
-            }
-        }
-        long now = System.currentTimeMillis();
-        long[] entry =
-                requestCounts.compute(
-                        ip,
-                        (key, existing) -> {
-                            if (existing == null || now - existing[1] >= WINDOW_MS) {
-                                return new long[] {1, now};
-                            }
-                            existing[0]++;
-                            return existing;
-                        });
-        return entry[0];
     }
 
     private String getClientIp(HttpServletRequest request) {

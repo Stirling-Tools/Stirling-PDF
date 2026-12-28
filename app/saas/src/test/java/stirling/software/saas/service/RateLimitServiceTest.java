@@ -1,11 +1,19 @@
 package stirling.software.saas.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import stirling.software.common.cluster.SharedCounter;
 
 /**
  * Unit tests for {@link RateLimitService}.
@@ -27,6 +35,17 @@ class RateLimitServiceTest {
     @BeforeEach
     void setUp() {
         service = new RateLimitService();
+    }
+
+    @Test
+    void invitationsSentThroughOtherNodesCount() {
+        SharedCounter cluster = mock(SharedCounter.class);
+        when(cluster.increment(any(), any())).thenReturn(Optional.of(HOURLY_LIMIT + 1L));
+        when(cluster.get(any())).thenReturn(Optional.of(HOURLY_LIMIT + 1L));
+        ReflectionTestUtils.setField(service, "sharedCounter", cluster);
+
+        assertThat(service.allowInvitation(1L)).isFalse();
+        assertThat(service.getRemainingInvitations(1L)).isZero();
     }
 
     @Nested

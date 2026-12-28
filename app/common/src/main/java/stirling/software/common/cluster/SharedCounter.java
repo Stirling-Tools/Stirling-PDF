@@ -2,23 +2,35 @@ package stirling.software.common.cluster;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 
 /**
- * Expiring counters every node sees. The bean exists only with a distributed backplane, so a single
- * node keeps counting in memory.
+ * Expiring counts that all nodes of a cluster add to. An empty answer means the caller must use its
+ * own count, because there is no cluster or the backplane does not answer.
  */
 public interface SharedCounter {
 
-    /** Adds to a counter whose window starts at the first add; returns the new count. */
-    long add(String name, long delta, Duration window);
+    /** Stands in when there is no cluster. */
+    SharedCounter NONE = new SharedCounter() {};
 
-    /** Adds one and restarts the window. */
-    long addAndExtend(String name, Duration window);
+    /** Adds one to a count that expires {@code window} after its first increment. */
+    default Optional<Long> increment(String name, Duration window) {
+        return Optional.empty();
+    }
 
-    long get(String name);
+    /** Adds one to a count that expires {@code window} after its latest increment. */
+    default Optional<Long> incrementAndExtend(String name, Duration window) {
+        return Optional.empty();
+    }
 
-    void reset(String name);
+    default Optional<Long> get(String name) {
+        return Optional.empty();
+    }
 
-    /** Every live counter whose name starts with {@code prefix}, keyed by the rest of its name. */
-    Map<String, Long> withPrefix(String prefix);
+    default void reset(String name) {}
+
+    /** All counts whose name starts with {@code prefix}, keyed by the rest of the name. */
+    default Optional<Map<String, Long>> withPrefix(String prefix) {
+        return Optional.empty();
+    }
 }

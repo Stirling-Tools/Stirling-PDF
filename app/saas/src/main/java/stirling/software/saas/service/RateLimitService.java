@@ -23,14 +23,11 @@ import stirling.software.common.cluster.SharedCounter;
 public class RateLimitService {
 
     // Rate limit configurations
-    private static final String HOURLY = "invite-hour:";
-    private static final String DAILY = "invite-day:";
     private static final int INVITATION_LIMIT_PER_HOUR = 50;
     private static final int INVITATION_LIMIT_PER_DAY = 150;
 
-    // Present only in a cluster; without it, and while Valkey is unreachable, counts are local.
     @Autowired(required = false)
-    private SharedCounter sharedCounter;
+    private SharedCounter sharedCounter = SharedCounter.NONE;
 
     // In-memory storage: key -> (count, resetTime)
     private final ConcurrentHashMap<String, RateLimitBucket> hourlyLimits =
@@ -46,14 +43,6 @@ public class RateLimitService {
      */
     public boolean allowInvitation(Long teamId) {
         String key = "team:" + teamId;
-
-        if (sharedCounter != null) {
-            try {
-                return allowShared(key);
-            } catch (RuntimeException e) {
-                log.debug("Shared invitation limit unavailable, using local: {}", e.getMessage());
-            }
-        }
 
         // Check hourly limit
         if (!checkAndIncrement(hourlyLimits, key, INVITATION_LIMIT_PER_HOUR, Duration.ofHours(1))) {
@@ -73,26 +62,6 @@ public class RateLimitService {
         return true;
     }
 
-    /** The same two windows as below, counted for every node together. */
-    private boolean allowShared(String key) {
-        Duration hour = Duration.ofHours(1);
-        if (sharedCounter.add(HOURLY + key, 1, hour) > INVITATION_LIMIT_PER_HOUR) {
-            log.warn("{} exceeded hourly invitation limit", key);
-            return false;
-        }
-        if (sharedCounter.add(DAILY + key, 1, Duration.ofDays(1)) > INVITATION_LIMIT_PER_DAY) {
-            log.warn("{} exceeded daily invitation limit", key);
-            try {
-                sharedCounter.add(HOURLY + key, -1, hour);
-            } catch (RuntimeException e) {
-                // Still a refusal; the extra hourly count expires by itself.
-                log.warn("Hourly invitation count not returned: {}", e.getMessage());
-            }
-            return false;
-        }
-        return true;
-    }
-
     /**
      * Get remaining invitation quota for a team.
      *
@@ -101,21 +70,11 @@ public class RateLimitService {
      */
     public int getRemainingInvitations(Long teamId) {
         String key = "team:" + teamId;
-        if (sharedCounter != null) {
-            try {
-                long used = sharedCounter.get(HOURLY + key);
-                return (int) Math.max(0, INVITATION_LIMIT_PER_HOUR - used);
-            } catch (RuntimeException e) {
-                log.debug("Shared invitation limit unavailable, using local: {}", e.getMessage());
-            }
-        }
         RateLimitBucket bucket = hourlyLimits.get(key);
 
-        if (bucket == null || bucket.isExpired()) {
-            return INVITATION_LIMIT_PER_HOUR;
-        }
-
-        return Math.max(0, INVITATION_LIMIT_PER_HOUR - bucket.getCount());
+        long ownCount = bucket == null || bucket.isExpired() ? 0 : bucket.getCount();
+        long sharedCount = sharedCounter.get(sharedName(key, Duration.ofHours(1))).orElse(0L);
+        return (int) Math.max(0, INVITATION_LIMIT_PER_HOUR - Math.max(ownCount, sharedCount));
     }
 
     /** Check rate limit and increment counter if allowed. */
@@ -140,7 +99,12 @@ public class RateLimitService {
                             }
                         });
 
-        return bucket.getCount() <= limit;
+        long sharedCount = sharedCounter.increment(sharedName(key, window), window).orElse(0L);
+        return Math.max(bucket.getCount(), sharedCount) <= limit;
+    }
+
+    private static String sharedName(String key, Duration window) {
+        return "invite:" + window + ":" + key;
     }
 
     /** Decrement counter (for rollback scenarios). */

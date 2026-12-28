@@ -4,7 +4,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.springframework.data.redis.core.Cursor;
@@ -19,98 +19,100 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.SharedCounter;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
-@Slf4j
 @ConditionalOnValkeyBackplane
 public class ValkeySharedCounter implements SharedCounter {
 
     private static final String PREFIX = "stirling:count:";
+    private static final Duration PAUSE_AFTER_FAILURE = Duration.ofSeconds(5);
+    // Names can come from callers who are not signed in, so their size is limited.
+    private static final int MAX_NAME_LENGTH = 300;
 
-    // One script, so a counter can never exist without an expiry.
-    private static final RedisScript<Long> ADD =
+    // One script, so a count can never exist without an expiry.
+    private static final RedisScript<Long> INCREMENT =
             new DefaultRedisScript<>(
-                    "local n = redis.call('INCRBY', KEYS[1], ARGV[1]);"
-                            + " if ARGV[3] == '1' or redis.call('PTTL', KEYS[1]) < 0 then"
-                            + " redis.call('PEXPIRE', KEYS[1], ARGV[2]) end;"
+                    "local n = redis.call('INCR', KEYS[1]);"
+                            + " if n == 1 or ARGV[2] == 'true' then"
+                            + " redis.call('PEXPIRE', KEYS[1], ARGV[1]) end;"
                             + " return n",
                     Long.class);
 
-    static final Duration PAUSE_AFTER_FAILURE = Duration.ofSeconds(5);
-
     private final StringRedisTemplate template;
-    // When to ask Valkey again, or null while it answers.
-    private final AtomicReference<Long> retryAt = new AtomicReference<>();
+    private volatile long nextTryNanos = System.nanoTime();
 
-    /** Every signed-in request asks here, so while Valkey is down most must fail without a wait. */
-    private <T> T guarded(Supplier<T> action) {
-        Long due = retryAt.get();
-        if (due != null) {
-            long now = System.nanoTime();
-            // One caller finds out whether Valkey is back; the others would only wait with it.
-            if (now - due < 0 || !retryAt.compareAndSet(due, now + PAUSE_AFTER_FAILURE.toNanos())) {
-                throw new IllegalStateException("Valkey did not answer a moment ago");
-            }
-        }
-        try {
-            T result = action.get();
-            if (due != null) {
-                retryAt.set(null);
-            }
-            return result;
-        } catch (RuntimeException e) {
-            retryAt.set(System.nanoTime() + PAUSE_AFTER_FAILURE.toNanos());
-            log.warn("Shared counts unavailable, using this node's own: {}", e.getMessage());
-            throw e;
-        }
+    @Override
+    public Optional<Long> increment(String name, Duration window) {
+        return increment(name, window, false);
     }
 
     @Override
-    public long add(String name, long delta, Duration window) {
-        return add(name, delta, window, false);
+    public Optional<Long> incrementAndExtend(String name, Duration window) {
+        return increment(name, window, true);
     }
 
-    @Override
-    public long addAndExtend(String name, Duration window) {
-        return add(name, 1, window, true);
-    }
-
-    private long add(String name, long delta, Duration window, boolean extend) {
-        return guarded(
+    private Optional<Long> increment(String name, Duration window, boolean extend) {
+        if (name.length() > MAX_NAME_LENGTH) {
+            return Optional.empty();
+        }
+        String millis = Long.toString(window.toMillis());
+        return ask(
                 () ->
                         template.execute(
-                                ADD,
+                                INCREMENT,
                                 List.of(PREFIX + name),
-                                Long.toString(delta),
-                                Long.toString(Math.max(1, window.toMillis())),
-                                extend ? "1" : "0"));
+                                millis,
+                                Boolean.toString(extend)));
     }
 
     @Override
-    public long get(String name) {
-        String value = guarded(() -> template.opsForValue().get(PREFIX + name));
-        return value == null ? 0 : Long.parseLong(value);
+    public Optional<Long> get(String name) {
+        return ask(
+                () -> {
+                    String count = template.opsForValue().get(PREFIX + name);
+                    return count == null ? 0L : Long.parseLong(count);
+                });
     }
 
     @Override
     public void reset(String name) {
-        guarded(() -> template.delete(PREFIX + name));
+        ask(() -> template.delete(PREFIX + name));
     }
 
     @Override
-    public Map<String, Long> withPrefix(String prefix) {
-        String start = PREFIX + prefix;
-        ScanOptions options = ScanOptions.scanOptions().match(start + "*").count(256).build();
+    public Optional<Map<String, Long>> withPrefix(String prefix) {
+        return ask(() -> scan(PREFIX + prefix));
+    }
+
+    private Map<String, Long> scan(String keyPrefix) {
+        ScanOptions options = ScanOptions.scanOptions().match(keyPrefix + "*").count(256).build();
         Map<String, Long> counts = new HashMap<>();
-        try (Cursor<String> cursor = template.scan(options)) {
-            while (cursor.hasNext()) {
-                String key = cursor.next();
-                String value = template.opsForValue().get(key);
-                if (value != null) {
-                    counts.put(key.substring(start.length()), Long.parseLong(value));
+        try (Cursor<String> keys = template.scan(options)) {
+            while (keys.hasNext()) {
+                String key = keys.next();
+                String count = template.opsForValue().get(key);
+                if (count != null) {
+                    counts.put(key.substring(keyPrefix.length()), Long.valueOf(count));
                 }
             }
         }
         return counts;
+    }
+
+    /**
+     * Signed-in requests ask here too, so after a failure they stop waiting on Valkey for a while.
+     */
+    private <T> Optional<T> ask(Supplier<T> question) {
+        if (System.nanoTime() - nextTryNanos < 0) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(question.get());
+        } catch (RuntimeException e) {
+            nextTryNanos = System.nanoTime() + PAUSE_AFTER_FAILURE.toNanos();
+            log.warn("Shared counts unavailable, using this node's own: {}", e.getMessage());
+            return Optional.empty();
+        }
     }
 }
