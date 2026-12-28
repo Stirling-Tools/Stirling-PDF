@@ -40,40 +40,40 @@ dependencies {
     // Security-hardening utilities (zip-slip, SSRF, filename sanitization, command injection).
     // Declared as api here so core + proprietary (which depend on common) get it transitively,
     // keeping it off modules that don't need it (e.g. saas).
-    api 'io.github.pixee:java-security-toolkit:1.2.3'
-    api "com.google.guava:guava:${guavaVersion}"
+    api libs.java.security.toolkit
+    api libs.guava
     api 'org.springframework.boot:spring-boot-starter-webmvc'
     api 'org.springframework.boot:spring-boot-starter-aspectj'
-    api 'com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20260924.2'
-    api 'com.fathzer:javaluator:3.0.6'
-    api 'com.posthog.java:posthog:1.2.0'
-    api "org.apache.commons:commons-lang3:${commonsLang3}"
-    api 'com.drewnoakes:metadata-extractor:2.21.0' // Image metadata extractor
+    api libs.owasp.html.sanitizer
+    api libs.javaluator
+    api libs.posthog
+    api libs.commons.lang3
+    api libs.metadata.extractor // Image metadata extractor
     // In-process HTML to PDF for FileToPdf
-    implementation "com.stirling:stirling-office-convert-topdf:$officeConvertVersion"
-    api "org.apache.pdfbox:pdfbox:$pdfboxVersion"
-    api "org.apache.pdfbox:pdfbox-io:$pdfboxVersion"
-    api "org.apache.pdfbox:xmpbox:$pdfboxVersion"
-    api 'com.github.junrar:junrar:8.0.0' // RAR archive support for CBR files
-    api 'jakarta.servlet:jakarta.servlet-api:6.1.0'
-    implementation "org.bouncycastle:bcprov-jdk18on:$bouncycastleVersion"
-    api 'org.snakeyaml:snakeyaml-engine:3.1.1'
-    api "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0"
+    implementation libs.stirling.office.convert.topdf
+    api libs.pdfbox
+    api libs.pdfbox.io
+    api libs.pdfbox.xmpbox
+    api libs.junrar // RAR archive support for CBR files
+    api libs.jakarta.servlet.api
+    implementation libs.bouncycastle.bcprov
+    api libs.snakeyaml.engine
+    api libs.springdoc.openapi
     // Simple Java Mail for EML/MSG parsing (replaces direct Angus Mail usage)
-    api 'org.simplejavamail:simple-java-mail:9.3.10'
+    api libs.simple.java.mail
     // MSG file support; exclude commons-math3 (only HSSF/formula needs it, MSG parsing doesn't)
-    api('org.simplejavamail:outlook-module:9.3.10') {
+    api(libs.simple.java.mail.outlook) {
         exclude group: 'org.apache.commons', module: 'commons-math3'
     }
-    api 'jakarta.mail:jakarta.mail-api:2.1.5'
-    runtimeOnly 'org.eclipse.angus:angus-mail:2.0.5'
+    api libs.jakarta.mail.api
+    runtimeOnly libs.angus.mail
 
-    api "com.stirling:jpdfium:${jpdfiumVersion}"
+    api libs.jpdfium
 
     def jpdfiumPlatforms = resolveJpdfiumPlatforms('jpdfiumPlatforms')
     logger.lifecycle("JPDFium native platforms: ${jpdfiumPlatforms ? jpdfiumPlatforms.join(', ') : 'none'}")
     jpdfiumPlatforms.each { platform ->
-        runtimeOnly "com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"
+        runtimeOnly "com.stirling:jpdfium-natives-${platform}:${libs.versions.jpdfium.get()}"
     }
     def jpdfiumStagedPlatforms = project.hasProperty('jpdfiumNativePlatforms')
             ? resolveJpdfiumPlatforms('jpdfiumNativePlatforms')
@@ -81,11 +81,11 @@ dependencies {
     def jpdfiumLicenseOnlyPlatforms = jpdfiumStagedPlatforms - jpdfiumPlatforms
     jpdfiumLicenseOnlyPlatforms.each { platform ->
         def nativeJar = configurations.detachedConfiguration(
-                dependencies.create("com.stirling:jpdfium-natives-${platform}:${jpdfiumVersion}"))
+                dependencies.create("com.stirling:jpdfium-natives-${platform}:${libs.versions.jpdfium.get()}"))
         nativeJar.transitive = false
         def licensesJar = tasks.register("jpdfiumLicensesJar-${platform}", Jar) {
             from({ zipTree(nativeJar.singleFile) }) { include 'licenses/**' }
-            archiveFileName = "jpdfium-licenses-${platform}-${jpdfiumVersion}.jar"
+            archiveFileName = "jpdfium-licenses-${platform}-${libs.versions.jpdfium.get()}.jar"
             destinationDirectory = layout.buildDirectory.dir('jpdfium-licenses')
         }
         runtimeOnly files(licensesJar)
@@ -95,7 +95,7 @@ dependencies {
     // -PtesseractPlatforms=auto|none|<csv of JavaCPP classifiers>; auto follows
     // jpdfiumNativePlatforms when that selects any, else jpdfiumPlatforms: desktop stages JPDFium outside
     // the jar but still needs Tesseract inside it. JavaCPP publishes no musl or windows-arm64 builds.
-    api "org.bytedeco:tesseract:${tesseractJavacppVersion}"
+    api libs.tesseract
     def jpdfiumToJavacpp = [
             'linux-x64'   : 'linux-x86_64',
             'linux-arm64' : 'linux-arm64',
@@ -119,25 +119,25 @@ dependencies {
     }
     logger.lifecycle("Tesseract native platforms: ${tesseractPlatforms ? tesseractPlatforms.join(', ') : 'none'}")
     tesseractPlatforms.each { platform ->
-        runtimeOnly "org.bytedeco:tesseract:${tesseractJavacppVersion}:${platform}"
-        runtimeOnly "org.bytedeco:leptonica:${leptonicaJavacppVersion}:${platform}"
-        runtimeOnly "org.bytedeco:javacpp:${javacppVersion}:${platform}"
+        runtimeOnly "org.bytedeco:tesseract:${libs.versions.tesseract.javacpp.get()}:${platform}"
+        runtimeOnly "org.bytedeco:leptonica:${libs.versions.leptonica.javacpp.get()}:${platform}"
+        runtimeOnly "org.bytedeco:javacpp:${libs.versions.javacpp.get()}:${platform}"
     }
 
     // Bucket4j (local in-process token bucket for RateLimitStore default impl)
-    implementation "com.bucket4j:bucket4j_jdk17-core:${bucket4jVersion}"
+    implementation libs.bucket4j.core
 
     // ArchUnit: enforces module dependency direction (see ArchitectureTest)
-    testImplementation "com.tngtech.archunit:archunit-junit5:${archunitVersion}"
+    testImplementation libs.archunit.junit5
 }
 
 tasks.register('stageJpdfiumNatives') {
     description = 'Extracts the JPDFium native libraries for the selected platforms into a directory.'
     def platforms = resolveJpdfiumPlatforms('jpdfiumNativePlatforms')
     def nativeJars = configurations.detachedConfiguration(
-            *platforms.collect { dependencies.create("com.stirling:jpdfium-natives-${it}:${jpdfiumVersion}") })
+            *platforms.collect { dependencies.create("com.stirling:jpdfium-natives-${it}:${libs.versions.jpdfium.get()}") })
     nativeJars.transitive = false
-    def xzClasspath = configurations.detachedConfiguration(dependencies.create("com.stirling:jpdfium:${jpdfiumVersion}"))
+    def xzClasspath = configurations.detachedConfiguration(dependencies.create("com.stirling:jpdfium:${libs.versions.jpdfium.get()}"))
     def outputDir = layout.buildDirectory.dir('jpdfium-natives')
     inputs.files(nativeJars)
     inputs.property('platforms', platforms)
@@ -149,7 +149,7 @@ tasks.register('stageJpdfiumNatives') {
         def xzStream = xzLoader.loadClass('org.tukaani.xz.XZInputStream').getConstructor(InputStream)
         try {
             platforms.each { platform ->
-                def jar = nativeJars.files.find { it.name == "jpdfium-natives-${platform}-${jpdfiumVersion}.jar" }
+                def jar = nativeJars.files.find { it.name == "jpdfium-natives-${platform}-${libs.versions.jpdfium.get()}.jar" }
                 def prefix = "natives/${platform}/"
                 def platformDir = new File(root, platform)
                 def licenseDir = new File(platformDir, 'licenses')
@@ -205,7 +205,7 @@ configurations {
     fuzzAnnotationProcessor.extendsFrom testAnnotationProcessor
 }
 dependencies {
-    fuzzImplementation 'com.code-intelligence:jazzer-junit:0.30.0'
+    fuzzImplementation libs.jazzer.junit
 }
 def fuzzTest = tasks.register('fuzzTest', Test) {
     description = 'Replays the fuzz corpus; set JAZZER_FUZZ=1 to fuzz'
