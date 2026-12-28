@@ -197,16 +197,19 @@ class CropControllerMoreTest {
     private void stubSpoolInput(AtomicReference<File> spooled) throws IOException {
         doAnswer(
                         inv -> {
-                            File f = Files.createTempFile(tempDir, "crop", ".pdf").toFile();
-                            try (InputStream in =
-                                    inv.<MultipartFile>getArgument(0).getInputStream()) {
-                                Files.copy(in, f.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                            }
+                            File f =
+                                    Files.createTempFile(
+                                                    tempDir, "crop", inv.<String>getArgument(0))
+                                            .toFile();
                             spooled.set(f);
-                            return f;
+                            TempFile tf = mock(TempFile.class);
+                            lenient().when(tf.getFile()).thenReturn(f);
+                            lenient().when(tf.getPath()).thenReturn(f.toPath());
+                            lenient().when(tf.getAbsolutePath()).thenReturn(f.getAbsolutePath());
+                            return tf;
                         })
                 .when(tempFileManager)
-                .convertMultipartFileToFile(any());
+                .createManagedTempFile(anyString());
     }
 
     private static void assertRect(

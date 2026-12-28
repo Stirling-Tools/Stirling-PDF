@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
@@ -101,7 +103,7 @@ public class FlattenController {
 
         // JPDFium flattens in place, so there is no extract-and-rebuild round-trip:
         // FULL rasterizes each page at the requested DPI.
-        File tempInput = tempFileManager.convertMultipartFileToFile(file);
+        File tempInput = spoolInput(file);
         List<TempFile> temps = new ArrayList<>();
         try {
             TempFile decryptedInput = tempFileManager.createManagedTempFile(".pdf");
@@ -110,9 +112,11 @@ public class FlattenController {
             temps.add(renderedOutput);
             Map<String, String> standardInfo;
             Map<String, String> customInfo;
+            Path jpdfiumInput = tempInput.toPath();
             // PDFBox strips owner-only encryption; user-password and corrupt files keep
             // their existing 4xx mapping before JPDFium sees them.
             try (PDDocument source = pdfDocumentFactory.load(tempInput)) {
+                boolean rewriteNeeded = source.isEncrypted();
                 PDDocumentInformation info = source.getDocumentInformation();
                 standardInfo = new java.util.LinkedHashMap<>();
                 putIfPresent(standardInfo, "Title", info.getTitle());
@@ -130,16 +134,25 @@ public class FlattenController {
                 if (acroForm != null) {
                     acroForm.flatten();
                     source.getDocumentCatalog().setAcroForm(null);
+                    rewriteNeeded = true;
                 }
-                source.getDocumentCatalog().getCOSObject().removeItem(COSName.OUTLINES);
+                COSDictionary catalog = source.getDocumentCatalog().getCOSObject();
+                if (catalog.containsKey(COSName.OUTLINES)) {
+                    catalog.removeItem(COSName.OUTLINES);
+                    rewriteNeeded = true;
+                }
                 PDDocumentNameDictionary names = source.getDocumentCatalog().getNames();
-                if (names != null) {
+                if (names != null && names.getEmbeddedFiles() != null) {
                     names.setEmbeddedFiles(null);
+                    rewriteNeeded = true;
                 }
-                source.save(decryptedInput.getFile());
+                if (rewriteNeeded) {
+                    source.save(decryptedInput.getFile());
+                    jpdfiumInput = decryptedInput.getFile().toPath();
+                }
             }
 
-            try (PdfDocument document = PdfDocument.open(decryptedInput.getFile().toPath())) {
+            try (PdfDocument document = PdfDocument.open(jpdfiumInput)) {
                 for (int i = 0; i < document.pageCount(); i++) {
                     try (PdfPage page = document.page(i)) {
                         PageSize size = page.size();
@@ -166,6 +179,18 @@ public class FlattenController {
                 temp.close();
             }
             tempFileManager.deleteTempFile(tempInput);
+        }
+    }
+
+    private File spoolInput(MultipartFile file) throws IOException {
+        TempFile spooled = tempFileManager.createManagedTempFile(".pdf");
+        try {
+            // transferTo moves the container's spooled upload instead of copying it again.
+            file.transferTo(spooled.getFile());
+            return spooled.getFile();
+        } catch (IOException | RuntimeException e) {
+            tempFileManager.deleteTempFile(spooled.getFile());
+            throw e;
         }
     }
 
