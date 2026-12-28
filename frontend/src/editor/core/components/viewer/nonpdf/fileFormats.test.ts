@@ -2,6 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { detectNonPdfFileType } from "@editor/utils/fileUtils";
 import { toRows } from "@editor/components/viewer/nonpdf/CodeView";
+import {
+  compareCells,
+  detectDelimiter,
+  parseCsv,
+} from "@editor/components/viewer/nonpdf/csv";
 import { indentJson } from "@editor/components/viewer/nonpdf/formatJson";
 import { indentXml } from "@editor/components/viewer/nonpdf/formatXml";
 import {
@@ -35,6 +40,37 @@ describe("decodeText", () => {
     );
     expect(decodeText(new Uint8Array([0xff, 0xfe, 0xe9, 0x00]))).toBe("é");
     expect(decodeText(new Uint8Array([0x63, 0x61, 0x66, 0xe9]))).toBe("café");
+  });
+});
+
+describe("CSV", () => {
+  it("handles quotes, embedded newlines and CRLF", () => {
+    expect(parseCsv('a,"b ""x"""\r\n"1\n2",3\r\n', ",")).toEqual([
+      ["a", 'b "x"'],
+      ["1\n2", "3"],
+    ]);
+  });
+
+  it("detects the delimiter past decimal commas", () => {
+    expect(detectDelimiter("name;price\nA;1,50\nB;2,75")).toBe(";");
+    expect(detectDelimiter("a,b\n1,2")).toBe(",");
+    expect(detectDelimiter("a\tb\n1\t2")).toBe("\t");
+  });
+
+  it("sorts numerically with blanks last both ways", () => {
+    const values = ["10", "", "9", "1,000"];
+    expect([...values].sort((a, b) => compareCells(a, b, true))).toEqual([
+      "9",
+      "10",
+      "1,000",
+      "",
+    ]);
+    expect([...values].sort((a, b) => compareCells(a, b, false))).toEqual([
+      "1,000",
+      "10",
+      "9",
+      "",
+    ]);
   });
 });
 

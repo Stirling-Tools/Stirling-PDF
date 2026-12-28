@@ -37,12 +37,7 @@ function FileContent({ file }: { file: File }) {
         </>
       );
     case "csv":
-      return (
-        <>
-          <ViewerToolbar info={formatFileSize(file.size)} />
-          <CsvViewer file={file} isTsv={/\.tsv$/i.test(file.name)} />
-        </>
-      );
+      return <CsvViewer file={file} isTsv={/\.tsv$/i.test(file.name)} />;
     case "json":
       return <JsonViewer file={file} />;
     case "xml":

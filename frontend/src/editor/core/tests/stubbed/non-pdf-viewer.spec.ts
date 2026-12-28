@@ -13,6 +13,25 @@ async function open(page: Page, name: string, buffer: Buffer = fixture(name)) {
     .setInputFiles({ name, mimeType: "", buffer });
 }
 
+test("a CSV sorts by a column and finds text", async ({ page }) => {
+  await open(
+    page,
+    "stock.csv",
+    Buffer.from("Item;Qty\nBolt;10\nNut;9\nWasher;100\n"),
+  );
+  const cells = page.getByRole("gridcell");
+  await expect(cells.first()).toHaveText("Bolt");
+
+  await page.getByRole("button", { name: "Qty" }).click();
+  await expect(cells.first()).toHaveText("Nut");
+
+  await page
+    .getByRole("search")
+    .getByLabel("Find", { exact: true })
+    .fill("washer");
+  await expect(page.getByText("1 of 1")).toBeVisible();
+});
+
 test("code lines start at the same column whatever their number", async ({
   page,
 }) => {
