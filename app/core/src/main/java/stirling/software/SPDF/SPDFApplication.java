@@ -28,6 +28,7 @@ import stirling.software.common.configuration.ConfigInitializer;
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.JpdfiumNativePreloader;
+import stirling.software.common.util.VirtualThreadWatchdog;
 
 @Slf4j
 @EnableScheduling
@@ -60,6 +61,7 @@ public class SPDFApplication {
     }
 
     public static void main(String[] args) throws IOException, InterruptedException {
+        VirtualThreadWatchdog.start();
         JpdfiumNativePreloader.preloadBundledNatives();
         SpringApplication app = new SpringApplication(SPDFApplication.class);
 

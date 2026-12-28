@@ -755,7 +755,7 @@ public class NativeTesseractService {
                                     "TotalMemorySize");
             if (size instanceof Long bytes && bytes > 0) return bytes;
         } catch (JMException | RuntimeException e) {
-            // The attribute comes from jdk.management, which the desktop's runtime leaves out.
+            // The attribute comes from jdk.management, which a trimmed runtime can leave out.
         }
         return 2 * heap;
     }
