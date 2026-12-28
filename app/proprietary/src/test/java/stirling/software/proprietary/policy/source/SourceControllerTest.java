@@ -172,6 +172,7 @@ class SourceControllerTest {
         assertEquals(mine.options().get("webhookId"), savedWebhookId(mine.id(), chosen));
         assertNotEquals("chosen-by-the-caller", savedWebhookId(folder.id(), chosen));
         assertNotEquals("chosen-by-the-caller", savedWebhookId("not-stored-yet", chosen));
+        assertNotEquals(mine.options().get("webhookId"), savedWebhookId(mine.id(), Map.of()));
     }
 
     private Object savedWebhookId(String id, Map<String, Object> options) {

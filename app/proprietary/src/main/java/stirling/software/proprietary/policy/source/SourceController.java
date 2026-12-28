@@ -281,10 +281,11 @@ public class SourceController {
         return id == null || id.isBlank() ? null : sourceStore.get(id).orElse(null);
     }
 
-    /** Deliveries are found by webhook id alone, so a webhook always keeps the one it was given. */
+    /** Deliveries are found by webhook id alone, so the caller never chooses one. */
     private static Source withStoredWebhookId(Source incoming, Source stored) {
-        if (!WEBHOOK_TYPE.equals(incoming.type())) {
-            return incoming;
+        Object id = incoming.options().get(WebhookConfig.WEBHOOK_ID_OPTION);
+        if (!WEBHOOK_TYPE.equals(incoming.type()) || id == null || id.toString().isBlank()) {
+            return incoming; // Without an id, a new id and secret are assigned
         }
         Map<String, Object> options = new LinkedHashMap<>(incoming.options());
         options.put(
