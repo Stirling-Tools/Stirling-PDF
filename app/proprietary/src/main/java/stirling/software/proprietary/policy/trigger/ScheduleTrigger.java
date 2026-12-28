@@ -1,7 +1,5 @@
 package stirling.software.proprietary.policy.trigger;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -9,18 +7,17 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import stirling.software.common.cluster.ClusterBackplane;
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
 import stirling.software.common.cluster.KeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
@@ -37,8 +34,8 @@ import tools.jackson.databind.ObjectMapper;
  * Fires policy inputs on a {@link Schedule}: a fixed-interval sweep pulls each due "schedule"
  * input, independently of the policy's other inputs.
  *
- * <p>On a single node last-fire times are in memory and reset on restart. In a cluster they are
- * shared, and the first node to record a due time fires it.
+ * <p>Last-fire times are shared by a cluster, so each due time fires on one node. On a single node
+ * they are in memory and reset on restart.
  */
 @Slf4j
 @Service
@@ -46,27 +43,19 @@ import tools.jackson.databind.ObjectMapper;
 public class ScheduleTrigger implements PolicyTrigger {
 
     private static final String TYPE = "schedule";
+    private static final String NAMESPACE = "policy-schedule";
+    private static final Duration LOCK_LEASE = Duration.ofSeconds(30);
+    // Longer than the gap between two runs of a schedule, so it keeps its place
+    private static final Duration LAST_FIRED_TTL = Duration.ofDays(366);
 
     private final PolicyStore policyStore;
     private final PolicyRunner policyRunner;
     private final ObjectMapper objectMapper;
     private final ApplicationProperties applicationProperties;
+    private final DistributedLock distributedLock;
+    private final KeyValueCache keyValueCache;
 
-    private static final String CACHE_NAMESPACE = "policy-schedule";
-    // Past the next due time, so a pause in sweeping does not lose the schedule's place.
-    private static final Duration CACHE_MARGIN = Duration.ofDays(7);
-
-    @Autowired(required = false)
-    private ClusterBackplane clusterBackplane;
-
-    @Autowired(required = false)
-    private KeyValueCache keyValueCache;
-
-    private final Map<BindingKey, Instant> lastFiredByBinding = new ConcurrentHashMap<>();
     private volatile ScheduledExecutorService scheduler;
-
-    /** Identifies a schedule binding: one input (by source) of one policy. */
-    private record BindingKey(String policyId, String sourceId) {}
 
     @Override
     public String type() {
@@ -110,119 +99,60 @@ public class ScheduleTrigger implements PolicyTrigger {
 
     /** Fire every scheduled input that is due as of {@code now}. Package-visible for testing. */
     void sweep(Instant now) {
-        FireTimes fireTimes = isClustered() ? new SharedFireTimes() : new LocalFireTimes();
         for (PolicyBinding binding : policyStore.findBindingsByTriggerType(TYPE)) {
+            Policy policy = binding.policy();
+            PipelineInput input = binding.input();
+            ScheduleConfig config;
             try {
-                fireIfDue(binding, fireTimes, now);
-            } catch (RuntimeException e) {
-                // One input's trouble must not hold up the others
-                log.error(
-                        "Scheduled input {}/{} could not be checked: {}",
-                        binding.policy().id(),
-                        binding.input().sourceId(),
-                        e.getMessage(),
-                        e);
+                config = ScheduleConfig.from(objectMapper, input.trigger().options());
+            } catch (IllegalArgumentException e) {
+                log.warn(
+                        "Scheduled input {}/{} is misconfigured: {}",
+                        policy.id(),
+                        input.sourceId(),
+                        e.getMessage());
+                continue;
             }
-        }
-    }
 
-    private void fireIfDue(PolicyBinding binding, FireTimes fireTimes, Instant now) {
-        Policy policy = binding.policy();
-        PipelineInput input = binding.input();
-        ScheduleConfig config;
-        try {
-            config = ScheduleConfig.from(objectMapper, input.trigger().options());
-        } catch (IllegalArgumentException e) {
-            log.warn(
-                    "Scheduled input {}/{} is misconfigured: {}",
+            if (!claimDueTime(policy.id() + ":" + input.sourceId(), config, now)) {
+                continue;
+            }
+            log.info(
+                    "Scheduled input {}/{} ({}) is due",
                     policy.id(),
                     input.sourceId(),
-                    e.getMessage());
-            return;
-        }
-
-        // Baseline a newly-seen binding to now so it does not fire immediately.
-        BindingKey key = new BindingKey(policy.id(), input.sourceId());
-        Instant last = fireTimes.lastOrBaseline(key, now, config);
-        ZonedDateTime next = config.schedule().nextAfter(last.atZone(config.zone()));
-        if (next.toInstant().isAfter(now)) {
-            return;
-        }
-        ZonedDateTime later = config.schedule().nextAfter(next);
-        while (!later.toInstant().isAfter(now)) {
-            next = later;
-            later = config.schedule().nextAfter(later);
-        }
-        if (!fireTimes.claim(key, last, next.toInstant(), config)) {
-            return; // Another node is firing it.
-        }
-        log.info("Scheduled input {}/{} ({}) is due", policy.id(), input.sourceId(), policy.name());
-        policyRunner.runInput(policy, input, SweepKind.FULL);
-    }
-
-    private boolean isClustered() {
-        return clusterBackplane != null
-                && !clusterBackplane.shouldRunLocalCleanup()
-                && keyValueCache != null;
-    }
-
-    private interface FireTimes {
-        Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config);
-
-        /** Records the due time as fired; false when another node changed {@code last} first. */
-        boolean claim(BindingKey key, Instant last, Instant dueAt, ScheduleConfig config);
-    }
-
-    private final class LocalFireTimes implements FireTimes {
-        @Override
-        public Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config) {
-            return lastFiredByBinding.computeIfAbsent(key, id -> now);
-        }
-
-        @Override
-        public boolean claim(BindingKey key, Instant last, Instant dueAt, ScheduleConfig config) {
-            lastFiredByBinding.put(key, dueAt);
-            return true;
+                    policy.name());
+            policyRunner.runInput(policy, input, SweepKind.FULL);
         }
     }
 
-    /** Every write is a swap, so of nodes acting on the same reading only one succeeds. */
-    private final class SharedFireTimes implements FireTimes {
-        @Override
-        public Instant lastOrBaseline(BindingKey key, Instant now, ScheduleConfig config) {
-            Optional<Instant> last = read(key);
-            if (last.isPresent()) {
-                return last.get();
+    /** True when the binding is due and this node is the one to fire it. */
+    private boolean claimDueTime(String key, ScheduleConfig config, Instant now) {
+        Optional<LockHandle> lock = distributedLock.tryAcquire(NAMESPACE + ":" + key, LOCK_LEASE);
+        if (lock.isEmpty()) {
+            return false;
+        }
+        try (LockHandle held = lock.get()) {
+            Optional<Instant> last = keyValueCache.get(NAMESPACE, key).map(Instant::parse);
+            // Baseline a newly-seen binding to now so it does not fire immediately.
+            Instant fired = last.isEmpty() ? now : latestDue(config, last.get(), now);
+            if (fired == null || !held.renew(LOCK_LEASE)) {
+                return false;
             }
-            // Keep another node's start: replacing it with a later one could skip a due time
-            return swap(key, null, now, config) ? now : read(key).orElse(now);
+            keyValueCache.put(NAMESPACE, key, fired.toString(), LAST_FIRED_TTL);
+            return last.isPresent();
         }
+    }
 
-        @Override
-        public boolean claim(BindingKey key, Instant last, Instant dueAt, ScheduleConfig config) {
-            return swap(key, last, dueAt, config);
+    /** The latest due time after {@code last} and up to {@code now}, or null when there is none. */
+    private static Instant latestDue(ScheduleConfig config, Instant last, Instant now) {
+        Instant due = null;
+        ZonedDateTime next = config.schedule().nextAfter(last.atZone(config.zone()));
+        while (!next.toInstant().isAfter(now)) {
+            due = next.toInstant();
+            next = config.schedule().nextAfter(next);
         }
-
-        private Optional<Instant> read(BindingKey key) {
-            return keyValueCache.get(CACHE_NAMESPACE, cacheKey(key)).map(Instant::parse);
-        }
-
-        private boolean swap(BindingKey key, Instant last, Instant time, ScheduleConfig config) {
-            Instant next = config.schedule().nextAfter(time.atZone(config.zone())).toInstant();
-            return keyValueCache.replace(
-                    CACHE_NAMESPACE,
-                    cacheKey(key),
-                    last == null ? null : last.toString(),
-                    time.toString(),
-                    Duration.between(time, next).plus(CACHE_MARGIN));
-        }
-
-        private static String cacheKey(BindingKey key) {
-            // Encoded, since ids may contain the separator.
-            return URLEncoder.encode(key.policyId(), StandardCharsets.UTF_8)
-                    + "/"
-                    + URLEncoder.encode(key.sourceId(), StandardCharsets.UTF_8);
-        }
+        return due;
     }
 
     /**
