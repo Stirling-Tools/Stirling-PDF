@@ -272,7 +272,15 @@ public class CropController {
      * request leaks a temp file.
      */
     private File spoolInput(CropPdfForm request) throws IOException {
-        return tempFileManager.convertMultipartFileToFile(request.getFileInput());
+        TempFile spooled = tempFileManager.createManagedTempFile(PDF_EXTENSION);
+        try {
+            // transferTo moves the container's spooled upload instead of copying it a second time.
+            request.getFileInput().transferTo(spooled.getFile());
+            return spooled.getFile();
+        } catch (IOException | RuntimeException e) {
+            tempFileManager.deleteTempFile(spooled.getFile());
+            throw e;
+        }
     }
 
     /**
