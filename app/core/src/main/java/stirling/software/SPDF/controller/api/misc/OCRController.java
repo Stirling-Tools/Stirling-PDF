@@ -163,7 +163,7 @@ public class OCRController {
         try (TempFile tempInputFile = new TempFile(tempFileManager, ".pdf");
                 TempFile sidecarTextFile = sidecar ? new TempFile(tempFileManager, ".txt") : null) {
 
-            inputFile.transferTo(tempInputFile.getFile());
+            inputFile.transferTo(tempInputFile.getFile().getAbsoluteFile());
 
             // Use OCRmyPDF if available (no fallback - error if it fails)
             if (isOcrMyPdfEnabled()) {
@@ -395,7 +395,7 @@ public class OCRController {
                         .runCommandWithOutputHandling(gsCommand);
 
                 // Replace output file with version without images
-                Files.copy(
+                Files.move(
                         tempPdfWithoutImages.getPath(),
                         tempOutputFile,
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -602,8 +602,8 @@ public class OCRController {
             // Merge all pages into final PDF
             merger.mergeDocuments(IOUtils.createTempFileOnlyStreamCache());
 
-            // Copy final output to the expected location
-            Files.copy(
+            // Move final output to the expected location
+            Files.move(
                     finalOutputFile.toPath(),
                     tempOutputFile,
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
