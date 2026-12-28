@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,6 +58,9 @@ class RotationControllerTest {
                                                 .<MultipartFile>getArgument(0)
                                                 .getInputStream()
                                                 .readAllBytes()));
+        lenient()
+                .when(pdfDocumentFactory.load(any(File.class)))
+                .thenAnswer(invocation -> Loader.loadPDF(invocation.<File>getArgument(0)));
         rotationController = new RotationController(pdfDocumentFactory, tempFileManager);
         lenient()
                 .when(tempFileManager.createManagedTempFile(anyString()))
@@ -142,7 +146,7 @@ class RotationControllerTest {
     @Test
     @DisplayName("propagates IllegalArgumentException from owner-only decrypt fallback")
     void testRotatePDFPropagatesIllegalArgumentFromLoad() throws IOException {
-        when(pdfDocumentFactory.load(any(MultipartFile.class)))
+        when(pdfDocumentFactory.load(any(File.class)))
                 .thenThrow(new IllegalArgumentException("bad pdf"));
         RotatePDFRequest request = request(ownerOnlyEncryptedPdf(), 90);
 

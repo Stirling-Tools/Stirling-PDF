@@ -1,9 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.core.io.Resource;
@@ -66,9 +63,8 @@ public class RotationController {
 
         TempFile tempOutputFile = null;
         try (TempFile tempInputFile = tempFileManager.createManagedTempFile(".pdf")) {
-            try (InputStream input = pdfFile.getInputStream()) {
-                Files.copy(input, tempInputFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            // transferTo moves the container's spooled upload instead of copying it a second time.
+            pdfFile.transferTo(tempInputFile.getFile());
             boolean needsPdfBoxDecrypt = false;
             try (PdfDocument document = PdfDocument.open(tempInputFile.getPath())) {
                 if (document.securityHandlerRevision() >= 0) {
@@ -83,12 +79,13 @@ public class RotationController {
             if (needsPdfBoxDecrypt) {
                 // Encrypted or owner-restricted uploads need the PDFBox factory to strip
                 // restrictions and stamp default metadata before JPDFium can rewrite them.
-                try (PDDocument source = pdfDocumentFactory.load(pdfFile)) {
-                    source.save(tempInputFile.getFile());
-                }
-                try (PdfDocument document = PdfDocument.open(tempInputFile.getPath())) {
-                    rotateInPlace(document, angle);
-                    tempOutputFile = saveRotated(document);
+                try (PDDocument source = pdfDocumentFactory.load(tempInputFile.getFile());
+                        TempFile decryptedInput = tempFileManager.createManagedTempFile(".pdf")) {
+                    source.save(decryptedInput.getFile());
+                    try (PdfDocument document = PdfDocument.open(decryptedInput.getPath())) {
+                        rotateInPlace(document, angle);
+                        tempOutputFile = saveRotated(document);
+                    }
                 }
             }
 
