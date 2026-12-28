@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { VisuallyHidden } from "@mantine/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
 import { CopyTextButton } from "@editor/components/viewer/nonpdf/CopyTextButton";
@@ -274,10 +275,13 @@ export function DataGrid({
           <div className="nonpdf-grid__row-number" style={{ width: 0 }}>
             <div
               role="columnheader"
-              aria-label={t("viewer.nonPdf.rowNumber", "Row")}
               className="nonpdf-grid__cell nonpdf-grid__corner"
               style={{ width: rowNumberWidth, height: ROW_HEIGHT }}
-            />
+            >
+              <VisuallyHidden>
+                {t("viewer.nonPdf.rowNumber", "Row")}
+              </VisuallyHidden>
+            </div>
           </div>
           {virtualColumns.map((column) => {
             const sorted = sort?.column === column.index ? sort : null;
