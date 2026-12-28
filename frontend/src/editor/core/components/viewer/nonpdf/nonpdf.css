@@ -39,7 +39,7 @@
 .nonpdf-notice {
   flex-shrink: 0;
   padding: 0.5rem 0.75rem;
-  color: var(--c-warning-text);
+  color: var(--c-text);
   font-size: 0.75rem;
   background: var(--c-warning-subtle);
   border-bottom: 1px solid var(--c-border);
