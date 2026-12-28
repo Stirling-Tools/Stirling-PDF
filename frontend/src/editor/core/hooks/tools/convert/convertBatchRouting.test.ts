@@ -45,6 +45,7 @@ const CONVERSION_ROUTES = [
   ["html", "pdf", "html/pdf", "html-to-pdf"],
   ["zip", "pdf", "html/pdf", "html-to-pdf"],
   ["md", "pdf", "markdown/pdf", "markdown-to-pdf"],
+  ["markdown", "pdf", "markdown/pdf", "markdown-to-pdf"],
   ["eml", "pdf", "eml/pdf", "eml-to-pdf"],
   ["msg", "pdf", "eml/pdf", "eml-to-pdf"],
   ["epub", "pdf", "ebook/pdf", "ebook-to-pdf"],
@@ -175,16 +176,6 @@ test.each(["png", "image", "svg"])(
     expect(api.post.mock.calls[0][1].getAll("fileInput")).toEqual(files);
   },
 );
-
-test("a .markdown upload is named .md, the only spelling its endpoint accepts", async () => {
-  await convertProcessor(
-    { ...defaultParameters, fromExtension: "markdown", toExtension: "pdf" },
-    [new File(["# Notes"], "notes.v2.MARKDOWN")],
-  );
-  const [url, form] = api.post.mock.calls[0];
-  expect(url).toBe("/api/v1/convert/markdown/pdf");
-  expect(form.get("fileInput").name).toBe("notes.v2.md");
-});
 
 test.each(["epub", "azw3"])(
   "%s output follows the selected target despite stale saved options",

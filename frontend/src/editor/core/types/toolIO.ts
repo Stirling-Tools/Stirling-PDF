@@ -220,7 +220,7 @@ export const TOOL_IO: ToolIOTable = {
     accepts: ["MARKDOWN", "ZIP"],
     produces: "PDF",
     arity: "SISO",
-    inputExtensions: ["md", "zip"],
+    inputExtensions: ["md", "markdown", "zip"],
   },
   "/api/v1/convert/pdf/cbr": {
     accepts: ["PDF"],
