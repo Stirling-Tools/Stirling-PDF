@@ -16,7 +16,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** CSV preview: parsed into a scrollable table. */
+/** CSV preview: a sortable grid with find. */
 export const Csv: Story = {
   args: {
     file: makeFile(

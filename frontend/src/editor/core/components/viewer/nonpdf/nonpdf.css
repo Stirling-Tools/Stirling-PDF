@@ -200,6 +200,107 @@
   color: var(--c-text-muted);
 }
 
+.nonpdf-grid {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  color: var(--c-text);
+  font-size: 0.75rem;
+  background: var(--c-surface);
+}
+.nonpdf-grid__head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.nonpdf-grid__cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  line-height: 27px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--c-surface);
+  border: 0;
+  border-right: 1px solid var(--c-border-subtle);
+  border-bottom: 1px solid var(--c-border-subtle);
+  cursor: cell;
+}
+.nonpdf-grid__cell[data-numeric] {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.nonpdf-grid__cell[data-match] {
+  color: var(--c-text-on-light);
+  background: var(--c-highlight);
+}
+.nonpdf-grid__cell[data-selected] {
+  z-index: 1;
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+}
+.nonpdf-grid__header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--c-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  background: var(--c-surface-sunken);
+  cursor: default;
+}
+button.nonpdf-grid__header {
+  cursor: pointer;
+}
+.nonpdf-grid__header[data-centered] {
+  justify-content: center;
+}
+.nonpdf-grid__header-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nonpdf-grid__row-number {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+.nonpdf-grid__row-number > .nonpdf-grid__cell,
+.nonpdf-grid__corner {
+  padding: 0 0.25rem;
+  color: var(--c-text-muted);
+  text-align: center;
+  background: var(--c-surface-sunken);
+  cursor: default;
+}
+.nonpdf-cellbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-height: 6rem;
+  padding: 0.375rem 0.75rem;
+  overflow: auto;
+  font-size: 0.75rem;
+  border-bottom: 1px solid var(--c-border);
+}
+.nonpdf-cellbar__ref {
+  flex-shrink: 0;
+  min-width: 3rem;
+  color: var(--c-text-muted);
+  font-weight: 600;
+}
+.nonpdf-cellbar__value {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .nonpdf-frame {
   flex: 1;
   width: 100%;
