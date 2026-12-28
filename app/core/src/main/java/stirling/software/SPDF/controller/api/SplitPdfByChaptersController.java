@@ -1,11 +1,10 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,11 +47,16 @@ import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.PdfSplit;
+import stirling.software.jpdfium.model.StorageOptions;
 
 @GeneralApi
 @Slf4j
 @RequiredArgsConstructor
 public class SplitPdfByChaptersController {
+
+    /** The source is an untouched temp copy, so its file always matches the live document. */
+    private static final StorageOptions FILE_STORAGE_REUSING_SOURCE =
+            StorageOptions.builder().file().reuseSourceFile(true).build();
 
     private final PdfMetadataService pdfMetadataService;
 
@@ -113,9 +117,8 @@ public class SplitPdfByChaptersController {
         }
 
         try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            // transferTo moves the container's spooled upload instead of copying it a second time.
+            file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
             List<Bookmark> bookmarks = new ArrayList<>();
             int totalPages;
@@ -199,7 +202,9 @@ public class SplitPdfByChaptersController {
         String fileNumberFormatter = "%0" + (Integer.toString(bookmarks.size()).length()) + "d ";
         TempFile zipTempFile = new TempFile(tempFileManager, ".zip");
         try (ZipOutputStream zipOut =
-                new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                new ZipOutputStream(
+                        new BufferedOutputStream(
+                                Files.newOutputStream(zipTempFile.getPath()), 64 * 1024))) {
             if (hasForm) {
                 // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary. For form
                 // PDFs, do the per-chapter extract via PDFBox so form fields survive the split.
@@ -250,7 +255,10 @@ public class SplitPdfByChaptersController {
         int from = range[0];
         int to = range[1];
         try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-            try (PdfDocument splitDoc = PdfSplit.extractPageRange(sourceDocument, from, to)) {
+            // extractPageRangeToFile does not remap the source outline onto the chapter pages.
+            try (PdfDocument splitDoc =
+                    PdfSplit.extractPageRange(
+                            sourceDocument, from, to, FILE_STORAGE_REUSING_SOURCE)) {
                 splitDoc.save(splitTemp.getPath());
             }
             Path finalPath = splitTemp.getPath();

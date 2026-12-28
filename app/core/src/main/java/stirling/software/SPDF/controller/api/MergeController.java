@@ -51,11 +51,14 @@ import stirling.software.jpdfium.PdfMerge;
 import stirling.software.jpdfium.doc.Bookmark;
 import stirling.software.jpdfium.doc.PdfBookmarkEditor;
 import stirling.software.jpdfium.doc.PdfBookmarkEditor.BookmarkTree;
+import stirling.software.jpdfium.model.StorageOptions;
 
 @GeneralApi
 @Slf4j
 @RequiredArgsConstructor
 public class MergeController {
+    private static final StorageOptions FILE_STORAGE = StorageOptions.builder().file().build();
+
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
     public static final int ENTRIES_PER_TOC_PAGE = 32;
@@ -266,7 +269,9 @@ public class MergeController {
             Arrays.sort(files, getSortComparator(request.getSortType()));
         }
 
-        try (TempFile mt = new TempFile(tempFileManager, ".pdf")) {
+        TempFile mergeTemp = null;
+        try {
+            mergeTemp = new TempFile(tempFileManager, ".pdf");
 
             List<Path> inputPaths = new ArrayList<>(files.length);
             List<Integer> invalidIndexes = new ArrayList<>();
@@ -280,10 +285,10 @@ public class MergeController {
                         tempFile = convertImageToPdf(multipartFile);
                     } catch (Exception e) {
                         ExceptionUtils.logException("image to PDF conversion for merge", e);
-                        tempFile = tempFileManager.convertMultipartFileToFile(multipartFile);
+                        tempFile = spoolUpload(multipartFile);
                     }
                 } else {
-                    tempFile = tempFileManager.convertMultipartFileToFile(multipartFile);
+                    tempFile = spoolUpload(multipartFile);
                 }
                 filesToDelete.add(tempFile);
                 inputPaths.add(tempFile.toPath());
@@ -321,7 +326,7 @@ public class MergeController {
                                 files,
                                 generateBookmarks,
                                 tocOffset,
-                                mt.getFile().toPath());
+                                mergeTemp.getFile().toPath());
             } catch (IOException e) {
                 ExceptionUtils.logException("PDF merge", e);
                 if (PdfErrorUtils.isCorruptedPdfError(e)) {
@@ -332,7 +337,7 @@ public class MergeController {
 
             boolean sigFlattenNeeded = false;
             if (removeCertSign) {
-                try (PdfDocument check = PdfDocument.open(mt.getFile().toPath())) {
+                try (PdfDocument check = PdfDocument.open(mergeTemp.getFile().toPath())) {
                     sigFlattenNeeded = !check.signatures().isEmpty();
                 } catch (Exception e) {
                     log.debug(
@@ -349,26 +354,17 @@ public class MergeController {
             }
 
             if (sigFlattenNeeded) {
-                outputTempFile = rewriteMerged(mt.getFile(), true, customInfo);
+                outputTempFile = rewriteMerged(mergeTemp.getFile(), true, customInfo);
             } else if (customInfoNeedsRewrite) {
                 try {
-                    outputTempFile = rewriteMerged(mt.getFile(), false, customInfo);
+                    outputTempFile = rewriteMerged(mergeTemp.getFile(), false, customInfo);
                 } catch (IOException | RuntimeException e) {
                     log.warn("Could not carry custom metadata into the merged PDF", e);
                 }
             }
             if (outputTempFile == null) {
-                outputTempFile = new TempFile(tempFileManager, ".pdf");
-                try {
-                    Files.copy(
-                            mt.getFile().toPath(),
-                            outputTempFile.getFile().toPath(),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                } catch (Exception e) {
-                    outputTempFile.close();
-                    outputTempFile = null;
-                    throw e;
-                }
+                outputTempFile = mergeTemp;
+                mergeTemp = null;
             }
         } catch (Exception ex) {
             if (outputTempFile != null) {
@@ -381,6 +377,9 @@ public class MergeController {
             }
             throw ex;
         } finally {
+            if (mergeTemp != null) {
+                mergeTemp.close();
+            }
             for (File file : filesToDelete) {
                 tempFileManager.deleteTempFile(file);
             }
@@ -390,6 +389,18 @@ public class MergeController {
         String mergedFileName = GeneralUtils.generateFilename(firstFilename, "_merged.pdf");
 
         return WebResponseUtils.pdfFileToWebResponse(outputTempFile, mergedFileName);
+    }
+
+    private File spoolUpload(MultipartFile multipartFile) throws IOException {
+        TempFile spooled = tempFileManager.createManagedTempFile(".pdf");
+        try {
+            // transferTo moves the container's spooled upload instead of copying it again.
+            multipartFile.transferTo(spooled.getFile().getAbsoluteFile());
+            return spooled.getFile();
+        } catch (IOException | RuntimeException e) {
+            tempFileManager.deleteTempFile(spooled.getFile());
+            throw e;
+        }
     }
 
     private TempFile rewriteMerged(
@@ -646,7 +657,6 @@ public class MergeController {
             return new int[0];
         }
 
-        List<PdfDocument> docs = new ArrayList<>(inputPaths.size());
         int[] pageCounts = new int[inputPaths.size()];
         int[] pageOffsets = new int[inputPaths.size()];
         List<List<Bookmark>> sourceBookmarks = new ArrayList<>(inputPaths.size());
@@ -654,11 +664,11 @@ public class MergeController {
         try {
             for (int i = 0; i < inputPaths.size(); i++) {
                 Path p = inputPaths.get(i);
-                PdfDocument doc = PdfDocument.open(p);
-                docs.add(doc);
-                pageCounts[i] = doc.pageCount();
-                pageOffsets[i] = runningOffset;
-                sourceBookmarks.add(doc.bookmarks());
+                try (PdfDocument doc = PdfDocument.open(p)) {
+                    pageCounts[i] = doc.pageCount();
+                    pageOffsets[i] = runningOffset;
+                    sourceBookmarks.add(doc.bookmarks());
+                }
                 runningOffset += pageCounts[i];
             }
 
@@ -666,24 +676,29 @@ public class MergeController {
                     buildCombinedBookmarkTree(
                             files, pageOffsets, tocOffset, sourceBookmarks, generateToc);
 
-            try (PdfDocument merged = PdfMerge.merge(docs)) {
-                if (combinedTree.entries().isEmpty()) {
-                    merged.save(outputPath);
-                } else {
-                    PdfBookmarkEditor.setBookmarks(merged, combinedTree, outputPath);
-                }
+            if (combinedTree.entries().isEmpty()) {
+                PdfMerge.mergeFilesToFile(inputPaths, outputPath, FILE_STORAGE);
+            } else {
+                mergeWithBookmarks(inputPaths, combinedTree, outputPath);
             }
         } catch (RuntimeException e) {
             throw new IOException("JPDFium merge failed", e);
-        } finally {
-            for (PdfDocument doc : docs) {
-                try {
-                    doc.close();
-                } catch (Exception ignored) {
-                }
-            }
         }
         return pageCounts;
+    }
+
+    /**
+     * {@code mergeFilesToFile} deliberately never merges outlines, so merge to an intermediate file
+     * and apply the combined tree as a separate step.
+     */
+    private void mergeWithBookmarks(List<Path> inputPaths, BookmarkTree tree, Path outputPath)
+            throws IOException {
+        try (TempFile mergedPdf = new TempFile(tempFileManager, ".pdf")) {
+            PdfMerge.mergeFilesToFile(inputPaths, mergedPdf.getPath(), FILE_STORAGE);
+            try (PdfDocument merged = PdfDocument.open(mergedPdf.getPath())) {
+                PdfBookmarkEditor.setBookmarks(merged, tree, outputPath);
+            }
+        }
     }
 
     private BookmarkTree buildCombinedBookmarkTree(
