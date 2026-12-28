@@ -4,6 +4,7 @@
 
 import { describe, test, expect } from "vitest";
 import {
+  getConversionStatusKey,
   getEndpointName,
   getEndpointUrl,
   isConversionSupported,
@@ -69,6 +70,7 @@ describe("convertUtils", () => {
 
       // Markdown to PDF
       expect(getEndpointName("md", "pdf")).toBe("markdown-to-pdf");
+      expect(getEndpointName("markdown", "pdf")).toBe("markdown-to-pdf");
 
       // Text formats to PDF
       expect(getEndpointName("txt", "pdf")).toBe("file-to-pdf");
@@ -90,6 +92,17 @@ describe("convertUtils", () => {
       expect(getEndpointName("pdf", "")).toBe("");
       expect(getEndpointName("", "pdf")).toBe("");
       expect(getEndpointName("nonexistent", "alsononexistent")).toBe("");
+    });
+  });
+
+  describe("getConversionStatusKey", () => {
+    test("keeps the pair for a mapped conversion", () => {
+      expect(getConversionStatusKey("docx", "pdf")).toBe("docx-pdf");
+      expect(getConversionStatusKey("pdf", "png")).toBe("pdf-png");
+    });
+
+    test("reads the file-to-pdf entry for a source without its own mapping", () => {
+      expect(getConversionStatusKey("file-vsdx", "pdf")).toBe("any-pdf");
     });
   });
 

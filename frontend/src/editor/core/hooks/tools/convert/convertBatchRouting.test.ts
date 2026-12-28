@@ -176,6 +176,16 @@ test.each(["png", "image", "svg"])(
   },
 );
 
+test("a .markdown upload is named .md, the only spelling its endpoint accepts", async () => {
+  await convertProcessor(
+    { ...defaultParameters, fromExtension: "markdown", toExtension: "pdf" },
+    [new File(["# Notes"], "notes.v2.MARKDOWN")],
+  );
+  const [url, form] = api.post.mock.calls[0];
+  expect(url).toBe("/api/v1/convert/markdown/pdf");
+  expect(form.get("fileInput").name).toBe("notes.v2.md");
+});
+
 test.each(["epub", "azw3"])(
   "%s output follows the selected target despite stale saved options",
   (toExtension) => {
