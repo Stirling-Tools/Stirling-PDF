@@ -68,6 +68,9 @@ public class ValkeySharedCounter implements SharedCounter {
 
     @Override
     public Optional<Long> get(String name) {
+        if (name.length() > MAX_NAME_LENGTH) {
+            return Optional.empty();
+        }
         return ask(
                 () -> {
                     String count = template.opsForValue().get(PREFIX + name);

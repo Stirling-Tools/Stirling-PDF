@@ -30,6 +30,7 @@ class ValkeySharedCounterTest {
     @Test
     void anOverlongNameIsNotStored() {
         assertTrue(counter.increment("a".repeat(301), Duration.ofMinutes(1)).isEmpty());
+        assertTrue(counter.get("a".repeat(301)).isEmpty());
         verifyNoInteractions(template);
     }
 }
