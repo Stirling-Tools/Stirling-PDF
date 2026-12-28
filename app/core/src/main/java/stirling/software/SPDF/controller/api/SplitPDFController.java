@@ -65,57 +65,56 @@ public class SplitPDFController {
             throws IOException {
 
         MultipartFile file = request.getFileInput();
-        TempFile outputTempFile = new TempFile(tempFileManager, ".zip");
+        TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf");
         try {
-            try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-                // transferTo moves the container's spooled upload instead of copying it a second
-                // time into the temp dir.
-                file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
+            // transferTo moves the container's spooled upload instead of copying it a second
+            // time into the temp dir.
+            file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
-                int totalPages;
-                List<Integer> pageNumbers;
-                boolean hasForm;
-                try (PDDocument document =
-                        pdfDocumentFactory.load(sourceTempFile.getFile(), true)) {
-                    totalPages = document.getNumberOfPages();
-                    pageNumbers =
-                            request.getPageNumbersList(document, false).stream().sorted().toList();
-                    hasForm = document.getDocumentCatalog().getAcroForm(null) != null;
-                }
-                if (!pageNumbers.contains(totalPages - 1)) {
-                    pageNumbers = new ArrayList<>(pageNumbers);
-                    pageNumbers.add(totalPages - 1);
-                }
-
-                log.debug(
-                        "Splitting PDF into pages: {}",
-                        pageNumbers.stream().map(String::valueOf).collect(Collectors.joining(",")));
-
-                String baseFilename = GeneralUtils.removeExtension(file.getOriginalFilename());
-                try (ZipOutputStream zipOut =
-                        new ZipOutputStream(
-                                new BufferedOutputStream(
-                                        Files.newOutputStream(outputTempFile.getPath()),
-                                        64 * 1024))) {
-                    if (hasForm) {
-                        // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary, which
-                        // breaks Fill Forms downstream. Fall back to the PDFBox load-and-remove
-                        // path so the AcroForm (with only fields whose widgets remain on kept
-                        // pages) is preserved.
-                        writeSplitsViaPdfBox(
-                                sourceTempFile.getFile(), pageNumbers, baseFilename, zipOut);
-                    } else {
-                        writeSplitsViaJpdfium(
-                                sourceTempFile.getFile(), pageNumbers, baseFilename, zipOut);
-                    }
-                }
+            int totalPages;
+            List<Integer> pageNumbers;
+            boolean hasForm;
+            try (PDDocument document = pdfDocumentFactory.load(sourceTempFile.getFile(), true)) {
+                totalPages = document.getNumberOfPages();
+                pageNumbers =
+                        request.getPageNumbersList(document, false).stream().sorted().toList();
+                hasForm = document.getDocumentCatalog().getAcroForm(null) != null;
             }
+            if (!pageNumbers.contains(totalPages - 1)) {
+                pageNumbers = new ArrayList<>(pageNumbers);
+                pageNumbers.add(totalPages - 1);
+            }
+            final List<Integer> splitPages = pageNumbers;
+            final boolean form = hasForm;
 
+            log.debug(
+                    "Splitting PDF into pages: {}",
+                    splitPages.stream().map(String::valueOf).collect(Collectors.joining(",")));
+
+            String baseFilename = GeneralUtils.removeExtension(file.getOriginalFilename());
             String zipFilename =
                     GeneralUtils.generateFilename(file.getOriginalFilename(), "_split.zip");
-            return WebResponseUtils.zipFileToWebResponse(outputTempFile, zipFilename);
-        } catch (Exception e) {
-            outputTempFile.close();
+            File sourceFile = sourceTempFile.getFile();
+            return WebResponseUtils.streamingFileToWebResponse(
+                    zipFilename,
+                    MediaType.APPLICATION_OCTET_STREAM,
+                    out -> {
+                        try (ZipOutputStream zipOut =
+                                new ZipOutputStream(new BufferedOutputStream(out, 64 * 1024))) {
+                            if (form) {
+                                // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary,
+                                // which breaks Fill Forms downstream. Fall back to the PDFBox
+                                // load-and-remove path so the AcroForm (with only fields whose
+                                // widgets remain on kept pages) is preserved.
+                                writeSplitsViaPdfBox(sourceFile, splitPages, baseFilename, zipOut);
+                            } else {
+                                writeSplitsViaJpdfium(sourceFile, splitPages, baseFilename, zipOut);
+                            }
+                        }
+                    },
+                    sourceTempFile);
+        } catch (IOException | RuntimeException e) {
+            sourceTempFile.close();
             throw e;
         }
     }
@@ -123,20 +122,19 @@ public class SplitPDFController {
     private void writeSplitsViaJpdfium(
             File source, List<Integer> pageNumbers, String baseFilename, ZipOutputStream zipOut)
             throws IOException {
-        try (PdfDocument sourceDoc = PdfDocument.open(source.toPath())) {
+        try (PdfDocument sourceDoc = PdfDocument.open(source.toPath());
+                TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
             boolean preserveBookmarks = !sourceDoc.bookmarks().isEmpty();
             int previousPageNumber = 0;
             for (int splitIndex = 0; splitIndex < pageNumbers.size(); splitIndex++) {
                 int splitPoint = pageNumbers.get(splitIndex);
-                try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-                    PageRangeExtractor.extractToFile(
-                            sourceDoc,
-                            previousPageNumber,
-                            splitPoint,
-                            splitTemp.getPath(),
-                            preserveBookmarks);
-                    writeEntry(zipOut, baseFilename, splitIndex + 1, splitTemp.getPath());
-                }
+                PageRangeExtractor.extractToFile(
+                        sourceDoc,
+                        previousPageNumber,
+                        splitPoint,
+                        splitTemp.getPath(),
+                        preserveBookmarks);
+                writeEntry(zipOut, baseFilename, splitIndex + 1, splitTemp.getPath());
                 previousPageNumber = splitPoint + 1;
             }
         }
