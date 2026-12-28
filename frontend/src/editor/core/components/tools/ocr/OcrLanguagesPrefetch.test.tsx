@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OcrLanguagesPrefetch } from "@editor/components/tools/ocr/OcrLanguagesPrefetch";
 import apiClient from "@editor/services/apiClient";
@@ -22,42 +22,36 @@ vi.mock("@editor/hooks/useEndpointConfig", () => ({
 }));
 const get = vi.mocked(apiClient.get);
 
-function show() {
+async function requestsMade(): Promise<number> {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <OcrLanguagesPrefetch />
     </QueryClientProvider>,
   );
+  await act(async () => {});
+  return get.mock.calls.length;
 }
 
 describe("OcrLanguagesPrefetch", () => {
   beforeEach(() => {
-    get.mockReset();
-    get.mockResolvedValue({ data: { languages: ["eng"] } });
-    state.enableLogin = true;
-    state.auth = { user: null, loading: false };
+    get.mockReset().mockResolvedValue({ data: { languages: ["eng"] } });
   });
 
-  it("asks nothing while signed out", () => {
-    show();
-    expect(get).not.toHaveBeenCalled();
-  });
-
-  it("asks nothing until the session has loaded", () => {
-    state.auth = { user: { id: "u1" }, loading: true };
-    show();
-    expect(get).not.toHaveBeenCalled();
-  });
-
-  it("loads the languages once signed in", async () => {
-    state.auth = { user: { id: "u1" }, loading: false };
-    show();
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
-  });
-
-  it("loads the languages on a server without login", async () => {
-    state.enableLogin = false;
-    show();
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
-  });
+  it.each([
+    { when: "signed out", enableLogin: true, user: null, asks: 0 },
+    { when: "the session is loading", loading: true, asks: 0 },
+    { when: "signed in", asks: 1 },
+    { when: "login is off", enableLogin: false, user: null, asks: 1 },
+  ])(
+    "asks $asks times when $when",
+    async ({
+      enableLogin = true,
+      user = { id: "u1" },
+      loading = false,
+      asks,
+    }) => {
+      Object.assign(state, { enableLogin, auth: { user, loading } });
+      expect(await requestsMade()).toBe(asks);
+    },
+  );
 });

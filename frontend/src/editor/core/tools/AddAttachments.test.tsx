@@ -99,8 +99,8 @@ vi.mock("@editor/contexts/PreferencesContext", () => ({
 vi.mock("@editor/contexts/FilesModalContext", () => ({
   useFilesModalContext: () => ({}),
 }));
-vi.mock("@editor/hooks/useFileManager", () => ({
-  useFileManager: () => ({ loadRecentFiles: async () => [] }),
+vi.mock("@editor/contexts/FilesPageContext", () => ({
+  useFilesPage: () => ({ allFiles: [] }),
 }));
 vi.mock("@editor/hooks/useEndpointConfig", () => ({
   useEndpointEnabled: () => ({ enabled: true, loading: false }),

@@ -3,7 +3,6 @@ import { isAxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import apiClient from "@editor/services/apiClient";
-import { serverFilesChanged } from "@editor/services/serverFileList";
 import { useAuth } from "@editor/auth/UseSession";
 import { useFileActions } from "@editor/contexts/FileContext";
 import { useNavigationActions } from "@editor/contexts/NavigationContext";
@@ -69,14 +68,15 @@ export default function ShareLinkLoader({ token }: ShareLinkLoaderProps) {
           shareMetadata = null;
         }
 
-        const response = await apiClient
-          .get(`/api/v1/storage/share-links/${normalizedToken}`, {
+        const response = await apiClient.get(
+          `/api/v1/storage/share-links/${normalizedToken}`,
+          {
             responseType: "blob",
             suppressErrorToast: true,
             skipAuthRedirect: true,
             signal,
-          })
-          .finally(serverFilesChanged);
+          },
+        );
         if (signal.aborted) return;
 
         const contentType = readResponseHeader(

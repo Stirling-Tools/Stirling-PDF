@@ -1,11 +1,6 @@
 import type { UsersBackend } from "@processor/api/usersBackend";
 import { apiClient } from "@processor/api/http";
-import {
-  fetchWallet,
-  refreshWalletCache,
-  type Wallet,
-} from "@processor/api/billing";
-import { walletQuery } from "@processor/queries/wallet";
+import { fetchWallet, refreshWalletCache } from "@processor/api/billing";
 import { tryGetPortalQueryClient } from "@processor/queryClient";
 import { qk } from "@processor/queries/keys";
 import {
@@ -118,14 +113,6 @@ async function resolveTeam(): Promise<TeamDetailsDTO | null> {
   );
 }
 
-/** Joins the wallet request the page already has running. Never an older copy: seats must match. */
-function resolveWallet(): Promise<Wallet> {
-  const client = tryGetPortalQueryClient();
-  return client
-    ? client.fetchQuery({ ...walletQuery(true), staleTime: 0 })
-    : fetchWallet();
-}
-
 /** Map a SaasTeamController member onto the portal Member. */
 function toMember(dto: TeamMemberDTO, team: TeamDetailsDTO): Member {
   const isLeader = dto.role === "LEADER";
@@ -195,7 +182,7 @@ export const usersBackend: UsersBackend = {
             `/api/v1/team/${team.teamId}/invitations`,
           )
         : [],
-      resolveWallet(),
+      fetchWallet(),
     ]);
 
     const members = (memberDtos ?? []).map((m) => toMember(m, team));

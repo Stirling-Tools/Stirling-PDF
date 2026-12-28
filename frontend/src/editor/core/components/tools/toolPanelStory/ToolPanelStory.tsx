@@ -86,14 +86,10 @@ function StagedEditor(props: ToolPanelStoryProps) {
         <ToolEndpointsPublisher />
         <FreshLaunch />
         <StagedTool {...props}>
-          {props.filesModal ? (
-            <FilesPageProvider>
-              <PanelFrame showWorkbench={props.showWorkbench} />
-              <FileManager />
-            </FilesPageProvider>
-          ) : (
+          <FilesPageProvider>
             <PanelFrame showWorkbench={props.showWorkbench} />
-          )}
+            {props.filesModal && <FileManager />}
+          </FilesPageProvider>
           {props.workbench && <HeldWorkbench workbench={props.workbench} />}
         </StagedTool>
       </AppProviders>

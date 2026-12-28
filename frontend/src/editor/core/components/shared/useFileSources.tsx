@@ -1,11 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { IconName } from "@editor/icons/icons";
 import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
-import { useAllFiles } from "@editor/contexts/FileContext";
-import { useFileManager } from "@editor/hooks/useFileManager";
+import { useFilesPage } from "@editor/contexts/FilesPageContext";
 import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { openFilesFromDisk } from "@editor/services/openFilesFromDisk";
 import MobileUploadModal from "@editor/components/shared/MobileUploadModal";
@@ -33,25 +32,9 @@ export function useFileSources(onPickComputer?: () => void) {
   const { config } = useAppConfig();
   const { selectedTool } = useToolWorkflow();
   const isPhone = useIsPhone();
-  const { files: workbenchFiles } = useAllFiles();
-  const { loadRecentFiles } = useFileManager();
-  const [hasRecentFiles, setHasRecentFiles] = useState(false);
+  const { allFiles } = useFilesPage();
   const [mobileUploadOpen, setMobileUploadOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Re-checked as the workbench changes: an upload also lands in recents, and
-  // the library source should appear without reopening the tool.
-  useEffect(() => {
-    const checkRecentFiles = async () => {
-      try {
-        const recentFiles = await loadRecentFiles();
-        setHasRecentFiles(recentFiles.length > 0);
-      } catch {
-        setHasRecentFiles(false);
-      }
-    };
-    void checkRecentFiles();
-  }, [loadRecentFiles, workbenchFiles.length]);
 
   const openComputerFiles = async () => {
     const files = await openFilesFromDisk({
@@ -85,7 +68,7 @@ export function useFileSources(onPickComputer?: () => void) {
       testId: "add-files-from-computer",
       onClick: onPickComputer ?? (() => void openComputerFiles()),
     },
-    ...(hasRecentFiles
+    ...(allFiles.length > 0
       ? [
           {
             key: "library",

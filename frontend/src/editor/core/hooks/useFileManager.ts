@@ -1,17 +1,38 @@
 import { useState, useCallback } from "react";
 import { useIndexedDB } from "@editor/contexts/IndexedDBContext";
 import { fileStorage } from "@editor/services/fileStorage";
-import {
-  fetchAccessedShareLinks,
-  fetchServerFiles,
-  type StoredFileResponse,
-} from "@editor/services/serverFileList";
 import { pruneMissingRecentFiles } from "@editor/services/pruneMissingRecentFiles";
 import { StirlingFileStub, StirlingFile } from "@editor/types/fileContext";
 import { FileId } from "@editor/types/fileContext";
+import apiClient from "@editor/services/apiClient";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { useAuth } from "@editor/auth/UseSession";
 import { useDiskLinkReconcile } from "@editor/hooks/useDiskLinkReconcile";
+
+interface StoredFileResponse {
+  id: number;
+  fileName: string;
+  contentType?: string | null;
+  sizeBytes: number;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  owner?: string | null;
+  ownedByCurrentUser?: boolean;
+  accessRole?: string | null;
+  shareLinks?: Array<{ token?: string | null }>;
+  sharedWithUsers?: string[];
+  filePurpose?: string | null;
+}
+
+interface AccessedShareLinkResponse {
+  shareToken?: string | null;
+  fileId?: number | null;
+  fileName?: string | null;
+  owner?: string | null;
+  ownedByCurrentUser?: boolean;
+  createdAt?: string | null;
+  lastAccessedAt?: string | null;
+}
 
 export const useFileManager = () => {
   const [loading, setLoading] = useState(false);
@@ -113,7 +134,14 @@ export const useFileManager = () => {
 
       if (shouldFetchServerFiles) {
         try {
-          const serverFiles = await fetchServerFiles();
+          const response = await apiClient.get<StoredFileResponse[]>(
+            "/api/v1/storage/files",
+            {
+              suppressErrorToast: true,
+              skipAuthRedirect: true,
+            },
+          );
+          const serverFiles = Array.isArray(response.data) ? response.data : [];
           const serverStubs: StirlingFileStub[] = [];
           const serverMap = new Map<number, StoredFileResponse>();
           serverFiles.forEach((file) => {
@@ -236,7 +264,15 @@ export const useFileManager = () => {
 
         if (config?.storageShareLinksEnabled === true) {
           try {
-            const sharedLinks = await fetchAccessedShareLinks();
+            const sharedResponse = await apiClient.get<
+              AccessedShareLinkResponse[]
+            >("/api/v1/storage/share-links/accessed", {
+              suppressErrorToast: true,
+              skipAuthRedirect: true,
+            });
+            const sharedLinks = Array.isArray(sharedResponse.data)
+              ? sharedResponse.data
+              : [];
             const allowedShareTokens = new Set(
               sharedLinks
                 .map((link) => link.shareToken)

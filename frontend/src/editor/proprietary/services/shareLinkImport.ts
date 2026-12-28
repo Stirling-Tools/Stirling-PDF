@@ -1,5 +1,4 @@
 import apiClient from "@editor/services/apiClient";
-import { serverFilesChanged } from "@editor/services/serverFileList";
 import { fileStorage } from "@editor/services/fileStorage";
 import type { FileId } from "@editor/types/file";
 import type { StirlingFile } from "@editor/types/fileContext";
@@ -41,13 +40,11 @@ export async function downloadShareLink(token: string): Promise<{
   filename: string;
   contentType: string;
 }> {
-  const response = await apiClient
-    .get(`/api/v1/storage/share-links/${token}`, {
-      responseType: "blob",
-      suppressErrorToast: true,
-      skipAuthRedirect: true,
-    })
-    .finally(serverFilesChanged);
+  const response = await apiClient.get(`/api/v1/storage/share-links/${token}`, {
+    responseType: "blob",
+    suppressErrorToast: true,
+    skipAuthRedirect: true,
+  });
   const contentType = readResponseHeader(response.headers, "content-type");
   const disposition = readResponseHeader(
     response.headers,
