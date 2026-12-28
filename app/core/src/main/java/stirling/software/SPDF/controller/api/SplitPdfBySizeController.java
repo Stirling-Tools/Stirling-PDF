@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -74,7 +75,10 @@ public class SplitPdfBySizeController {
         try {
             try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf");
                     ZipOutputStream zipOut =
-                            new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                            new ZipOutputStream(
+                                    new BufferedOutputStream(
+                                            Files.newOutputStream(zipTempFile.getPath()),
+                                            64 * 1024))) {
                 // transferTo moves the container's spooled upload instead of copying it a second
                 // time into the temp dir.
                 file.transferTo(sourceTempFile.getFile().getAbsoluteFile());

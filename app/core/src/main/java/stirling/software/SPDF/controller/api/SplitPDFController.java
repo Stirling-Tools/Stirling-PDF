@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -92,7 +93,10 @@ public class SplitPDFController {
 
                 String baseFilename = GeneralUtils.removeExtension(file.getOriginalFilename());
                 try (ZipOutputStream zipOut =
-                        new ZipOutputStream(Files.newOutputStream(outputTempFile.getPath()))) {
+                        new ZipOutputStream(
+                                new BufferedOutputStream(
+                                        Files.newOutputStream(outputTempFile.getPath()),
+                                        64 * 1024))) {
                     if (hasForm) {
                         // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary, which
                         // breaks Fill Forms downstream. Fall back to the PDFBox load-and-remove
