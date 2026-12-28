@@ -60,7 +60,9 @@ class HeavyJobLimiterTest {
     }
 
     private static void await(BooleanSupplier condition) {
+        long deadline = System.nanoTime() + LONG.toNanos();
         while (!condition.getAsBoolean()) {
+            assertThat(System.nanoTime()).isLessThan(deadline);
             Thread.onSpinWait();
         }
     }
