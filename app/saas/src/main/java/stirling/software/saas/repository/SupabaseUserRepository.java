@@ -70,6 +70,11 @@ public interface SupabaseUserRepository extends JpaRepository<SupabaseUser, UUID
             value = "DELETE FROM {h-schema}user_error_tracker WHERE user_id IN (:userIds)")
     void deleteErrorTrackers(@Param("userIds") Collection<Long> userIds);
 
+    /** The key to users only cascades where the SaaS migrations created it, not Hibernate. */
+    @Modifying
+    @Query("DELETE FROM Authority a WHERE a.user.id IN :userIds")
+    void deleteRoles(@Param("userIds") Collection<Long> userIds);
+
     /** Last sign-in per Supabase id. An id with no {@code auth.users} row is simply absent. */
     @Query(
             "SELECT s.id AS id, s.lastSignInAt AS lastSignInAt FROM SupabaseUser s"

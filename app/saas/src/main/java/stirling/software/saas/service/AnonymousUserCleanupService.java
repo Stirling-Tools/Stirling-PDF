@@ -75,6 +75,7 @@ public class AnonymousUserCleanupService {
     private int deleteLocalUsers(List<Long> ids) {
         if (!ids.isEmpty()) {
             supabaseUserRepository.deleteErrorTrackers(ids);
+            supabaseUserRepository.deleteRoles(ids);
             // Deletes their settings too
             userRepository.deleteAllByIdInBatch(ids);
         }
