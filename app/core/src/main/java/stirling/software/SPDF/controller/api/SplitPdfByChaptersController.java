@@ -2,10 +2,8 @@ package stirling.software.SPDF.controller.api;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -118,9 +116,8 @@ public class SplitPdfByChaptersController {
         }
 
         try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            // transferTo moves the container's spooled upload instead of copying it a second time.
+            file.transferTo(sourceTempFile.getFile());
 
             List<Bookmark> bookmarks = new ArrayList<>();
             int totalPages;
