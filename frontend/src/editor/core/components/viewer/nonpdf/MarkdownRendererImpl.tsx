@@ -21,17 +21,13 @@ function CopyButton({ text }: { text: string }) {
         position: "absolute",
         top: 8,
         right: 8,
-        background: copied
-          ? "var(--mantine-color-green-0)"
-          : "var(--mantine-color-gray-0)",
-        border: "1px solid var(--mantine-color-gray-3)",
+        background: copied ? "var(--c-success-subtle)" : "var(--c-surface)",
+        border: "1px solid var(--c-border)",
         borderRadius: 3,
         cursor: "pointer",
         fontSize: "0.7em",
         padding: "2px 8px",
-        color: copied
-          ? "var(--mantine-color-green-7)"
-          : "var(--mantine-color-gray-7)",
+        color: copied ? "var(--c-text)" : "var(--c-text-muted)",
       }}
     >
       {copied
@@ -50,7 +46,7 @@ const components: Components = {
       <div style={{ position: "relative", margin: "8px 0" }}>
         <pre
           style={{
-            background: "var(--mantine-color-gray-1)",
+            background: "var(--c-surface-sunken)",
             padding: "10px 52px 10px 14px",
             borderRadius: 4,
             overflowX: "auto",
@@ -80,9 +76,9 @@ const components: Components = {
   th: ({ children, style }) => (
     <th
       style={{
-        border: "1px solid var(--mantine-color-gray-3)",
+        border: "1px solid var(--c-border)",
         padding: "6px 10px",
-        background: "var(--mantine-color-gray-1)",
+        background: "var(--c-surface-sunken)",
         textAlign: "left",
         fontWeight: 600,
         whiteSpace: "nowrap",
@@ -95,7 +91,7 @@ const components: Components = {
   td: ({ children, style }) => (
     <td
       style={{
-        border: "1px solid var(--mantine-color-gray-3)",
+        border: "1px solid var(--c-border)",
         padding: "5px 10px",
         ...style,
       }}

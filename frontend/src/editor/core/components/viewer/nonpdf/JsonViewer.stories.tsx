@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { JsonViewer } from "@editor/components/viewer/nonpdf/JsonViewer";
+import { withWorkbenchBar } from "@editor/components/viewer/viewerStoryProviders";
 
 function jsonFile(name: string, contents: string) {
   return new File([contents], name, { type: "application/json" });
@@ -9,6 +10,7 @@ const meta = {
   title: "Viewer/NonPdf/JsonViewer",
   component: JsonViewer,
   parameters: { layout: "fullscreen" },
+  decorators: [withWorkbenchBar],
 } satisfies Meta<typeof JsonViewer>;
 export default meta;
 
@@ -30,18 +32,10 @@ export const Default: Story = {
       ),
     ),
   },
-  decorators: [
-    (Story) => (
-      <div style={{ height: "24rem", display: "flex" }}>
-        <Story />
-      </div>
-    ),
-  ],
 };
 
 export const InvalidJson: Story = {
   args: {
     file: jsonFile("broken.json", "{ this is not valid json "),
   },
-  decorators: Default.decorators,
 };

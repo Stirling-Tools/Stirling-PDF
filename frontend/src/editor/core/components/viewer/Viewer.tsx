@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef } from "react";
 import EmbedPdfViewer from "@editor/components/viewer/EmbedPdfViewer";
 import type { EmbedPdfViewerProps } from "@editor/components/viewer/EmbedPdfViewer";
 import {
-  NonPdfViewerWrapper,
+  NonPdfViewer,
   type ViewerProps,
 } from "@editor/components/viewer/NonPdfViewer";
+import { SIDEBAR_WIDTH } from "@editor/components/viewer/SidebarBase";
 import { AttachmentSidebar } from "@editor/components/viewer/AttachmentSidebar";
 import { usePortfolioSession } from "@editor/components/viewer/hooks/usePortfolioSession";
 import { useAllFiles } from "@editor/contexts/FileContext";
@@ -83,9 +84,18 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
     [session, activeMemberName],
   );
 
+  const showsPdf = !activeFile || isPdfFile(activeFile);
   const viewer =
-    activeFile && !isPdfFile(activeFile) ? (
-      <NonPdfViewerWrapper {...props} />
+    activeFile && !showsPdf ? (
+      // Keyed so page, zoom and sort from one file do not carry to the next.
+      <NonPdfViewer
+        key={
+          isStirlingFile(activeFile)
+            ? activeFile.fileId
+            : `${activeFile.name}|${activeFile.size}|${activeFile.lastModified}`
+        }
+        file={activeFile}
+      />
     ) : (
       <EmbedPdfViewer {...props} portfolioPinned={portfolio !== null} />
     );
@@ -106,7 +116,17 @@ const Viewer = (props: ViewerProps & SignatureOverlayPassThrough) => {
         contain: "content",
       }}
     >
-      {viewer}
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          // The PDF viewer leaves room for the panel itself.
+          marginRight:
+            isAttachmentSidebarVisible && !showsPdf ? SIDEBAR_WIDTH : 0,
+        }}
+      >
+        {viewer}
+      </div>
       <AttachmentSidebar
         visible={isAttachmentSidebarVisible}
         portfolio={portfolio}

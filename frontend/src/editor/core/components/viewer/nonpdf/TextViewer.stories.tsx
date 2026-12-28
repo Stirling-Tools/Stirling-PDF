@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TextViewer } from "@editor/components/viewer/nonpdf/TextViewer";
+import { withWorkbenchBar } from "@editor/components/viewer/viewerStoryProviders";
 
 const meta = {
   title: "Viewer/NonPdf/TextViewer",
   component: TextViewer,
   parameters: { layout: "fullscreen" },
+  decorators: [withWorkbenchBar],
 } satisfies Meta<typeof TextViewer>;
 export default meta;
 

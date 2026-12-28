@@ -8,6 +8,7 @@ import { NavigationProvider } from "@editor/contexts/NavigationContext";
 import { ToolWorkflowProvider } from "@editor/contexts/ToolWorkflowContext";
 import { ViewerProvider, useViewer } from "@editor/contexts/ViewerContext";
 import { SignatureProvider } from "@editor/contexts/SignatureContext";
+import WorkbenchBar from "@editor/components/shared/WorkbenchBar";
 import { WorkbenchBarProvider } from "@editor/contexts/WorkbenchBarContext";
 import { SidebarProvider } from "@editor/contexts/SidebarContext";
 import { SigningOverlayProvider } from "@editor/contexts/SigningOverlayContext";
@@ -201,4 +202,18 @@ const PROVIDERS: ComponentType<{ children: ReactNode }>[] = [
 export function ViewerBarButtons() {
   useViewerWorkbenchBarButtons();
   return null;
+}
+
+/** Decorator for a viewer that draws its controls in the workbench bar. */
+export function withWorkbenchBar(Story: ComponentType) {
+  return (
+    <ViewerStoryProviders>
+      <div
+        style={{ display: "flex", flexDirection: "column", height: "30rem" }}
+      >
+        <WorkbenchBar currentView="viewer" setCurrentView={noop} hasFiles />
+        <Story />
+      </div>
+    </ViewerStoryProviders>
+  );
 }
