@@ -44,6 +44,63 @@ test("code lines start at the same column whatever their number", async ({
   expect(await left("row 11")).toBe(await left("row 0"));
 });
 
+test("a file inside a ZIP opens and closes again", async ({ page }) => {
+  // Uploading a ZIP extracts it, unless it holds a web page.
+  const zip = new JSZip()
+    .file("index.html", "<h1>Packaged page</h1>")
+    .file("docs/notes.txt", "inside the archive")
+    .file("tool.exe", "x");
+  await open(
+    page,
+    "bundle.zip",
+    await zip.generateAsync({ type: "nodebuffer" }),
+  );
+  await page.getByRole("button", { name: /notes\.txt/ }).click();
+  await expect(page.getByText("inside the archive")).toBeVisible();
+
+  await page.getByRole("button", { name: "bundle.zip" }).last().click();
+  await expect(page.getByText("tool.exe")).toBeVisible();
+});
+
+test("a Word file shows as pages without gaining a PDF in the library", async ({
+  page,
+}) => {
+  let conversions = 0;
+  await page.route("**/api/v1/convert/file/pdf", (route) => {
+    conversions += 1;
+    return route.fulfill({
+      contentType: "application/pdf",
+      body: fixture("sample.pdf"),
+    });
+  });
+  await open(page, "sample.docx");
+  await expect(
+    page.getByTestId("converted-preview").locator("img").first(),
+  ).toBeVisible();
+  expect(conversions).toBe(1);
+  await expect(page.locator(".file-sidebar-scroll")).not.toContainText(
+    "sample.pdf",
+  );
+});
+
+test("a failed conversion offers a retry that works", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/v1/convert/file/pdf", (route) => {
+    attempts += 1;
+    return attempts === 1
+      ? route.fulfill({ status: 500, json: { detail: "no converter" } })
+      : route.fulfill({
+          contentType: "application/pdf",
+          body: fixture("sample.pdf"),
+        });
+  });
+  await open(page, "sample.docx");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(
+    page.getByTestId("converted-preview").locator("img").first(),
+  ).toBeVisible();
+});
+
 for (const name of ["sample.tiff", "sample.svg", "sample.webp", "sample.cbz"]) {
   test(`${name} shows as an image that zooms`, async ({ page }) => {
     await open(page, name);
@@ -109,6 +166,26 @@ test("a comic scrolls through its pages, decoding only those nearby", async ({
   await pageNumber.fill("8");
   await pageNumber.press("Enter");
   await expect(shown(8)).toBeInViewport();
+});
+
+test("a RAR comic gains a thumbnail once it has been opened", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/convert/cbr/pdf", (route) =>
+    route.fulfill({
+      contentType: "application/pdf",
+      body: fixture("sample.pdf"),
+    }),
+  );
+  await open(page, "comic.cbr", Buffer.from("Rar!\x1a\x07\x00"));
+  await expect(
+    page.getByTestId("converted-preview").locator("img").first(),
+  ).toBeVisible();
+  await page.locator(".file-sidebar-file-item").hover();
+  await expect(page.locator(".file-sidebar-thumb-img")).toHaveAttribute(
+    "src",
+    /^data:image/,
+  );
 });
 
 for (const name of ["clip.mp4", "schema.xsd", "style.xsl", "view.jsx"]) {

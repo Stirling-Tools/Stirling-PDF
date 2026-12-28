@@ -684,9 +684,20 @@ test.describe("Viewer side panels", () => {
       // Showing a member keeps the portfolio's list open.
       await expect(attachmentNames(page)).toHaveCount(2);
 
-      // The viewer cannot show a zip, so its row downloads it.
-      const downloading = page.waitForEvent("download");
+      // Opened in place, clear of the panel; its bytes are not a real zip.
       await page.getByRole("button", { name: /^archive\.zip/ }).click();
+      await expect(
+        page.getByText("This file could not be opened"),
+      ).toBeVisible();
+      const viewer = await page.locator(".nonpdf-view").first().boundingBox();
+      const panel = await page.locator(".sidebar-base").boundingBox();
+      expect(viewer!.x + viewer!.width).toBeLessThanOrEqual(panel!.x);
+
+      const downloading = page.waitForEvent("download");
+      await page
+        .locator(".attachment-item", { hasText: "archive.zip" })
+        .getByRole("button", { name: "Download attachment" })
+        .click();
       const download = await downloading;
       expect(download.suggestedFilename()).toBe("archive.zip");
       expect(await downloadedText(download, testInfo)).toBe(

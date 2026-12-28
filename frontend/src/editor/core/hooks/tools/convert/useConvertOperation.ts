@@ -270,7 +270,7 @@ const isEmptyResponse = (response: { status: number; data: Blob }) =>
 export const convertProcessor = async (
   rawParameters: ConvertParameters,
   selectedFiles: File[],
-  requestOptions: { suppressErrorToast?: boolean } = {},
+  requestOptions: { suppressErrorToast?: boolean; signal?: AbortSignal } = {},
 ): Promise<CustomProcessorResult> => {
   const parameters = withoutCrossFileAltText(rawParameters, selectedFiles);
   const processedFiles: File[] = [];
