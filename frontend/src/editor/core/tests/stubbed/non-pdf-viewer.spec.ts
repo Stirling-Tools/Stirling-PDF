@@ -50,7 +50,7 @@ for (const [name, text] of [
 for (const [name, endpoint] of [
   ["stock.csv", "file/pdf"],
   ["data.xml", "file/pdf"],
-  ["notes.markdown", "file/pdf"],
+  ["notes.markdown", "markdown/pdf"],
   ["scan.tif", "img/pdf"],
 ]) {
   test(`${name} converts from the viewer's button`, async ({ page }) => {
