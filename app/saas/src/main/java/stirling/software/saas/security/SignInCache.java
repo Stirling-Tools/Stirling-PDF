@@ -201,6 +201,7 @@ public class SignInCache {
                 .isPresent();
     }
 
+    /** Holds only what a request reads. Saving it would blank the rest, so reload by id first. */
     static User toUser(Entry entry) {
         User user = new User();
         user.setId(entry.userId());
