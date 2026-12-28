@@ -88,13 +88,15 @@ class ClusterMobileScannerServiceTest {
         long before = phoneNode.remainingSessionBytes(SESSION);
         phoneNode.uploadFiles(SESSION, List.of(scan("a.jpg", "12345")));
         assertThat(desktopNode.remainingSessionBytes(SESSION)).isEqualTo(before - 5);
+        desktopNode.getFile(SESSION, "a.jpg");
+        desktopNode.deleteFileAfterDownload(SESSION, "a.jpg");
+        assertThat(desktopNode.remainingSessionBytes(SESSION)).isEqualTo(before);
 
         List<MultipartFile> tooMany =
                 Stream.<MultipartFile>generate(() -> scan("b.jpg", "x")).limit(500).toList();
         assertThatThrownBy(() -> desktopNode.uploadFiles(SESSION, tooMany))
                 .isInstanceOf(UploadLimitException.class);
-        assertThat(fileNames()).containsExactly("a.jpg");
-        assertThat(storedFiles()).isEqualTo(1);
+        assertThat(storedFiles()).isZero();
     }
 
     @Test

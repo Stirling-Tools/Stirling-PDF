@@ -52,8 +52,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
     /** {@code claimed} once a desktop has started downloading it. */
     record Scan(long size, String contentType, String fileId, @With boolean claimed) {}
 
-    /** Scans are keyed by file name. */
-    record Session(long createdAt, Map<String, Scan> scans) {
+    /** Scans are keyed by name. {@code fileCount} is every upload: a download keeps its slot. */
+    record Session(long createdAt, int fileCount, Map<String, Scan> scans) {
         long storedBytes() {
             return scans.values().stream().mapToLong(Scan::size).sum();
         }
@@ -81,9 +81,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
             if (readStoredBytes().size() >= MAX_ACTIVE_SESSIONS) {
                 throw new UploadLimitException("Too many active mobile upload sessions", true);
             }
-            save(held, sessionId, new Session(System.currentTimeMillis(), Map.of()));
+            save(held, sessionId, new Session(System.currentTimeMillis(), 0, Map.of()));
         }
-        log.info("Created mobile scanner session: {}", sessionId);
         return validateSession(sessionId);
     }
 
@@ -114,7 +113,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 // Checked again: uploads through other nodes may have taken the room
                 Session session = sessionWithRoomFor(sessionId, batch);
                 stored.forEach((file, scan) -> addScan(session, file, scan));
-                save(held, sessionId, session);
+                int fileCount = session.fileCount() + batch.size();
+                save(held, sessionId, new Session(session.createdAt(), fileCount, session.scans()));
             }
         } catch (IOException | RuntimeException e) {
             stored.values().forEach(this::deleteStored);
@@ -128,7 +128,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
             throw new IllegalArgumentException("Session not found or expired");
         }
         long batchBytes = batch.stream().mapToLong(MultipartFile::getSize).sum();
-        if (session.scans().size() + batch.size() > MAX_FILES_PER_SESSION
+        if (session.fileCount() + batch.size() > MAX_FILES_PER_SESSION
                 || session.storedBytes() + batchBytes > MAX_SESSION_BYTES) {
             throw new UploadLimitException("Session upload limit reached", false);
         }
@@ -254,7 +254,6 @@ public class ClusterMobileScannerService extends MobileScannerService {
         return cache.get(SESSIONS, sessionId).map(json -> mapper.readValue(json, Session.class));
     }
 
-    /** Bytes held by each session, as the size and session limits cover all of them. */
     private Map<String, Long> readStoredBytes() {
         return cache.get(NAMESPACE, STORED_BYTES)
                 .map(json -> mapper.readValue(json, new TypeReference<Map<String, Long>>() {}))
@@ -263,7 +262,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
 
     private void save(LockHandle held, String sessionId, Session session) {
         if (!held.renew(LOCK_LEASE)) {
-            throw new IllegalStateException("Another node may have changed the session");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Lock ran out");
         }
         // Session first: the cleanup deletes an id that has stored bytes but no session
         write(SESSIONS, sessionId, session);
