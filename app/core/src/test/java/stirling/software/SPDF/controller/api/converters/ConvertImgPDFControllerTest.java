@@ -17,6 +17,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.ConvertToPdfRequest;
@@ -186,5 +187,16 @@ class ConvertImgPDFControllerTest {
         assertThrows(
                 ExceptionUtils.FileValidationException.class,
                 () -> controller.convertToPdf(new ConvertToPdfRequest()));
+    }
+
+    @Test
+    void anEmptyFileIsRefused() {
+        ConvertToPdfRequest request = new ConvertToPdfRequest();
+        request.setFileInput(
+                new MultipartFile[] {new MockMultipartFile("fileInput", "", null, new byte[0])});
+
+        assertThrows(
+                ExceptionUtils.FileValidationException.class,
+                () -> controller.convertToPdf(request));
     }
 }

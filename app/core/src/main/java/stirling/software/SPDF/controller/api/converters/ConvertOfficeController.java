@@ -152,7 +152,7 @@ public class ConvertOfficeController {
     public ResponseEntity<Resource> processFileToPDF(@ModelAttribute GeneralFile generalFile)
             throws Exception {
         MultipartFile inputFile = generalFile.getFileInput();
-        if (inputFile == null) {
+        if (inputFile == null || inputFile.isEmpty()) {
             throw ExceptionUtils.createFileNullOrEmptyException();
         }
         File file = null;
