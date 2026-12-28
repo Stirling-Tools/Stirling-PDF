@@ -2,23 +2,19 @@ package stirling.software.proprietary.cluster.valkey;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ZSetOperations.TypedTuple;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -73,8 +69,7 @@ public class ValkeyJobFileTracker implements JobFileTracker {
     private Set<String> missingLastSweep = Set.of();
 
     private record Entry(String member, String node, long startedAt, String fileId) {
-        static Entry of(TypedTuple<String> tuple) {
-            String member = tuple.getValue();
+        static Entry of(String member) {
             int slash = member.lastIndexOf('/');
             int at = member.lastIndexOf('@', slash);
             return new Entry(
@@ -172,39 +167,38 @@ public class ValkeyJobFileTracker implements JobFileTracker {
         }
     }
 
-    synchronized int deleteLeftovers(Instant now) {
+    int deleteLeftovers(Instant now) {
         // Cleared first: a sweep that fails must not count towards two in a row
         Set<String> missingBefore = missingLastSweep;
         missingLastSweep = Set.of();
         var list = template.opsForZSet();
         list.removeRangeByScore(KEY, 0, now.minus(keep).minus(FORGET_AFTER).toEpochMilli());
-        Set<TypedTuple<String>> old =
-                list.rangeByScoreWithScores(KEY, 0, now.minus(keep).toEpochMilli());
-        Map<String, List<Entry>> byNode = new HashMap<>();
-        for (TypedTuple<String> tuple : old == null ? Set.<TypedTuple<String>>of() : old) {
-            Entry entry = Entry.of(tuple);
-            byNode.computeIfAbsent(entry.node(), n -> new ArrayList<>()).add(entry);
-        }
+        List<Entry> old =
+                list.rangeByScore(KEY, 0, now.minus(keep).toEpochMilli()).stream()
+                        .map(Entry::of)
+                        .toList();
         // Looks for every node before the slow deletes, so two looks are a whole interval apart
-        Set<String> missing = new HashSet<>();
-        List<Entry> leftovers = new ArrayList<>();
-        for (var node : byNode.entrySet()) {
-            if (node.getKey().equals(nodeId)) {
-                node.getValue().stream()
-                        .filter(e -> e.startedAt() < startedAt)
-                        .forEach(leftovers::add);
-            } else if (registry.lookup(node.getKey()).isEmpty()) {
-                // Missing twice in a row, so a node that only lost Valkey for a moment is spared
-                missing.add(node.getKey());
-                if (missingBefore.contains(node.getKey())) leftovers.addAll(node.getValue());
-            }
-        }
+        Set<String> missing =
+                old.stream()
+                        .map(Entry::node)
+                        .distinct()
+                        .filter(node -> !node.equals(nodeId) && registry.lookup(node).isEmpty())
+                        .collect(Collectors.toSet());
+        // Missing twice in a row, so a node that only lost Valkey for a moment is spared
+        Set<String> gone =
+                missing.stream().filter(missingBefore::contains).collect(Collectors.toSet());
         int deleted = 0;
-        for (Entry entry : leftovers) {
-            if (delete(entry)) deleted++;
+        for (Entry entry : old) {
+            if ((gone.contains(entry.node()) || isFromEarlierRun(entry)) && delete(entry)) {
+                deleted++;
+            }
         }
         missingLastSweep = missing;
         return deleted;
+    }
+
+    private boolean isFromEarlierRun(Entry entry) {
+        return entry.node().equals(nodeId) && entry.startedAt() < startedAt;
     }
 
     /** The file goes first: stopping halfway leaves the entry for the next sweep to finish. */
