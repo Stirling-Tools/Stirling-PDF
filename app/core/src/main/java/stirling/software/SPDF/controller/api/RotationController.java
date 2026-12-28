@@ -64,7 +64,7 @@ public class RotationController {
         TempFile tempOutputFile = null;
         try (TempFile tempInputFile = tempFileManager.createManagedTempFile(".pdf")) {
             // transferTo moves the container's spooled upload instead of copying it a second time.
-            pdfFile.transferTo(tempInputFile.getFile());
+            pdfFile.transferTo(tempInputFile.getFile().getAbsoluteFile());
             boolean needsPdfBoxDecrypt = false;
             try (PdfDocument document = PdfDocument.open(tempInputFile.getPath())) {
                 if (document.securityHandlerRevision() >= 0) {
