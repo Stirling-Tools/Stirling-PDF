@@ -93,7 +93,7 @@ class WebhookReceiverControllerTest {
         when(shared.store(WEBHOOK_ID, "invoice.pdf", BODY))
                 .thenReturn(
                         new SharedWebhookSpool.Delivery(
-                                WebhookSpool.spoolName("invoice.pdf"), "f", BODY.length));
+                                WebhookSpool.spoolName("invoice.pdf"), "f", BODY.length, 0));
         ReflectionTestUtils.setField(controller, "sharedSpool", shared);
 
         ResponseEntity<WebhookDeliveryResponse> response =

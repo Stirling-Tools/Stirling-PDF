@@ -233,7 +233,8 @@ class WebhookInputSourceTest {
                     new Delivery(
                             "0".repeat(32) + "-" + filename,
                             "file-" + contents.size(),
-                            content.length);
+                            content.length,
+                            0);
             contents.put(delivery, content);
             return delivery;
         }

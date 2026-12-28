@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -29,8 +30,9 @@ import tools.jackson.databind.ObjectMapper;
 public class ValkeyWebhookSpool implements SharedWebhookSpool {
 
     private static final String PREFIX = "stirling:webhook:";
-    // Every key needs an expiry. Each delivery restarts it, so only an abandoned webhook expires.
     private static final Duration RETENTION = Duration.ofDays(2);
+    // For a webhook nothing lists any more. Longer, so a listing can delete the files first.
+    private static final Duration KEY_EXPIRY = Duration.ofDays(3);
 
     private static final RedisScript<Long> ADD =
             new DefaultRedisScript<>(
@@ -47,14 +49,14 @@ public class ValkeyWebhookSpool implements SharedWebhookSpool {
         String key = key(webhookId);
         String name = WebhookSpool.spoolName(filename);
         String fileId = fileStore.store(new ByteArrayInputStream(content), name).fileId();
-        Delivery delivery = new Delivery(name, fileId, content.length);
+        Delivery delivery = new Delivery(name, fileId, content.length, System.currentTimeMillis());
         try {
             template.execute(
                     ADD,
                     List.of(key),
                     name,
                     mapper.writeValueAsString(delivery),
-                    Long.toString(RETENTION.toMillis()));
+                    Long.toString(KEY_EXPIRY.toMillis()));
         } catch (RuntimeException e) {
             dropUnrecorded(key, delivery);
             throw new IOException("Could not record the delivery", e);
@@ -65,9 +67,17 @@ public class ValkeyWebhookSpool implements SharedWebhookSpool {
     @Override
     public List<Delivery> list(String webhookId) throws IOException {
         try {
-            return template.opsForHash().values(key(webhookId)).stream()
-                    .map(json -> mapper.readValue(json.toString(), Delivery.class))
-                    .toList();
+            long oldest = System.currentTimeMillis() - RETENTION.toMillis();
+            List<Delivery> waiting = new ArrayList<>();
+            for (Object json : template.opsForHash().values(key(webhookId))) {
+                Delivery delivery = mapper.readValue(json.toString(), Delivery.class);
+                if (delivery.storedAt() < oldest) {
+                    removeExpired(webhookId, delivery);
+                } else {
+                    waiting.add(delivery);
+                }
+            }
+            return waiting;
         } catch (RuntimeException e) {
             // Checked, so the sweep reads it as "could not list" and not as "nothing waiting".
             throw new IOException("Could not list webhook deliveries", e);
@@ -84,6 +94,14 @@ public class ValkeyWebhookSpool implements SharedWebhookSpool {
         // Entry last: if the file could not be deleted, a later sweep finds it and tries again.
         if (fileStore.delete(delivery.fileId())) {
             template.opsForHash().delete(key(webhookId), delivery.name());
+        }
+    }
+
+    private void removeExpired(String webhookId, Delivery delivery) {
+        try {
+            remove(webhookId, delivery);
+        } catch (RuntimeException e) {
+            log.warn("Could not remove expired webhook delivery {}", delivery.name(), e);
         }
     }
 
