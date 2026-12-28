@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ImageViewer } from "@editor/components/viewer/nonpdf/ImageViewer";
+import { withWorkbenchBar } from "@editor/components/viewer/viewerStoryProviders";
 
 // 2x2 red PNG, used so the component's URL.createObjectURL(file) has real image bytes to render.
 const PNG_BASE64 =
@@ -19,6 +20,7 @@ const meta = {
   title: "Viewer/NonPdf/ImageViewer",
   component: ImageViewer,
   parameters: { layout: "fullscreen" },
+  decorators: [withWorkbenchBar],
 } satisfies Meta<typeof ImageViewer>;
 export default meta;
 
@@ -29,11 +31,4 @@ export const Default: Story = {
     file: makeImageFile("sample.png"),
     fileName: "sample.png",
   },
-  decorators: [
-    (Story) => (
-      <div style={{ display: "flex", height: "24rem" }}>
-        <Story />
-      </div>
-    ),
-  ],
 };

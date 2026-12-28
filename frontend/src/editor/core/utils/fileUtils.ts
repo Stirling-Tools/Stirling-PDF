@@ -154,6 +154,7 @@ export type NonPdfFileType =
   | "text"
   | "markdown"
   | "html"
+  | "comic"
   | "unknown";
 
 export const IMAGE_EXTENSIONS = new Set([
@@ -185,6 +186,7 @@ const VIEWER_EXTENSIONS: Record<
   text: ["txt", "text", "log", "js"],
   markdown: ["md", "markdown"],
   html: ["html", "htm", "xhtml"],
+  comic: ["cbz"],
 };
 
 const EXTENSION_TO_VIEWER = new Map<string, NonPdfFileType>(
@@ -200,6 +202,16 @@ export const VIEWER_SUPPORTED_EXTENSIONS: string[] = [
   "pdf",
   ...EXTENSION_TO_VIEWER.keys(),
 ];
+
+/**
+ * Whether a file of this name can have a picture as its thumbnail. Documents and
+ * data files show their type icon instead.
+ */
+export function supportsThumbnail(name: string): boolean {
+  const extension = detectFileExtension(name);
+  const viewer = EXTENSION_TO_VIEWER.get(extension);
+  return extension === "pdf" || viewer === "image" || viewer === "comic";
+}
 
 /**
  * Detects the non-PDF file type category for viewer routing.

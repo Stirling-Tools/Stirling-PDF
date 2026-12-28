@@ -1,10 +1,9 @@
 import React from "react";
 import { FileDocIcon } from "@editor/components/shared/FileDocIcon";
 import type { FileDocVariant } from "@editor/components/shared/FileDocIcon";
-import type { StirlingFileStub } from "@editor/types/fileContext";
 import { detectFileExtension } from "@editor/utils/fileUtils";
 
-export const SPREADSHEET_EXTS = new Set(["csv", "xls", "xlsx", "ods"]);
+export const SPREADSHEET_EXTS = new Set(["csv", "tsv", "xls", "xlsx", "ods"]);
 export const DOC_EXTS = new Set([
   "md",
   "markdown",
@@ -13,6 +12,15 @@ export const DOC_EXTS = new Set([
   "docx",
   "odt",
   "rtf",
+  "ppt",
+  "pptx",
+  "odp",
+  "epub",
+  "mobi",
+  "azw3",
+  "fb2",
+  "eml",
+  "msg",
 ]);
 export const IMAGE_EXTS = new Set([
   "png",
@@ -40,14 +48,16 @@ export const CODE_EXTS = new Set([
   "jsx",
   "tsx",
   "html",
+  "htm",
   "css",
   "json",
+  "jsonl",
   "xml",
   "yaml",
   "yml",
 ]);
 
-type FileLike = File | StirlingFileStub;
+type FileLike = Pick<File, "name"> & { type?: string };
 
 export function getFileDocVariant(ext: string, mime = ""): FileDocVariant {
   if (ext === "pdf" || mime === "application/pdf") return "pdf";

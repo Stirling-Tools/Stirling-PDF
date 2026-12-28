@@ -1,5 +1,12 @@
-import { useEffect, useState } from "react";
-import { Box } from "@mantine/core";
+import { ImageStage } from "@editor/components/viewer/nonpdf/ImageStage";
+import { readImagePages } from "@editor/components/viewer/nonpdf/imagePages";
+import { useFileContent } from "@editor/components/viewer/nonpdf/useFileContent";
+import {
+  ViewerLoading,
+  ViewerReadError,
+} from "@editor/components/viewer/nonpdf/ViewerMessage";
+
+const readPages = (file: File) => readImagePages(file);
 
 interface ImageViewerProps {
   file: File;
@@ -7,38 +14,10 @@ interface ImageViewerProps {
 }
 
 export function ImageViewer({ file, fileName }: ImageViewerProps) {
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    const url = URL.createObjectURL(file);
-    setObjectUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
+  const content = useFileContent(file, readPages);
+  if (content.status === "loading") return <ViewerLoading />;
+  if (content.status === "error") return <ViewerReadError />;
   return (
-    <Box
-      style={{
-        flex: 1,
-        overflow: "hidden",
-        background: "var(--mantine-color-gray-1)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      {objectUrl && (
-        <img
-          src={objectUrl}
-          alt={fileName}
-          draggable={false}
-          style={{
-            maxWidth: "100%",
-            maxHeight: "100%",
-            objectFit: "contain",
-            display: "block",
-          }}
-        />
-      )}
-    </Box>
+    <ImageStage pages={content.data} name={fileName} fileSize={file.size} />
   );
 }

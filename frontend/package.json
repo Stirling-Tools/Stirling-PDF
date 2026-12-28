@@ -84,7 +84,8 @@
     "signature_pad": "^5.0.4",
     "smol-toml": "^1.7.1",
     "tailwindcss": "^4.1.13",
-    "use-sync-external-store": "^1.6.0"
+    "use-sync-external-store": "^1.6.0",
+    "utif2": "^4.1.0"
   },
   "scripts": {
     "docs:sync": "tsx scripts/sync-portal-docs.mts",

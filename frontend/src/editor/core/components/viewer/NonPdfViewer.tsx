@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { ComicViewer } from "@editor/components/viewer/nonpdf/ComicViewer";
 import { CsvViewer } from "@editor/components/viewer/nonpdf/CsvViewer";
 import { HtmlViewer } from "@editor/components/viewer/nonpdf/HtmlViewer";
 import { ImageViewer } from "@editor/components/viewer/nonpdf/ImageViewer";
@@ -30,12 +31,7 @@ function FileContent({ file }: { file: File }) {
   const { t } = useTranslation();
   switch (detectNonPdfFileType(file)) {
     case "image":
-      return (
-        <>
-          <ViewerToolbar info={formatFileSize(file.size)} />
-          <ImageViewer file={file} fileName={file.name} />
-        </>
-      );
+      return <ImageViewer file={file} fileName={file.name} />;
     case "csv":
       return <CsvViewer file={file} isTsv={/\.tsv$/i.test(file.name)} />;
     case "json":
@@ -48,6 +44,8 @@ function FileContent({ file }: { file: File }) {
       return <TextViewer file={file} isMarkdown={false} />;
     case "html":
       return <HtmlViewer file={file} />;
+    case "comic":
+      return <ComicViewer file={file} />;
     default:
       return (
         <div className="nonpdf-view">

@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import JSZip from "jszip";
 import type { Page } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
@@ -41,6 +42,73 @@ test("code lines start at the same column whatever their number", async ({
     (await page.getByText(line, { exact: true }).boundingBox())?.x;
   await expect(page.getByText("row 11", { exact: true })).toBeVisible();
   expect(await left("row 11")).toBe(await left("row 0"));
+});
+
+for (const name of ["sample.tiff", "sample.svg", "sample.webp", "sample.cbz"]) {
+  test(`${name} shows as an image that zooms`, async ({ page }) => {
+    await open(page, name);
+    await expect(page.locator(".nonpdf-stage__frame").first()).toBeVisible();
+    const zoom = page.getByTestId("viewer-zoom-input");
+    const fitted = parseInt(await zoom.inputValue(), 10);
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect
+      .poll(async () => parseInt(await zoom.inputValue(), 10))
+      .toBeGreaterThan(fitted);
+    await zoom.fill("50");
+    await zoom.press("Enter");
+    await expect(zoom).toHaveValue("50%");
+    await page.getByRole("button", { name: "Rotate Left" }).click();
+    await expect(page.locator(".nonpdf-stage__image").first()).toHaveAttribute(
+      "style",
+      /rotate\(270deg\)/,
+    );
+  });
+}
+
+for (const name of ["sample.tiff", "sample.cbz"]) {
+  test(`${name} shows a thumbnail on hover`, async ({ page }) => {
+    await open(page, name);
+    await page.locator(".file-sidebar-file-item").hover();
+    const thumbnail = page.locator(".file-sidebar-thumb-img");
+    await expect(thumbnail).toHaveAttribute("src", /^data:image\/jpeg/);
+    await expect(thumbnail).toHaveJSProperty("complete", true);
+    await expect(thumbnail).not.toHaveJSProperty("naturalWidth", 0);
+  });
+}
+
+test("a comic scrolls through its pages, decoding only those nearby", async ({
+  page,
+}) => {
+  const zip = new JSZip();
+  for (let i = 1; i <= 20; i++) {
+    zip.file(`page${i}.png`, fixture("sample.png"));
+  }
+  await open(page, "long.cbz", await zip.generateAsync({ type: "nodebuffer" }));
+  const scroller = page.getByTestId("page-scroller");
+  const shown = (number: number) =>
+    scroller.getByRole("img", { name: `long.cbz, ${number} of 20` });
+  const pageNumber = page.getByLabel("Page number");
+  await expect(shown(1)).toBeInViewport();
+  await expect(pageNumber).toHaveValue("1");
+  await expect(shown(20)).toHaveCount(0);
+
+  await scroller.hover();
+  await page.mouse.wheel(0, 1500);
+  await expect(pageNumber).not.toHaveValue("1");
+  await expect(shown(6)).toBeInViewport();
+
+  await page.getByRole("button", { name: "Next Page" }).click();
+  await scroller.press("End");
+  await expect(pageNumber).toHaveValue("20");
+  await expect(shown(20)).toBeInViewport();
+  await expect(shown(1)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(shown(20)).toBeInViewport();
+
+  await pageNumber.fill("8");
+  await pageNumber.press("Enter");
+  await expect(shown(8)).toBeInViewport();
 });
 
 for (const name of ["clip.mp4", "schema.xsd", "style.xsl", "view.jsx"]) {

@@ -6,6 +6,8 @@
   min-height: 0;
   height: 100%;
   position: relative;
+  /* The page bar is fixed to this box, not the window. */
+  contain: layout;
 }
 
 /* Controls this viewer adds to the workbench bar, spaced as its own are. */
@@ -299,6 +301,52 @@ button.nonpdf-grid__header {
   min-width: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.nonpdf-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  /* Room for the page bar floating over the foot of the stage. */
+  padding-bottom: 3.5rem;
+  overflow: auto;
+  background: var(--c-surface-sunken);
+}
+.nonpdf-stage[data-pannable] {
+  cursor: grab;
+}
+.nonpdf-stage[data-panning] {
+  cursor: grabbing;
+}
+.nonpdf-stage__frame {
+  position: relative;
+  flex-shrink: 0;
+  margin: auto;
+}
+.nonpdf-stage__image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  /* A checkerboard, so transparent areas do not read as white. */
+  background: repeating-conic-gradient(
+      var(--c-surface) 0% 25%,
+      var(--c-hover) 0% 50%
+    )
+    50% / 16px 16px;
+}
+.nonpdf-pages {
+  position: relative;
+  flex-shrink: 0;
+  margin: 0 auto;
+}
+.nonpdf-pages__page {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  overflow: hidden;
+  background: var(--c-surface);
+  transform: translateX(-50%);
 }
 
 .nonpdf-frame {

@@ -15,7 +15,7 @@ import { useLazyThumbnail } from "@editor/hooks/useLazyThumbnail";
 import { useInViewport } from "@editor/hooks/useInViewport";
 import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
 import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
-import { formatFileSize, IMAGE_EXTENSIONS } from "@editor/utils/fileUtils";
+import { formatFileSize, supportsThumbnail } from "@editor/utils/fileUtils";
 import "@editor/components/shared/FileSidebarFileItem.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
@@ -355,8 +355,7 @@ export const FileItem = React.memo(function FileItem({
     ? t("fileSidebar.fileItem.closeViewer", "Close viewer")
     : t("fileSidebar.fileItem.openInViewer", "Open in viewer");
 
-  // Only use raster thumbnails for PDFs and images — everything else uses scalable SVG icons
-  const useRasterThumb = ext === "pdf" || IMAGE_EXTENSIONS.has(ext);
+  const useRasterThumb = supportsThumbnail(name);
   const itemRef = useRef<HTMLDivElement>(null);
   const isNearViewport = useInViewport(itemRef);
   const resolvedThumbnail = useLazyThumbnail(
