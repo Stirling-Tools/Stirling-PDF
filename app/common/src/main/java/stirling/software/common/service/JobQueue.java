@@ -229,7 +229,6 @@ public class JobQueue implements SmartLifecycle {
         }
     }
 
-    /** Jobs waiting right now. */
     public int getQueuedJobCount() {
         return jobQueue.size();
     }

@@ -1,18 +1,19 @@
 package stirling.software.SPDF.config;
 
+import java.io.IOException;
+
 import org.springframework.boot.webmvc.error.ErrorAttributes;
 import org.springframework.http.server.observation.DefaultServerRequestObservationConvention;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.multipart.MultipartException;
 
-import io.micrometer.common.KeyValue;
 import io.micrometer.common.KeyValues;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.RequiredArgsConstructor;
 
+import stirling.software.SPDF.exception.GlobalExceptionHandler;
 import stirling.software.common.util.FailureReason;
 
 /** Adds why a request failed to http.server.requests, next to its path and status. */
@@ -24,8 +25,7 @@ public class FailureReasonConvention extends DefaultServerRequestObservationConv
 
     @Override
     public KeyValues getLowCardinalityKeyValues(ServerRequestObservationContext context) {
-        return super.getLowCardinalityKeyValues(context)
-                .and(KeyValue.of("reason", reason(context).tag()));
+        return super.getLowCardinalityKeyValues(context).and("reason", reason(context).tag());
     }
 
     private FailureReason reason(ServerRequestObservationContext context) {
@@ -33,21 +33,22 @@ public class FailureReasonConvention extends DefaultServerRequestObservationConv
         if (context.getResponse() == null) {
             return FailureReason.NONE;
         }
-        HttpServletRequest request = context.getCarrier();
-        if (request.getAttribute(FailureReason.REQUEST_ATTRIBUTE) instanceof FailureReason known) {
-            return known;
-        }
-        FailureReason byStatus = FailureReason.ofStatus(context.getResponse().getStatus());
-        Throwable failure = context.getError();
-        if (failure == null) {
-            failure = errorAttributes.getError(new ServletWebRequest(request));
-        }
-        if (failure == null) {
-            return byStatus;
+        Throwable failure =
+                context.getError() != null
+                        ? context.getError()
+                        : errorAttributes.getError(new ServletWebRequest(context.getCarrier()));
+        if (isDisconnect(failure)) {
+            return FailureReason.DISCONNECTED;
         }
         FailureReason byFailure = FailureReason.of(failure);
-        return byFailure == FailureReason.ERROR && byStatus != FailureReason.NONE
-                ? byStatus
+        return byFailure == FailureReason.ERROR
+                ? FailureReason.ofStatus(context.getResponse().getStatus())
                 : byFailure;
+    }
+
+    // Other types, such as a database error, mean that a server of ours hung up and not the user
+    private static boolean isDisconnect(Throwable failure) {
+        return (failure instanceof IOException || failure instanceof MultipartException)
+                && GlobalExceptionHandler.clientDisconnectCause(failure) != null;
     }
 }

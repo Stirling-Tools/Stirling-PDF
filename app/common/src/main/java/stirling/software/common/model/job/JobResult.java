@@ -83,7 +83,7 @@ public class JobResult {
      */
     public void completeWithResult(Object result) {
         this.result = result;
-        markFinished("success");
+        finish("success");
     }
 
     /**
@@ -93,7 +93,7 @@ public class JobResult {
      */
     public void failWithError(String error) {
         this.error = error;
-        markFinished("error");
+        finish("error");
     }
 
     /**
@@ -103,20 +103,17 @@ public class JobResult {
      */
     public void completeWithFiles(List<ResultFile> resultFiles) {
         this.resultFiles = new ArrayList<>(resultFiles);
-        markFinished("success");
+        finish("success");
     }
 
-    // A worker can finish while the user cancels; synchronized so the job is still counted once
-    private synchronized void markFinished(String outcome) {
+    private void finish(String outcome) {
         boolean first = !complete;
-        completedAt = LocalDateTime.now();
         complete = true;
-        // A background job answers 200 before it runs, so its failures show up only here
+        completedAt = LocalDateTime.now();
+        // A background job answers 200 before it runs, so only this shows how it ended
         if (first && createdAt != null) {
-            Duration took = Duration.between(createdAt, completedAt);
-            // Negative if the clock was set back meanwhile, and a timer drops those
             Metrics.timer("stirling.jobs.finished", "outcome", outcome)
-                    .record(took.isNegative() ? Duration.ZERO : took);
+                    .record(Duration.between(createdAt, completedAt));
         }
     }
 

@@ -7,7 +7,6 @@ import java.time.Duration;
 import java.util.Properties;
 
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -33,7 +32,7 @@ import io.lettuce.core.cluster.ClusterTopologyRefreshOptions;
 import io.lettuce.core.metrics.MicrometerCommandLatencyRecorder;
 import io.lettuce.core.metrics.MicrometerOptions;
 import io.lettuce.core.resource.ClientResources;
-import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Metrics;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,19 +61,6 @@ public class ValkeyConnectionConfiguration {
 
     private final ApplicationProperties applicationProperties;
 
-    @Autowired(required = false)
-    private ClientResources clientResources;
-
-    /** Times every command, so a slow or failing Valkey shows up in the metrics. */
-    @Bean(destroyMethod = "shutdown")
-    @ConditionalOnProperty(name = "cluster.backplane", havingValue = "valkey")
-    static ClientResources valkeyClientResources(MeterRegistry registry) {
-        return ClientResources.builder()
-                .commandLatencyRecorder(
-                        new MicrometerCommandLatencyRecorder(registry, MicrometerOptions.create()))
-                .build();
-    }
-
     @Bean(destroyMethod = "destroy")
     @ConditionalOnProperty(name = "cluster.backplane", havingValue = "valkey")
     public LettuceConnectionFactory valkeyConnectionFactory() {
@@ -102,8 +88,7 @@ public class ValkeyConnectionConfiguration {
                         Duration.ofMillis(valkey.getCommandTimeoutMs()),
                         valkey.getPool(),
                         mode,
-                        Duration.ofMillis(valkey.getTopologyRefreshMs()),
-                        clientResources);
+                        Duration.ofMillis(valkey.getTopologyRefreshMs()));
 
         LettuceConnectionFactory factory =
                 switch (mode) {
@@ -354,8 +339,7 @@ public class ValkeyConnectionConfiguration {
             Duration commandTimeout,
             Valkey.Pool pool,
             Valkey.ValkeyMode mode,
-            Duration topologyRefresh,
-            ClientResources clientResources) {
+            Duration topologyRefresh) {
         LettuceClientConfiguration.LettuceClientConfigurationBuilder clientBuilder;
         if (pool.isEnabled()) {
             // poolConfig() MUST be called before useSsl(): the SSL sub-builder's static type is the
@@ -372,9 +356,13 @@ public class ValkeyConnectionConfiguration {
         if (clientName != null) {
             clientBuilder.clientName(clientName);
         }
-        if (clientResources != null) {
-            clientBuilder.clientResources(clientResources);
-        }
+        // Times every command, so a slow or failing Valkey shows up in the metrics.
+        clientBuilder.clientResources(
+                ClientResources.builder()
+                        .commandLatencyRecorder(
+                                new MicrometerCommandLatencyRecorder(
+                                        Metrics.globalRegistry, MicrometerOptions.create()))
+                        .build());
         if (mode == Valkey.ValkeyMode.CLUSTER) {
             // Must be ClusterClientOptions: spring-data filters on that type, and anything else
             // is dropped along with our topology refresh settings.

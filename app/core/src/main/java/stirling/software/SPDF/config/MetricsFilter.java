@@ -43,7 +43,9 @@ public class MetricsFilter extends OncePerRequestFilter {
 
             if (uri != null) {
                 HttpSession session = request.getSession(false);
-                String sessionId = (session != null) ? pseudonym(session.getId()) : "no-session";
+                // Hashed, as anyone holding the real id could use it to sign in
+                String sessionId =
+                        (session != null) ? DigestUtils.sha256Hex(session.getId()) : "no-session";
                 Counter counter =
                         Counter.builder("http.requests")
                                 .tag("session", sessionId)
@@ -54,11 +56,6 @@ public class MetricsFilter extends OncePerRequestFilter {
                 counter.increment();
             }
         }
-    }
-
-    // Tells sessions apart without putting a usable login session id in the metrics
-    private static String pseudonym(String sessionId) {
-        return DigestUtils.sha256Hex(sessionId).substring(0, 16);
     }
 
     private static String countedUri(HttpServletRequest request) {

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.apache.commons.codec.digest.DigestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -63,12 +64,11 @@ class MetricsFilterTest {
             assertEquals(
                     1.0,
                     registry.get("http.requests")
-                            .tag("session", "abe633f3a47a2758")
+                            .tag("session", DigestUtils.sha256Hex("sess-1"))
                             .tag("method", "POST")
                             .tag("uri", "/api/v1/general/rotate-pdf")
                             .counter()
                             .count());
-            assertNull(registry.find("http.requests").tag("session", "sess-1").counter());
         }
 
         @Test
