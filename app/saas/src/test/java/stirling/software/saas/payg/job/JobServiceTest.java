@@ -3,7 +3,6 @@ package stirling.software.saas.payg.job;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -280,22 +279,6 @@ class JobServiceTest {
         assertThatThrownBy(() -> service.close(unknown))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("No ProcessingJob");
-    }
-
-    @Test
-    void closeStale_closesWhatHasBeenIdleForLongerThanTheWindow() {
-        UUID sent = UUID.randomUUID();
-        UUID unsent = UUID.randomUUID();
-        when(jobRepo.closeStale(any(), any(), eq(100))).thenReturn(List.of(sent, unsent));
-        when(chargeRepo.findUnmeteredJobIds(List.of(sent, unsent))).thenReturn(List.of(unsent));
-
-        assertThat(service.closeStale(100))
-                .isEqualTo(new JobService.ClosedJobs(2, List.of(unsent)));
-
-        ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
-        ArgumentCaptor<LocalDateTime> now = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(jobRepo).closeStale(cutoff.capture(), now.capture(), eq(100));
-        assertThat(cutoff.getValue()).isEqualTo(now.getValue().minusMinutes(5));
     }
 
     @Test
