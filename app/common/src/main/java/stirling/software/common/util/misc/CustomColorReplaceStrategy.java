@@ -63,7 +63,7 @@ public class CustomColorReplaceStrategy extends ReplaceAndInvertColorStrategy {
         File file = Files.createTempFile("temp", getFileInput().getOriginalFilename()).toFile();
 
         // Transfer the content of the multipart file to the file
-        getFileInput().transferTo(file);
+        getFileInput().transferTo(file.getAbsoluteFile());
 
         try (PDDocument document = Loader.loadPDF(file)) {
 
