@@ -2,10 +2,8 @@ package stirling.software.SPDF.controller.api;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -112,9 +110,7 @@ public class SplitPdfByChaptersController {
         }
 
         try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            file.transferTo(sourceTempFile.getFile());
 
             List<Bookmark> bookmarks = new ArrayList<>();
             int totalPages;
@@ -249,9 +245,7 @@ public class SplitPdfByChaptersController {
         int from = range[0];
         int to = range[1];
         try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-            try (PdfDocument splitDoc = PageRangeExtractor.extract(sourceDocument, from, to)) {
-                splitDoc.save(splitTemp.getPath());
-            }
+            PageRangeExtractor.extractToFile(sourceDocument, from, to, splitTemp.getPath(), true);
             Path finalPath = splitTemp.getPath();
             TempFile metaTemp = null;
             try {

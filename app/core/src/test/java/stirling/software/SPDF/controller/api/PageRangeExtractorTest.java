@@ -45,4 +45,36 @@ class PageRangeExtractorTest {
                                     argThat(StorageOptions::reuseSourceFile)));
         }
     }
+
+    @Test
+    void writesBookmarkFreeRangeStraightFromTheSourceFile() throws Exception {
+        Path pdf = tempDir.resolve("source.pdf");
+        try (PDDocument doc = new PDDocument()) {
+            for (int i = 0; i < 5; i++) {
+                doc.addPage(new PDPage());
+            }
+            doc.save(pdf.toFile());
+        }
+        Path output = tempDir.resolve("output.pdf");
+
+        try (MockedStatic<PdfSplit> split = mockStatic(PdfSplit.class, CALLS_REAL_METHODS);
+                PdfDocument source = PdfDocument.open(pdf)) {
+            PageRangeExtractor.extractToFile(source, 1, 3, output, false);
+
+            split.verify(
+                    () ->
+                            PdfSplit.extractPageRangeToFile(
+                                    eq(pdf.toAbsolutePath()),
+                                    eq(1),
+                                    eq(3),
+                                    eq(output),
+                                    argThat(
+                                            options ->
+                                                    options.reuseSourceFile()
+                                                            && !options.durable())));
+        }
+        try (PdfDocument part = PdfDocument.open(output)) {
+            assertThat(part.pageCount()).isEqualTo(3);
+        }
+    }
 }

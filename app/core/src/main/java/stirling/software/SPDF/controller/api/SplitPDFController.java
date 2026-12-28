@@ -2,10 +2,8 @@ package stirling.software.SPDF.controller.api;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -69,9 +67,9 @@ public class SplitPDFController {
         TempFile outputTempFile = new TempFile(tempFileManager, ".zip");
         try {
             try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-                try (InputStream in = file.getInputStream()) {
-                    Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
+                // transferTo moves the container's spooled upload instead of copying it a second
+                // time into the temp dir.
+                file.transferTo(sourceTempFile.getFile());
 
                 int totalPages;
                 List<Integer> pageNumbers;
@@ -122,14 +120,17 @@ public class SplitPDFController {
             File source, List<Integer> pageNumbers, String baseFilename, ZipOutputStream zipOut)
             throws IOException {
         try (PdfDocument sourceDoc = PdfDocument.open(source.toPath())) {
+            boolean preserveBookmarks = !sourceDoc.bookmarks().isEmpty();
             int previousPageNumber = 0;
             for (int splitIndex = 0; splitIndex < pageNumbers.size(); splitIndex++) {
                 int splitPoint = pageNumbers.get(splitIndex);
                 try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-                    try (PdfDocument splitDoc =
-                            PageRangeExtractor.extract(sourceDoc, previousPageNumber, splitPoint)) {
-                        splitDoc.save(splitTemp.getPath());
-                    }
+                    PageRangeExtractor.extractToFile(
+                            sourceDoc,
+                            previousPageNumber,
+                            splitPoint,
+                            splitTemp.getPath(),
+                            preserveBookmarks);
                     writeEntry(zipOut, baseFilename, splitIndex + 1, splitTemp.getPath());
                 }
                 previousPageNumber = splitPoint + 1;
