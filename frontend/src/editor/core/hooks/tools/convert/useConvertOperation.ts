@@ -98,7 +98,13 @@ export const buildConvertFormData = (
   } = requestParameters;
 
   selectedFiles.forEach((file) => {
-    formData.append("fileInput", file);
+    if (fromExtension === "markdown") {
+      // The Markdown endpoint rejects any file name that does not end in .md.
+      const name = file.name.replace(/\.markdown$/i, ".md");
+      formData.append("fileInput", file, name);
+    } else {
+      formData.append("fileInput", file);
+    }
   });
 
   if (isImageFormat(toExtension)) {
