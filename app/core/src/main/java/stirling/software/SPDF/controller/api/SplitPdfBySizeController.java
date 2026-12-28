@@ -41,7 +41,6 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
-import stirling.software.jpdfium.PdfSplit;
 
 @GeneralApi
 @Slf4j
@@ -192,7 +191,7 @@ public class SplitPdfBySizeController {
             throws IOException {
         int from = range[0];
         int to = range[range.length - 1];
-        try (PdfDocument split = PdfSplit.extractPageRange(sourceDoc, from, to)) {
+        try (PdfDocument split = PageRangeExtractor.extract(sourceDoc, from, to)) {
             split.save(outputPath);
         }
     }
@@ -256,7 +255,7 @@ public class SplitPdfBySizeController {
 
     private long saveRange(PdfDocument sourceDoc, int from, int to, File output)
             throws IOException {
-        try (PdfDocument split = PdfSplit.extractPageRange(sourceDoc, from, to)) {
+        try (PdfDocument split = PageRangeExtractor.extract(sourceDoc, from, to)) {
             split.save(output.toPath());
         }
         return output.length();

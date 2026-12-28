@@ -47,7 +47,6 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
-import stirling.software.jpdfium.PdfSplit;
 
 @GeneralApi
 @Slf4j
@@ -250,7 +249,7 @@ public class SplitPdfByChaptersController {
         int from = range[0];
         int to = range[1];
         try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-            try (PdfDocument splitDoc = PdfSplit.extractPageRange(sourceDocument, from, to)) {
+            try (PdfDocument splitDoc = PageRangeExtractor.extract(sourceDocument, from, to)) {
                 splitDoc.save(splitTemp.getPath());
             }
             Path finalPath = splitTemp.getPath();
