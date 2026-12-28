@@ -67,7 +67,7 @@ public class JobController {
         // Sticky-410 must run before user-auth: a 403 here would leak job existence and defeat
         // LB re-routing. The owner node is where the real auth check should happen.
         JobResult result = findJob(jobId);
-        Optional<ResponseEntity<?>> peerOwned = guardMissing(result, jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardUnlessShared(result, jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
         }
@@ -100,7 +100,7 @@ public class JobController {
     @Operation(summary = "Get job result")
     public ResponseEntity<?> getJobResult(@PathVariable("jobId") String jobId) {
         JobResult result = findJob(jobId);
-        Optional<ResponseEntity<?>> peerOwned = guardMissing(result, jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardUnlessShared(result, jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
         }
@@ -249,7 +249,7 @@ public class JobController {
     @Operation(summary = "Get job result files")
     public ResponseEntity<?> getJobFiles(@PathVariable("jobId") String jobId) {
         JobResult result = findJob(jobId);
-        Optional<ResponseEntity<?>> peerOwned = guardMissing(result, jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardUnlessShared(result, jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
         }
@@ -295,7 +295,7 @@ public class JobController {
             }
 
             JobResult job = findJob(jobKey);
-            Optional<ResponseEntity<?>> notOwner = guardMissing(job, jobKey);
+            Optional<ResponseEntity<?>> notOwner = guardUnlessShared(job, jobKey);
             if (notOwner.isPresent()) {
                 return notOwner.get();
             }
@@ -353,7 +353,7 @@ public class JobController {
             }
 
             JobResult job = findJob(jobKey);
-            Optional<ResponseEntity<?>> notOwner = guardMissing(job, jobKey);
+            Optional<ResponseEntity<?>> notOwner = guardUnlessShared(job, jobKey);
             if (notOwner.isPresent()) {
                 return notOwner.get();
             }
@@ -422,8 +422,9 @@ public class JobController {
                 .orElse(null);
     }
 
-    private Optional<ResponseEntity<?>> guardMissing(JobResult found, String jobId) {
-        return found != null ? Optional.empty() : guardNonOwner(jobId);
+    private Optional<ResponseEntity<?>> guardUnlessShared(JobResult found, String jobId) {
+        boolean shared = found != null && taskManager.getJobResult(jobId) == null;
+        return shared ? Optional.empty() : guardNonOwner(jobId);
     }
 
     /**

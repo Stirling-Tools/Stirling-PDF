@@ -202,7 +202,9 @@ class JobControllerOwnershipTest {
         switch (endpoint) {
             case DOWNLOAD_FILE, GET_FILE_METADATA ->
                     when(taskManager.findJobKeyByFileId(FILE_ID)).thenReturn(JOB_ID);
-            case GET_JOB_RESULT, GET_JOB_STATUS, GET_JOB_FILES ->
+            case GET_JOB_RESULT ->
+                    when(taskManager.getJobResult(JOB_ID)).thenReturn(completedJobWithFile());
+            case GET_JOB_STATUS, GET_JOB_FILES ->
                     when(taskManager.getJobResult(JOB_ID)).thenReturn(null);
             case CANCEL_JOB -> {
                 when(jobQueue.isJobQueued(JOB_ID)).thenReturn(false);

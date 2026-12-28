@@ -455,8 +455,10 @@ public class TaskManager {
             jobStore.put(toEntry(jobId, result), Duration.ofMinutes(jobResultExpiryMinutes));
         } catch (RuntimeException ex) {
             log.warn("JobStore write-through failed for job {}: {}", jobId, ex.getMessage());
-            // Until it succeeds, other nodes still see this job as running
-            cleanupExecutor.schedule(() -> writeThrough(jobId, result), 5, TimeUnit.SECONDS);
+            if (result.isComplete() && !cleanupExecutor.isShutdown()) {
+                // Until it succeeds, other nodes still see this job as running
+                cleanupExecutor.schedule(() -> writeThrough(jobId, result), 5, TimeUnit.SECONDS);
+            }
         }
     }
 

@@ -574,7 +574,7 @@ class PolicyControllerTest {
                             Instant.now(),
                             null,
                             List.of("output"),
-                            Map.of("policyId", "pipeline", "externalOutput", "false")),
+                            Map.of("policyId", "pipeline")),
                     Duration.ofMinutes(5));
 
             assertThat(controller.status("alice:run").getStatusCode()).isEqualTo(HttpStatus.OK);
