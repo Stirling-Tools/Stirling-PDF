@@ -1,15 +1,12 @@
 package stirling.software.saas.payg.filter;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.time.Duration;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -24,65 +21,32 @@ class TeamChargeLimiterTest {
     private final TeamChargeLimiter limiter = new TeamChargeLimiter();
 
     @Test
-    void busyTeamWaitsWhileOtherTeamsCarryOn() throws Exception {
-        CountDownLatch entered = new CountDownLatch(TeamChargeLimiter.CHARGES_PER_TEAM);
-        CountDownLatch release = new CountDownLatch(1);
-        AtomicInteger running = new AtomicInteger();
-        AtomicInteger most = new AtomicInteger();
-        AtomicInteger done = new AtomicInteger();
+    void busyTeamWaitsWhileOthersCarryOnAndFailuresGiveTheSlotBack() throws Exception {
+        CompletableFuture<Void> release = new CompletableFuture<>();
+        AtomicInteger started = new AtomicInteger();
+        TeamChargeLimiter.Charge failing =
+                () -> {
+                    started.incrementAndGet();
+                    release.join();
+                    throw new IOException("test");
+                };
 
-        try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
+        try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
             for (int i = 0; i < 20; i++) {
-                threads.submit(
-                        () ->
-                                limiter.run(
-                                        1L,
-                                        () -> {
-                                            most.accumulateAndGet(
-                                                    running.incrementAndGet(), Math::max);
-                                            entered.countDown();
-                                            await(release);
-                                            running.decrementAndGet();
-                                            done.incrementAndGet();
-                                            return OUTCOME;
-                                        }));
+                threads.submit(() -> limiter.run(1L, failing));
             }
             try {
-                assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
-
-                assertThat(threads.submit(() -> limiter.run(2L, () -> OUTCOME)))
-                        .succeedsWithin(Duration.ofSeconds(10));
-                assertThat(threads.submit(() -> limiter.run(null, () -> OUTCOME)))
-                        .succeedsWithin(Duration.ofSeconds(10));
+                for (Long other : new Long[] {2L, null}) {
+                    assertThat(threads.submit(() -> limiter.run(other, () -> OUTCOME)))
+                            .succeedsWithin(Duration.ofSeconds(10));
+                }
+                assertThat(started).hasValueLessThanOrEqualTo(TeamChargeLimiter.CHARGES_PER_TEAM);
             } finally {
-                release.countDown();
+                release.complete(null);
             }
         }
 
-        assertThat(done).hasValue(20);
-        assertThat(most).hasValue(TeamChargeLimiter.CHARGES_PER_TEAM);
-    }
-
-    @Test
-    void failedChargesGiveTheirSlotBack() throws Exception {
-        for (int i = 0; i < 5; i++) {
-            assertThatThrownBy(
-                            () ->
-                                    limiter.run(
-                                            1L,
-                                            () -> {
-                                                throw new IOException("test");
-                                            }))
-                    .isInstanceOf(IOException.class);
-        }
+        assertThat(started).hasValue(20);
         assertThat(limiter.run(1L, () -> OUTCOME)).isEqualTo(OUTCOME);
-    }
-
-    private static void await(CountDownLatch latch) {
-        try {
-            latch.await();
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

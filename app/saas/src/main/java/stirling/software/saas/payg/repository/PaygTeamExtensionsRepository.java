@@ -1,35 +1,29 @@
 package stirling.software.saas.payg.repository;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import jakarta.persistence.LockModeType;
+
 import stirling.software.saas.payg.policy.PaygTeamExtensions;
 
-public interface PaygTeamExtensionsRepository
-        extends JpaRepository<PaygTeamExtensions, Long>, PaygTeamExtensionsLock {
+public interface PaygTeamExtensionsRepository extends JpaRepository<PaygTeamExtensions, Long> {
 
     Optional<PaygTeamExtensions> findByStripeCustomerId(String stripeCustomerId);
 
+    /** Reads only the override: an entity loaded before a charge locks its row could be stale. */
+    @Query("SELECT e.pricingPolicyId FROM PaygTeamExtensions e WHERE e.teamId = :teamId")
+    Optional<Long> findPricingPolicyId(@Param("teamId") Long teamId);
+
     /**
-     * Takes {@code units} from the current term in one statement, or changes nothing and returns 0.
-     * Run it last: the row stays locked until commit.
+     * Serialises concurrent charges for one team so the per-job {@code free_units_consumed} split
+     * is exact: without the lock two simultaneous jobs both draw the same remaining free unit.
      */
-    @Modifying(flushAutomatically = true)
-    @Query(
-            "UPDATE PaygTeamExtensions e SET e.freeUnitsRemaining = e.freeUnitsRemaining - :units,"
-                    + " e.version = COALESCE(e.version, 0) + 1, e.updatedAt = local datetime"
-                    + " WHERE e.teamId = :teamId AND e.freeUnitsRemaining >= :units"
-                    + " AND e.freeUnitsGranted = :granted AND e.freeUnitsPeriodStart = :start"
-                    + " AND e.freeUnitsPeriodEnd = :end")
-    int drawFreeUnits(
-            @Param("teamId") Long teamId,
-            @Param("units") long units,
-            @Param("granted") long granted,
-            @Param("start") LocalDateTime start,
-            @Param("end") LocalDateTime end);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM PaygTeamExtensions e WHERE e.teamId = :teamId")
+    Optional<PaygTeamExtensions> findByIdForUpdate(@Param("teamId") Long teamId);
 }

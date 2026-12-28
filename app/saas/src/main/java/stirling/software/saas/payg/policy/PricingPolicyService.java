@@ -240,10 +240,7 @@ public class PricingPolicyService {
     }
 
     private PricingPolicy loadEffectivePolicy(Long teamId) {
-        Optional<Long> overrideId =
-                teamExtensionsRepository
-                        .findById(teamId)
-                        .map(PaygTeamExtensions::getPricingPolicyId);
+        Optional<Long> overrideId = teamExtensionsRepository.findPricingPolicyId(teamId);
         if (overrideId.isPresent()) {
             Long id = overrideId.get();
             Optional<PricingPolicy> override = policyRepository.findById(id);
