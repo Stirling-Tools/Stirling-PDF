@@ -93,7 +93,7 @@ class StaleJobPostgresTest {
 
     @Test
     void closesIdleJobsAndReturnsOnlyUnsentOnesOfSubscribedTeams() {
-        UUID busy = job(1, 4);
+        UUID busy = job(1, 0);
         UUID unsent = job(1, 6);
         UUID sent = job(1, 6);
         UUID failed = job(1, 6);
