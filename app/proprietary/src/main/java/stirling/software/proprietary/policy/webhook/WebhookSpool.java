@@ -57,7 +57,7 @@ public class WebhookSpool {
         return target;
     }
 
-    public static String spoolName(String filename) {
+    static String spoolName(String filename) {
         return UUID.randomUUID().toString().replace("-", "") + "-" + sanitize(filename);
     }
 

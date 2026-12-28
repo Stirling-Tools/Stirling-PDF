@@ -128,25 +128,18 @@ public class WebhookInputSource implements InputSource {
         return work;
     }
 
-    /** Same claim and clean-up rules as the local spool; the claim decides which node runs it. */
-    private List<ResolvedInput> resolveShared(String webhookId, ResolveContext ctx)
-            throws IOException {
+    /** The ledger claim decides which node runs a delivery. */
+    private List<ResolvedInput> resolveShared(String webhookId, ResolveContext ctx) {
         List<Delivery> present = sharedSpool.list(webhookId);
-        ctx.reportPresent(present.stream().map(d -> sharedIdentity(webhookId, d)).toList());
+        ctx.reportPresent(present.stream().map(WebhookInputSource::sharedIdentity).toList());
 
         List<ResolvedInput> work = new ArrayList<>();
         for (Delivery delivery : present) {
-            if (!readinessChecker.isNameAllowed(delivery.name())) {
-                continue;
-            }
-            String identity = sharedIdentity(webhookId, delivery);
+            String identity = sharedIdentity(delivery);
             // A delivery never changes once stored, so its file id is its version.
-            if (!ctx.claim(identity, delivery.fileId(), null)) {
-                // Already processed, but its removal failed or never ran. A refused claim alone
-                // proves nothing: this sweep may have been asked for another file only.
-                if (ctx.settledDoneHere(identity) && ctx.allSettledDone(identity)) {
-                    removeShared(webhookId, delivery);
-                }
+            String gate = delivery.fileId();
+            if (!readinessChecker.isNameAllowed(delivery.name())
+                    || !ctx.claim(identity, gate, null)) {
                 continue;
             }
             work.add(
@@ -154,28 +147,17 @@ public class WebhookInputSource implements InputSource {
                             PolicyInputs.of(List.of(new DeliveryResource(sharedSpool, delivery))),
                             identity,
                             success -> {
-                                ctx.settle(identity, delivery.fileId(), null, success);
+                                ctx.settle(identity, gate, null, success);
                                 if (success && ctx.allSettledDone(identity)) {
-                                    removeShared(webhookId, delivery);
+                                    sharedSpool.remove(webhookId, delivery);
                                 }
                             }));
         }
         return work;
     }
 
-    private void removeShared(String webhookId, Delivery delivery) {
-        try {
-            sharedSpool.remove(webhookId, delivery);
-        } catch (RuntimeException e) {
-            log.warn(
-                    "Could not remove consumed webhook delivery {}: {}",
-                    delivery.name(),
-                    e.getMessage());
-        }
-    }
-
-    private static String sharedIdentity(String webhookId, Delivery delivery) {
-        return "webhook:" + webhookId + "/" + delivery.name();
+    private static String sharedIdentity(Delivery delivery) {
+        return "webhook:" + delivery.name();
     }
 
     @RequiredArgsConstructor
@@ -201,16 +183,6 @@ public class WebhookInputSource implements InputSource {
         @Override
         public String getDescription() {
             return "webhook delivery " + delivery.name();
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof DeliveryResource that && delivery.equals(that.delivery);
-        }
-
-        @Override
-        public int hashCode() {
-            return delivery.hashCode();
         }
     }
 

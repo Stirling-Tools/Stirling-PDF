@@ -38,6 +38,9 @@ import stirling.software.common.cluster.RateLimitStore.RateLimitDecision;
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.webhook.SharedWebhookSpool;
+import stirling.software.proprietary.policy.webhook.SharedWebhookSpool.Delivery;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The {@code @EnabledIf} Docker probe must stay: without it {@code @Testcontainers} throws {@code
@@ -519,49 +522,39 @@ class LiveValkeyIntegrationTest {
     }
 
     @Test
-    void webhookSpool_deliveryStoredOnOneNodeIsProcessedOnAnother(@TempDir Path dir)
-            throws IOException {
+    void webhookDeliveryStoredOnOneNodeIsReadOnAnother(@TempDir Path dir) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
         LocalDiskFileStore files = new LocalDiskFileStore(dir.toString());
-        var json = new tools.jackson.databind.ObjectMapper();
-        ValkeyWebhookSpool a = new ValkeyWebhookSpool(templateA, files, json);
-        ValkeyWebhookSpool b = new ValkeyWebhookSpool(templateB, files, json);
-        String webhookId = "livewebhookid1234";
+        SharedWebhookSpool a = new SharedWebhookSpool(templateA, files, mapper);
+        SharedWebhookSpool b = new SharedWebhookSpool(templateB, files, mapper);
 
-        var delivery = a.store(webhookId, "doc.pdf", "data".getBytes());
-        a.store(webhookId, "doc.pdf", "more".getBytes());
-        assertEquals(2, b.list(webhookId).size());
+        Delivery delivery = a.store("hook", "doc.pdf", "data".getBytes());
+        assertEquals(List.of(delivery), b.list("hook"));
         try (InputStream in = b.open(delivery)) {
             assertEquals("data", new String(in.readAllBytes()));
         }
-        assertTrue(templateA.getExpire("stirling:webhook:" + webhookId) > 0);
+        assertTrue(templateA.getExpire("stirling:webhook:hook") > 0);
 
-        b.remove(webhookId, delivery);
-        assertEquals(1, a.list(webhookId).size());
+        b.remove("hook", delivery);
+        assertTrue(a.list("hook").isEmpty());
         assertThrows(IOException.class, () -> a.open(delivery));
     }
 
     @Test
-    void webhookSpool_eachDeliveryExpiresOnItsOwnAge(@TempDir Path dir) throws IOException {
+    void anOldWebhookDeliveryIsDroppedWithItsFile(@TempDir Path dir) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
         LocalDiskFileStore files = new LocalDiskFileStore(dir.toString());
-        var json = new tools.jackson.databind.ObjectMapper();
-        ValkeyWebhookSpool spool = new ValkeyWebhookSpool(templateA, files, json);
-        String webhookId = "livewebhookid5678";
-
-        var old = spool.store(webhookId, "old.pdf", "old".getBytes());
-        var aged =
-                new SharedWebhookSpool.Delivery(
-                        old.name(),
-                        old.fileId(),
-                        old.size(),
-                        old.storedAt() - Duration.ofDays(2).toMillis() - 1000);
+        SharedWebhookSpool spool = new SharedWebhookSpool(templateA, files, mapper);
+        Delivery recent = spool.store("busy-hook", "new.pdf", "new".getBytes());
+        Delivery stored = spool.store("busy-hook", "old.pdf", "old".getBytes());
+        Delivery old = new Delivery(stored.name(), stored.fileId(), stored.size(), 0);
         templateA
                 .opsForHash()
-                .put("stirling:webhook:" + webhookId, old.name(), json.writeValueAsString(aged));
-        var recent = spool.store(webhookId, "new.pdf", "new".getBytes());
+                .put("stirling:webhook:busy-hook", old.name(), mapper.writeValueAsString(old));
 
-        assertEquals(List.of(recent), spool.list(webhookId));
-        assertThrows(IOException.class, () -> spool.open(old));
-        assertEquals(1, templateA.opsForHash().size("stirling:webhook:" + webhookId));
+        assertEquals(List.of(recent), spool.list("busy-hook"));
+        assertFalse(files.exists(old.fileId()));
+        assertEquals(1, templateA.opsForHash().size("stirling:webhook:busy-hook"));
     }
 
     @Test

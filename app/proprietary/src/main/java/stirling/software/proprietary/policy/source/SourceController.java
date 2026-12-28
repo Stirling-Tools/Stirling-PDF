@@ -1,5 +1,6 @@
 package stirling.software.proprietary.policy.source;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -123,16 +124,14 @@ public class SourceController {
     public ResponseEntity<Source> save(@RequestBody Source source) {
         requireSourceEditingAllowed();
         requireNotEditor(source.id(), source.type());
-        Source stored =
-                source.id() == null || source.id().isBlank()
-                        ? null
-                        : sourceStore.get(source.id()).orElse(null);
-        boolean isCreate = stored == null;
-        Source claimed = resolveOwnership(source);
+        Source stored = storedVersionOf(source);
+        // A source that becomes a webhook gets a new id and secret too.
+        boolean isCreate = stored == null || !stored.type().equals(source.type());
+        Source owned = withStoredSecrets(resolveOwnership(source));
         if (!isCreate) {
-            requireOwnWebhookId(source, stored);
+            owned = withStoredWebhookId(owned, stored);
         }
-        Source owned = withPreparedOptions(withStoredSecrets(claimed), isCreate);
+        owned = withPreparedOptions(owned, isCreate);
         try {
             validateConfig(owned);
         } catch (FolderAccessDeniedException e) {
@@ -277,20 +276,21 @@ public class SourceController {
                 .validate(source.toOutputSpec());
     }
 
-    /** Deliveries are found by webhook id alone, so a source may only ever hold its own. */
-    private static void requireOwnWebhookId(Source incoming, Source stored) {
+    private Source storedVersionOf(Source source) {
+        String id = source.id();
+        return id == null || id.isBlank() ? null : sourceStore.get(id).orElse(null);
+    }
+
+    /** Deliveries are found by webhook id alone, so a webhook always keeps the one it was given. */
+    private static Source withStoredWebhookId(Source incoming, Source stored) {
         if (!WEBHOOK_TYPE.equals(incoming.type())) {
-            return;
+            return incoming;
         }
-        Object id = incoming.options().get(WebhookConfig.WEBHOOK_ID_OPTION);
-        if (id == null || id.toString().isBlank()) {
-            return; // A new one is assigned
-        }
-        if (!WEBHOOK_TYPE.equals(stored.type())
-                || !id.equals(stored.options().get(WebhookConfig.WEBHOOK_ID_OPTION))) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "A webhook's id is assigned by the server");
-        }
+        Map<String, Object> options = new LinkedHashMap<>(incoming.options());
+        options.put(
+                WebhookConfig.WEBHOOK_ID_OPTION,
+                stored.options().get(WebhookConfig.WEBHOOK_ID_OPTION));
+        return withOptions(incoming, options);
     }
 
     private Source withPreparedOptions(Source source, boolean isCreate) {

@@ -163,35 +163,19 @@ class SourceControllerTest {
     }
 
     @Test
-    void aWebhookKeepsItsOwnIdAndCannotTakeAnother() {
+    void aWebhookIdAlwaysComesFromTheServer() {
         Source mine = webhookController.save(webhook(null, Map.of())).getBody();
-        Source other = webhookController.save(webhook(null, Map.of())).getBody();
-        Object otherId = other.options().get("webhookId");
-
-        assertEquals(
-                mine.options().get("webhookId"),
-                webhookController
-                        .save(webhook(mine.id(), mine.options()))
-                        .getBody()
-                        .options()
-                        .get("webhookId"));
-
-        Map<String, Object> taken = Map.of("webhookId", otherId, "signingSecret", "mine");
         Source folder = sourceStore.save(folderSource());
-        for (String id : List.of(mine.id(), folder.id())) {
-            ResponseStatusException ex =
-                    assertThrows(
-                            ResponseStatusException.class,
-                            () -> webhookController.save(webhook(id, taken)));
-            assertEquals(400, ex.getStatusCode().value());
-        }
-        assertNotEquals(
-                otherId,
-                webhookController
-                        .save(webhook("not-stored-yet", taken))
-                        .getBody()
-                        .options()
-                        .get("webhookId"));
+        Map<String, Object> chosen =
+                Map.of("webhookId", "chosen-by-the-caller", "signingSecret", "mine");
+
+        assertEquals(mine.options().get("webhookId"), savedWebhookId(mine.id(), chosen));
+        assertNotEquals("chosen-by-the-caller", savedWebhookId(folder.id(), chosen));
+        assertNotEquals("chosen-by-the-caller", savedWebhookId("not-stored-yet", chosen));
+    }
+
+    private Object savedWebhookId(String id, Map<String, Object> options) {
+        return webhookController.save(webhook(id, options)).getBody().options().get("webhookId");
     }
 
     private static Source webhook(String id, Map<String, Object> options) {

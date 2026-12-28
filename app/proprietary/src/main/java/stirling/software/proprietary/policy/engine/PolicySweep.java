@@ -98,18 +98,6 @@ final class PolicySweep implements ResolveContext {
     }
 
     @Override
-    public synchronized boolean settledDoneHere(String identity) {
-        // The sweep's own snapshot rules out most files; only a DONE one is worth a fresh read.
-        ClaimState seen = prefetched.get(identity);
-        if (prefetchedIdentities.contains(identity)
-                && (seen == null || seen.status() != ProcessedFileStatus.DONE)) {
-            return false;
-        }
-        ClaimState state = ledger.statesFor(policyId, List.of(identity)).get(identity);
-        return state != null && state.status() == ProcessedFileStatus.DONE;
-    }
-
-    @Override
     public synchronized void reportPresent(Collection<String> identities) {
         if (kind != SweepKind.LIGHT) {
             present.addAll(identities);
