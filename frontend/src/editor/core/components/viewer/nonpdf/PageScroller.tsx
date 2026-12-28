@@ -13,6 +13,7 @@ import {
   layOutPages,
   PAGE_GAP,
   pageAt,
+  type PageLayout,
 } from "@editor/components/viewer/nonpdf/pageLayout";
 import {
   useDragPan,
@@ -46,6 +47,7 @@ export function PageScroller({ pages, name, fileSize }: ImageStageProps) {
   const { panning, startPan } = useDragPan();
   /** What sits at the top of the window: a page, and how far down it. */
   const anchor = useRef({ index: 0, fraction: 0 });
+  const placedLayout = useRef<PageLayout | null>(null);
 
   const { scales, layout } = useMemo(() => {
     const [typical = ASSUMED_PAGE] = naturals.values();
@@ -72,7 +74,16 @@ export function PageScroller({ pages, name, fileSize }: ImageStageProps) {
     const stage = stageRef.current;
     if (!stage) return;
     const { index, fraction } = anchor.current;
+    const placed = placedLayout.current;
+    placedLayout.current = layout;
     if (index === 0 && fraction === 0) return;
+    // Setting scrollTop cancels a smooth scroll in progress, so leave it alone
+    // when the anchor page has not moved.
+    if (
+      placed?.tops[index] === layout.tops[index] &&
+      placed.sizes[index].height === layout.sizes[index].height
+    )
+      return;
     stage.scrollTop =
       layout.tops[index] + fraction * layout.sizes[index].height;
   }, [layout]);
