@@ -241,6 +241,12 @@ def test_run_of_signs_is_not_exponential(scanner: ArithmeticScanner) -> None:
     assert time.process_time() - start < 1
 
 
+def test_long_gap_after_result_is_not_quadratic(scanner: ArithmeticScanner) -> None:
+    start = time.process_time()
+    assert len(scanner.scan(page=0, text="1 + 1 = 3 ×" + " " * 50_000)) == 1
+    assert time.process_time() - start < 1
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -251,6 +257,8 @@ def test_run_of_signs_is_not_exponential(scanner: ArithmeticScanner) -> None:
         "50 / 200 = 25%",
         "10 + 15 = 100/4",
         "100 + 100 = 200 / 2 × (1 + 1)",
+        "100 + 100 = 200 / 2 × ((1 + 1))",
+        "100 + 100 = 200 / 2 × ( -(1 - 3))",
         "100 / 7 = 14.3",
         "200 / 3 = 67",
         "£100 / 3 + £50 = £83",

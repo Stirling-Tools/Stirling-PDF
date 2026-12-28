@@ -43,8 +43,9 @@ _TOTAL_THEN_ADDENDS = re.compile(
     re.IGNORECASE,
 )
 
-# The result goes on in a way _RHS can't read ("= 25%", "= 100/4", "= 200 / 2 × (1 + 1)")
-_UNREAD_RESULT = re.compile(r"[ \t]*(?:%|[+\-−×*÷/][ \t]*\(?[ \t]*[-−£$€¥]*\d)")
+# The result goes on in a way _RHS can't read ("= 25%", "= 100/4", "= 200 / 2 × ((1 + 1))").
+# One class between the operator and the digit: adjacent runs that both match spaces backtrack quadratically.
+_UNREAD_RESULT = re.compile(r"[ \t]*(?:%|[+\-−×*÷/][ \t(\-−£$€¥]*\d)")
 
 _OPERATOR_CHARS = frozenset("+-−×*÷/")
 _OPERAND_END_CHARS = frozenset("0123456789)]%£$€¥")
