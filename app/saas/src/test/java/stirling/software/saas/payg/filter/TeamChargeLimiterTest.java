@@ -47,13 +47,16 @@ class TeamChargeLimiterTest {
                                             return OUTCOME;
                                         }));
             }
-            assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+            try {
+                assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
 
-            assertThat(threads.submit(() -> limiter.run(2L, () -> OUTCOME)))
-                    .succeedsWithin(Duration.ofSeconds(10));
-            assertThat(threads.submit(() -> limiter.run(null, () -> OUTCOME)))
-                    .succeedsWithin(Duration.ofSeconds(10));
-            release.countDown();
+                assertThat(threads.submit(() -> limiter.run(2L, () -> OUTCOME)))
+                        .succeedsWithin(Duration.ofSeconds(10));
+                assertThat(threads.submit(() -> limiter.run(null, () -> OUTCOME)))
+                        .succeedsWithin(Duration.ofSeconds(10));
+            } finally {
+                release.countDown();
+            }
         }
 
         assertThat(done).hasValue(20);
