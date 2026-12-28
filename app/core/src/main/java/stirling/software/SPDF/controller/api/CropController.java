@@ -275,7 +275,7 @@ public class CropController {
         TempFile spooled = tempFileManager.createManagedTempFile(PDF_EXTENSION);
         try {
             // transferTo moves the container's spooled upload instead of copying it a second time.
-            request.getFileInput().transferTo(spooled.getFile());
+            request.getFileInput().transferTo(spooled.getFile().getAbsoluteFile());
             return spooled.getFile();
         } catch (IOException | RuntimeException e) {
             tempFileManager.deleteTempFile(spooled.getFile());
