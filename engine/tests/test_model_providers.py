@@ -96,6 +96,28 @@ def test_json_schema_is_used_where_the_model_supports_it() -> None:
     assert not isinstance(structured_output([_Answer], model=model, chat_provider="custom"), NativeOutput)
 
 
+@pytest.mark.usefixtures("credentials")
+@pytest.mark.parametrize(
+    ("model_name", "native"),
+    [
+        ("anthropic:claude-haiku-5-5", True),
+        ("bedrock:eu.anthropic.claude-haiku-5-5", True),
+        ("openai:gpt-6.1-sol", True),
+        ("google:gemini-2.5-flash", False),
+        ("groq:openai/gpt-oss-120b", False),
+    ],
+)
+def test_an_agent_with_tools_uses_json_schema_only_where_both_are_allowed(
+    monkeypatch: pytest.MonkeyPatch, app_settings: AppSettings, model_name: str, native: bool
+) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "key")
+    output = structured_output(
+        [_Answer], model=_build_model(model_name), chat_provider=app_settings.provider_of(model_name)
+    )
+
+    assert isinstance(output, NativeOutput) is native
+
+
 @pytest.mark.anyio
 async def test_a_model_without_json_schema_answers_through_a_tool() -> None:
     sent: list[dict[str, Any]] = []
