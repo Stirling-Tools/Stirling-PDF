@@ -44,6 +44,7 @@ import { FolderOriginBadge } from "@editor/components/filesPage/FolderOriginBadg
 import { DiskLinkBadge } from "@editor/components/filesPage/DiskLinkBadge";
 import { FolderThumbnail } from "@editor/components/filesPage/FolderThumbnail";
 import { useProcessingFolderCounts } from "@editor/components/filesPage/processingFolderCounts";
+import { getFileTypeIcon } from "@editor/components/shared/filePreview/getFileTypeIcon";
 import { findFolderIcon } from "@editor/components/filesPage/folderIcons";
 import { FolderMenu } from "@editor/components/filesPage/FolderMenu";
 import {
@@ -1244,7 +1245,6 @@ const FileCard = React.memo(function FileCard({
   );
 
   const extension = detectFileExtension(file.name).toUpperCase();
-  const isPdf = extension === "PDF";
   const resolvedThumbnail = useLazyThumbnail(
     file.id,
     file.size,
@@ -1326,11 +1326,7 @@ const FileCard = React.memo(function FileCard({
           <img src={resolvedThumbnail} alt="" draggable={false} />
         ) : (
           <div className="files-page-card-thumb-fallback">
-            {isPdf ? (
-              <Icon name="file-pdf" size={"2rem"} />
-            ) : (
-              <Icon name="file" size={"2rem"} />
-            )}
+            {getFileTypeIcon(file, "1.5rem")}
             <span>{extension || t("filesPage.file", "File")}</span>
           </div>
         )}
@@ -1992,7 +1988,7 @@ const FileRow = React.memo(function FileRow({
               draggable={false}
             />
           ) : (
-            <Icon name="file-pdf" size={20} />
+            getFileTypeIcon(file, 16)
           )}
         </span>
         <span
@@ -2110,7 +2106,6 @@ const DiskFileCard = React.memo(function DiskFileCard({
   const lockedHint = useLockedHint(state);
   const thumbnail = useDiskThumbnail(entry);
   const extension = detectFileExtension(entry.name).toUpperCase();
-  const isPdf = extension === "PDF";
   return (
     <div
       className={`files-page-card${locked ? " is-locked" : ""}${isSelected ? " is-selected" : ""} ${privateContentClassName}`}
@@ -2159,11 +2154,7 @@ const DiskFileCard = React.memo(function DiskFileCard({
           <img src={thumbnail} alt="" draggable={false} />
         ) : (
           <div className="files-page-card-thumb-fallback">
-            {isPdf ? (
-              <Icon name="file-pdf" size={"2rem"} />
-            ) : (
-              <Icon name="file" size={"2rem"} />
-            )}
+            {getFileTypeIcon(entry, "1.5rem")}
             <span>{extension || t("filesPage.file", "File")}</span>
           </div>
         )}
@@ -2319,10 +2310,8 @@ const DiskFileRow = React.memo(function DiskFileRow({
         <span className="files-page-list-thumb">
           {thumbnail ? (
             <img src={thumbnail} alt="" draggable={false} />
-          ) : ext === "PDF" ? (
-            <Icon name="file-pdf" size={20} />
           ) : (
-            <Icon name="file" size={20} />
+            getFileTypeIcon(entry, 16)
           )}
         </span>
         <span

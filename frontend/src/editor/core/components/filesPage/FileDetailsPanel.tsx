@@ -4,6 +4,7 @@ import { Badge, Tooltip } from "@mantine/core";
 import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { Icon } from "@editor/ui/Icon";
+import { getFileTypeIcon } from "@editor/components/shared/filePreview/getFileTypeIcon";
 import { FileId } from "@editor/types/file";
 import type { FolderId, FolderRecord } from "@editor/types/folder";
 import { StirlingFileStub } from "@editor/types/fileContext";
@@ -193,11 +194,7 @@ export function FileDetailsPanel({
               {thumbnail ? (
                 <img src={thumbnail} alt="" />
               ) : (
-                <Icon
-                  name="file-pdf"
-                  size={"3rem"}
-                  style={{ color: "var(--c-text-subtle)" }}
-                />
+                getFileTypeIcon(single, "2.25rem")
               )}
             </div>
             <div

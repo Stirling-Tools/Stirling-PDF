@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
+import JSZip from "jszip";
 import {
   PdfiumOpenError,
   FPDF_ERR_PASSWORD,
@@ -287,4 +288,36 @@ describe("generateThumbnailForFile — images", () => {
     const thumb = await generateThumbnailForFile(file);
     expect(thumb.startsWith("data:image/png;base64,")).toBe(true);
   });
+
+  it("uses the first page of a comic, in natural order", async () => {
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    const second = pngHeader(600, 300);
+    const zip = new JSZip()
+      .file("page10.png", pngHeader(100, 100))
+      .file("page2.png", second);
+    const bytes = await zip.generateAsync({ type: "arraybuffer" });
+    const thumb = await generateThumbnailForFile(new File([bytes], "a.cbz"));
+    // jsdom cannot decode images, so the page comes back as its own data URL.
+    expect(thumb).toBe(
+      `data:image/png;base64,${btoa(String.fromCharCode(...second))}`,
+    );
+  });
+
+  it("never stores an unreadable TIFF as its own thumbnail", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    const file = new File(["not a tiff"], "scan.tiff", { type: "image/tiff" });
+    expect(await generateThumbnailForFile(file)).toBe("");
+  });
+
+  it.each(["orders.csv", "report.docx", "bundle.zip", "comic.cbr"])(
+    "leaves %s to its type icon",
+    async (name) => {
+      const { generateThumbnailForFile } =
+        await import("@editor/utils/thumbnailUtils");
+      expect(await generateThumbnailForFile(new File(["Rar!"], name))).toBe("");
+    },
+  );
 });

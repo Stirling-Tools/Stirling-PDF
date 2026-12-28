@@ -30,7 +30,7 @@ import { PdfProtectionStatus } from "@editor/components/viewer/PdfProtectionStat
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { canPrintPdf, pdfEditingLocked } from "@editor/services/pdfPermissions";
 import { PdfPreviewUnlockGate } from "@editor/components/viewer/PdfPreviewUnlockGate";
-import { PdfViewerToolbar } from "@editor/components/viewer/PdfViewerToolbar";
+import { PdfViewerToolbarDock } from "@editor/components/viewer/PdfViewerToolbarDock";
 import {
   ThumbnailSidebar,
   THUMBNAIL_SIDEBAR_WIDTH_REM,
@@ -98,7 +98,6 @@ import {
   usePagesPastInset,
 } from "@editor/components/viewer/usePagesPastInset";
 import { shouldRefitOnResize } from "@editor/components/viewer/refitOnResize";
-import { registerFeedbackTagObstacle } from "@editor/components/feedback/feedbackTagObstacle";
 import "@editor/components/viewer/viewerPages.css";
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -2346,38 +2345,10 @@ const EmbedPdfViewerContent = ({
       {effectiveFile &&
         rightsManaged.status !== "locked" &&
         !pageTool?.BottomBar && (
-          <div
-            className="pdf-viewer-toolbar-dock"
-            style={{
-              position: "fixed",
-              // Gutter matching the workbench rails, so the bar reads as a
-              // floating card rather than one welded to the viewport edge.
-              bottom: "0.5rem",
-              left: 0,
-              // Centres on the pages: clear of the side panels (always on the
-              // right) and the scrollbar (on the inline end, so left in RTL). As
-              // the toolbar's size container, a narrow dock drops controls
-              // rather than overlapping a panel.
-              right: `${totalRightMargin}rem`,
-              paddingInlineEnd: `${scrollbarWidth}px`,
-              transition: "right 0.3s ease",
-              zIndex: 50,
-              display: "flex",
-              justifyContent: "center",
-              pointerEvents: "none",
-              background: "transparent",
-            }}
-          >
-            <div
-              ref={registerFeedbackTagObstacle}
-              style={{ pointerEvents: "auto" }}
-            >
-              <PdfViewerToolbar
-                currentPage={scrollState.currentPage}
-                totalPages={scrollState.totalPages}
-              />
-            </div>
-          </div>
+          <PdfViewerToolbarDock
+            rightInsetRem={totalRightMargin}
+            scrollbarWidth={scrollbarWidth}
+          />
         )}
 
       {/* Thumbnail Sidebar */}

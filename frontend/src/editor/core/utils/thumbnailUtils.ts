@@ -16,6 +16,7 @@ import { getDocumentBytes } from "@editor/services/documentBytesCache";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
 import { isDamagedPdfError } from "@editor/utils/pdfDamage";
+import { detectNonPdfFileType } from "@editor/utils/fileUtils";
 import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/pdfParseLimit";
 
 export interface ThumbnailWithMetadata {
@@ -55,6 +56,10 @@ const LINEARIZED_PREFIX_BYTES = 2 * 1024 * 1024;
 /** Longest side of an image thumbnail, in pixels (aspect preserved); the
  * hover preview renders at 150 CSS px, so this covers 2x displays. */
 const IMAGE_THUMBNAIL_MAX_SIZE = 320;
+
+/** An A4 scan at 600 dpi is 35 megapixels; decoding far more than that on import
+ *  could exhaust the tab's memory. */
+const MAX_COVER_PIXELS = 50_000_000;
 
 /** Bytes read from the head of an image to locate its intrinsic size. */
 const IMAGE_HEADER_PROBE_BYTES = 256 * 1024;
@@ -189,7 +194,7 @@ async function generatePDFThumbnail(
  * the width-only resize request instead of failing.
  */
 async function readImageDimensions(
-  file: File,
+  file: Blob,
 ): Promise<{ width: number; height: number } | null> {
   let bytes: Uint8Array;
   try {
@@ -405,7 +410,7 @@ async function encodeThumbnailJpeg(bitmap: ImageBitmap): Promise<string> {
  * gives no dimensions or the browser cannot decode the image.
  */
 export async function generateImageThumbnail(
-  file: File,
+  file: Blob,
   maxSize: number,
 ): Promise<string> {
   const source = await readImageDimensions(file);
@@ -424,6 +429,44 @@ export async function generateImageThumbnail(
   }
 }
 
+/** The picture a thumbnail is made from: an image, or the first page of a TIFF or
+ *  comic. Null when there is none the browser can read, as in a RAR comic. */
+async function readCover(file: File): Promise<Blob | null> {
+  if (detectNonPdfFileType(file) === "comic") {
+    const { readComicPages } =
+      await import("@editor/components/viewer/nonpdf/comicPages");
+    const pages = await readComicPages(file);
+    return pages && pages.count > 0 ? pages.load(0) : null;
+  }
+  const { readImagePages } =
+    await import("@editor/components/viewer/nonpdf/imagePages");
+  const pages = await readImagePages(file, MAX_COVER_PIXELS);
+  return pages.load(0);
+}
+
+/**
+ * Decodes once at tooltip size instead of full-res. A phone photo decodes to
+ * ~48 MB RGBA plus an ~11 MB data URL string that then lives in IndexedDB; the
+ * 320px JPEG is ~30 KB and identical in the 150px hover preview. Anything
+ * createImageBitmap cannot handle (SVG without intrinsic size, exotic codecs)
+ * falls back to the data URL.
+ */
+async function generateCoverThumbnail(file: File): Promise<string> {
+  let cover: Blob | null;
+  try {
+    cover = await readCover(file);
+  } catch (error) {
+    reportThumbnailFailure(file, error);
+    return "";
+  }
+  if (!cover) return "";
+  try {
+    return await generateImageThumbnail(cover, IMAGE_THUMBNAIL_MAX_SIZE);
+  } catch {
+    return blobToDataUrl(cover);
+  }
+}
+
 /**
  * Generate thumbnail for any file type - always returns a thumbnail (placeholder if needed)
  */
@@ -431,24 +474,6 @@ export async function generateThumbnailForFile(file: File): Promise<string> {
   // Very large PDFs skip thumbnail generation — SVG icon shown in UI instead
   if (file.size >= LARGE_PDF_PARSE_LIMIT) {
     return "";
-  }
-
-  // Handle image files - decode once at tooltip size instead of full-res.
-  // A phone photo decodes to ~48 MB RGBA plus an ~11 MB data URL string that
-  // then lives in IndexedDB; the 320px JPEG below is ~30 KB and identical in
-  // the 150px hover preview. Anything createImageBitmap cannot handle (SVG
-  // without intrinsic size, exotic codecs) falls back to the data URL.
-  if (file.type.startsWith("image/")) {
-    try {
-      return await generateImageThumbnail(file, IMAGE_THUMBNAIL_MAX_SIZE);
-    } catch {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-      });
-    }
   }
 
   // Handle PDF files
@@ -481,8 +506,14 @@ export async function generateThumbnailForFile(file: File): Promise<string> {
     }
   }
 
-  // Non-PDF, non-image files use scalable SVG icons in the UI — no raster thumbnail needed
-  return "";
+  switch (detectNonPdfFileType(file)) {
+    case "image":
+    case "comic":
+      return generateCoverThumbnail(file);
+    default:
+      // Other files show their type icon.
+      return "";
+  }
 }
 
 /**

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { detectNonPdfFileType } from "@editor/utils/fileUtils";
 import { toRows } from "@editor/components/viewer/nonpdf/CodeView";
@@ -16,6 +19,9 @@ import {
 import { decodeText } from "@editor/components/viewer/nonpdf/readTextFile";
 import { tokenizeLine } from "@editor/components/viewer/nonpdf/syntax";
 import { findMatches } from "@editor/components/viewer/nonpdf/textSearch";
+import { readZip } from "@editor/components/viewer/nonpdf/zipEntries";
+
+const FIXTURES = path.join(import.meta.dirname, "../../../tests/test-fixtures");
 
 describe("detectNonPdfFileType", () => {
   it("trusts the extension over a generic text type", () => {
@@ -148,5 +154,23 @@ describe("code view", () => {
       { item: 0, start: 0, end: 3 },
       { item: 1, start: 0, end: 3 },
     ]);
+  });
+});
+
+describe("archives", () => {
+  it("lists files in natural order without system clutter", async () => {
+    const zip = new JSZip();
+    for (const name of ["p10.png", "p2.png", "__MACOSX/p2.png", ".DS_Store"])
+      zip.file(name, "x");
+    const { entries } = await readZip(
+      await zip.generateAsync({ type: "blob" }),
+    );
+    expect(entries.map((entry) => entry.path)).toEqual(["p2.png", "p10.png"]);
+  });
+
+  it("reads the comic fixture", async () => {
+    const bytes = readFileSync(path.join(FIXTURES, "sample.cbz"));
+    const { entries } = await readZip(new Blob([new Uint8Array(bytes)]));
+    expect(entries.length).toBeGreaterThan(0);
   });
 });

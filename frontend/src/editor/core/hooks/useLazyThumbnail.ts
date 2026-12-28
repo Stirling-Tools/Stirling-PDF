@@ -6,6 +6,7 @@ import {
 } from "@editor/contexts/FileContext";
 import { useIndexedDB } from "@editor/contexts/IndexedDBContext";
 import { generateThumbnailForFile } from "@editor/utils/thumbnailUtils";
+import { supportsThumbnail } from "@editor/utils/fileUtils";
 import { readDiskFile } from "@editor/services/localFolderContents";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
@@ -179,23 +180,6 @@ function cacheDiskThumb(key: string, url: string): void {
   diskThumbCacheBytes += url.length;
 }
 
-// Reading the bytes is the expensive step, so only for types the generator renders.
-const THUMBABLE_EXTENSIONS = new Set([
-  "pdf",
-  "png",
-  "jpg",
-  "jpeg",
-  "gif",
-  "webp",
-  "bmp",
-  "svg",
-]);
-
-function canEverThumbnail(name: string): boolean {
-  const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
-  return THUMBABLE_EXTENSIONS.has(ext);
-}
-
 /**
  * Thumbnail for a disk-listed file, through the same generator and the same concurrency
  * gate as stored files — a mounted folder's rows fill in progressively alongside
@@ -220,7 +204,8 @@ export function useDiskThumbnail(entry: {
       return;
     }
     if (entry.sizeBytes >= THUMBNAIL_SIZE_LIMIT) return;
-    if (!canEverThumbnail(entry.name)) return;
+    // Reading the bytes is the expensive step, so only for types the generator renders.
+    if (!supportsThumbnail(entry.name)) return;
     let cancelled = false;
     scheduleLazyThumb(async () => {
       if (cancelled || diskThumbCache.has(key)) return;
