@@ -148,6 +148,7 @@ describe("convertUtils", () => {
       expect(getEndpointUrl("gif", "pdf")).toBe("/api/v1/convert/img/pdf");
       expect(getEndpointUrl("bmp", "pdf")).toBe("/api/v1/convert/img/pdf");
       expect(getEndpointUrl("tiff", "pdf")).toBe("/api/v1/convert/img/pdf");
+      expect(getEndpointUrl("tif", "pdf")).toBe("/api/v1/convert/img/pdf");
       expect(getEndpointUrl("webp", "pdf")).toBe("/api/v1/convert/img/pdf");
 
       // Web formats to PDF
@@ -270,6 +271,7 @@ describe("convertUtils", () => {
       expect(isImageFormat("jpeg")).toBe(true);
       expect(isImageFormat("gif")).toBe(true);
       expect(isImageFormat("tiff")).toBe(true);
+      expect(isImageFormat("tif")).toBe(true);
       expect(isImageFormat("bmp")).toBe(true);
       expect(isImageFormat("webp")).toBe(true);
     });

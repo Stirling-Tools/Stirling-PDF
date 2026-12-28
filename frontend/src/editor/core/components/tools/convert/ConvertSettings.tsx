@@ -104,7 +104,7 @@ const ConvertSettings = ({
     }
 
     // Fallback to local-only check (web mode or desktop non-SaaS mode)
-    const endpointKey = EXTENSION_TO_ENDPOINT[fromExt]?.[toExt];
+    const endpointKey = getEndpointName(fromExt, toExt);
     if (!endpointKey) return false;
 
     const isAvailable = endpointStatus[endpointKey] === true;

@@ -6,6 +6,7 @@ export const CONVERT_SUPPORTED_FORMATS = [
   "dot",
   "dotx",
   "csv",
+  "tsv",
   "xls",
   "xlsx",
   "xlt",
@@ -26,11 +27,15 @@ export const CONVERT_SUPPORTED_FORMATS = [
   // Text formats
   "txt",
   "text",
+  "log",
   "xml",
   "rtf",
   "html",
+  "htm",
+  "xhtml",
   "lwp",
   "md",
+  "markdown",
   "json",
   // Images
   "bmp",

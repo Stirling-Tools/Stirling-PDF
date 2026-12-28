@@ -59,7 +59,7 @@ export const isConversionSupported = (
  * Checks if the given extension is an image format
  */
 export const isImageFormat = (extension: string): boolean => {
-  return ["png", "jpg", "jpeg", "gif", "tiff", "bmp", "webp"].includes(
+  return ["png", "jpg", "jpeg", "gif", "tiff", "tif", "bmp", "webp"].includes(
     extension.toLowerCase(),
   );
 };
