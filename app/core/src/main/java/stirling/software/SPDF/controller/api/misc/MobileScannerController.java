@@ -346,11 +346,7 @@ public class MobileScannerController {
             return featureCheck;
         }
 
-        try {
-            mobileScannerService.deleteSession(sessionId);
-        } catch (UploadLimitException e) {
-            return limitExceeded(e);
-        }
+        mobileScannerService.deleteSession(sessionId);
 
         return ResponseEntity.ok(
                 Map.of("success", true, "sessionId", sessionId, "message", "Session deleted"));
