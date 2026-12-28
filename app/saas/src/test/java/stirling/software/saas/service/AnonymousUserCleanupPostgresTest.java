@@ -91,7 +91,7 @@ class AnonymousUserCleanupPostgresTest {
         return id;
     }
 
-    /** With the setting that made the cleanup fail. */
+    /** With the setting that made the cleanup fail, and the role every guest gets. */
     private long local(UUID account, LocalDateTime created) {
         Long id =
                 jdbc.queryForObject(
@@ -103,6 +103,10 @@ class AnonymousUserCleanupPostgresTest {
         jdbc.update(
                 "INSERT INTO stirling_pdf.user_settings (user_id, setting_key, setting_value)"
                         + " VALUES (?, 'language', 'en')",
+                id);
+        jdbc.update(
+                "INSERT INTO stirling_pdf.authorities (authority, user_id)"
+                        + " VALUES ('ROLE_LIMITED_API_USER', ?)",
                 id);
         return id;
     }
