@@ -1118,8 +1118,7 @@ public class GetInfoOnPDF {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/get-info-on-pdf",
-            resourceWeight = ResourceWeight.MEDIUM_WEIGHT,
-            heavy = true)
+            resourceWeight = ResourceWeight.MEDIUM_WEIGHT)
     @ToolIO(produces = ToolFormat.JSON)
     @Operation(
             summary = "Get comprehensive PDF information",
