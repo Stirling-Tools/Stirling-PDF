@@ -85,7 +85,7 @@ public class SplitPdfBySizeController {
                             new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
                 // transferTo moves the container's spooled upload instead of copying it a second
                 // time.
-                file.transferTo(sourceTempFile.getFile());
+                file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
                 boolean hasForm;
                 try (PDDocument acroDoc = pdfDocumentFactory.load(sourceTempFile.getFile(), true)) {

@@ -395,7 +395,7 @@ public class MergeController {
         TempFile spooled = tempFileManager.createManagedTempFile(".pdf");
         try {
             // transferTo moves the container's spooled upload instead of copying it again.
-            multipartFile.transferTo(spooled.getFile());
+            multipartFile.transferTo(spooled.getFile().getAbsoluteFile());
             return spooled.getFile();
         } catch (IOException | RuntimeException e) {
             tempFileManager.deleteTempFile(spooled.getFile());

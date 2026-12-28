@@ -77,7 +77,7 @@ public class SplitPDFController {
             try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
                 // transferTo moves the container's spooled upload instead of copying it a second
                 // time.
-                file.transferTo(sourceTempFile.getFile());
+                file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
                 int totalPages;
                 List<Integer> pageNumbers;

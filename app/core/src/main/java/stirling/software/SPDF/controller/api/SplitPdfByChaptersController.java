@@ -117,7 +117,7 @@ public class SplitPdfByChaptersController {
 
         try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
             // transferTo moves the container's spooled upload instead of copying it a second time.
-            file.transferTo(sourceTempFile.getFile());
+            file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
             List<Bookmark> bookmarks = new ArrayList<>();
             int totalPages;
