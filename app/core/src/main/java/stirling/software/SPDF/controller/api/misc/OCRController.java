@@ -75,6 +75,7 @@ public class OCRController {
 
     // OCRmyPDF's PriorOcrFoundError: a page has text and neither skip nor force was requested
     private static final int OCRMYPDF_PRIOR_OCR_FOUND = 6;
+    private static final String PAGE_LIMIT_PLUGIN = "ocrmypdf_page_limit.py";
     private static final Pattern PROCESS_EXIT_CODE_PATTERN =
             Pattern.compile("failed with exit code (\\d+)");
 
@@ -323,7 +324,9 @@ public class OCRController {
                                 "--output-type",
                                 "pdf",
                                 "--pdf-renderer",
-                                ocrRenderType));
+                                ocrRenderType,
+                                "--plugin",
+                                GeneralUtils.extractScript(PAGE_LIMIT_PLUGIN).toString()));
 
         if (sidecar != null && sidecar && sidecarTextPath != null) {
             command.add("--sidecar");
