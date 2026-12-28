@@ -245,7 +245,8 @@ function lockToCompany(stored: string) {
 
 it("stores a company session only after the server admits it", async () => {
   vi.stubGlobal("window", new EventTarget());
-  lockToCompany(samlToken());
+  const storedToken = samlToken();
+  lockToCompany(storedToken);
   state.post.mockResolvedValueOnce({
     data: { attempt: "attempt", providerId: company.providerId },
   });
@@ -261,7 +262,7 @@ it("stores a company session only after the server admits it", async () => {
   expect(state.post).toHaveBeenLastCalledWith(
     "https://api.example.org/api/v1/company-sso/complete",
     { attempt: "attempt" },
-    { headers: { Authorization: `Bearer ${samlToken()}` } },
+    { headers: { Authorization: `Bearer ${storedToken}` } },
   );
   expect(await service.hasManagedSession()).toBe(true);
 });
