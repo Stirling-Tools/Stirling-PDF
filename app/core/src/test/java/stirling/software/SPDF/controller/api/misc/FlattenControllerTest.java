@@ -384,19 +384,19 @@ class FlattenControllerTest {
                 new java.util.concurrent.atomic.AtomicReference<>();
         org.mockito.Mockito.doAnswer(
                         inv -> {
-                            File f = Files.createTempFile("test", ".pdf").toFile();
-                            try (java.io.InputStream in =
-                                    inv.<MultipartFile>getArgument(0).getInputStream()) {
-                                Files.copy(
-                                        in,
-                                        f.toPath(),
-                                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                            File f =
+                                    Files.createTempFile("test", inv.<String>getArgument(0))
+                                            .toFile();
+                            if (spooled.get() == null) {
+                                spooled.set(f);
                             }
-                            spooled.set(f);
-                            return f;
+                            TempFile tf = mock(TempFile.class);
+                            org.mockito.Mockito.lenient().when(tf.getFile()).thenReturn(f);
+                            org.mockito.Mockito.lenient().when(tf.getPath()).thenReturn(f.toPath());
+                            return tf;
                         })
                 .when(tempFileManager)
-                .convertMultipartFileToFile(any());
+                .createManagedTempFile(anyString());
 
         FlattenRequest request = new FlattenRequest();
         request.setFileInput(createPdf());
