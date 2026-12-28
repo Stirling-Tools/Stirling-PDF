@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -682,6 +683,60 @@ class RearrangePagesPDFControllerTest {
                     }
                 }
             }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 90, 180, 270})
+    void sideStitchBooklet_blanksCopyLastPageRotationAndCropBox(int rotation) throws IOException {
+        MockMultipartFile file = createMockPdf();
+        RearrangePagesRequest request = new RearrangePagesRequest();
+        request.setFileInput(file);
+        request.setCustomMode("SIDE_STITCH_BOOKLET_SORT");
+
+        PDRectangle mediaBox = new PDRectangle(400, 500);
+        PDRectangle cropBox = new PDRectangle(20, 30, 300, 350);
+
+        try (PDDocument realDoc = buildRealPdf(5)) {
+            PDPage lastPage = realDoc.getPage(4);
+            lastPage.setMediaBox(mediaBox);
+            lastPage.setCropBox(cropBox);
+            lastPage.setRotation(rotation);
+            when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+            ResponseEntity<Resource> response = controller.rearrangePages(request);
+
+            try (var in = response.getBody().getInputStream();
+                    PDDocument out = Loader.loadPDF(in.readAllBytes())) {
+                assertEquals(8, out.getNumberOfPages());
+                for (int blankIndex : new int[] {4, 6, 7}) {
+                    PDPage blank = out.getPage(blankIndex);
+                    assertEquals(rotation, blank.getRotation());
+                    assertArrayEquals(
+                            mediaBox.getCOSArray().toFloatArray(),
+                            blank.getMediaBox().getCOSArray().toFloatArray());
+                    assertArrayEquals(
+                            cropBox.getCOSArray().toFloatArray(),
+                            blank.getCropBox().getCOSArray().toFloatArray());
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"side_stitch_booklet_sort", "SIDE_\uFB06ITCH_BOOKLET_SORT"})
+    void sideStitchBooklet_padsForEveryAcceptedModeSpelling(String mode) throws IOException {
+        MockMultipartFile file = createMockPdf();
+        RearrangePagesRequest request = new RearrangePagesRequest();
+        request.setFileInput(file);
+        request.setCustomMode(mode);
+
+        try (PDDocument realDoc = buildRealPdf(6)) {
+            when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+            controller.rearrangePages(request);
+
+            assertEquals(8, realDoc.getNumberOfPages());
         }
     }
 

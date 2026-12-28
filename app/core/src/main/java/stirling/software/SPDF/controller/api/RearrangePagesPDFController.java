@@ -13,7 +13,6 @@ import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageTree;
-import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -174,10 +173,13 @@ public class RearrangePagesPDFController {
         if (totalPages == 0 || totalPages % 4 == 0) {
             return;
         }
-        PDRectangle mediaBox = document.getPage(totalPages - 1).getMediaBox();
+        PDPage lastPage = document.getPage(totalPages - 1);
         int paddedPages = ((totalPages + 3) / 4) * 4;
         for (int page = totalPages; page < paddedPages; page++) {
-            document.addPage(new PDPage(mediaBox));
+            PDPage blank = new PDPage(lastPage.getMediaBox());
+            blank.setCropBox(lastPage.getCropBox());
+            blank.setRotation(lastPage.getRotation());
+            document.addPage(blank);
         }
     }
 
@@ -314,7 +316,9 @@ public class RearrangePagesPDFController {
                 if (sortType != null
                         && !sortType.isEmpty()
                         && !"custom".equals(sortType.toLowerCase(Locale.ROOT))) {
-                    if (SortTypes.SIDE_STITCH_BOOKLET_SORT.name().equalsIgnoreCase(sortType)) {
+                    if (SortTypes.SIDE_STITCH_BOOKLET_SORT
+                            .name()
+                            .equals(sortType.toUpperCase(Locale.ROOT))) {
                         padSideStitchToMultipleOfFour(document);
                         totalPages = document.getNumberOfPages();
                     }
