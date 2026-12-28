@@ -21,6 +21,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.FailureReason;
 
@@ -38,6 +39,7 @@ class JobFailureMetricsTest {
                     request,
                     mock(ResourceMonitor.class),
                     mock(JobQueue.class),
+                    new HeavyJobLimiter(new ApplicationProperties()),
                     30000L,
                     "30m");
 

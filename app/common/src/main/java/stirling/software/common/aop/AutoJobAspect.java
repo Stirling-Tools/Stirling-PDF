@@ -114,7 +114,8 @@ public class AutoJobAspect {
                             }),
                     timeout,
                     queueable,
-                    resourceWeight);
+                    resourceWeight,
+                    autoJobPostMapping.heavy());
         } else {
             // Use retry logic
             return executeWithRetries(
@@ -125,7 +126,8 @@ public class AutoJobAspect {
                     retryCount,
                     trackProgress,
                     queueable,
-                    resourceWeight);
+                    resourceWeight,
+                    autoJobPostMapping.heavy());
         }
     }
 
@@ -137,7 +139,8 @@ public class AutoJobAspect {
             int maxRetries,
             boolean trackProgress,
             boolean queueable,
-            int resourceWeight)
+            int resourceWeight,
+            boolean heavy)
             throws Exception {
 
         // Keep jobId reference for progress tracking in TaskManager
@@ -249,7 +252,8 @@ public class AutoJobAspect {
                         }),
                 timeout,
                 queueable,
-                resourceWeight);
+                resourceWeight,
+                heavy);
     }
 
     /**

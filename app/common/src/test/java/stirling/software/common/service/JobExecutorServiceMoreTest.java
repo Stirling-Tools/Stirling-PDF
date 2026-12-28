@@ -36,6 +36,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResponse;
 import stirling.software.common.util.ExceptionUtils;
 
@@ -55,7 +56,14 @@ class JobExecutorServiceMoreTest {
         // request is null on purpose to exercise the request==null guard.
         service =
                 new JobExecutorService(
-                        taskManager, fileStorage, null, resourceMonitor, jobQueue, 30000L, "30m");
+                        taskManager,
+                        fileStorage,
+                        null,
+                        resourceMonitor,
+                        jobQueue,
+                        new HeavyJobLimiter(new ApplicationProperties()),
+                        30000L,
+                        "30m");
     }
 
     /** Concrete validation exception so we can drive the BaseValidationException rethrow branch. */
@@ -439,6 +447,7 @@ class JobExecutorServiceMoreTest {
                             null,
                             resourceMonitor,
                             jobQueue,
+                            new HeavyJobLimiter(new ApplicationProperties()),
                             999_999_999L,
                             value);
             return (long) ReflectionTestUtils.getField(s, "effectiveTimeoutMs");

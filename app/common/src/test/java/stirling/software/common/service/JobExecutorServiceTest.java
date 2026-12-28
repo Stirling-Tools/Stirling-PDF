@@ -44,6 +44,7 @@ import org.springframework.http.ResponseEntity;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResponse;
 
 @ExtendWith(MockitoExtension.class)
@@ -73,6 +74,7 @@ class JobExecutorServiceTest {
                         request,
                         resourceMonitor,
                         jobQueue,
+                        new HeavyJobLimiter(new ApplicationProperties()),
                         30000L, // asyncRequestTimeoutMs
                         "30m" // sessionTimeout
                         );

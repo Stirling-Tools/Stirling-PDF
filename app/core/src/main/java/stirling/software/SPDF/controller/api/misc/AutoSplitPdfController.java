@@ -274,7 +274,8 @@ public class AutoSplitPdfController {
     @AutoJobPostMapping(
             value = "/auto-split-pdf",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+            resourceWeight = ResourceWeight.SMALL_WEIGHT,
+            heavy = true)
     @MultiFileResponse
     @ToolIO(produces = ToolFormat.PDF, arity = ToolArity.SIMO)
     @Operation(

@@ -1486,6 +1486,7 @@ public class ApplicationProperties {
         private int maxDPI = 500;
         private int maxPdfaConversionPages = 20_000;
         private int maxImageMegapixels;
+        private int heavyJobLimit;
         private boolean enableUrlToPDF;
         private Html html = new Html();
         private CustomPaths customPaths = new CustomPaths();
