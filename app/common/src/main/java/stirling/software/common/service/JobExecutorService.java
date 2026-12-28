@@ -100,7 +100,9 @@ public class JobExecutorService {
         log.debug("Shutting down job executor");
         stop(executor);
         // Last, so a job still finishing can start its work
-        stop(workExecutor);
+        if (workExecutor != executor) {
+            stop(workExecutor);
+        }
     }
 
     private static void stop(ExecutorService service) {
