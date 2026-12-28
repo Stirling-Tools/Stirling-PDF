@@ -1,7 +1,6 @@
 package stirling.software.common.util;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -93,21 +92,14 @@ public class GeneralUtils {
             tempFile = Files.createTempFile(tempDir, "stirling-pdf-", null).toFile();
         }
 
-        try (InputStream inputStream = multipartFile.getInputStream();
-                FileOutputStream outputStream = new FileOutputStream(tempFile)) {
-
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, bytesRead);
-            }
-        } catch (IOException e) {
-            if (tempFile.exists()) {
-                try {
-                    Files.delete(tempFile.toPath());
-                } catch (IOException ignored) {
-                }
+        try {
+            // The servlet container already spooled the upload to disk; transferTo moves that
+            // file instead of copying the whole upload a second time into our temp dir.
+            multipartFile.transferTo(tempFile);
+        } catch (IOException | RuntimeException e) {
+            try {
+                Files.deleteIfExists(tempFile.toPath());
+            } catch (IOException ignored) {
             }
             throw e;
         }
@@ -511,14 +503,9 @@ public class GeneralUtils {
      */
     public File multipartToFile(MultipartFile multipart) throws IOException {
         Path tempFile = Files.createTempFile("overlay-", ".pdf");
-        try (InputStream in = multipart.getInputStream();
-                FileOutputStream out = new FileOutputStream(tempFile.toFile())) {
-            byte[] buffer = new byte[1024];
-            int bytesRead;
-            while ((bytesRead = in.read(buffer)) != -1) {
-                out.write(buffer, 0, bytesRead);
-            }
-        } catch (IOException e) {
+        try {
+            multipart.transferTo(tempFile.toFile());
+        } catch (IOException | RuntimeException e) {
             try {
                 Files.deleteIfExists(tempFile);
             } catch (IOException ignored) {

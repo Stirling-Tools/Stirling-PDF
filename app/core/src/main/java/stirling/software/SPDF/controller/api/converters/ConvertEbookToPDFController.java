@@ -1,10 +1,8 @@
 package stirling.software.SPDF.controller.api.converters;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -120,9 +118,7 @@ public class ConvertEbookToPDFController {
                 }
                 Files.write(inputPath, sanitized);
             } else {
-                try (InputStream inputStream = inputFile.getInputStream()) {
-                    Files.copy(inputStream, inputPath, StandardCopyOption.REPLACE_EXISTING);
-                }
+                inputFile.transferTo(inputPath.toFile());
             }
 
             officeToPdfService.convert(

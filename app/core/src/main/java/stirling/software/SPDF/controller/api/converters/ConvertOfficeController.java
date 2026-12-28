@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -107,9 +106,7 @@ public class ConvertOfficeController {
             }
             Files.write(inputPath, sanitized);
         } else {
-            try (InputStream in = inputFile.getInputStream()) {
-                Files.copy(in, inputPath, StandardCopyOption.REPLACE_EXISTING);
-            }
+            inputFile.transferTo(inputPath.toFile());
         }
         try {
             officeToPdfService.convert(inputPath, outputPath);
