@@ -7,7 +7,7 @@ ARG TARGETPLATFORM
 # Stage 2: Build Ghostscript from source
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS gs-build
 ARG TARGETPLATFORM
-ARG GS_VERSION=10.08.0
+ARG GS_VERSION=10.08.1
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/tmp/gs-build,id=gs-build-${TARGETPLATFORM:-local} \
