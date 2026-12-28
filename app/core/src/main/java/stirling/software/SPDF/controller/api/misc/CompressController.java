@@ -207,7 +207,14 @@ public class CompressController {
             throws IOException {
         TempFile work = tempFileManager.createManagedTempFile(".pdf");
         tempFiles.add(work);
-        Files.copy(input, work.getPath(), StandardCopyOption.REPLACE_EXISTING);
+        // The pass replaces work by moving its new output over the path, so a hard link to the
+        // source lets it start from the original bytes without copying the whole PDF first.
+        try {
+            Files.deleteIfExists(work.getPath());
+            Files.createLink(work.getPath(), input);
+        } catch (IOException | UnsupportedOperationException e) {
+            Files.copy(input, work.getPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
         boolean grayscale = Boolean.TRUE.equals(request.getGrayscale());
         PdfOptimizer.Images images =
                 optimizeLevel >= 4
@@ -432,7 +439,7 @@ public class CompressController {
                             GeneralUtils.formatBytes(postQpdfSize));
                     return;
                 }
-                Files.copy(qpdfOutputPath, currentFile, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(qpdfOutputPath, currentFile, StandardCopyOption.REPLACE_EXISTING);
 
                 double qpdfReduction = 100.0 - ((postQpdfSize * 100.0) / preQpdfSize);
                 log.info(
