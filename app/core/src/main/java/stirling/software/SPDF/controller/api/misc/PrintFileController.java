@@ -81,7 +81,7 @@ public class PrintFileController {
                 // Use Stream-to-File pattern: write to temp file first, then load from file
                 Path tempFile = Files.createTempFile("print-", ".pdf");
                 try {
-                    file.transferTo(tempFile.toFile());
+                    file.transferTo(tempFile.toAbsolutePath().toFile());
                     try (PDDocument document = Loader.loadPDF(tempFile.toFile())) {
                         PrinterJob job = PrinterJob.getPrinterJob();
                         job.setPrintService(selectedService);

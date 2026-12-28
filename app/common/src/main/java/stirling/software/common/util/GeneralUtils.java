@@ -95,7 +95,7 @@ public class GeneralUtils {
         try {
             // The servlet container already spooled the upload to disk; transferTo moves that
             // file instead of copying the whole upload a second time into our temp dir.
-            multipartFile.transferTo(tempFile);
+            multipartFile.transferTo(tempFile.getAbsoluteFile());
         } catch (IOException | RuntimeException e) {
             try {
                 Files.deleteIfExists(tempFile.toPath());
@@ -504,7 +504,7 @@ public class GeneralUtils {
     public File multipartToFile(MultipartFile multipart) throws IOException {
         Path tempFile = Files.createTempFile("overlay-", ".pdf");
         try {
-            multipart.transferTo(tempFile.toFile());
+            multipart.transferTo(tempFile.toAbsolutePath().toFile());
         } catch (IOException | RuntimeException e) {
             try {
                 Files.deleteIfExists(tempFile);

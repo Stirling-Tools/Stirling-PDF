@@ -106,7 +106,7 @@ public class ConvertOfficeController {
             }
             Files.write(inputPath, sanitized);
         } else {
-            inputFile.transferTo(inputPath.toFile());
+            inputFile.transferTo(inputPath.toAbsolutePath().toFile());
         }
         try {
             officeToPdfService.convert(inputPath, outputPath);

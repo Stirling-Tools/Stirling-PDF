@@ -118,7 +118,7 @@ public class ConvertEbookToPDFController {
                 }
                 Files.write(inputPath, sanitized);
             } else {
-                inputFile.transferTo(inputPath.toFile());
+                inputFile.transferTo(inputPath.toAbsolutePath().toFile());
             }
 
             officeToPdfService.convert(
