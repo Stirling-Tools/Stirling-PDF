@@ -53,7 +53,7 @@ public class AnonymousUserCleanupService {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
         int deleted =
                 deleteInBatches(
-                        supabaseUserRepository.findStaleGuests(cutoff),
+                        supabaseUserRepository.findOldGuests(cutoff),
                         ids -> deleteGuests(ids, cutoff));
         deleted +=
                 deleteInBatches(
@@ -63,12 +63,11 @@ public class AnonymousUserCleanupService {
 
     private int deleteGuests(List<UUID> ids, LocalDateTime cutoff) {
         List<SupabaseUser> locked = supabaseUserRepository.lockGuests(ids);
-        // Checked again, as a long clean-up can reach a guest well after they were listed
-        List<UUID> returned = supabaseUserRepository.findReturned(ids, cutoff);
+        List<UUID> active = supabaseUserRepository.findStillActive(ids, cutoff);
         List<UUID> guests =
                 locked.stream()
                         .map(SupabaseUser::getId)
-                        .filter(id -> !returned.contains(id))
+                        .filter(id -> !active.contains(id))
                         .toList();
         if (guests.isEmpty()) {
             return 0;

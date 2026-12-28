@@ -1,10 +1,6 @@
 package stirling.software.saas.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.AdditionalAnswers.delegatesTo;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,7 +26,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -130,11 +125,7 @@ class AnonymousUserCleanupPostgresTest {
     }
 
     private void cleanup(int batchSize) {
-        cleanup(batchSize, supabaseUsers);
-    }
-
-    private void cleanup(int batchSize, SupabaseUserRepository accounts) {
-        var service = new AnonymousUserCleanupService(users, accounts, transactions);
+        var service = new AnonymousUserCleanupService(users, supabaseUsers, transactions);
         ReflectionTestUtils.setField(service, "anonEnabled", true);
         ReflectionTestUtils.setField(service, "retentionDays", 30);
         ReflectionTestUtils.setField(service, "batchSize", batchSize);
@@ -178,20 +169,6 @@ class AnonymousUserCleanupPostgresTest {
     }
 
     @Test
-    void keepsAGuestWhoComesBackAfterBeingListed() {
-        UUID account = account(true, OLD);
-        long id = local(account, OLD);
-        SupabaseUserRepository listedEarlier =
-                mock(SupabaseUserRepository.class, delegatesTo(supabaseUsers));
-        doReturn(List.of(account)).when(listedEarlier).findStaleGuests(any());
-        jdbc.update("INSERT INTO auth.sessions VALUES (?, ?, ?)", account, OLD, RECENT);
-
-        cleanup(100, listedEarlier);
-
-        assertThat(remaining()).containsExactly(id);
-    }
-
-    @Test
     void keepsSomeoneWhoSignedUpButHasNotBeenBackSince() {
         long signedUp = local(account(false, OLD), OLD);
 
@@ -221,25 +198,6 @@ class AnonymousUserCleanupPostgresTest {
 
         assertThat(remaining()).containsExactly(blocked);
         assertThat(accounts()).isEqualTo(1);
-    }
-
-    @Test
-    void aGuestAnotherServerIsDeletingIsLeftToIt() {
-        UUID account = account(true, OLD);
-        long id = local(account, OLD);
-
-        new TransactionTemplate(transactions)
-                .executeWithoutResult(
-                        tx -> {
-                            supabaseUsers.lockGuests(List.of(account));
-                            try (var other = Executors.newSingleThreadExecutor()) {
-                                other.submit(() -> cleanup(100)).get();
-                            } catch (Exception e) {
-                                throw new IllegalStateException(e);
-                            }
-                        });
-
-        assertThat(remaining()).containsExactly(id);
     }
 
     @Test

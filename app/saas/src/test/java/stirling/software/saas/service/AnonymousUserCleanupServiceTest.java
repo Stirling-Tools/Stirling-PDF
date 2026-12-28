@@ -50,7 +50,7 @@ class AnonymousUserCleanupServiceTest {
         cleanup(true, 7);
 
         ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
-        verify(supabaseUsers).findStaleGuests(cutoff.capture());
+        verify(supabaseUsers).findOldGuests(cutoff.capture());
         verify(supabaseUsers).findOrphanedGuests(cutoff.getValue());
         assertThat(cutoff.getValue()).isBetween(expected, expected.plusMinutes(1));
         verify(users, never()).deleteAllByIdInBatch(any());
