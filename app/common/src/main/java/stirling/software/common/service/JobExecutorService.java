@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -642,10 +643,10 @@ public class JobExecutorService {
             throws TimeoutException, Exception {
         String currentJobId = stirling.software.common.util.JobContext.getJobId();
 
-        java.util.concurrent.CompletableFuture<T> future;
+        CompletableFuture<T> future;
         try {
             future =
-                    java.util.concurrent.CompletableFuture.supplyAsync(
+                    CompletableFuture.supplyAsync(
                             () -> {
                                 if (currentJobId != null) {
                                     stirling.software.common.util.JobContext.setJobId(currentJobId);
@@ -666,12 +667,12 @@ public class JobExecutorService {
 
         try {
             return future.get(timeoutMs, TimeUnit.MILLISECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
+        } catch (TimeoutException e) {
             future.cancel(true);
             throw new TimeoutException("Execution timed out after " + timeoutMs + " ms");
-        } catch (java.util.concurrent.ExecutionException e) {
+        } catch (ExecutionException e) {
             throw (Exception) e.getCause();
-        } catch (java.util.concurrent.CancellationException e) {
+        } catch (CancellationException e) {
             throw new Exception("Execution was cancelled", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
