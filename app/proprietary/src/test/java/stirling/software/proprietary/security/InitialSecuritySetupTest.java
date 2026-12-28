@@ -18,6 +18,7 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -88,10 +89,17 @@ class InitialSecuritySetupTest {
     }
 
     @Test
-    void inACluster_nodesTakeTurns() throws InterruptedException {
+    void inACluster_nodesTakeTurns() throws Exception {
         joinCluster(new InProcessDistributedLock());
+        AtomicBoolean created = new AtomicBoolean();
         when(userService.usernameExistsIgnoreCase(Role.INTERNAL_API_USER.getRoleId()))
-                .thenReturn(true);
+                .thenAnswer(call -> created.get());
+        when(userService.saveUserCore(any()))
+                .thenAnswer(
+                        call -> {
+                            created.set(true);
+                            return new User();
+                        });
         AtomicInteger busy = new AtomicInteger();
         AtomicInteger most = new AtomicInteger();
         when(userService.hasUsers())
@@ -108,6 +116,7 @@ class InitialSecuritySetupTest {
         peer.join();
 
         assertThat(most).hasValue(1);
+        verify(userService).saveUserCore(any());
         verify(teamService, times(2)).getOrCreateDefaultTeam();
     }
 
