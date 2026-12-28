@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -359,7 +360,8 @@ public class AutoSplitPdfController {
 
             // Stream split documents directly into zip — avoids holding all PDFs in memory
             try (OutputStream fileOut = Files.newOutputStream(outputTempFile.getPath());
-                    ZipOutputStream zipOut = new ZipOutputStream(fileOut)) {
+                    ZipOutputStream zipOut =
+                            new ZipOutputStream(new BufferedOutputStream(fileOut, 64 * 1024))) {
                 for (int i = 0; i < splitDocuments.size(); i++) {
                     String fileName = filename + "_" + (i + 1) + ".pdf";
                     zipOut.putNextEntry(new ZipEntry(fileName));

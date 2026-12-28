@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import java.awt.image.BufferedImage;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -173,7 +174,8 @@ public class BlankPageController {
 
             TempFile tempOut = tempFileManager.createManagedTempFile(".zip");
             try (OutputStream fos = Files.newOutputStream(tempOut.getFile().toPath());
-                    ZipOutputStream zos = new ZipOutputStream(fos)) {
+                    ZipOutputStream zos =
+                            new ZipOutputStream(new BufferedOutputStream(fos, 64 * 1024))) {
                 if (!nonBlankPages.isEmpty()) {
                     createZipEntry(zos, document, nonBlankPages, filename + ".pdf");
                 } else {

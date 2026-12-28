@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api.misc;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -108,7 +109,9 @@ public class ExtractImageScansController {
                         GeneralUtils.generateFilename(fileName, "_processed.zip");
                 finalOutput = tempFileManager.createManagedTempFile(".zip");
                 try (ZipOutputStream zipOut =
-                        new ZipOutputStream(Files.newOutputStream(finalOutput.getPath()))) {
+                        new ZipOutputStream(
+                                new BufferedOutputStream(
+                                        Files.newOutputStream(finalOutput.getPath()), 64 * 1024))) {
                     for (int i = 0; i < photos.size(); i++) {
                         zipOut.putNextEntry(
                                 new ZipEntry(

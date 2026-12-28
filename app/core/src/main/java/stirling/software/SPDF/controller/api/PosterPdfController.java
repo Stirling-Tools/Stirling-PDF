@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -246,7 +247,9 @@ public class PosterPdfController {
 
                 // Create ZIP from the PDF TempFile, streaming directly to zip TempFile
                 try (ZipOutputStream zipOut =
-                        new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                        new ZipOutputStream(
+                                new BufferedOutputStream(
+                                        Files.newOutputStream(zipTempFile.getPath()), 64 * 1024))) {
                     zipOut.putNextEntry(new ZipEntry(filename + ".pdf"));
                     Files.copy(pdfTempFile.getPath(), zipOut);
                     zipOut.closeEntry();
