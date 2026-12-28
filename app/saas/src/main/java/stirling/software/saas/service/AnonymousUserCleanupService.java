@@ -21,7 +21,7 @@ import stirling.software.saas.model.SupabaseUser;
 import stirling.software.saas.repository.SupabaseUserRepository;
 
 /**
- * Service to periodically clean up anonymous users older than 30 days. Based on Supabase's
+ * Service to periodically clean up anonymous users not seen for 30 days. Based on Supabase's
  * recommendation for anonymous user management.
  */
 @Slf4j
@@ -52,16 +52,24 @@ public class AnonymousUserCleanupService {
 
         LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
         int deleted =
-                deleteInBatches(supabaseUserRepository.findStaleGuests(cutoff), this::deleteGuests);
+                deleteInBatches(
+                        supabaseUserRepository.findStaleGuests(cutoff),
+                        ids -> deleteGuests(ids, cutoff));
         deleted +=
                 deleteInBatches(
                         supabaseUserRepository.findOrphanedGuests(cutoff), this::deleteLocalUsers);
-        log.info("Deleted {} guest accounts created before {}", deleted, cutoff);
+        log.info("Deleted {} guest accounts not used since {}", deleted, cutoff);
     }
 
-    private int deleteGuests(List<UUID> ids) {
+    private int deleteGuests(List<UUID> ids, LocalDateTime cutoff) {
+        List<SupabaseUser> locked = supabaseUserRepository.lockGuests(ids);
+        // Checked again, as a long clean-up can reach a guest well after they were listed
+        List<UUID> returned = supabaseUserRepository.findReturned(ids, cutoff);
         List<UUID> guests =
-                supabaseUserRepository.lockGuests(ids).stream().map(SupabaseUser::getId).toList();
+                locked.stream()
+                        .map(SupabaseUser::getId)
+                        .filter(id -> !returned.contains(id))
+                        .toList();
         if (guests.isEmpty()) {
             return 0;
         }

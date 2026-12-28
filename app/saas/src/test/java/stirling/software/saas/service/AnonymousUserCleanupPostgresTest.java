@@ -1,6 +1,10 @@
 package stirling.software.saas.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -68,6 +72,9 @@ class AnonymousUserCleanupPostgresTest {
         jdbc.execute(
                 """
                 TRUNCATE stirling_pdf.users, auth.users CASCADE;
+                CREATE TABLE IF NOT EXISTS auth.sessions (
+                    user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+                    created_at timestamptz, refreshed_at timestamp);
                 ALTER TABLE stirling_pdf.users DROP CONSTRAINT IF EXISTS users_supabase_auth_id_fkey;
                 ALTER TABLE stirling_pdf.users ADD CONSTRAINT users_supabase_auth_id_fkey
                     FOREIGN KEY (supabase_auth_id) REFERENCES auth.users(id) ON DELETE CASCADE;
@@ -111,12 +118,23 @@ class AnonymousUserCleanupPostgresTest {
         return id;
     }
 
+    /** Supabase leaves {@code refreshed_at} empty until the guest first comes back. */
+    private long guestBackAt(LocalDateTime signedIn, LocalDateTime refreshed) {
+        UUID account = account(true, OLD);
+        jdbc.update("INSERT INTO auth.sessions VALUES (?, ?, ?)", account, signedIn, refreshed);
+        return local(account, OLD);
+    }
+
     private long guest(LocalDateTime created) {
         return local(account(true, created), created);
     }
 
     private void cleanup(int batchSize) {
-        var service = new AnonymousUserCleanupService(users, supabaseUsers, transactions);
+        cleanup(batchSize, supabaseUsers);
+    }
+
+    private void cleanup(int batchSize, SupabaseUserRepository accounts) {
+        var service = new AnonymousUserCleanupService(users, accounts, transactions);
         ReflectionTestUtils.setField(service, "anonEnabled", true);
         ReflectionTestUtils.setField(service, "retentionDays", 30);
         ReflectionTestUtils.setField(service, "batchSize", batchSize);
@@ -144,6 +162,33 @@ class AnonymousUserCleanupPostgresTest {
         assertThat(accounts()).isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT user_id FROM stirling_pdf.user_settings", Long.class))
                 .containsExactly(recent);
+    }
+
+    @Test
+    void keepsOldGuestsWhoHaveBeenBack() {
+        long cameBack = guestBackAt(OLD, RECENT);
+        long signedInAgain = guestBackAt(RECENT, null);
+        guestBackAt(OLD, null);
+        guestBackAt(OLD, OLD);
+
+        cleanup(100);
+
+        assertThat(remaining()).containsExactly(cameBack, signedInAgain);
+        assertThat(accounts()).isEqualTo(2);
+    }
+
+    @Test
+    void keepsAGuestWhoComesBackAfterBeingListed() {
+        UUID account = account(true, OLD);
+        long id = local(account, OLD);
+        SupabaseUserRepository listedEarlier =
+                mock(SupabaseUserRepository.class, delegatesTo(supabaseUsers));
+        doReturn(List.of(account)).when(listedEarlier).findStaleGuests(any());
+        jdbc.update("INSERT INTO auth.sessions VALUES (?, ?, ?)", account, OLD, RECENT);
+
+        cleanup(100, listedEarlier);
+
+        assertThat(remaining()).containsExactly(id);
     }
 
     @Test

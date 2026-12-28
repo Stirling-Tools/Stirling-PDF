@@ -38,9 +38,27 @@ public interface SupabaseUserRepository extends JpaRepository<SupabaseUser, UUID
     @Query("SELECT s FROM SupabaseUser s WHERE s.id = :id")
     Optional<SupabaseUser> lockById(@Param("id") UUID id);
 
-    /** Guests created before the cut-off. */
-    @Query("SELECT s.id FROM SupabaseUser s WHERE s.isAnonymous = true AND s.createdAt < :cutoff")
+    /**
+     * Guests created before the cut-off who have not been back since. {@code last_sign_in_at} only
+     * says when a guest first arrived; coming back renews their session instead.
+     */
+    @Query(
+            nativeQuery = true,
+            value =
+                    "SELECT u.id FROM auth.users u"
+                            + " WHERE u.is_anonymous AND u.created_at < :cutoff"
+                            + " AND NOT EXISTS (SELECT 1 FROM auth.sessions s WHERE s.user_id = u.id"
+                            + " AND (s.created_at >= :cutoff OR s.refreshed_at >= :cutoff))")
     List<UUID> findStaleGuests(@Param("cutoff") LocalDateTime cutoff);
+
+    /** Those of {@code ids} who have been back since the cut-off. */
+    @Query(
+            nativeQuery = true,
+            value =
+                    "SELECT DISTINCT s.user_id FROM auth.sessions s WHERE s.user_id IN (:ids)"
+                            + " AND (s.created_at >= :cutoff OR s.refreshed_at >= :cutoff)")
+    List<UUID> findReturned(
+            @Param("ids") Collection<UUID> ids, @Param("cutoff") LocalDateTime cutoff);
 
     /**
      * Locks those of {@code ids} that are still guests, so none can sign up while being deleted.
