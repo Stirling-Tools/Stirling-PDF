@@ -7,7 +7,7 @@ ARG BASE_IMAGE=stirlingtools/stirling-pdf-base:${BASE_VERSION}
 # Stage 1: Build the Java application and frontend
 FROM gradle:9.9.2-jdk25@sha256:a16370cdf4fab2bdec80810ba7f7d577fc2ce86eb1332b067031fcc19d947ed5 AS app-build
 
-ARG TASK_VERSION=3.54.0
+ARG TASK_VERSION=3.55.0
 ARG NODE_MAJOR_VERSION=24
 # Ubuntu 26.04's uutils `env` rejects `#!/usr/bin/env …` shebangs when QEMU
 # emulates this stage (arm64), killing npm/npx. Point `env` at GNU env.
