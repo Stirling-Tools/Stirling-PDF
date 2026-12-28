@@ -150,8 +150,6 @@ public class KeygenLicenseVerifier {
             byte[] payloadBytes = Base64.getDecoder().decode(encodedPayload);
             String payload = new String(payloadBytes);
 
-            log.info("Decoded certificate payload: {}", payload);
-
             String encryptedData = "";
             String encodedSignature = "";
             String algorithm = "";
@@ -203,8 +201,6 @@ public class KeygenLicenseVerifier {
 
     private boolean verifyEd25519Signature(String encryptedData, String encodedSignature) {
         try {
-            log.info("Signature to verify: {}", encodedSignature);
-
             byte[] signatureBytes = Base64.getDecoder().decode(encodedSignature);
 
             // Create the signing data format - prefix with "license/"
@@ -400,8 +396,6 @@ public class KeygenLicenseVerifier {
 
     private boolean processJWTLicensePayload(String payload, LicenseContext context) {
         try {
-            log.info("Processing license payload: {}", payload);
-
             JsonNode licenseData = objectMapper.readTree(payload);
 
             JsonNode licenseObj = licenseData.path("license");
