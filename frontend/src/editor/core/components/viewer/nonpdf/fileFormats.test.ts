@@ -2,8 +2,17 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
+import { utils, write } from "@e965/xlsx";
 import { describe, expect, it } from "vitest";
-import { detectNonPdfFileType } from "@editor/utils/fileUtils";
+import {
+  FROM_FORMAT_OPTIONS,
+  TO_FORMAT_OPTIONS,
+} from "@editor/constants/convertConstants";
+import { getEndpointName } from "@editor/utils/convertUtils";
+import {
+  VIEWER_SUPPORTED_EXTENSIONS,
+  detectNonPdfFileType,
+} from "@editor/utils/fileUtils";
 import { toRows } from "@editor/components/viewer/nonpdf/CodeView";
 import {
   compareCells,
@@ -13,17 +22,43 @@ import {
 import { indentJson } from "@editor/components/viewer/nonpdf/formatJson";
 import { indentXml } from "@editor/components/viewer/nonpdf/formatXml";
 import {
+  inlineHtmlAssets,
+  resolveEntryPath,
+} from "@editor/components/viewer/nonpdf/inlineHtmlAssets";
+import {
   flattenJson,
   parseJson,
 } from "@editor/components/viewer/nonpdf/jsonRows";
 import { decodeText } from "@editor/components/viewer/nonpdf/readTextFile";
 import { tokenizeLine } from "@editor/components/viewer/nonpdf/syntax";
 import { findMatches } from "@editor/components/viewer/nonpdf/textSearch";
+import { readWorkbook } from "@editor/components/viewer/nonpdf/workbook";
 import { readZip } from "@editor/components/viewer/nonpdf/zipEntries";
 
 const FIXTURES = path.join(import.meta.dirname, "../../../tests/test-fixtures");
 
-describe("detectNonPdfFileType", () => {
+describe("viewer format coverage", () => {
+  // PDF flavours the Convert tool names separately but saves as .pdf.
+  const NOT_EXTENSIONS = new Set(["any", "image", "pdf", "pdfx", "pdfua"]);
+  const formats = [
+    ...new Set(
+      [...FROM_FORMAT_OPTIONS, ...TO_FORMAT_OPTIONS].map(({ value }) => value),
+    ),
+  ].filter((value) => !NOT_EXTENSIONS.has(value));
+
+  it.each(formats)("renders .%s, which Convert reads or writes", (ext) => {
+    expect(detectNonPdfFileType({ name: `file.${ext}` })).not.toBe("unknown");
+    expect(VIEWER_SUPPORTED_EXTENSIONS).toContain(ext);
+  });
+
+  it("has a conversion for every format the backend lays out", () => {
+    for (const ext of VIEWER_SUPPORTED_EXTENSIONS) {
+      if (detectNonPdfFileType({ name: `file.${ext}` }) !== "document")
+        continue;
+      expect(getEndpointName(ext, "pdf"), ext).not.toBe("");
+    }
+  });
+
   it("trusts the extension over a generic text type", () => {
     expect(detectNonPdfFileType({ name: "a.md", type: "text/plain" })).toBe(
       "markdown",
@@ -157,6 +192,28 @@ describe("code view", () => {
   });
 });
 
+describe("readWorkbook", () => {
+  it.each(["xlsx", "xls", "ods"] as const)("reads %s", (bookType) => {
+    const sheet = utils.aoa_to_sheet([
+      ["Item", "Total"],
+      ["Widget", 1234.5],
+    ]);
+    sheet["B2"].z = "#,##0.00";
+    // ODS stores the displayed text itself rather than deriving it on reading.
+    sheet["B2"].w = "1,234.50";
+    sheet["!merges"] = [utils.decode_range("A3:B4")];
+    const book = utils.book_new(sheet, "First");
+    utils.book_append_sheet(book, utils.aoa_to_sheet([["x"]]), "Second");
+    const [first, second] = readWorkbook(
+      write(book, { type: "array", bookType }) as ArrayBuffer,
+    );
+    expect(first).toMatchObject({ name: "First", rowCount: 2, columnCount: 2 });
+    expect(first.rows[1][1]).toMatchObject({ text: "1,234.50", numeric: true });
+    expect(first.merges).toEqual([]);
+    expect(second.name).toBe("Second");
+  });
+});
+
 describe("archives", () => {
   it("lists files in natural order without system clutter", async () => {
     const zip = new JSZip();
@@ -172,5 +229,32 @@ describe("archives", () => {
     const bytes = readFileSync(path.join(FIXTURES, "sample.cbz"));
     const { entries } = await readZip(new Blob([new Uint8Array(bytes)]));
     expect(entries.length).toBeGreaterThan(0);
+  });
+
+  it("resolves references inside the package only", () => {
+    expect(resolveEntryPath("site/index.html", "../img/a b.png")).toBe(
+      "img/a b.png",
+    );
+    expect(
+      resolveEntryPath("index.html", "https://example.com/a.png"),
+    ).toBeNull();
+    expect(resolveEntryPath("index.html", "//example.com/a.png")).toBeNull();
+    expect(
+      resolveEntryPath("index.html", "data:image/png;base64,x"),
+    ).toBeNull();
+  });
+
+  it("embeds the images and styles a page refers to", async () => {
+    const zip = new JSZip();
+    zip.file(
+      "index.html",
+      '<link rel="stylesheet" href="css/a.css"><img src="i.png">',
+    );
+    zip.file("css/a.css", "body{background:url(../i.png)}");
+    zip.file("i.png", "x");
+    const html = await inlineHtmlAssets(zip, "index.html");
+    expect(html).toContain('<img src="data:image/png;base64,eA==">');
+    expect(html).toContain('url("data:image/png;base64,eA==")');
+    expect(html).not.toContain("<link");
   });
 });

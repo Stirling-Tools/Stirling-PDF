@@ -49,6 +49,13 @@ export const Xml: Story = {
   },
 };
 
+/** A file whose contents do not match its extension. */
+export const Damaged: Story = {
+  args: {
+    file: makeFile("archive.zip", "application/zip", "not really a zip"),
+  },
+};
+
 /** Unsupported file type: falls back to the "Preview not available" state. */
 export const Unsupported: Story = {
   args: {

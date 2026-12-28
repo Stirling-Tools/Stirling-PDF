@@ -149,12 +149,15 @@ export function getFileFormats(
 export type NonPdfFileType =
   | "image"
   | "csv"
+  | "spreadsheet"
   | "json"
   | "xml"
   | "text"
   | "markdown"
   | "html"
   | "comic"
+  | "archive"
+  | "document"
   | "unknown";
 
 export const IMAGE_EXTENSIONS = new Set([
@@ -170,7 +173,9 @@ export const IMAGE_EXTENSIONS = new Set([
 ]);
 
 /**
- * How the viewer renders each extension.
+ * How the viewer renders each extension. `document` formats have no browser
+ * renderer: the backend lays them out as a PDF, so every extension listed there
+ * needs a to-PDF entry in CONVERSION_MATRIX.
  *
  * Only list a format that some tool reads or produces: opening a file nothing
  * else in the app can work with is a dead end.
@@ -181,12 +186,29 @@ const VIEWER_EXTENSIONS: Record<
 > = {
   image: [...IMAGE_EXTENSIONS],
   csv: ["csv", "tsv"],
+  spreadsheet: ["xlsx", "xls", "ods"],
   json: ["json", "jsonl"],
   xml: ["xml"],
   text: ["txt", "text", "log", "js"],
   markdown: ["md", "markdown"],
   html: ["html", "htm", "xhtml"],
-  comic: ["cbz"],
+  comic: ["cbz", "cbr"],
+  archive: ["zip"],
+  document: [
+    "docx",
+    "doc",
+    "odt",
+    "rtf",
+    "pptx",
+    "ppt",
+    "odp",
+    "epub",
+    "mobi",
+    "azw3",
+    "fb2",
+    "eml",
+    "msg",
+  ],
 };
 
 const EXTENSION_TO_VIEWER = new Map<string, NonPdfFileType>(

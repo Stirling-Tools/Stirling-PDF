@@ -114,8 +114,7 @@ const memberMimeType = (attachment: PdfAttachmentObject): string =>
   attachment.mimeType ||
   "application/octet-stream";
 
-// A member opens in the viewer when the viewer can render it; the rest (archives,
-// office documents) still download.
+// A member opens in the viewer when the viewer can render it; the rest download.
 const canPreviewMember = (attachment: PdfAttachmentObject): boolean => {
   const probe = {
     name: attachment.name || "",

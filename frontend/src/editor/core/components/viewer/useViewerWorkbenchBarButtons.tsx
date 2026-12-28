@@ -64,6 +64,7 @@ export function useViewerWorkbenchBarButtons(
   startScaleCalibration?: () => void,
   cancelScaleCalibration?: () => void,
   displayedFile?: StirlingFile | File | null,
+  viewOnly = false,
 ) {
   const { t, i18n } = useTranslation();
   const viewer = useViewer();
@@ -736,12 +737,17 @@ export function useViewerWorkbenchBarButtons(
       },
     ];
 
-    return documentLocked
-      ? buttons.map((button) => ({ ...button, disabled: true }))
+    // The named modes in the middle of the row all edit the document.
+    const shown = viewOnly
+      ? buttons.filter((button) => button.section !== "middle")
       : buttons;
+    return documentLocked
+      ? shown.map((button) => ({ ...button, disabled: true }))
+      : shown;
   }, [
     documentLocked,
     t,
+    viewOnly,
     i18n.language,
     viewer,
     isThumbnailSidebarVisible,

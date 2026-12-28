@@ -129,6 +129,8 @@ export interface EmbedPdfViewerProps {
   signatureOverlayApiRef?: React.RefObject<SignatureOverlayAPI | null>;
   /** Viewer is showing the pinned portfolio panel; don't render a second one. */
   portfolioPinned?: boolean;
+  /** For a document that is not a workspace file, so an edit would have nowhere to save. */
+  viewOnly?: boolean;
 }
 
 /** Cache identity of a document, not of the file holding it: a disk reload
@@ -245,6 +247,7 @@ const EmbedPdfViewerContent = ({
   onSignaturePreviewsChange,
   signatureOverlayApiRef,
   portfolioPinned,
+  viewOnly = false,
   onPasswordRequired,
 }: EmbedPdfViewerProps & { onPasswordRequired?: () => void }) => {
   const { t } = useTranslation();
@@ -905,6 +908,7 @@ const EmbedPdfViewerContent = ({
       : false,
   );
   const pdfAccess = usePdfAccess(rightsManagedOpened?.plaintext ?? viewedFile);
+  const editingLocked = viewOnly || pdfEditingLocked(pdfAccess);
   const isCurrentFileEncrypted =
     isStoredFileEncrypted || Boolean(pdfAccess?.encrypted);
   const isCurrentFileLocked = isCurrentFileEncrypted && !pdfAccess;
@@ -2047,6 +2051,7 @@ const EmbedPdfViewerContent = ({
     startScaleCalibration,
     cancelScaleCalibration,
     currentFile,
+    viewOnly,
   );
 
   // Auto-fetch form fields when a PDF is loaded in the viewer.
@@ -2258,17 +2263,11 @@ const EmbedPdfViewerContent = ({
               exportOriginal={rightsManagedOpened?.original}
               exportProtect={rightsManagedExport?.protectBytes}
               fileName={viewerFileName(previewFile, currentFile, effectiveFile)}
-              enableAnnotations={
-                shouldEnableAnnotations && !pdfEditingLocked(pdfAccess)
-              }
+              enableAnnotations={shouldEnableAnnotations && !editingLocked}
               isSignMode={selectedTool === "sign"}
               showBakedAnnotations={isAnnotationsVisible}
-              enableRedaction={
-                shouldEnableRedaction && !pdfEditingLocked(pdfAccess)
-              }
-              enableFormFill={
-                shouldEnableFormFill && !pdfEditingLocked(pdfAccess)
-              }
+              enableRedaction={shouldEnableRedaction && !editingLocked}
+              enableFormFill={shouldEnableFormFill && !editingLocked}
               pdfAccessPending={!pdfAccess}
               formEditingActive={isFormFillToolActive}
               pageLayer={
@@ -2302,7 +2301,7 @@ const EmbedPdfViewerContent = ({
             <FormSaveBar
               file={currentFile ?? null}
               isFormFillToolActive={isFormFillToolActive}
-              hidden={!!pageTool?.hidesFormNotice}
+              hidden={viewOnly || !!pageTool?.hidesFormNotice}
               onApply={handleFormApply}
               policyEnforcing={policyEnforcing}
             />
@@ -2379,7 +2378,7 @@ const EmbedPdfViewerContent = ({
         }
         onApplyLayers={handleLayerApply}
         onLayersDetected={setHasLayers}
-        readOnly={pdfEditingLocked(pdfAccess)}
+        readOnly={editingLocked}
       />
     </Box>
   );
