@@ -21,6 +21,7 @@ import java.util.UUID;
 
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -217,6 +218,9 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
                             ? getOrCreateUser(jwt)
                             : companySsoPolicy.resolve(jwt).orElseGet(() -> getOrCreateUser(jwt));
             if (companySsoPolicy != null) companySsoPolicy.assertAccess(user, jwt);
+            if (!user.isEnabled()) {
+                throw new DisabledException("Account is disabled");
+            }
 
             // Full accounts carry the resolved User as principal for shared
             // instanceof-User authorization; anonymous sessions keep the raw Jwt.
