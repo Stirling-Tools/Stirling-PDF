@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import org.springframework.data.redis.core.Cursor;
@@ -38,17 +39,27 @@ public class ValkeySharedCounter implements SharedCounter {
     static final Duration PAUSE_AFTER_FAILURE = Duration.ofSeconds(5);
 
     private final StringRedisTemplate template;
-    private volatile long pausedUntil = System.nanoTime();
+    // When to ask Valkey again, or null while it answers.
+    private final AtomicReference<Long> retryAt = new AtomicReference<>();
 
     /** Every signed-in request asks here, so while Valkey is down most must fail without a wait. */
     private <T> T guarded(Supplier<T> action) {
-        if (System.nanoTime() - pausedUntil < 0) {
-            throw new IllegalStateException("Valkey did not answer a moment ago");
+        Long due = retryAt.get();
+        if (due != null) {
+            long now = System.nanoTime();
+            // One caller finds out whether Valkey is back; the others would only wait with it.
+            if (now - due < 0 || !retryAt.compareAndSet(due, now + PAUSE_AFTER_FAILURE.toNanos())) {
+                throw new IllegalStateException("Valkey did not answer a moment ago");
+            }
         }
         try {
-            return action.get();
+            T result = action.get();
+            if (due != null) {
+                retryAt.set(null);
+            }
+            return result;
         } catch (RuntimeException e) {
-            pausedUntil = System.nanoTime() + PAUSE_AFTER_FAILURE.toNanos();
+            retryAt.set(System.nanoTime() + PAUSE_AFTER_FAILURE.toNanos());
             log.warn("Shared counts unavailable, using this node's own: {}", e.getMessage());
             throw e;
         }
