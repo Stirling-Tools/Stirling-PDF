@@ -99,7 +99,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
         long now = System.currentTimeMillis();
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
-            Map<String, Usage> usage = readUsage();
+            String stored = storedUsage();
+            Map<String, Usage> usage = readUsage(stored);
             usage.remove(sessionId);
             if (usage.size() >= MAX_ACTIVE_SESSIONS) {
                 removeExpired(usage, now, removed);
@@ -113,7 +114,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
                 old.files().forEach(scan -> removed.add(scan.fileId()));
             }
             usage.put(sessionId, new Usage(now, 0, 0));
-            writeUsage(usage);
+            writeUsage(stored, usage);
         } finally {
             removed.forEach(fileStore::delete);
         }
@@ -157,7 +158,8 @@ public class ClusterMobileScannerService extends MobileScannerService {
         long now = System.currentTimeMillis();
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
-            Map<String, Usage> usage = readUsage();
+            String stored = storedUsage();
+            Map<String, Usage> usage = readUsage(stored);
             Usage session = usage.get(sessionId);
             if (session == null || isExpired(session.createdAt(), now)) {
                 throw new IllegalArgumentException("Session not found or expired");
@@ -168,13 +170,13 @@ public class ClusterMobileScannerService extends MobileScannerService {
             }
             if (totalBytes(usage) + bytes > MAX_TOTAL_BYTES) {
                 removeExpired(usage, now, removed);
-                writeUsage(usage);
+                stored = writeUsage(stored, usage);
             }
             if (totalBytes(usage) + bytes > MAX_TOTAL_BYTES) {
                 throw new UploadLimitException("Mobile upload storage is full", true);
             }
             usage.put(sessionId, session.plus(files, bytes));
-            writeUsage(usage);
+            writeUsage(stored, usage);
             return session.createdAt();
         } finally {
             removed.forEach(fileStore::delete);
@@ -183,11 +185,12 @@ public class ClusterMobileScannerService extends MobileScannerService {
 
     private void release(String sessionId, long createdAt, int files, long bytes) {
         try (LockHandle held = acquire()) {
-            Map<String, Usage> usage = readUsage();
+            String stored = storedUsage();
+            Map<String, Usage> usage = readUsage(stored);
             Usage session = usage.get(sessionId);
             if (session != null && session.createdAt() == createdAt) {
                 usage.put(sessionId, session.plus(-files, -bytes));
-                writeUsage(usage);
+                writeUsage(stored, usage);
             }
         } catch (RuntimeException e) {
             log.warn("Upload reservation for session {} not released", sessionId, e);
@@ -335,9 +338,10 @@ public class ClusterMobileScannerService extends MobileScannerService {
             }
             replace(held, sessionId, session, scan, null);
             deleteStored = true;
-            Map<String, Usage> usage = readUsage();
+            String stored = storedUsage();
+            Map<String, Usage> usage = readUsage(stored);
             usage.computeIfPresent(sessionId, (id, u) -> u.plus(0, -scan.size()));
-            writeUsage(usage);
+            writeUsage(stored, usage);
         } catch (RuntimeException e) {
             log.warn("Could not finish download {}/{}", sessionId, scan.name(), e);
         } finally {
@@ -366,11 +370,12 @@ public class ClusterMobileScannerService extends MobileScannerService {
     public void deleteSession(String sessionId) {
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
-            Map<String, Usage> usage = readUsage();
+            String stored = storedUsage();
+            Map<String, Usage> usage = readUsage(stored);
             if (!remove(usage, sessionId, session -> true, removed)) {
                 throw busy();
             }
-            writeUsage(usage);
+            writeUsage(stored, usage);
         } finally {
             removed.forEach(fileStore::delete);
         }
@@ -385,9 +390,10 @@ public class ClusterMobileScannerService extends MobileScannerService {
         dropAbandonedDownloads(now);
         List<String> removed = new ArrayList<>();
         try (LockHandle held = acquire()) {
-            Map<String, Usage> usage = readUsage();
+            String stored = storedUsage();
+            Map<String, Usage> usage = readUsage(stored);
             if (removeExpired(usage, now, removed)) {
-                writeUsage(usage);
+                writeUsage(stored, usage);
             }
         } catch (RuntimeException e) {
             log.warn("Mobile scanner cleanup skipped: {}", e.getMessage());
@@ -412,7 +418,7 @@ public class ClusterMobileScannerService extends MobileScannerService {
         if (sessionId == null) {
             return -1;
         }
-        Usage session = readUsage().get(sessionId);
+        Usage session = readUsage(storedUsage()).get(sessionId);
         return session == null || isExpired(session.createdAt(), System.currentTimeMillis())
                 ? -1
                 : MAX_SESSION_BYTES - session.bytes();
@@ -499,14 +505,23 @@ public class ClusterMobileScannerService extends MobileScannerService {
         return session == null ? null : mapper.writeValueAsString(session);
     }
 
-    private Map<String, Usage> readUsage() {
-        return cache.get(NAMESPACE, USAGE_KEY)
-                .map(json -> mapper.readValue(json, USAGE_TYPE))
-                .orElseGet(HashMap::new);
+    private String storedUsage() {
+        return cache.get(NAMESPACE, USAGE_KEY).orElse(null);
     }
 
-    private void writeUsage(Map<String, Usage> usage) {
-        cache.put(NAMESPACE, USAGE_KEY, mapper.writeValueAsString(usage), STATE_TTL);
+    private Map<String, Usage> readUsage(String stored) {
+        return stored == null ? new HashMap<>() : mapper.readValue(stored, USAGE_TYPE);
+    }
+
+    /**
+     * Refused if another node has written since {@code stored} was read, as the lock can run out.
+     */
+    private String writeUsage(String stored, Map<String, Usage> usage) {
+        String updated = mapper.writeValueAsString(usage);
+        if (!cache.replace(NAMESPACE, USAGE_KEY, stored, updated, STATE_TTL)) {
+            throw busy();
+        }
+        return updated;
     }
 
     private static long totalBytes(Map<String, Usage> usage) {

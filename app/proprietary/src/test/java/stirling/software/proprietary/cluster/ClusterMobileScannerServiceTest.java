@@ -264,21 +264,39 @@ class ClusterMobileScannerServiceTest {
         assertThat(storedFiles()).isEqualTo(2);
     }
 
+    @Test
+    void stalledUpload_doesNotForgetASessionStartedSince() throws IOException {
+        desktopNode.createSession(SESSION);
+        ClusterMobileScannerService stalled =
+                stalledAfterReading("usage", () -> desktopNode.createSession("session-2"));
+
+        assertThatThrownBy(() -> stalled.uploadFiles(SESSION, List.of(scan("a.jpg", "one"))))
+                .isInstanceOf(UploadLimitException.class);
+
+        phoneNode.uploadFiles("session-2", List.of(scan("b.jpg", "two")));
+        assertThat(desktopNode.getSessionFiles("session-2")).hasSize(1);
+    }
+
     private interface Work {
         void run() throws IOException;
     }
 
     /** A node whose lock looks fine, but where others act right after it reads the session. */
     private ClusterMobileScannerService stalledAfterReading(Work others) throws IOException {
+        return stalledAfterReading("session:" + SESSION, others);
+    }
+
+    private ClusterMobileScannerService stalledAfterReading(String key, Work others)
+            throws IOException {
         KeyValueCache slow = mock(KeyValueCache.class, delegatesTo(cache));
         doAnswer(
                         read -> {
-                            Object before = cache.get("mobile-scanner", "session:" + SESSION);
+                            Object before = cache.get("mobile-scanner", key);
                             others.run();
                             return before;
                         })
                 .when(slow)
-                .get("mobile-scanner", "session:" + SESSION);
+                .get("mobile-scanner", key);
         return new ClusterMobileScannerService(
                 slow,
                 new InProcessDistributedLock(),
