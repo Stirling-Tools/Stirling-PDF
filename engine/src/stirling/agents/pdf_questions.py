@@ -30,6 +30,7 @@ from stirling.contracts import (
     format_file_names,
 )
 from stirling.documents import RagCapability
+from stirling.documents.service import PAGE_NUMBER_METADATA_KEY
 from stirling.models import PrincipalId
 from stirling.models.agent_tool_models import AgentToolId, MathAuditorAgentParams
 from stirling.services import AppRuntime, language_directive, require_current_user_id
@@ -78,12 +79,16 @@ PDF_QUESTION_SYSTEM_PROMPT = (
 
 
 _MATH_SYNTH_SYSTEM_PROMPT = (
-    "You are given a math-audit Verdict (structured JSON) and the user's "
-    "original question. Answer the question in plain prose using only "
-    "facts from the Verdict; do not invent figures or pages. "
+    "You are given the user's question, a math-audit Verdict (structured JSON) and, when available, "
+    "passages from the document. The Verdict lists only the mistakes an automatic check found; it does "
+    "not list the document's contents.\n"
+    "- If the question asks whether figures are correct, answer from the Verdict.\n"
+    "- If it asks what the document says, such as an amount or a total, answer from the passages, and "
+    "mention a mistake from the Verdict only if it affects that figure.\n"
+    "Answer in plain prose; do not invent figures or pages. "
     "Reply in the SAME LANGUAGE as the user's question. Keep the answer "
     "concise — a sentence or short paragraph. "
-    "Quote any stated/expected numeric values from the Verdict verbatim — "
+    "Quote any numeric values from the Verdict or the passages verbatim — "
     "do not paraphrase, abbreviate, or convert units."
 )
 
@@ -99,10 +104,11 @@ def answer_model_settings(runtime: AppRuntime) -> ModelSettings:
 def _answer_from_text(ctx: RunContext[object], text: str) -> PdfQuestionAnswerResponse:
     """Accept a plain-text answer, but only once a retrieval tool has returned something to ground it.
 
-    Every function tool on the answer agent is a retrieval tool, and a rejected output-tool call comes
-    back as a retry rather than a return, so any tool return means the document was consulted.
+    Every function tool on the answer agent is a retrieval tool, so any successful return means the
+    document was consulted. The outcome matters: a rejected output-tool call is also a tool return.
     """
-    if not any(isinstance(part, ToolReturnPart) for message in ctx.messages for part in message.parts):
+    parts = (part for message in ctx.messages for part in message.parts)
+    if not any(isinstance(part, ToolReturnPart) and part.outcome == "success" for part in parts):
         raise ModelRetry("Call one of the retrieval tools first, then answer from what it returns.")
     return PdfQuestionAnswerResponse(answer=text)
 
@@ -133,14 +139,18 @@ class PdfQuestionAgent:
         )
         missing = await self._find_missing_files(request.files)
         if missing:
-            logger.info("[pdf-question] missing ingestions: %s", [file.name for file in missing])
-            return NeedIngestResponse(
-                resume_with=SupportedCapability.PDF_QUESTION,
-                reason="Some files have not been ingested yet.",
-                files_to_ingest=missing,
-                content_types=[PdfContentType.PAGE_TEXT],
-            )
+            return self._need_ingest(missing)
         return await self._run_answer_agent(request)
+
+    @staticmethod
+    def _need_ingest(missing: list[AiFile]) -> NeedIngestResponse:
+        logger.info("[pdf-question] missing ingestions: %s", [file.name for file in missing])
+        return NeedIngestResponse(
+            resume_with=SupportedCapability.PDF_QUESTION,
+            reason="Some files have not been ingested yet.",
+            files_to_ingest=missing,
+            content_types=[PdfContentType.PAGE_TEXT],
+        )
 
     async def orchestrate(self, request: OrchestratorRequest) -> PdfQuestionOrchestrateResponse:
         """Entry point for the orchestrator delegate.
@@ -149,16 +159,26 @@ class PdfQuestionAgent:
         On a math first turn, returns an :class:`EditPlanResponse` (``outcome=PLAN``)
         with ``resume_with=PDF_QUESTION`` so the caller runs the math specialist
         and re-invokes the orchestrator. On the resume turn, the captured
-        :class:`Verdict` is digested into a localised prose answer. Non-math
-        first turns fall through to the text-grounded :meth:`handle` pipeline.
+        :class:`Verdict` is digested into a localised prose answer together with passages
+        from the document: a Verdict only lists mistakes, so on its own it cannot answer
+        "what is the total?". Non-math first turns fall through to the text-grounded
+        :meth:`handle` pipeline.
         """
+        missing = await self._find_missing_files(request.files)
         verdict = extract_math_verdict(request)
         if verdict is not None:
-            # Resume turn — Verdict in hand. Synthesise a localised answer from
-            # the structured verdict via a small LLM that mirrors the user's
-            # language; no English glue in the response.
-            answer = await self._synthesise_math_answer(request.user_message, verdict)
+            # The caller refuses to ingest once a turn carries artifacts, so a missing file is left out
+            # rather than requested.
+            passages = await self._find_passages(
+                request.user_message, [file for file in request.files if file not in missing]
+            )
+            answer = await self._synthesise_math_answer(request.user_message, verdict, passages)
             return PdfQuestionAnswerResponse(answer=answer, evidence=[])
+
+        # Has to come before the audit: see above. Without an embedding model ingestion fails, and
+        # an audit can still run from the file itself.
+        if missing and self.runtime.documents.embedder.configured:
+            return self._need_ingest(missing)
 
         if await self._math_intent_classifier.classify(request.user_message):
             # First turn — emit a one-step plan calling the math specialist,
@@ -243,12 +263,24 @@ class PdfQuestionAgent:
         result = await agent.run(prompt)
         return result.output
 
-    async def _synthesise_math_answer(self, user_message: str, verdict: Verdict) -> str:
-        """Use a small LLM to render the structured Verdict as a natural-language
-        answer in the same language as the user's question. The system prompt
-        forbids invented figures; the LLM only restates Verdict facts.
+    async def _find_passages(self, question: str, files: list[AiFile]) -> list[str]:
+        """The passages closest to ``question`` in each file, labelled with file and page."""
+        principals = [PrincipalId(require_current_user_id())]
+        passages: list[str] = []
+        for file in files:
+            results = await self.runtime.documents.search(question, principals=principals, collection=file.id)
+            for result in results:
+                page = result.document.metadata.get(PAGE_NUMBER_METADATA_KEY, "unknown")
+                passages.append(f"[{file.name}, page {page}]\n{result.document.text}")
+        return passages
+
+    async def _synthesise_math_answer(self, user_message: str, verdict: Verdict, passages: list[str]) -> str:
+        """Use a small LLM to answer from the structured Verdict and the document passages, in the
+        same language as the user's question. The system prompt forbids invented figures.
         """
         prompt = f"User question:\n{user_message}\n\nMath audit Verdict (JSON):\n{verdict.model_dump_json()}"
+        if passages:
+            prompt += "\n\nDocument passages:\n" + "\n\n".join(passages)
         prompt += f"\n\n{language_directive()}"
         result = await self._math_synth_agent.run(prompt)
         return result.output

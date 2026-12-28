@@ -88,6 +88,21 @@ async def test_plain_text_without_retrieval_is_rejected(runtime: AppRuntime) -> 
 
 
 @pytest.mark.anyio
+async def test_plain_text_after_a_rejected_answer_call_is_rejected(runtime: AppRuntime) -> None:
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if _has_tool_return(messages):
+            return ModelResponse(parts=[TextPart(ANSWER)])
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"evidence": "not a list"})])
+
+    agent = PdfQuestionAgent(_runtime_with(runtime, FunctionModel(respond)))
+    with (
+        patch.object(DocumentService, "has_collection", AsyncMock(return_value=True)),
+        pytest.raises(UnexpectedModelBehavior),
+    ):
+        await agent.handle(REQUEST)
+
+
+@pytest.mark.anyio
 async def test_math_classifier_reads_its_decision_from_json_text(runtime: AppRuntime) -> None:
     def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         assert not info.output_tools

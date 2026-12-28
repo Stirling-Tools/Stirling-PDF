@@ -5,6 +5,7 @@ covered separately in ``tests/test_pdf_question_agent.py``.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from unittest.mock import AsyncMock, patch
 
@@ -15,14 +16,26 @@ from stirling.contracts import (
     AiFile,
     EditPlanResponse,
     MathAuditorToolReportArtifact,
+    NeedIngestResponse,
     OrchestratorRequest,
     PdfQuestionAnswerResponse,
     SupportedCapability,
 )
 from stirling.contracts.ledger import Discrepancy, DiscrepancyKind, Severity, Verdict
-from stirling.models import FileId
+from stirling.documents import Document, DocumentService, EmbeddingService, SearchResult
+from stirling.models import FileId, UserId
 from stirling.models.agent_tool_models import AgentToolId
+from stirling.services import current_user_id
 from stirling.services.runtime import AppRuntime
+
+
+@pytest.fixture(autouse=True)
+def _set_user_context() -> Iterator[None]:
+    token = current_user_id.set(UserId("test-user"))
+    try:
+        yield
+    finally:
+        current_user_id.reset(token)
 
 
 @dataclass
@@ -100,3 +113,58 @@ def test_math_synth_prompt_requires_verbatim_quoting() -> None:
     """If this prompt is rephrased and drops the verbatim rule, the LLM may
     paraphrase numeric values from the Verdict."""
     assert "verbatim" in _MATH_SYNTH_SYSTEM_PROMPT.lower()
+
+
+FILE = AiFile(id=FileId("report-id"), name="report.pdf")
+
+
+@pytest.mark.anyio
+async def test_orchestrate_resume_answers_from_the_document_and_the_verdict(runtime: AppRuntime) -> None:
+    """A clean Verdict holds no figures, so the document's own text has to reach the prompt."""
+    agent = PdfQuestionAgent(runtime)
+    verdict = _make_verdict()
+    request = OrchestratorRequest(
+        user_message="What is the total?", files=[FILE], artifacts=[MathAuditorToolReportArtifact(report=verdict)]
+    )
+    passage = Document(id="p", text="Total payable: 120.00", metadata={"page_number": "2"})
+    run = AsyncMock(return_value=_StubResult(output="120.00"))
+    with (
+        patch.object(DocumentService, "has_collection", AsyncMock(return_value=True)),
+        patch.object(DocumentService, "search", AsyncMock(return_value=[SearchResult(document=passage, score=0.9)])),
+        patch.object(agent._math_synth_agent, "run", run),
+    ):
+        response = await agent.orchestrate(request)
+
+    assert response == PdfQuestionAnswerResponse(answer="120.00")
+    assert run.await_args is not None
+    prompt = run.await_args.args[0]
+    assert "[report.pdf, page 2]\nTotal payable: 120.00" in prompt
+    assert verdict.model_dump_json() in prompt
+
+
+@pytest.mark.anyio
+async def test_orchestrate_ingests_before_the_math_check(runtime: AppRuntime) -> None:
+    """The caller refuses to ingest after the audit, so the request has to come on the first turn."""
+    agent = PdfQuestionAgent(runtime)
+    classifier_mock = AsyncMock(return_value=True)
+    with (
+        patch.object(EmbeddingService, "configured", True),
+        patch.object(agent._math_intent_classifier, "classify", classifier_mock),
+    ):
+        response = await agent.orchestrate(OrchestratorRequest(user_message="Check the totals", files=[FILE]))
+
+    assert isinstance(response, NeedIngestResponse)
+    assert response.files_to_ingest == [FILE]
+    classifier_mock.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_orchestrate_audits_without_an_embedding_model(runtime: AppRuntime) -> None:
+    agent = PdfQuestionAgent(runtime)
+    with (
+        patch.object(EmbeddingService, "configured", False),
+        patch.object(agent._math_intent_classifier, "classify", AsyncMock(return_value=True)),
+    ):
+        response = await agent.orchestrate(OrchestratorRequest(user_message="Check the totals", files=[FILE]))
+
+    assert isinstance(response, EditPlanResponse)
