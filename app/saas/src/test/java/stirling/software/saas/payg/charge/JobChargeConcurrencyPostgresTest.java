@@ -1,6 +1,7 @@
 package stirling.software.saas.payg.charge;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,6 +29,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -211,6 +213,47 @@ class JobChargeConcurrencyPostgresTest {
         assertThat(shadow("free_units_consumed")).isEqualTo(GRANT);
         assertThat(shadow("bundle_units_consumed")).isEqualTo(10);
         assertThat(spent()).isEqualTo(1001);
+    }
+
+    @Test
+    void aChargeInsideALargerTransactionLeavesTheNewBalanceToRead() {
+        setCredits(4, TERM);
+
+        Long seen =
+                tx.execute(
+                        status -> {
+                            charges.chargeStandalone(context(), 4);
+                            return extensions.findById(team).orElseThrow().getFreeUnitsRemaining();
+                        });
+
+        assertThat(seen).isZero();
+    }
+
+    @Test
+    void aLargerTransactionLocksTheTeamBeforeItsPrepaidCredits() {
+        setCredits(0, TERM);
+        prepaid(10);
+
+        tx.executeWithoutResult(
+                status -> {
+                    charges.chargeStandalone(context(), 1);
+                    // A refund takes the team first too. In any other order the two can deadlock.
+                    assertThatThrownBy(
+                                    () ->
+                                            otherConnection()
+                                                    .execute(
+                                                            "SELECT 1 FROM stirling_pdf.payg_team_extensions"
+                                                                    + " WHERE team_id="
+                                                                    + team
+                                                                    + " FOR UPDATE NOWAIT"))
+                            .hasMessageContaining("could not obtain lock");
+                });
+    }
+
+    private static JdbcTemplate otherConnection() {
+        return new JdbcTemplate(
+                new DriverManagerDataSource(
+                        POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
     }
 
     static final Future.State SUCCESS = Future.State.SUCCESS;

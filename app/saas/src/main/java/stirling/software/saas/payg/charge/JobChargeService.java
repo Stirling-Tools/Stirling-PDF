@@ -141,7 +141,7 @@ public class JobChargeService {
         job.setDocUnits(units);
 
         boolean covered = enterprise.isActive(ctx.ownerTeamId());
-        recordCharge(ctx, job, policy.getId(), units, covered);
+        recordCharge(ctx, job, policy.getId(), units, covered, false);
 
         return new ChargeOutcome(job.getId(), units, ChargeOutcome.Disposition.OPENED);
     }
@@ -183,7 +183,9 @@ public class JobChargeService {
         ProcessingJob job = jobService.open(jobCtx, chargeUnits);
 
         boolean covered = enterprise.isActive(ctx.ownerTeamId());
-        recordCharge(ctx, job, policy.getId(), chargeUnits, covered);
+        // Callers charge several times, or read the balance, in one transaction: lock the team
+        // first.
+        recordCharge(ctx, job, policy.getId(), chargeUnits, covered, true);
 
         // Close immediately — nothing will lineage-join a standalone job — so the paid portion
         // meters via the same afterCommit hook + idempotency key as a normal process completion.
@@ -198,8 +200,13 @@ public class JobChargeService {
      * charge draws last, so the team's row is locked only for the commit.
      */
     private void recordCharge(
-            ChargeContext ctx, ProcessingJob job, Long policyId, int units, boolean covered) {
-        IncludedAllowance current = covered ? null : storedAllowance(ctx);
+            ChargeContext ctx,
+            ProcessingJob job,
+            Long policyId,
+            int units,
+            boolean covered,
+            boolean lockFirst) {
+        IncludedAllowance current = covered || lockFirst ? null : storedAllowance(ctx);
         boolean fullyFree = current != null && current.remaining() >= units;
 
         FreeGrantDraw freeDraw;
