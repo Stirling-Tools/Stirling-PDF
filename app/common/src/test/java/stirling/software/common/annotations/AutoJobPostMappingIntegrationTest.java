@@ -144,9 +144,13 @@ class AutoJobPostMappingIntegrationTest {
         verifyNoInteractions(jobExecutorService);
     }
 
-    @Test
-    void syncFileIdInputReadsStoredFileWithoutCopy() throws Throwable {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void syncFileIdInputReadsStoredFileWithoutCopy(boolean emptyPart) throws Throwable {
         PDFFile pdfFile = new PDFFile();
+        if (emptyPart) {
+            pdfFile.setFileInput(new MockMultipartFile("fileInput", new byte[0]));
+        }
         pdfFile.setFileId("test-file-id");
         when(joinPoint.getArgs()).thenReturn(new Object[] {pdfFile});
         when(request.getParameter("async")).thenReturn("false");
