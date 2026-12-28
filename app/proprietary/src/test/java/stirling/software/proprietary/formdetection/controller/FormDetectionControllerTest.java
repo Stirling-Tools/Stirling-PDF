@@ -36,19 +36,17 @@ class FormDetectionControllerTest {
         // A real service over mocked collaborators, so the HTTP translation is exercised against
         // the pipeline's actual exceptions rather than a stubbed stand-in.
         TempFileManager tempFileManager = Mockito.mock(TempFileManager.class);
-        Mockito.when(tempFileManager.convertMultipartFileToFile(Mockito.any()))
+        Mockito.when(tempFileManager.createManagedTempFile(Mockito.anyString()))
                 .thenAnswer(
                         inv -> {
-                            org.springframework.web.multipart.MultipartFile file =
-                                    inv.getArgument(0);
-                            Path path = Files.createTempFile(tempDir, "detect-", ".pdf");
-                            try (java.io.InputStream in = file.getInputStream()) {
-                                Files.copy(
-                                        in,
-                                        path,
-                                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                            }
-                            return path.toFile();
+                            Path path =
+                                    Files.createTempFile(
+                                            tempDir, "detect-", inv.<String>getArgument(0));
+                            stirling.software.common.util.TempFile tempFile =
+                                    Mockito.mock(stirling.software.common.util.TempFile.class);
+                            Mockito.lenient().when(tempFile.getFile()).thenReturn(path.toFile());
+                            Mockito.lenient().when(tempFile.getPath()).thenReturn(path);
+                            return tempFile;
                         });
         FormDetectionController controller =
                 new FormDetectionController(
