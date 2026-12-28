@@ -6,6 +6,7 @@ Tests cover the two inline arithmetic patterns the scanner targets:
   2. Total-then-addends:        Total: C (A + B)
 """
 
+import time
 from decimal import Decimal
 
 import pytest
@@ -231,3 +232,45 @@ def test_total_then_addends_with_signed_currency(scanner: ArithmeticScanner) -> 
 def test_total_then_addends_with_multiplication(scanner: ArithmeticScanner) -> None:
     text = "Total: 250 (2 × 100 + 50)"
     assert scanner.scan(page=0, text=text) == []
+
+
+def test_run_of_signs_is_not_exponential(scanner: ArithmeticScanner) -> None:
+    """The regex used to try both ways to match each minus when there is no '='."""
+    start = time.process_time()
+    assert scanner.scan(page=0, text="100" + " - -5" * 200) == []
+    assert time.process_time() - start < 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "100 + 200 = 300\n- 50 items were returned",
+        "100 + 200 = 300\n-£50 refund",
+        "12/2026 = £500",
+        "50/200 = 25%",
+        "50 / 200 = 25%",
+        "10 + 15 = 100/4",
+        "100 + 100 = 200 / 2 × (1 + 1)",
+        "100 / 7 = 14.3",
+        "200 / 3 = 67",
+        "£100 / 3 + £50 = £83",
+        "Total: 14.3 (100 / 7)",
+    ],
+)
+def test_not_an_error(scanner: ArithmeticScanner, text: str) -> None:
+    assert scanner.scan(page=0, text=text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("- 100 + 200 = 400", "300"),
+        ("Fees - 100 + 200 = 400", "300"),
+        ("Summary of costs -\n100 + 200 = 350", "300"),
+        ("100 / 4 = 30", "25"),
+        ("100 / 8 = 14.5", "12.5"),
+        ("100 + 200 = 350\n- 50 items were returned", "300"),
+    ],
+)
+def test_wrong_sum_is_caught(scanner: ArithmeticScanner, text: str, expected: str) -> None:
+    assert [d.expected for d in scanner.scan(page=0, text=text)] == [expected]

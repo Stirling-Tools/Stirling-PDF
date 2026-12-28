@@ -23,10 +23,13 @@ from ._parsing import to_decimal as _to_decimal
 logger = logging.getLogger(__name__)
 
 # Sign may sit before or after the currency symbol so both -£100 and £-100 parse.
-_NUM = r"[-−]?[£$€¥]?[-−]?[\d,]+(?:\.\d+)?"
-_OP = r"[+\-−×*÷/]"
+# Only one way to match each number, or a long run of signs backtracks forever.
+_NUM = r"(?:[-−]?[£$€¥]?|[£$€¥][-−])[\d,]+(?:\.\d+)?"
+# "/" needs spaces around it: 12/2026 and 50/200 are dates and fractions.
+_OP = r"(?:[+\-−×*÷]|(?<=\s)/(?=\s))"
 _EXPR = rf"{_NUM}(?:\s*{_OP}\s*{_NUM})+"
-_RHS = rf"{_NUM}(?:\s*{_OP}\s*{_NUM})*"
+# Stays on one line, so a bullet or signed amount below the sum is not part of it.
+_RHS = rf"{_NUM}(?:[ \t]*{_OP}[ \t]*{_NUM})*"
 
 # "A + B + C = D" or "A + B = C × D", with arbitrary spacing
 _EQUALS_EXPR = re.compile(
@@ -40,7 +43,11 @@ _TOTAL_THEN_ADDENDS = re.compile(
     re.IGNORECASE,
 )
 
+# The result goes on in a way _RHS can't read ("= 25%", "= 100/4", "= 200 / 2 × (1 + 1)")
+_UNREAD_RESULT = re.compile(r"[ \t]*(?:%|[+\-−×*÷/][ \t]*\(?[ \t]*[-−£$€¥]*\d)")
+
 _OPERATOR_CHARS = frozenset("+-−×*÷/")
+_OPERAND_END_CHARS = frozenset("0123456789)]%£$€¥")
 _NORMALIZE = str.maketrans({"−": "-", "×": "*", "÷": "/"})
 _TOKEN = re.compile(r"\d+(?:\.\d+)?|[+\-*/]")
 _CURRENCY_OR_SEPARATOR = re.compile(r"[£$€¥,\s]")
@@ -51,12 +58,31 @@ def _parse(token: str) -> Decimal | None:
     return _to_decimal(token.replace("−", "-"))
 
 
-def _continues_previous_expression(text: str, start: int) -> bool:
-    """True when *start* sits in the tail of a longer calculation."""
-    i = start - 1
-    while i >= 0 and text[i].isspace():
+def _skip_spaces_back(text: str, i: int) -> int:
+    while i >= 0 and text[i] in " \t":
         i -= 1
-    return i >= 0 and text[i] in _OPERATOR_CHARS
+    return i
+
+
+def _continues_previous_expression(text: str, start: int) -> bool:
+    """
+    True when *start* sits in the tail of a longer calculation.
+
+    A dash with no operand before it on the same line is a bullet or a label.
+    """
+    i = _skip_spaces_back(text, start - 1)
+    if i < 0 or text[i] not in _OPERATOR_CHARS:
+        return False
+    i = _skip_spaces_back(text, i - 1)
+    return i >= 0 and text[i] in _OPERAND_END_CHARS
+
+
+def _allowed_difference(expr: str, stated: str, tolerance: Decimal) -> Decimal:
+    """A division may be stated rounded, so allow half a unit of the last digit shown."""
+    if not re.search(r"[÷/]", expr) or not re.fullmatch(_NUM, stated):
+        return tolerance
+    decimals = len(stated.partition(".")[2])
+    return max(tolerance, Decimal(5).scaleb(-decimals - 1))
 
 
 def _eval_expression(expr: str) -> Decimal | None:
@@ -156,7 +182,7 @@ class ArithmeticScanner:
         """Handle patterns like '100 + 200 = 300'."""
         found: list[Discrepancy] = []
         for match in _EQUALS_EXPR.finditer(text):
-            if _continues_previous_expression(text, match.start()):
+            if _continues_previous_expression(text, match.start()) or _UNREAD_RESULT.match(text, match.end()):
                 continue
 
             expr_str = match.group(1)
@@ -167,7 +193,7 @@ class ArithmeticScanner:
             if computed is None or stated is None:
                 continue
 
-            if abs(computed - stated) > self.tolerance:
+            if abs(computed - stated) > _allowed_difference(expr_str, stated_str, self.tolerance):
                 found.append(
                     Discrepancy(
                         page=page,
@@ -193,7 +219,7 @@ class ArithmeticScanner:
             if stated is None or computed is None:
                 continue
 
-            if abs(computed - stated) > self.tolerance:
+            if abs(computed - stated) > _allowed_difference(expr_str, stated_str, self.tolerance):
                 found.append(
                     Discrepancy(
                         page=page,
