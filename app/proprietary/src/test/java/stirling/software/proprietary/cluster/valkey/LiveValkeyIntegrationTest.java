@@ -40,6 +40,7 @@ import stirling.software.common.cluster.RateLimitStore.RateLimitDecision;
 import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.ResultFile;
+import stirling.software.proprietary.policy.webhook.SharedWebhookSpool;
 
 /**
  * The {@code @EnabledIf} Docker probe must stay: without it {@code @Testcontainers} throws {@code
@@ -626,6 +627,30 @@ class LiveValkeyIntegrationTest {
         b.remove(webhookId, delivery);
         assertEquals(1, a.list(webhookId).size());
         assertThrows(IOException.class, () -> a.open(delivery));
+    }
+
+    @Test
+    void webhookSpool_eachDeliveryExpiresOnItsOwnAge(@TempDir Path dir) throws IOException {
+        LocalDiskFileStore files = new LocalDiskFileStore(dir.toString());
+        var json = new tools.jackson.databind.ObjectMapper();
+        ValkeyWebhookSpool spool = new ValkeyWebhookSpool(templateA, files, json);
+        String webhookId = "livewebhookid5678";
+
+        var old = spool.store(webhookId, "old.pdf", "old".getBytes());
+        var aged =
+                new SharedWebhookSpool.Delivery(
+                        old.name(),
+                        old.fileId(),
+                        old.size(),
+                        old.storedAt() - Duration.ofDays(2).toMillis() - 1000);
+        templateA
+                .opsForHash()
+                .put("stirling:webhook:" + webhookId, old.name(), json.writeValueAsString(aged));
+        var recent = spool.store(webhookId, "new.pdf", "new".getBytes());
+
+        assertEquals(List.of(recent), spool.list(webhookId));
+        assertThrows(IOException.class, () -> spool.open(old));
+        assertEquals(1, templateA.opsForHash().size("stirling:webhook:" + webhookId));
     }
 
     @Test

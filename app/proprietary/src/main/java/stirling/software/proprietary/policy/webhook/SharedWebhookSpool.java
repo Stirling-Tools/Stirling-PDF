@@ -10,8 +10,11 @@ import java.util.List;
  */
 public interface SharedWebhookSpool {
 
-    /** {@code name} is unique, as made by {@link WebhookSpool#spoolName}. */
-    record Delivery(String name, String fileId, long size) {}
+    /**
+     * {@code name} is unique, as made by {@link WebhookSpool#spoolName}; {@code storedAt} is epoch
+     * milliseconds.
+     */
+    record Delivery(String name, String fileId, long size, long storedAt) {}
 
     Delivery store(String webhookId, String filename, byte[] content) throws IOException;
 
