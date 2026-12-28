@@ -150,6 +150,7 @@ export type NonPdfFileType =
   | "image"
   | "csv"
   | "json"
+  | "xml"
   | "text"
   | "markdown"
   | "html"
@@ -166,21 +167,38 @@ export const IMAGE_EXTENSIONS = new Set([
   "tif",
   "webp",
 ]);
-const CSV_EXTENSIONS = new Set(["csv", "tsv"]);
-const JSON_EXTENSIONS = new Set(["json"]);
-const TEXT_EXTENSIONS = new Set(["txt"]);
-const MARKDOWN_EXTENSIONS = new Set(["md", "markdown"]);
-const HTML_EXTENSIONS = new Set(["html", "htm"]);
+
+/**
+ * How the viewer renders each extension.
+ *
+ * Only list a format that some tool reads or produces: opening a file nothing
+ * else in the app can work with is a dead end.
+ */
+const VIEWER_EXTENSIONS: Record<
+  Exclude<NonPdfFileType, "unknown">,
+  readonly string[]
+> = {
+  image: [...IMAGE_EXTENSIONS],
+  csv: ["csv", "tsv"],
+  json: ["json", "jsonl"],
+  xml: ["xml"],
+  text: ["txt", "text", "log", "js"],
+  markdown: ["md", "markdown"],
+  html: ["html", "htm", "xhtml"],
+};
+
+const EXTENSION_TO_VIEWER = new Map<string, NonPdfFileType>(
+  (
+    Object.entries(VIEWER_EXTENSIONS) as [NonPdfFileType, readonly string[]][]
+  ).flatMap(([type, extensions]) =>
+    extensions.map((ext): [string, NonPdfFileType] => [ext, type]),
+  ),
+);
 
 /** All file extensions that the built-in viewer can render. */
 export const VIEWER_SUPPORTED_EXTENSIONS: string[] = [
   "pdf",
-  ...IMAGE_EXTENSIONS,
-  ...CSV_EXTENSIONS,
-  ...JSON_EXTENSIONS,
-  ...TEXT_EXTENSIONS,
-  ...MARKDOWN_EXTENSIONS,
-  ...HTML_EXTENSIONS,
+  ...EXTENSION_TO_VIEWER.keys(),
 ];
 
 /**
@@ -203,16 +221,7 @@ export function detectNonPdfFileType(
   if (mimeType === "text/html") return "html";
   if (mimeType === "text/markdown") return "markdown";
 
-  // Fall back to extension
-  if (name) {
-    const ext = detectFileExtension(name);
-    if (IMAGE_EXTENSIONS.has(ext)) return "image";
-    if (CSV_EXTENSIONS.has(ext)) return "csv";
-    if (JSON_EXTENSIONS.has(ext)) return "json";
-    if (MARKDOWN_EXTENSIONS.has(ext)) return "markdown";
-    if (TEXT_EXTENSIONS.has(ext)) return "text";
-    if (HTML_EXTENSIONS.has(ext)) return "html";
-  }
-
-  return "unknown";
+  return (
+    (name && EXTENSION_TO_VIEWER.get(detectFileExtension(name))) || "unknown"
+  );
 }

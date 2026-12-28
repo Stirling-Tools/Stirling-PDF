@@ -1,0 +1,209 @@
+.nonpdf-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  position: relative;
+}
+
+/* Controls this viewer adds to the workbench bar, spaced as its own are. */
+.nonpdf-bar-slot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.nonpdf-bar-slot .sui-seg {
+  margin-inline-end: 0.5rem;
+}
+.nonpdf-bar-info {
+  max-width: 18rem;
+  padding-inline: 0.5rem;
+  overflow: hidden;
+  color: var(--c-text-muted);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The width at which the bar's own labels drop to icons. */
+@container workbench-tool-row (max-width: 820px) {
+  .nonpdf-bar-info {
+    display: none;
+  }
+}
+
+.nonpdf-notice {
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  color: var(--c-warning-text);
+  font-size: 0.75rem;
+  background: var(--c-warning-subtle);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.nonpdf-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--c-text-muted);
+  font-size: 0.875rem;
+}
+
+.nonpdf-find {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.nonpdf-find .sui-input {
+  width: 11rem;
+}
+.nonpdf-find__count {
+  padding-inline: 0.25rem;
+  color: var(--c-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nonpdf-match {
+  color: var(--c-text-on-light);
+  background: var(--c-highlight);
+  border-radius: 2px;
+}
+.nonpdf-match[data-active] {
+  outline: 2px solid var(--c-primary);
+}
+
+.nonpdf-code {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  color: var(--code-text);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  line-height: 21px;
+  background: var(--c-surface);
+}
+.nonpdf-code__sizer {
+  position: relative;
+  width: 100%;
+}
+.nonpdf-code__row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  min-width: 100%;
+}
+.nonpdf-code[data-wrap] .nonpdf-code__row {
+  width: 100%;
+}
+.nonpdf-code__number {
+  box-sizing: content-box;
+  position: sticky;
+  left: 0;
+  flex-shrink: 0;
+  padding-inline: 0.5rem 0.75rem;
+  color: var(--c-text-muted);
+  text-align: right;
+  user-select: none;
+  background: var(--c-surface);
+  border-right: 1px solid var(--c-border-subtle);
+}
+.nonpdf-code__text {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 0.75rem;
+  white-space: pre;
+}
+.nonpdf-code[data-wrap] .nonpdf-code__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nonpdf-token--property {
+  color: var(--code-property);
+}
+.nonpdf-token--string {
+  color: var(--code-string);
+}
+.nonpdf-token--number {
+  color: var(--code-number);
+}
+.nonpdf-token--keyword {
+  color: var(--code-keyword);
+}
+.nonpdf-token--type {
+  color: var(--code-type);
+}
+.nonpdf-token--comment {
+  color: var(--code-comment);
+}
+
+.nonpdf-markdown {
+  flex: 1;
+  min-height: 0;
+  padding: 1.25rem;
+  overflow: auto;
+}
+.nonpdf-markdown__sheet {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 1.5rem 2rem;
+  overflow-wrap: break-word;
+  color: var(--c-text);
+  line-height: 1.6;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 0.5rem;
+}
+.nonpdf-markdown__sheet img {
+  max-width: 100%;
+}
+
+.nonpdf-tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+  background: var(--c-surface);
+}
+.nonpdf-tree__row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 100%;
+  height: 1.5rem;
+  padding-inline-end: 0.75rem;
+  color: var(--code-text);
+  white-space: pre;
+}
+.nonpdf-tree__row:hover {
+  background: var(--c-hover);
+}
+.nonpdf-tree__toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 1rem;
+  padding: 0;
+  color: var(--c-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.nonpdf-tree__summary {
+  color: var(--c-text-muted);
+}
+
+.nonpdf-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  background: white;
+  border: 0;
+}

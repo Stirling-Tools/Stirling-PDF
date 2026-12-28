@@ -1,29 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactElement } from "react";
 import { NonPdfViewer } from "@editor/components/viewer/NonPdfViewer";
-import { PreferencesProvider } from "@editor/contexts/PreferencesContext";
-import { ToolRegistryProvider } from "@editor/contexts/ToolRegistryProvider";
-import { NavigationProvider } from "@editor/contexts/NavigationContext";
-import { ToolWorkflowProvider } from "@editor/contexts/ToolWorkflowContext";
-
-/**
- * NonPdfViewer reads tool availability (for the "Convert to PDF" action) via
- * ToolWorkflowContext, which depends on the tool registry, preferences, and
- * navigation providers being mounted above it.
- */
-function withProviders(Story: () => ReactElement) {
-  return (
-    <PreferencesProvider>
-      <ToolRegistryProvider>
-        <NavigationProvider>
-          <ToolWorkflowProvider>
-            <Story />
-          </ToolWorkflowProvider>
-        </NavigationProvider>
-      </ToolRegistryProvider>
-    </PreferencesProvider>
-  );
-}
+import { withWorkbenchBar } from "@editor/components/viewer/viewerStoryProviders";
 
 function makeFile(name: string, type: string, contents: string): File {
   return new File([contents], name, { type });
@@ -33,7 +10,7 @@ const meta = {
   title: "Viewer/NonPdfViewer",
   component: NonPdfViewer,
   parameters: { layout: "fullscreen" },
-  decorators: [withProviders],
+  decorators: [withWorkbenchBar],
 } satisfies Meta<typeof NonPdfViewer>;
 export default meta;
 
@@ -50,7 +27,7 @@ export const Csv: Story = {
   },
 };
 
-/** JSON preview: syntax-highlighted / pretty-printed. */
+/** JSON preview: a collapsible tree, with formatted and source text. */
 export const Json: Story = {
   args: {
     file: makeFile(
@@ -61,9 +38,20 @@ export const Json: Story = {
   },
 };
 
+/** XML preview: re-indented, with the file's own text one click away. */
+export const Xml: Story = {
+  args: {
+    file: makeFile(
+      "invoice.xml",
+      "application/xml",
+      '<invoice id="7"><item qty="3">Widget</item><total>29.97</total></invoice>',
+    ),
+  },
+};
+
 /** Unsupported file type: falls back to the "Preview not available" state. */
 export const Unsupported: Story = {
   args: {
-    file: makeFile("archive.zip", "application/zip", "binary-ish-content"),
+    file: makeFile("firmware.bin", "application/octet-stream", "binary-ish"),
   },
 };

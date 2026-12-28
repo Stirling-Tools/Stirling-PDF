@@ -1,73 +1,91 @@
-import { useEffect, useState } from "react";
-import { Box, Center, Paper, ScrollArea, Stack, Text } from "@mantine/core";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SegmentedControl } from "@editor/ui/SegmentedControl";
+import { CodeView } from "@editor/components/viewer/nonpdf/CodeView";
+import { indentJson } from "@editor/components/viewer/nonpdf/formatJson";
+import { JsonTree } from "@editor/components/viewer/nonpdf/JsonTree";
+import { parseJson } from "@editor/components/viewer/nonpdf/jsonRows";
+import { readTextFile } from "@editor/components/viewer/nonpdf/readTextFile";
+import { useFileContent } from "@editor/components/viewer/nonpdf/useFileContent";
+import {
+  ViewerLoading,
+  ViewerReadError,
+} from "@editor/components/viewer/nonpdf/ViewerMessage";
 
-interface JsonViewerProps {
-  file: File;
-}
+type JsonMode = "tree" | "formatted" | "source";
 
-export function JsonViewer({ file }: JsonViewerProps) {
+export function JsonViewer({ file }: { file: File }) {
   const { t } = useTranslation();
-  const [content, setContent] = useState<string | null>(null);
-  const [isInvalidJson, setIsInvalidJson] = useState(false);
+  const content = useFileContent(file, readTextFile);
+  const [mode, setMode] = useState<JsonMode>("tree");
+  const text = content.status === "ready" ? content.data : "";
+  const isLines = /\.jsonl$/i.test(file.name);
 
-  useEffect(() => {
-    file.text().then((text) => {
-      try {
-        const parsed = JSON.parse(text);
-        setContent(JSON.stringify(parsed, null, 2));
-        setIsInvalidJson(false);
-      } catch (_e) {
-        // Show raw content if JSON is invalid
-        setContent(text);
-        setIsInvalidJson(true);
-      }
-    });
-  }, [file]);
+  const parsed = useMemo(() => {
+    try {
+      return { value: parseJson(text, isLines) };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) };
+    }
+  }, [text, isLines]);
+  const formatted = useMemo(() => {
+    if (mode !== "formatted" || "error" in parsed) return text;
+    return isLines
+      ? text
+          .split(/\r?\n/)
+          .filter((line) => line.trim() !== "")
+          .map(indentJson)
+          .join("\n")
+      : indentJson(text);
+  }, [mode, parsed, text, isLines]);
 
-  if (content === null) {
+  if (content.status === "loading") return <ViewerLoading />;
+  if (content.status === "error") return <ViewerReadError />;
+  if ("error" in parsed) {
     return (
-      <Center style={{ flex: 1 }}>
-        <Text c="dimmed" size="sm">
-          {t("viewer.nonPdf.loading")}
-        </Text>
-      </Center>
+      <CodeView
+        text={text}
+        fileSize={file.size}
+        language="json"
+        notice={
+          text !== "" && (
+            <div className="nonpdf-notice" role="status">
+              {t(
+                "viewer.nonPdf.invalidJson",
+                "Invalid JSON - showing raw content",
+              )}{" "}
+              ({parsed.error})
+            </div>
+          )
+        }
+      />
     );
   }
 
-  return (
-    <Stack gap={0} style={{ height: "100%", flex: 1 }}>
-      {isInvalidJson && (
-        <Paper
-          radius={0}
-          p="xs"
-          style={{
-            borderBottom: "1px solid var(--mantine-color-red-2)",
-            background: "var(--mantine-color-red-0)",
-            flexShrink: 0,
-          }}
-        >
-          <Text size="xs" c="var(--color-red-dark)">
-            {t("viewer.nonPdf.invalidJson")}
-          </Text>
-        </Paper>
-      )}
-      <ScrollArea style={{ flex: 1 }} type="auto">
-        <Box
-          component="pre"
-          style={{
-            margin: 0,
-            padding: "var(--mantine-spacing-sm)",
-            fontFamily: "monospace",
-            fontSize: "0.8rem",
-            lineHeight: 1.6,
-            whiteSpace: "pre",
-            overflowX: "auto",
-          }}
-        >
-          {content}
-        </Box>
-      </ScrollArea>
-    </Stack>
+  const controls = (
+    <SegmentedControl<JsonMode>
+      size="xs"
+      value={mode}
+      onChange={setMode}
+      ariaLabel={t("viewer.nonPdf.layout", "Layout")}
+      options={[
+        { value: "tree", label: t("viewer.nonPdf.tree", "Tree") },
+        {
+          value: "formatted",
+          label: t("viewer.nonPdf.formatted", "Formatted"),
+        },
+        { value: "source", label: t("viewer.nonPdf.source", "Source") },
+      ]}
+    />
+  );
+  return mode === "tree" ? (
+    <JsonTree value={parsed.value} fileSize={file.size} controls={controls} />
+  ) : (
+    <CodeView
+      text={formatted}
+      fileSize={file.size}
+      language="json"
+      controls={controls}
+    />
   );
 }
