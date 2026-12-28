@@ -245,6 +245,11 @@ public class MergeController {
             @ModelAttribute MergePdfsRequest request,
             @RequestParam(value = "fileOrder", required = false) String fileOrder)
             throws IOException {
+        MultipartFile[] files = request.getFileInput();
+        if (files == null || files.length == 0) {
+            throw ExceptionUtils.createFileNullOrEmptyException();
+        }
+
         List<File> filesToDelete = new ArrayList<>();
         TempFile outputTempFile = null;
 
@@ -252,11 +257,6 @@ public class MergeController {
         boolean generateBookmarks =
                 request.isGenerateBookmarks() || Boolean.TRUE.equals(request.getGenerateToc());
         boolean generateTocPage = request.isGenerateTocPage();
-
-        MultipartFile[] files = request.getFileInput();
-        if (files == null) {
-            files = new MultipartFile[0];
-        }
 
         if (fileOrder != null && !fileOrder.isBlank()) {
             log.info("Reordering files based on fileOrder parameter");
