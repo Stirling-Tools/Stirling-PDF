@@ -25,7 +25,7 @@ class ToolIOInputExtensionsTest {
             value = {
                 "ConvertSvgToPDF;convertSvgToPdf;svg",
                 "ConvertHtmlToPDF;HtmlToPdf;html,zip",
-                "ConvertMarkdownToPdf;markdownToPdf;md,zip",
+                "ConvertMarkdownToPdf;markdownToPdf;md,markdown,zip",
                 "ConvertImgPDFController;convertCbzToPdf;cbz,zip",
                 "ConvertImgPDFController;convertCbrToPdf;cbr,rar"
             })
