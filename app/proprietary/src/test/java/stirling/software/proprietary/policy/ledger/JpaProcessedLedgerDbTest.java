@@ -1,7 +1,13 @@
 package stirling.software.proprietary.policy.ledger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -13,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,6 +80,21 @@ class JpaProcessedLedgerDbTest extends ProcessedLedgerContractTest {
             assertEquals(ProcessedFileStatus.PROCESSING, statusOf("big.pdf"));
             node.settle("p", "big.pdf", version, version, true);
         }
+    }
+
+    @Test
+    void afterAnOutageOtherNodesRenewBeforeAnythingIsRecovered() {
+        ProcessedFileRepository flaky = mock(ProcessedFileRepository.class);
+        JpaProcessedLedger node = new JpaProcessedLedger(flaky, true, () -> 1_000_000L);
+        when(flaky.markAbandonedInterrupted(anyLong(), anyLong()))
+                .thenThrow(new DataAccessResourceFailureException("down"))
+                .thenReturn(0);
+
+        assertThrows(DataAccessResourceFailureException.class, node::renewClaims);
+        node.renewClaims();
+        verify(flaky).markAbandonedInterrupted(0, 1_000_000);
+        node.renewClaims();
+        verify(flaky, times(2)).markAbandonedInterrupted(700_000, 1_000_000);
     }
 
     private static String slowHash(AtomicLong clock, String hash) {

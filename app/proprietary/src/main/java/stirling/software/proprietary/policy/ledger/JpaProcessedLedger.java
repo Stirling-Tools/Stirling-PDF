@@ -37,6 +37,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
     private final boolean clusterEnabled;
     private final Supplier<Long> nowMillis;
     private final Set<ClaimKey> ownClaims = ConcurrentHashMap.newKeySet();
+    private boolean databaseDown;
 
     private record ClaimKey(String policyId, String identityHash) {}
 
@@ -257,10 +258,14 @@ public class JpaProcessedLedger implements ProcessedLedger {
     @Override
     @EventListener(ApplicationReadyEvent.class)
     public void recoverInterrupted() {
+        recover(nowMillis.get() - ABANDONED_AFTER_MS);
+    }
+
+    private void recover(long cutoff) {
         long now = nowMillis.get();
         int recovered =
                 clusterEnabled
-                        ? repository.markAbandonedInterrupted(now - ABANDONED_AFTER_MS, now)
+                        ? repository.markAbandonedInterrupted(cutoff, now)
                         : repository.markAllProcessingInterrupted(now);
         if (recovered > 0) {
             log.info("Recovered {} policy input file(s) interrupted by shutdown", recovered);
@@ -273,6 +278,8 @@ public class JpaProcessedLedger implements ProcessedLedger {
         if (!clusterEnabled) {
             return;
         }
+        boolean wasDown = databaseDown;
+        databaseDown = true;
         for (ClaimKey claim : ownClaims) {
             try {
                 repository.renewClaim(claim.policyId(), claim.identityHash(), nowMillis.get());
@@ -280,6 +287,8 @@ public class JpaProcessedLedger implements ProcessedLedger {
                 log.warn("Could not renew a claim of policy {}", claim.policyId(), e);
             }
         }
-        recoverInterrupted();
+        // Nobody could renew during an outage, so the others get a round to do it first
+        recover(wasDown ? 0 : nowMillis.get() - ABANDONED_AFTER_MS);
+        databaseDown = false;
     }
 }
