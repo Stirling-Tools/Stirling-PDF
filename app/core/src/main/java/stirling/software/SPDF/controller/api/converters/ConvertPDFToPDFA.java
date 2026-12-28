@@ -1,8 +1,6 @@
 package stirling.software.SPDF.controller.api.converters;
 
 import java.awt.Color;
-import java.awt.color.ColorSpace;
-import java.awt.color.ICC_Profile;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,11 +67,14 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
 import stirling.software.common.util.ExceptionUtils;
-import stirling.software.common.util.ProcessExecutor;
-import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
+import stirling.software.common.util.misc.CmykProfileResolver;
+import stirling.software.jpdfium.doc.PdfXConverter;
+import stirling.software.jpdfium.doc.PdfXOptions;
+import stirling.software.jpdfium.doc.PdfXStandard;
+import stirling.software.jpdfium.exception.JPDFiumException;
 import stirling.software.officeconvert.pdfa.PdfALevel;
 import stirling.software.officeconvert.pdfa.PdfToPdfA;
 
@@ -106,8 +107,6 @@ public class ConvertPDFToPDFA {
         this.maxConversionPages =
                 Math.max(0, applicationProperties.getSystem().getMaxPdfaConversionPages());
     }
-
-    private static final String ICC_RESOURCE_PATH = "/icc/sRGB2014.icc";
 
     private static final String ANNOTATION_HIGHLIGHT = "Highlight";
     private static final String ANNOTATION_POPUP = "Popup";
@@ -176,58 +175,6 @@ public class ConvertPDFToPDFA {
         }
     }
 
-    private static void writeJavaIccProfile(ICC_Profile profile, Path target) throws IOException {
-        try (OutputStream out = Files.newOutputStream(target)) {
-            out.write(profile.getData());
-        }
-    }
-
-    private static List<String> buildGhostscriptCommandX(
-            Path inputPdf,
-            Path outputPdf,
-            ColorProfiles colorProfiles,
-            Path workingDir,
-            PdfXProfile profile) {
-
-        List<String> command = new ArrayList<>(25);
-        command.add("gs");
-        command.add("--permit-file-read=" + workingDir.toAbsolutePath());
-        command.add("--permit-file-read=" + colorProfiles.rgb().toAbsolutePath());
-        command.add("--permit-file-read=" + colorProfiles.gray().toAbsolutePath());
-        command.add("--permit-file-read=" + inputPdf.toAbsolutePath());
-        command.add("--permit-file-write=" + workingDir.toAbsolutePath());
-        command.add("-dPDFX=" + profile.getPdfxVersion());
-        command.add("-dCompatibilityLevel=" + profile.getCompatibilityLevel());
-        command.add("-sDEVICE=pdfwrite");
-        // The default /PageByPage turns each page to match its text on top of the page's own
-        // /Rotate, so a page the user rotated comes out upside down.
-        command.add("-dAutoRotatePages=/None");
-        command.add("-sColorConversionStrategy=RGB");
-        command.add("-sOutputICCProfile=" + colorProfiles.rgb().toAbsolutePath());
-        command.add("-sDefaultRGBProfile=" + colorProfiles.rgb().toAbsolutePath());
-        command.add("-sDefaultGrayProfile=" + colorProfiles.gray().toAbsolutePath());
-        command.add("-dEmbedAllFonts=true");
-        command.add("-dSubsetFonts=true");
-        command.add("-dCompressFonts=true");
-        command.add("-dNOSUBSTFONTS=false"); // Allow font substitution for problematic fonts
-
-        // Explicitly tune downsampling/compression for high-quality print
-        command.add("-dColorImageDownsampleType=/Bicubic");
-        command.add("-dColorImageResolution=300");
-        command.add("-dGrayImageDownsampleType=/Bicubic");
-        command.add("-dGrayImageResolution=300");
-        command.add("-dMonoImageDownsampleType=/Bicubic");
-        command.add("-dMonoImageResolution=1200");
-
-        command.add("-dNOPAUSE");
-        command.add("-dBATCH");
-        command.add("-dNOOUTERSAVE");
-        command.add("-sOutputFile=" + outputPdf.toAbsolutePath());
-        command.add(inputPdf.toAbsolutePath().toString());
-
-        return command;
-    }
-
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf/pdfa",
@@ -236,9 +183,9 @@ public class ConvertPDFToPDFA {
     @Operation(
             summary = "Convert a PDF to a PDF/A or PDF/X",
             description =
-                    "This endpoint converts a PDF file to PDF/A using Stirling Office Convert, or to"
-                            + " PDF/X using Ghostscript. PDF/A is a format designed for long-term"
-                            + " archiving, while PDF/X is optimized for print production.")
+                    "This endpoint converts a PDF file to PDF/A using Stirling Office Convert,"
+                            + " and to PDF/X in process with JPDFium. PDF/A is a format designed for"
+                            + " long-term archiving, while PDF/X is optimized for print production.")
     public ResponseEntity<Resource> pdfToPdfA(@ModelAttribute PdfToPdfARequest request)
             throws Exception {
         MultipartFile inputFile = request.getFileInput();
@@ -254,7 +201,8 @@ public class ConvertPDFToPDFA {
         boolean isPdfX = outputFormat != null && outputFormat.toLowerCase().startsWith("pdfx");
 
         if (isPdfX) {
-            return handlePdfXConversion(inputFile, outputFormat);
+            return handlePdfXConversion(
+                    inputFile, outputFormat, request.getStrict() != null && request.getStrict());
         } else {
             return handlePdfAConversion(
                     inputFile,
@@ -264,8 +212,33 @@ public class ConvertPDFToPDFA {
         }
     }
 
+    /**
+     * JPDFium owns the PDF/X pipeline: colour conversion, font embedding, metadata and page boxes.
+     * The builder only selects the standard and the operator's output intent.
+     */
+    private PdfXOptions buildPdfXOptions(PdfXProfile profile, String title, boolean strict) {
+        PdfXOptions.Builder builder =
+                PdfXOptions.builder()
+                        .standard(profile.getStandard())
+                        .embedMissingFonts(true)
+                        .convertForms(true)
+                        .convertSpecialColors(true)
+                        .convertLosslessImages(true)
+                        .requireEmbeddedFonts(strict)
+                        .title(title);
+        byte[] cmykProfile = CmykProfileResolver.profile();
+        if (cmykProfile != null) {
+            builder.outputIntentProfile(cmykProfile)
+                    .conditionIdentifier("Stirling PDF CMYK")
+                    .info("Stirling PDF CMYK output intent");
+        } else {
+            builder.useCompactCmyk();
+        }
+        return builder.build();
+    }
+
     private ResponseEntity<Resource> handlePdfXConversion(
-            MultipartFile inputFile, String outputFormat) throws Exception {
+            MultipartFile inputFile, String outputFormat, boolean strict) throws Exception {
         PdfXProfile profile = PdfXProfile.fromRequest(outputFormat);
 
         String originalFileName = Filenames.toSimpleFileName(inputFile.getOriginalFilename());
@@ -277,78 +250,125 @@ public class ConvertPDFToPDFA {
                         ? originalFileName.substring(0, originalFileName.lastIndexOf('.'))
                         : originalFileName;
 
-        Path workingDir = Files.createTempDirectory("pdfx_conversion_");
-        Path inputPath = workingDir.resolve("input.pdf");
-        inputFile.transferTo(inputPath);
-
         try {
-            // PDF/X conversion uses Ghostscript (no fallback currently)
-            if (!isGhostscriptAvailable()) {
-                throw ExceptionUtils.createGhostscriptRequiredException("PDF/X conversion");
+            if (!PdfXConverter.supports(profile.getStandard())) {
+                throw new IOException(
+                        "PDF/X conversion is not supported by this JPDFium build for "
+                                + profile.getDisplayName());
             }
 
-            log.info("Using Ghostscript for PDF/X conversion to {}", profile.getDisplayName());
-            byte[] converted =
-                    restoreCustomInfo(
-                            inputPath, convertWithGhostscriptX(inputPath, workingDir, profile));
-            String outputFilename = baseFileName + ".pdf";
+            PdfXOptions options = buildPdfXOptions(profile, baseFileName, strict);
 
-            log.info("PDF/X conversion completed successfully to {}", profile.getDisplayName());
-
-            TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
+            TempFile inputTemp = null;
+            TempFile outputTemp = null;
             try {
-                Files.write(tempOut.getPath(), converted);
-            } catch (Exception ex) {
-                tempOut.close();
-                throw ex;
-            }
-            return WebResponseUtils.pdfFileToWebResponse(tempOut, outputFilename);
+                inputTemp = tempFileManager.createManagedTempFile(".pdf");
+                outputTemp = tempFileManager.createManagedTempFile(".pdf");
+                inputFile.transferTo(inputTemp.getFile());
+                try (PDDocument prepared = Loader.loadPDF(inputTemp.getFile())) {
+                    requireSanitizablePageCount(prepared, maxConversionPages);
+                }
 
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw ExceptionUtils.createProcessingInterruptedException("PDF/X conversion", e);
-        } catch (ExceptionUtils.BaseAppException e) {
-            // Already says what went wrong, such as the missing binary above.
+                PdfXConverter.applyMetadata(inputTemp.getPath(), outputTemp.getPath(), options);
+                restoreCustomInfo(inputTemp.getPath(), outputTemp.getPath(), options);
+                PdfXConverter.checkMetadata(outputTemp.getPath(), options);
+
+                String outputFilename = baseFileName + ".pdf";
+                TempFile out = outputTemp;
+                outputTemp = null; // ownership transferred to the response
+                return WebResponseUtils.pdfFileToWebResponse(out, outputFilename);
+            } finally {
+                if (inputTemp != null) {
+                    inputTemp.close();
+                }
+                if (outputTemp != null) {
+                    outputTemp.close();
+                }
+            }
+
+        } catch (ResponseStatusException e) {
             throw e;
+        } catch (JPDFiumException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        } catch (ExceptionUtils.BaseAppException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            log.error("JPDFium PDF/X conversion failed", e);
+            throw ExceptionUtils.createPdfaConversionFailedException(e);
+        } catch (LinkageError e) {
+            log.error("JPDFium native library is unavailable for PDF/X conversion", e);
+            throw ExceptionUtils.createPdfaConversionFailedException(e);
         } catch (IOException e) {
             log.error("PDF/X conversion failed", e);
             throw ExceptionUtils.createPdfaConversionFailedException(e);
-        } finally {
-            deleteQuietly(workingDir);
         }
     }
 
-    private static byte[] restoreCustomInfo(Path source, byte[] converted) {
+    private static void restoreCustomInfo(Path source, Path target, PdfXOptions options) {
         try {
             Map<String, String> customInfo;
+            boolean sourceHasPdfXMarker;
             try (PDDocument original = Loader.loadPDF(source.toFile())) {
                 customInfo = PdfMetadataService.readCustomInfo(original);
+                PDDocumentInformation info = original.getDocumentInformation();
+                sourceHasPdfXMarker =
+                        info.getCustomMetadataValue("GTS_PDFXVersion") != null
+                                || info.getCustomMetadataValue("GTS_PDFXConformance") != null;
             }
-            if (customInfo.isEmpty()) {
-                return converted;
+            if (customInfo.isEmpty() && !sourceHasPdfXMarker) {
+                return;
             }
-            try (PDDocument document = Loader.loadPDF(converted)) {
-                PdfMetadataService.writeCustomInfo(document, customInfo);
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                document.save(out, CompressParameters.NO_COMPRESSION);
-                return out.toByteArray();
+            Path rewritten = null;
+            try {
+                try (PDDocument document = Loader.loadPDF(target.toFile())) {
+                    PDDocumentInformation info = document.getDocumentInformation();
+                    // PDF/X-4 and PDF/X-6 declare their standard in XMP; JPDFium leaves a
+                    // PDF/X-1a/3 Info marker copied from the source in place.
+                    boolean versionDropped =
+                            dropMismatchedPdfXMarker(
+                                    info, "GTS_PDFXVersion", options.standard().gtsVersion());
+                    boolean conformanceDropped =
+                            dropMismatchedPdfXMarker(
+                                    info,
+                                    "GTS_PDFXConformance",
+                                    options.standard().gtsConformance());
+                    boolean changed = versionDropped || conformanceDropped;
+                    if (!customInfo.isEmpty()) {
+                        PdfMetadataService.writeCustomInfo(document, customInfo);
+                        changed = true;
+                    }
+                    if (!changed) {
+                        return;
+                    }
+                    rewritten =
+                            Files.createTempFile(
+                                    target.toAbsolutePath().getParent(), "pdfx-meta-", ".pdf");
+                    document.save(rewritten.toFile(), CompressParameters.NO_COMPRESSION);
+                }
+                Files.move(rewritten, target, StandardCopyOption.REPLACE_EXISTING);
+                rewritten = null;
+            } finally {
+                if (rewritten != null) {
+                    try {
+                        Files.deleteIfExists(rewritten);
+                    } catch (IOException ignored) {
+                        // Best effort cleanup of the rejected metadata rewrite.
+                    }
+                }
             }
         } catch (IOException | RuntimeException e) {
             log.warn("Could not carry custom metadata into the PDF/X output", e);
-            return converted;
         }
     }
 
-    private boolean isGhostscriptAvailable() {
-        try {
-            ProcessExecutorResult result =
-                    ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT)
-                            .runCommandWithOutputHandling(Arrays.asList("gs", "--version"));
-            return result.getRc() == 0;
-        } catch (Exception e) {
-            log.debug("Ghostscript availability check failed", e);
+    private static boolean dropMismatchedPdfXMarker(
+            PDDocumentInformation info, String key, String expectedValue) {
+        String actual = info.getCustomMetadataValue(key);
+        if (actual == null || actual.equals(expectedValue)) {
             return false;
         }
+        info.getCOSObject().removeItem(COSName.getPDFName(key));
+        return true;
     }
 
     public static void fixType1FontCharSet(PDDocument document) throws IOException {
@@ -427,21 +447,6 @@ public class ConvertPDFToPDFA {
                 }
             }
         }
-    }
-
-    private ColorProfiles prepareColorProfiles(Path workingDir) throws IOException {
-        Path rgbProfile = workingDir.resolve("sRGB.icc");
-        copyResourceIcc(rgbProfile);
-
-        Path grayProfile = workingDir.resolve("Gray.icc");
-        try {
-            writeJavaIccProfile(ICC_Profile.getInstance(ColorSpace.CS_GRAY), grayProfile);
-        } catch (IllegalArgumentException e) {
-            log.warn("Falling back to sRGB ICC profile for grayscale defaults", e);
-            Files.copy(rgbProfile, grayProfile, StandardCopyOption.REPLACE_EXISTING);
-        }
-
-        return new ColorProfiles(rgbProfile, grayProfile);
     }
 
     private static int countGlyphs(String charSet) {
@@ -791,36 +796,6 @@ public class ConvertPDFToPDFA {
         }
     }
 
-    private byte[] convertWithGhostscriptX(Path inputPdf, Path workingDir, PdfXProfile profile)
-            throws IOException, InterruptedException {
-        Path outputPdf = workingDir.resolve("gs_output_pdfx.pdf");
-        ColorProfiles colorProfiles = prepareColorProfiles(workingDir);
-
-        // Sanitize the PDF before PDF/X conversion for better Ghostscript compatibility
-        Path sanitizedInputPdf = sanitizePdfWithPdfBox(inputPdf, true);
-        Path inputForGs = sanitizedInputPdf != null ? sanitizedInputPdf : inputPdf;
-
-        List<String> command =
-                buildGhostscriptCommandX(inputForGs, outputPdf, colorProfiles, workingDir, profile);
-
-        log.info("Running Ghostscript PDF/X command: {}", String.join(" ", command));
-
-        ProcessExecutorResult result =
-                ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT)
-                        .runCommandWithOutputHandling(command);
-
-        if (result.getRc() != 0) {
-            log.error("Ghostscript PDF/X failed with output: {}", result.getMessages());
-            throw new IOException("Ghostscript exited with code " + result.getRc());
-        }
-
-        if (!Files.exists(outputPdf)) {
-            throw new IOException("Ghostscript did not produce an output file");
-        }
-
-        return Files.readAllBytes(outputPdf);
-    }
-
     /** Tags a converted PDF/A for level A; must run after Ghostscript, which discards tags. */
     private PdfaLevelAServiceInterface.Result applyLevelA(
             byte[] converted,
@@ -1022,59 +997,6 @@ public class ConvertPDFToPDFA {
             log.error("Error during strict PDF/A verification", e);
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR, "Error during strict PDF/A verification");
-        }
-    }
-
-    private Path sanitizePdfWithPdfBox(Path inputPdf, boolean addWhiteBackground) {
-        try {
-            Path sanitizedPath =
-                    inputPdf.getParent().resolve("sanitized_" + inputPdf.getFileName().toString());
-
-            sanitizeDocument(inputPdf, sanitizedPath, addWhiteBackground);
-
-            log.info("PDF sanitized with PDFBox for better Ghostscript compatibility");
-            return sanitizedPath;
-        } catch (IOException e) {
-            log.warn(
-                    "PDF sanitization I/O error, proceeding with original file: {}",
-                    e.getMessage());
-            return null;
-        }
-    }
-
-    private void sanitizeDocument(Path inputPath, Path outputPath, boolean addWhiteBackground)
-            throws IOException {
-        try (PDDocument doc = Loader.loadPDF(inputPath.toFile())) {
-            requireSanitizablePageCount(doc, maxConversionPages);
-            Map<String, DocumentSanitizer> sanitizers = new LinkedHashMap<>();
-            sanitizers.put(
-                    "Flatten highlight annotations", ConvertPDFToPDFA::flattenHighlightsToContent);
-            sanitizers.put("Sanitize font resources", ConvertPDFToPDFA::sanitizeFontResources);
-            sanitizers.put("Clean metadata", this::sanitizeMetadata);
-            sanitizers.put("Remove forbidden actions", this::removeForbiddenActions);
-            sanitizers.put("Ensure annotation appearances", this::ensureAnnotationAppearances);
-            sanitizers.put("Ensure embedded file compliance", this::ensureEmbeddedFileCompliance);
-            sanitizers.put(
-                    "Fix optional content groups", ConvertPDFToPDFA::fixOptionalContentGroups);
-            sanitizers.put("Fix separation color spaces", this::fixSeparationColorSpaces);
-
-            if (addWhiteBackground) {
-                sanitizers.put("Add white background", this::addWhiteBackground);
-            }
-
-            for (Map.Entry<String, DocumentSanitizer> entry : sanitizers.entrySet()) {
-                try {
-                    entry.getValue().sanitize(doc);
-                    log.debug("Sanitization step completed: {}", entry.getKey());
-                } catch (Exception e) {
-                    log.warn(
-                            "Sanitization step '{}' failed, continuing: {}",
-                            entry.getKey(),
-                            e.getMessage());
-                }
-            }
-
-            doc.save(outputPath.toFile());
         }
     }
 
@@ -1669,16 +1591,6 @@ public class ConvertPDFToPDFA {
         }
     }
 
-    private void copyResourceIcc(Path target) throws IOException {
-        try (InputStream in = getClass().getResourceAsStream(ICC_RESOURCE_PATH)) {
-            if (in == null) {
-                throw ExceptionUtils.createIllegalArgumentException(
-                        "error.resourceNotFound", "Resource not found: {0}", ICC_RESOURCE_PATH);
-            }
-            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
     @Getter
     private enum PdfaProfile {
         PDF_A_1B(1, "B", "PDF/A-1b", "1.4", "pdfa-1"),
@@ -1731,21 +1643,19 @@ public class ConvertPDFToPDFA {
 
     @Getter
     private enum PdfXProfile {
-        PDF_X("PDF/X", "1.6", "2008", "pdfx");
+        PDF_X("PDF/X", PdfXStandard.PDF_X_4, "pdfx"),
+        PDF_X_1A("PDF/X-1a", PdfXStandard.PDF_X_1A, "pdfx-1a", "pdfx-1"),
+        PDF_X_3("PDF/X-3", PdfXStandard.PDF_X_3, "pdfx-3"),
+        PDF_X_4("PDF/X-4", PdfXStandard.PDF_X_4, "pdfx-4"),
+        PDF_X_6("PDF/X-6", PdfXStandard.PDF_X_6, "pdfx-6");
 
         private final String displayName;
-        private final String compatibilityLevel;
-        private final String pdfxVersion;
+        private final PdfXStandard standard;
         private final List<String> requestTokens;
 
-        PdfXProfile(
-                String displayName,
-                String compatibilityLevel,
-                String pdfxVersion,
-                String... requestTokens) {
+        PdfXProfile(String displayName, PdfXStandard standard, String... requestTokens) {
             this.displayName = displayName;
-            this.compatibilityLevel = compatibilityLevel;
-            this.pdfxVersion = pdfxVersion;
+            this.standard = standard;
             this.requestTokens =
                     Arrays.stream(requestTokens)
                             .map(token -> token.toLowerCase(Locale.ROOT))
@@ -1770,6 +1680,4 @@ public class ConvertPDFToPDFA {
     private interface DocumentSanitizer {
         void sanitize(PDDocument doc) throws IOException;
     }
-
-    private record ColorProfiles(Path rgb, Path gray) {}
 }
