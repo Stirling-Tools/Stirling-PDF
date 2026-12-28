@@ -173,7 +173,7 @@ public class FormDetectionController {
         TempFile spooled = tempFileManager.createManagedTempFile(".pdf");
         try {
             // transferTo moves the container's spooled upload instead of copying it again.
-            file.transferTo(spooled.getFile());
+            file.transferTo(spooled.getFile().getAbsoluteFile());
             return spooled.getFile();
         } catch (IOException | RuntimeException e) {
             tempFileManager.deleteTempFile(spooled.getFile());
