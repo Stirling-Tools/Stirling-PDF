@@ -109,21 +109,21 @@ class LiveValkeyIntegrationTest {
     }
 
     @Test
-    void sharedCounterAddsUpAcrossConnectionsAndExpires() throws InterruptedException {
+    void sharedCounterAddsUpAcrossConnectionsAndExpires() {
         ValkeySharedCounter a = new ValkeySharedCounter(templateA);
         ValkeySharedCounter b = new ValkeySharedCounter(templateB);
-        Duration window = Duration.ofMillis(1500);
+        Duration first = Duration.ofMinutes(1);
+        Duration second = Duration.ofHours(1);
 
-        a.increment("live:fixed", window);
-        a.incrementAndExtend("live:extended", window);
-        Thread.sleep(1000);
-        assertEquals(2, b.increment("live:fixed", window).orElseThrow());
-        assertEquals(2, b.incrementAndExtend("live:extended", window).orElseThrow());
+        a.increment("live:fixed", first);
+        a.incrementAndExtend("live:extended", first);
+        assertEquals(2, b.increment("live:fixed", second).orElseThrow());
+        assertEquals(2, b.incrementAndExtend("live:extended", second).orElseThrow());
         assertEquals(Map.of("fixed", 2L, "extended", 2L), a.withPrefix("live:").orElseThrow());
 
-        Thread.sleep(700);
-        assertEquals(0, a.get("live:fixed").orElseThrow());
-        assertEquals(2, a.get("live:extended").orElseThrow());
+        long fixedSeconds = templateA.getExpire("stirling:count:live:fixed");
+        assertTrue(fixedSeconds > 0 && fixedSeconds <= first.toSeconds());
+        assertTrue(templateA.getExpire("stirling:count:live:extended") > first.toSeconds());
         b.reset("live:extended");
         assertEquals(0, a.get("live:extended").orElseThrow());
     }
