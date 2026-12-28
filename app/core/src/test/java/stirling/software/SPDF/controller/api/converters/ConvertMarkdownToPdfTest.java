@@ -95,14 +95,15 @@ class ConvertMarkdownToPdfTest {
         assertThrows(Exception.class, () -> controller.markdownToPdf(generalFile));
     }
 
-    @Test
-    void markdownToPdf_validMarkdownFile() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"readme.md", "readme.markdown", "README.MARKDOWN"})
+    void markdownToPdf_validMarkdownFile(String filename) throws Exception {
         byte[] mdContent = "# Hello World\n\nThis is markdown.".getBytes();
         byte[] pdfBytes = "pdf-content".getBytes();
         byte[] processedPdf = "processed-pdf".getBytes();
 
         MockMultipartFile file =
-                new MockMultipartFile("fileInput", "readme.md", "text/markdown", mdContent);
+                new MockMultipartFile("fileInput", filename, "text/markdown", mdContent);
         GeneralFile generalFile = new GeneralFile();
         generalFile.setFileInput(file);
         when(pdfDocumentFactory.createNewBytesBasedOnOldDocument(any(byte[].class)))
@@ -117,7 +118,7 @@ class ConvertMarkdownToPdfTest {
             when(officeToPdfService.convertHtml(any(byte[].class), anyBoolean()))
                     .thenReturn(pdfBytes);
 
-            guMock.when(() -> GeneralUtils.generateFilename("readme.md", ".pdf"))
+            guMock.when(() -> GeneralUtils.generateFilename(filename, ".pdf"))
                     .thenReturn("readme.pdf");
 
             wrMock.when(
