@@ -11,7 +11,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.webmvc.error.DefaultErrorAttributes;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -31,7 +30,7 @@ class FailureReasonConventionTest {
                 of(500, new IOException("Missing root object specification"), "damaged"),
                 of(500, new RuntimeException(locked), "locked"),
                 of(500, reset, "disconnected"),
-                of(500, new DataAccessResourceFailureException("db", reset), "error"));
+                of(500, new IllegalStateException("database", reset), "error"));
     }
 
     @ParameterizedTest
