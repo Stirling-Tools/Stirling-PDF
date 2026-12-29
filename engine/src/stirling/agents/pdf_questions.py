@@ -264,11 +264,18 @@ class PdfQuestionAgent:
         return result.output
 
     async def _find_passages(self, question: str, files: list[AiFile]) -> list[str]:
-        """The passages closest to ``question`` in each file, labelled with file and page."""
+        """The passages closest to ``question`` in each file, labelled with file and page.
+
+        A file whose search fails is left out.
+        """
         principals = [PrincipalId(require_current_user_id())]
         passages: list[str] = []
         for file in files:
-            results = await self.runtime.documents.search(question, principals=principals, collection=file.id)
+            try:
+                results = await self.runtime.documents.search(question, principals=principals, collection=file.id)
+            except Exception:  # noqa: BLE001 - an embedding outage must not discard a finished audit
+                logger.warning("[pdf-question] no passages from %s: search failed", file.name, exc_info=True)
+                continue
             for result in results:
                 page = result.document.metadata.get(PAGE_NUMBER_METADATA_KEY, "unknown")
                 passages.append(f"[{file.name}, page {page}]\n{result.document.text}")

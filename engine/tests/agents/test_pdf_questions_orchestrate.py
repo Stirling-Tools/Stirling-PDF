@@ -143,6 +143,26 @@ async def test_orchestrate_resume_answers_from_the_document_and_the_verdict(runt
 
 
 @pytest.mark.anyio
+async def test_orchestrate_resume_answers_from_the_verdict_when_search_fails(runtime: AppRuntime) -> None:
+    agent = PdfQuestionAgent(runtime)
+    verdict = _make_verdict()
+    request = OrchestratorRequest(
+        user_message="Is it right?", files=[FILE], artifacts=[MathAuditorToolReportArtifact(report=verdict)]
+    )
+    run = AsyncMock(return_value=_StubResult(output="No"))
+    with (
+        patch.object(DocumentService, "has_collection", AsyncMock(return_value=True)),
+        patch.object(DocumentService, "search", AsyncMock(side_effect=RuntimeError("embedding service down"))),
+        patch.object(agent._math_synth_agent, "run", run),
+    ):
+        response = await agent.orchestrate(request)
+
+    assert response == PdfQuestionAnswerResponse(answer="No")
+    assert run.await_args is not None
+    assert verdict.model_dump_json() in run.await_args.args[0]
+
+
+@pytest.mark.anyio
 async def test_orchestrate_ingests_before_the_math_check(runtime: AppRuntime) -> None:
     """The caller refuses to ingest after the audit, so the request has to come on the first turn."""
     agent = PdfQuestionAgent(runtime)
