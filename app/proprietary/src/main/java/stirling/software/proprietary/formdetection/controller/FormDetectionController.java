@@ -32,9 +32,9 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.FormUtils.NewFormFieldDefinition;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.formdetection.model.DetectedField;
 import stirling.software.proprietary.formdetection.render.PageRasterizer;
@@ -64,7 +64,6 @@ public class FormDetectionController {
     private final ObjectProvider<FormDetectionService> detectionProvider;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
     private final ObjectMapper objectMapper;
 
     @PostMapping(value = "/detect", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -133,7 +132,8 @@ public class FormDetectionController {
         }
         // PDFium is more forgiving than PDFBox, so a file can rasterize and still fail to load
         // here; that is still the file's fault rather than the server's.
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             FormUtils.repairMissingWidgetPageReferences(document);
             OccupiedAreaFilter.Result filtered = OccupiedAreaFilter.filter(document, detections);
             List<NewFormFieldDefinition> defs = new ArrayList<>();
@@ -141,13 +141,14 @@ public class FormDetectionController {
                 defs.add(toDefinition(f));
             }
             List<FormUtils.CreatedField> written = FormUtils.addFields(document, defs);
+            String summary = summaryHeader(written, filtered);
             ResponseEntity<Resource> pdf =
-                    WebResponseUtils.pdfDocToWebResponse(
-                            document, baseName(file) + ".pdf", tempFileManager);
-            return ResponseEntity.status(pdf.getStatusCode())
-                    .headers(pdf.getHeaders())
-                    .header(SUMMARY_HEADER, summaryHeader(written, filtered))
-                    .body(pdf.getBody());
+                    WebResponseUtils.streamingPdfToWebResponse(document, baseName(file) + ".pdf");
+            return scope.transfer(
+                    ResponseEntity.status(pdf.getStatusCode())
+                            .headers(pdf.getHeaders())
+                            .header(SUMMARY_HEADER, summary)
+                            .body(pdf.getBody()));
         } catch (IOException e) {
             log.debug("Auto Form Detection could not apply fields: {}", e.getMessage());
             return ResponseEntity.badRequest()

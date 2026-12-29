@@ -3,6 +3,7 @@ package stirling.software.proprietary.service;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,7 @@ import stirling.software.common.pdf.MarkdownBlock;
 import stirling.software.common.pdf.MarkdownBlocks;
 import stirling.software.common.pdf.PdfMarkdownExtractor;
 import stirling.software.common.service.UserServiceInterface;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.jpdfium.PdfDocument;
@@ -141,15 +143,27 @@ public class DocParseService {
 
         List<MarkdownBlock> all;
         int sourcePages;
-        try (TempFile tempInput = new TempFile(tempFileManager, ".pdf")) {
-            // Copy rather than transferTo: transferTo moves the servlet part's backing file away,
-            // and the controller still reads the upload afterwards to build the export ZIP.
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, tempInput.getPath(), StandardCopyOption.REPLACE_EXISTING);
+        TempFile tempInput = null;
+        try {
+            Path sourcePath;
+            if (file instanceof FileBackedMultipartFile backed) {
+                sourcePath = backed.getPath();
+            } else {
+                // The controller still reads the upload after ingest to build the export ZIP, so
+                // non-file-backed uploads must be copied rather than consumed by transferTo.
+                tempInput = new TempFile(tempFileManager, ".pdf");
+                try (InputStream in = file.getInputStream()) {
+                    Files.copy(in, tempInput.getPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                sourcePath = tempInput.getPath();
             }
-            try (PdfDocument doc = PdfDocument.open(tempInput.getPath())) {
+            try (PdfDocument doc = PdfDocument.open(sourcePath)) {
                 sourcePages = doc.pageCount();
                 all = markdownExtractor.extractBlocks(doc);
+            }
+        } finally {
+            if (tempInput != null) {
+                tempInput.close();
             }
         }
 

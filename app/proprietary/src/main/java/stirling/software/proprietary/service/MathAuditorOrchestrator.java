@@ -1,8 +1,6 @@
 package stirling.software.proprietary.service;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -284,11 +282,9 @@ public class MathAuditorOrchestrator {
         private Path pdf() throws IOException {
             if (copy == null) {
                 Path file = Files.createTempFile("math-auditor-", ".pdf");
-                // Files.copy with REPLACE_EXISTING would delete the owner-only temp file and create
-                // one other local users can read
-                try (InputStream in = upload.getInputStream();
-                        OutputStream out = Files.newOutputStream(file)) {
-                    in.transferTo(out);
+                try {
+                    // A file-backed upload hard-links here; a plain upload is copied.
+                    upload.transferTo(file.toFile());
                 } catch (IOException | RuntimeException e) {
                     Files.deleteIfExists(file);
                     throw e;

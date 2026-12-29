@@ -1,12 +1,9 @@
 package stirling.software.proprietary.controller.api;
 
-import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -30,8 +27,8 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.FileBackedMultipartFile;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.model.api.docparse.IngestApiRequest;
 import stirling.software.proprietary.model.docparse.DocChunk;
@@ -59,7 +56,6 @@ public class DocParseController {
 
     private final DocParseService docParseService;
     private final ObjectMapper objectMapper;
-    private final TempFileManager tempFileManager;
 
     @GetMapping("/capabilities")
     @Operation(summary = "Current ingestion and indexing readiness for guided policy setup")
@@ -130,22 +126,11 @@ public class DocParseController {
         MultipartFile file = request.getFileInput();
         String fileName = DocParseService.fileName(file);
 
-        // Stream the archive to disk: a 2 GB upload must never be held in heap, and this endpoint
-        // is not queued, so several can run at once.
-        TempFile zip = tempFileManager.createManagedTempFile(".zip");
-        try {
-            writeZip(zip, fileName, file, outcome, request);
-        } catch (IOException e) {
-            zip.close();
-            throw e;
-        }
-
-        // fileToWebResponse streams the temp file and deletes it once the response body is closed.
         ResponseEntity<Resource> response =
-                WebResponseUtils.fileToWebResponse(
-                        zip,
+                WebResponseUtils.streamingFileToWebResponse(
                         baseName(fileName) + "-ingested.zip",
-                        MediaType.parseMediaType("application/zip"));
+                        MediaType.parseMediaType("application/zip"),
+                        out -> writeZip(out, fileName, file, outcome, request));
         HttpHeaders headers = new HttpHeaders();
         headers.addAll(response.getHeaders());
         headers.set(AiToolResponseHeaders.TOOL_REPORT, reportJson);
@@ -154,36 +139,33 @@ public class DocParseController {
 
     /** Original + requested corpus files in one ZIP, so destinations receive them together. */
     private void writeZip(
-            TempFile target,
+            OutputStream target,
             String fileName,
             MultipartFile file,
             IngestOutcome outcome,
             IngestApiRequest request)
             throws IOException {
         String base = baseName(fileName);
-        try (ZipOutputStream zip =
-                new ZipOutputStream(
-                        new BufferedOutputStream(Files.newOutputStream(target.getPath())))) {
+        try (StreamingZipWriter zip = new StreamingZipWriter(target)) {
             if (request.isIncludeOriginal()) {
-                zip.putNextEntry(new ZipEntry(fileName));
-                // Copied from the upload's stream (disk-backed for large files) rather than
-                // getBytes(), so the original is never materialised in heap.
-                try (InputStream original = file.getInputStream()) {
-                    original.transferTo(zip);
+                if (file instanceof FileBackedMultipartFile backed) {
+                    zip.writeAdaptiveFile(fileName, backed.getPath());
+                } else {
+                    try (InputStream original = file.getInputStream()) {
+                        zip.writeStream(fileName, original);
+                    }
                 }
-                zip.closeEntry();
             }
             if (request.isExportMarkdown()) {
-                zip.putNextEntry(new ZipEntry(base + ".md"));
-                zip.write(
+                zip.writeDeflatedBytes(
+                        base + ".md",
                         (outcome.markdown() == null ? "" : outcome.markdown())
                                 .getBytes(StandardCharsets.UTF_8));
-                zip.closeEntry();
             }
             if (request.isExportChunksJsonl()) {
-                zip.putNextEntry(new ZipEntry(base + ".chunks.jsonl"));
-                zip.write(chunksJsonl(outcome).getBytes(StandardCharsets.UTF_8));
-                zip.closeEntry();
+                zip.writeDeflatedBytes(
+                        base + ".chunks.jsonl",
+                        chunksJsonl(outcome).getBytes(StandardCharsets.UTF_8));
             }
         }
     }

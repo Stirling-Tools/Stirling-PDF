@@ -26,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.FileToPdf;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -110,7 +111,8 @@ public class CreatePdfAgentController {
 
         log.info("[create-pdf-agent] converting document to PDF — html_bytes={}", html.length());
 
-        try (TempFile pdfFile = tempFileManager.createManagedTempFile(".pdf")) {
+        try (CloseableScope scope = new CloseableScope()) {
+            TempFile pdfFile = scope.own(tempFileManager.createManagedTempFile(".pdf"));
             Files.write(
                     pdfFile.getPath(),
                     FileToPdf.convertHtmlToPdf(
@@ -127,24 +129,11 @@ public class CreatePdfAgentController {
                 safeFilename = "generated-document.pdf";
             }
 
-            // Stamp the standard Stirling metadata onto the converter output and write the result
-            // straight to the response temp file. Loading from the file and saving to the file
-            // avoids materialising the whole document as a byte[] twice (read-all + re-serialise),
-            // which matters for large generated documents.
-            TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-            try (PDDocument pdDocument = pdfDocumentFactory.load(pdfFile.getPath())) {
-                pdDocument.save(tempOut.getPath().toFile());
-            } catch (Exception e) {
-                tempOut.close();
-                throw e;
-            }
+            PDDocument pdDocument = scope.own(pdfDocumentFactory.load(pdfFile.getPath()));
+            log.info("[create-pdf-agent] Streaming PDF — filename={}", safeFilename);
 
-            log.info(
-                    "[create-pdf-agent] PDF ready — filename={} bytes={}",
-                    safeFilename,
-                    Files.size(tempOut.getPath()));
-
-            return WebResponseUtils.pdfFileToWebResponse(tempOut, safeFilename);
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    pdDocument, safeFilename, null, scope.releaseExcluding(pdDocument));
         }
     }
 }

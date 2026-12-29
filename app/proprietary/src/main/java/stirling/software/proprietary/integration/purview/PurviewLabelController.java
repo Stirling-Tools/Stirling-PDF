@@ -27,7 +27,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.integration.api.ApiConnectionResolver;
 import stirling.software.proprietary.integration.model.IntegrationType;
@@ -57,7 +57,6 @@ public class PurviewLabelController {
 
     private final ApiConnectionResolver connectionResolver;
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
     private final ObjectMapper objectMapper;
 
     @PostMapping(value = "/purview-apply-label", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -80,7 +79,8 @@ public class PurviewLabelController {
         PurviewConnectionSettings settings = settings(connectionId);
         AssignmentMethod assignment = parseMethod(method);
 
-        try (PDDocument document = pdfDocumentFactory.load(fileInput, true)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(fileInput, true));
             String fileName = safeFileName(fileInput.getOriginalFilename());
             SensitivityLabel label =
                     new SensitivityLabel(
@@ -92,7 +92,7 @@ public class PurviewLabelController {
                             contentBits);
             PdfSensitivityLabels.apply(document, label);
             log.debug("[purview-apply-label] labelled {} as {}", fileName, labelId);
-            return WebResponseUtils.pdfDocToWebResponse(document, fileName, tempFileManager);
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, fileName));
         }
     }
 

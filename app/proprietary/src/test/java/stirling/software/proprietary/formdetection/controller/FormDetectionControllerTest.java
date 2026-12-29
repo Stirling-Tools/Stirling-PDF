@@ -14,7 +14,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.formdetection.inference.OnnxFormDetector;
 import stirling.software.proprietary.formdetection.model.ModelCatalogEntry;
 import stirling.software.proprietary.formdetection.render.PageRasterizer;
@@ -35,7 +34,6 @@ class FormDetectionControllerTest {
                 new FormDetectionController(
                         provider(new FormDetectionService(manager, detector, rasterizer)),
                         Mockito.mock(CustomPDFDocumentFactory.class),
-                        Mockito.mock(TempFileManager.class),
                         new ObjectMapper());
         return MockMvcBuilders.standaloneSetup(controller).build();
     }

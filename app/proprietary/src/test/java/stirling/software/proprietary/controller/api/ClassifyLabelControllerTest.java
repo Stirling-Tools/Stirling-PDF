@@ -26,7 +26,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.classification.ClassificationLabelProvider;
 import stirling.software.proprietary.classification.model.ClassificationLabel;
 import stirling.software.proprietary.service.AiEngineClient;
@@ -42,7 +41,6 @@ import tools.jackson.databind.json.JsonMapper;
 class ClassifyLabelControllerTest {
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
     @Mock private PdfContentExtractor pdfContentExtractor;
     @Mock private PdfMetadataService pdfMetadataService;
     @Mock private AiEngineClient aiEngineClient;
@@ -55,7 +53,6 @@ class ClassifyLabelControllerTest {
         controller =
                 new ClassifyLabelController(
                         pdfDocumentFactory,
-                        tempFileManager,
                         pdfContentExtractor,
                         pdfMetadataService,
                         aiEngineClient,

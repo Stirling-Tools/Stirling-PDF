@@ -32,7 +32,7 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.service.UserServiceInterface;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.proprietary.classification.ClassificationLabelProvider;
 import stirling.software.proprietary.classification.model.ClassificationLabel;
@@ -72,7 +72,6 @@ public class ClassifyLabelController {
     private static final String CLASSIFY_ENDPOINT = "/api/v1/documents/classify";
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
     private final PdfContentExtractor pdfContentExtractor;
     private final PdfMetadataService pdfMetadataService;
     private final AiEngineClient aiEngineClient;
@@ -87,7 +86,6 @@ public class ClassifyLabelController {
 
     public ClassifyLabelController(
             CustomPDFDocumentFactory pdfDocumentFactory,
-            TempFileManager tempFileManager,
             PdfContentExtractor pdfContentExtractor,
             PdfMetadataService pdfMetadataService,
             AiEngineClient aiEngineClient,
@@ -96,7 +94,6 @@ public class ClassifyLabelController {
             ClassificationLabelProvider labelProvider,
             @Autowired(required = false) UserServiceInterface userService) {
         this.pdfDocumentFactory = pdfDocumentFactory;
-        this.tempFileManager = tempFileManager;
         this.pdfContentExtractor = pdfContentExtractor;
         this.pdfMetadataService = pdfMetadataService;
         this.aiEngineClient = aiEngineClient;
@@ -126,7 +123,8 @@ public class ClassifyLabelController {
             @RequestParam(value = "reclassify", defaultValue = "false") boolean reclassify)
             throws IOException {
         aiFeatureGate.requireClassify();
-        try (PDDocument document = pdfDocumentFactory.load(fileInput, true)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(fileInput, true));
             String fileName = safeFileName(fileInput.getOriginalFilename());
 
             if (!reclassify && isClassified(document)) {
@@ -136,7 +134,7 @@ public class ClassifyLabelController {
                 log.debug("[classify-and-label] {} already classified; passing through", fileName);
                 String report = storedVerdictReport(document);
                 return withReport(
-                        WebResponseUtils.pdfDocToWebResponse(document, fileName, tempFileManager),
+                        WebResponseUtils.multiPartFileToResourceResponse(fileInput, fileName),
                         report);
             }
 
@@ -145,7 +143,7 @@ public class ClassifyLabelController {
                 // No vocabulary to classify against: pass the file through unlabelled rather than
                 // ask the engine to classify against nothing.
                 log.debug("[classify-and-label] {} has no labels; skipping", fileName);
-                return WebResponseUtils.pdfDocToWebResponse(document, fileName, tempFileManager);
+                return WebResponseUtils.multiPartFileToResourceResponse(fileInput, fileName);
             }
 
             List<AiPageText> pages = extractWindow(document);
@@ -160,9 +158,10 @@ public class ClassifyLabelController {
             pdfMetadataService.setClassificationMetadata(document, verdict);
             log.debug("[classify-and-label] labelled {} ({} window pages)", fileName, pages.size());
 
-            return withReport(
-                    WebResponseUtils.pdfDocToWebResponse(document, fileName, tempFileManager),
-                    verdict);
+            return scope.transfer(
+                    withReport(
+                            WebResponseUtils.streamingPdfToWebResponse(document, fileName),
+                            verdict));
         }
     }
 
