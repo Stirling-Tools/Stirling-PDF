@@ -80,6 +80,16 @@ class JobExecutorServiceOutcomeTest {
     }
 
     @Test
+    void aFailureWithoutAMessageIsStillAFailure() throws Exception {
+        assertThat(
+                        outcomeOf(
+                                () -> {
+                                    throw new IllegalStateException();
+                                }))
+                .isFalse();
+    }
+
+    @Test
     void waitsForTheJobAndCountsACancelledOneAsFailed() throws Exception {
         CountDownLatch finish = new CountDownLatch(1);
         ResponseEntity<?> response =
