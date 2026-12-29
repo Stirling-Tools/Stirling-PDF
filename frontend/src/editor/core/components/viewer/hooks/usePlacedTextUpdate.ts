@@ -98,25 +98,27 @@ function whenIdle(annotationApi: AnnotationCapability): Promise<boolean> {
   });
 }
 
+type WriteResult = "written" | "removed" | "timedOut";
+
 /**
- * Resolves true once the annotation is in the document, which can be after
- * commit() returns, or false if it is removed first or never written.
+ * Resolves "written" once the annotation is in the document, which can be after
+ * commit() returns, or "removed" if it is deleted first, such as by undo.
  */
 function whenWritten(
   annotationApi: AnnotationCapability,
   id: string,
-): Promise<boolean> {
+): Promise<WriteResult> {
   return new Promise((resolve) => {
-    const finish = (written: boolean) => {
+    const finish = (result: WriteResult) => {
       clearTimeout(timer);
       unsubscribe();
-      resolve(written);
+      resolve(result);
     };
-    const timer = setTimeout(() => finish(false), WRITE_TIMEOUT_MS);
+    const timer = setTimeout(() => finish("timedOut"), WRITE_TIMEOUT_MS);
     const unsubscribe = annotationApi.onAnnotationEvent((event) => {
       if (event.type === "loaded" || event.annotation.id !== id) return;
-      if (event.type === "delete") finish(false);
-      else if (event.type === "create" && event.committed) finish(true);
+      if (event.type === "delete") finish("removed");
+      else if (event.type === "create" && event.committed) finish("written");
     });
   });
 }
@@ -151,9 +153,9 @@ function replaceableStamp(
  * EmbedPDF draws a stamp created with a rotation squashed.
  *
  * Only text placed during the current `placedTextSessionRef` session is redrawn.
- * `settlePlacedText` resolves when no swap is under way, and rejects if that
- * takes too long; export before then can miss the latest settings or hold both
- * stamps.
+ * `settlePlacedText` resolves when no swap is under way. It tries a failed one
+ * again, and rejects if that fails too or takes too long; export before it
+ * resolves can miss the latest settings or hold both stamps.
  */
 export function usePlacedTextUpdate(): {
   updatePlacedText: (config: SignParameters) => void;
@@ -174,6 +176,7 @@ export function usePlacedTextUpdate(): {
   const placedRef = useRef<PlacedText | null>(null);
   const wantedRef = useRef<SignParameters | null>(null);
   const runningRef = useRef<Promise<void> | null>(null);
+  const failedRef = useRef<SignParameters | null>(null);
 
   useEffect(() => {
     placedRef.current = null;
@@ -299,10 +302,10 @@ export function usePlacedTextUpdate(): {
           Boolean(metadata?.annotationIds?.includes(id)),
         );
       // The old stamp stays until then, so the text does not blink.
-      const isWritten = await written;
+      const result = await written;
       const old = annotationApi.getAnnotationById(placed.id);
       const moved = old !== null && !isSameRect(old.object.rect, current.rect);
-      if (!isWritten || moved) {
+      if (result !== "written" || moved) {
         // Undone, not written or out of date: keep the old stamp instead.
         if (annotationApi.getAnnotationById(next.id)) {
           replacedStampIds.add(next.id);
@@ -310,7 +313,9 @@ export function usePlacedTextUpdate(): {
         }
         dropHistory(next.id);
         if (placedRef.current?.id === next.id) placedRef.current = placed;
-        if (isWritten) retry();
+        if (result === "timedOut")
+          throw new Error("The redrawn text was not written in time");
+        if (result === "written") retry();
         return;
       }
       // Deleting clears the selection, whichever annotation it was on.
@@ -343,17 +348,18 @@ export function usePlacedTextUpdate(): {
       if (runningRef.current) return;
       // One swap at a time; settings that change meanwhile fold into the next.
       const run = async () => {
-        try {
-          while (wantedRef.current) {
-            const wanted = wantedRef.current;
-            wantedRef.current = null;
+        while (wantedRef.current) {
+          const wanted = wantedRef.current;
+          wantedRef.current = null;
+          failedRef.current = null;
+          try {
             await redraw(wanted);
+          } catch (error) {
+            console.error("Could not update the placed text:", error);
+            failedRef.current = wanted;
           }
-        } catch (error) {
-          console.error("Could not update the placed text:", error);
-        } finally {
-          runningRef.current = null;
         }
+        runningRef.current = null;
       };
       runningRef.current = Promise.resolve().then(run);
     },
@@ -361,6 +367,9 @@ export function usePlacedTextUpdate(): {
   );
 
   const settlePlacedText = useCallback(async () => {
+    if (!runningRef.current && failedRef.current) {
+      updatePlacedText(failedRef.current);
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tooLong = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(
@@ -373,7 +382,10 @@ export function usePlacedTextUpdate(): {
     } finally {
       clearTimeout(timer);
     }
-  }, []);
+    if (failedRef.current) {
+      throw new Error("The placed text could not be updated");
+    }
+  }, [updatePlacedText]);
 
   return { updatePlacedText, settlePlacedText };
 }

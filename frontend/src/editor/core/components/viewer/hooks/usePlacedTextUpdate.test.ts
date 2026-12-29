@@ -6,6 +6,7 @@ import {
   resizeFromTextStart,
   usePlacedTextUpdate,
 } from "@editor/components/viewer/hooks/usePlacedTextUpdate";
+import { expectConsole } from "@editor/tests/failOnConsole";
 import {
   DEFAULT_PARAMETERS,
   type SignParameters,
@@ -284,19 +285,35 @@ describe("usePlacedTextUpdate", () => {
     expect(fake.purged).not.toContain("placed");
   });
 
-  test("keeps the old stamp when the new one is never written", async () => {
+  test("fails the settle while the new stamp cannot be written, then recovers", async () => {
+    expectConsole.error(/Could not update the placed text/);
     const update = placeText();
+    const nextRedraw = async () => {
+      while (fake.onPage.size < 2) await new Promise(setImmediate);
+      return [...fake.onPage.values()][1];
+    };
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       act(() => update.updatePlacedText(text("Hi there")));
-      while (fake.onPage.size < 2) await new Promise(setImmediate);
+      await nextRedraw();
       await vi.runAllTimersAsync();
-      await update.settlePlacedText();
+      expect(texts()).toEqual(["Text Signature - Hi"]);
+      expect(fake.purged).not.toContain("placed");
+
+      const failing = expect(update.settlePlacedText()).rejects.toThrow();
+      await nextRedraw();
+      await vi.runAllTimersAsync();
+      await failing;
+      expect(texts()).toEqual(["Text Signature - Hi"]);
+
+      const settling = update.settlePlacedText();
+      const redrawn = await nextRedraw();
+      fake.emit({ type: "create", committed: true, annotation: redrawn });
+      await settling;
     } finally {
       vi.useRealTimers();
     }
-    expect(texts()).toEqual(["Text Signature - Hi"]);
-    expect(fake.purged).not.toContain("placed");
+    expect(texts()).toEqual(["Text Signature - Hi there"]);
   });
 
   test("leaves text placed outside the current session alone", async () => {
