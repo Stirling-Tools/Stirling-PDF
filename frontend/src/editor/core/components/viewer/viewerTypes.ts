@@ -58,6 +58,8 @@ export interface SignatureAPI {
    * False when it did not place one, such as when another document has opened.
    */
   placeImage: (dataUrl: string, at: PressedPagePoint) => Promise<boolean>;
+  /** Redraws the last placed text from these settings, unless another annotation is selected. */
+  updatePlacedText: (config: SignParameters) => void;
   activateDrawMode: () => void;
   activateSignaturePlacementMode: () => void;
   activateDeleteMode: () => void;
@@ -161,6 +163,7 @@ export type AnnotationToolId =
   | "signatureInk";
 
 // Import for internal use within this file, and re-export for external consumers
+import type { SignParameters } from "@editor/hooks/tools/sign/useSignParameters";
 import type { AnnotationEvent } from "@embedpdf/plugin-annotation";
 export type { AnnotationEvent } from "@embedpdf/plugin-annotation";
 

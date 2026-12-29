@@ -8,6 +8,7 @@ const AddText = createStampTool({
   defaultSignatureSource: "text",
   defaultSignatureType: "text",
   enableApplyAction: true,
+  updatesPlacedText: true,
 });
 
 export default AddText;

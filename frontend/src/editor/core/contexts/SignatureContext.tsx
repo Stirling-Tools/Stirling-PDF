@@ -90,7 +90,7 @@ const initialState: SignatureState = {
   isApplyingSignatures: false,
 };
 
-const hasSameSignatureAppearance = (
+export const hasSameSignatureAppearance = (
   previous: SignParameters | null,
   next: SignParameters | null,
 ): boolean =>
