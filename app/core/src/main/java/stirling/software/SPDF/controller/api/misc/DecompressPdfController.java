@@ -38,6 +38,8 @@ import stirling.software.common.util.WebResponseUtils;
 @RequiredArgsConstructor
 public class DecompressPdfController {
 
+    private static final long MAX_OUTPUT_BYTES = 3_000_000_000L;
+
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
 
@@ -54,7 +56,15 @@ public class DecompressPdfController {
 
         MultipartFile file = request.getFileInput();
 
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (TempFile input = tempFileManager.createManagedTempFile(".pdf")) {
+            file.transferTo(input.getFile());
+            return decompress(input, file.getOriginalFilename());
+        }
+    }
+
+    private ResponseEntity<Resource> decompress(TempFile input, String filename)
+            throws IOException {
+        try (PDDocument document = pdfDocumentFactory.loadForGrowth(input.getFile())) {
             // Process all objects in document
             processAllObjects(document);
 
@@ -69,55 +79,55 @@ public class DecompressPdfController {
 
             // Return the PDF as a streaming response
             return WebResponseUtils.pdfFileToWebResponse(
-                    tempOut, GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"));
+                    tempOut, GeneralUtils.generateFilename(filename, ".pdf"));
         }
     }
 
     private void processAllObjects(PDDocument document) {
-        Set<COSBase> processed = new HashSet<>();
+        Progress progress = new Progress();
         COSDocument cosDoc = document.getDocument();
 
         // Process all objects in the document
         for (COSObjectKey key : cosDoc.getXrefTable().keySet()) {
             COSObject obj = cosDoc.getObjectFromPool(key);
-            processObject(obj, processed);
+            processObject(obj, progress);
         }
     }
 
-    private void processObject(COSBase obj, Set<COSBase> processed) {
+    private void processObject(COSBase obj, Progress progress) {
         // Skip null objects or already processed objects to avoid infinite recursion
-        if (obj == null || processed.contains(obj)) return;
-        processed.add(obj);
+        if (obj == null || progress.processed.contains(obj)) return;
+        progress.processed.add(obj);
 
         if (obj instanceof COSObject cosObj) {
-            processObject(cosObj.getObject(), processed);
+            processObject(cosObj.getObject(), progress);
         } else if (obj instanceof COSDictionary dict) {
-            processDictionary(dict, processed);
+            processDictionary(dict, progress);
         } else if (obj instanceof COSArray array) {
-            processArray(array, processed);
+            processArray(array, progress);
         }
     }
 
-    private void processDictionary(COSDictionary dict, Set<COSBase> processed) {
+    private void processDictionary(COSDictionary dict, Progress progress) {
         // Process all dictionary entries
         for (COSName key : dict.keySet()) {
-            processObject(dict.getDictionaryObject(key), processed);
+            processObject(dict.getDictionaryObject(key), progress);
         }
 
         // If this is a stream, decompress it
         if (dict instanceof COSStream stream) {
-            decompressStream(stream);
+            progress.addBytes(decompressStream(stream));
         }
     }
 
-    private void processArray(COSArray array, Set<COSBase> processed) {
+    private void processArray(COSArray array, Progress progress) {
         // Process all array elements
         for (int i = 0; i < array.size(); i++) {
-            processObject(array.get(i), processed);
+            processObject(array.get(i), progress);
         }
     }
 
-    private void decompressStream(COSStream stream) {
+    private long decompressStream(COSStream stream) {
         try {
             log.debug("Processing stream: {}", stream);
 
@@ -144,10 +154,27 @@ public class DecompressPdfController {
 
                 // Set the Length to reflect the new stream size
                 stream.setInt(COSName.LENGTH, decompressedBytes.length);
+                return decompressedBytes.length;
             }
         } catch (IOException e) {
             ExceptionUtils.logException("stream decompression", e);
             // Continue processing other streams even if this one fails
+        }
+        return 0;
+    }
+
+    private static final class Progress {
+        private final Set<COSBase> processed = new HashSet<>();
+        private long bytes;
+
+        private void addBytes(long added) {
+            bytes += added;
+            if (bytes > MAX_OUTPUT_BYTES) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.decompressedPdfTooLarge",
+                        "This PDF would be larger than {0} GB when decompressed",
+                        MAX_OUTPUT_BYTES / 1_000_000_000L);
+            }
         }
     }
 }
