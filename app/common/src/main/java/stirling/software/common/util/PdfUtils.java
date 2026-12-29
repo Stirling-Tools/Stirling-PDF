@@ -3,9 +3,12 @@ package stirling.software.common.util;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.awt.image.RenderedImage;
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -428,6 +431,85 @@ public class PdfUtils {
             return baos.toByteArray();
         } catch (IOException e) {
             // Log an error message if there is an issue converting the PDF to an image
+            log.error("Error converting PDF to image", e);
+            throw e;
+        }
+    }
+
+    /**
+     * Renders each page of {@code document} to an image inside a zip file at {@code zipOutput}. The
+     * caller keeps ownership of the document and closes it.
+     */
+    public void convertFromPdfToZip(
+            PDDocument document,
+            String imageType,
+            ImageType colorType,
+            int DPI,
+            String filename,
+            boolean includeAnnotations,
+            Path zipOutput)
+            throws IOException, Exception {
+        int maxSafeDpi = 500; // Default maximum safe DPI
+        ApplicationProperties properties =
+                ApplicationContextProvider.getBean(ApplicationProperties.class);
+        if (properties != null && properties.getSystem() != null) {
+            maxSafeDpi = properties.getSystem().getMaxDPI();
+        }
+        if (DPI > maxSafeDpi) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.dpiExceedsLimit",
+                    "DPI value {0} exceeds maximum safe limit of {1}. High DPI values can cause"
+                            + " memory issues and crashes. Please use a lower DPI value.",
+                    DPI,
+                    maxSafeDpi);
+        }
+
+        try (ZipOutputStream zos =
+                new ZipOutputStream(
+                        new BufferedOutputStream(Files.newOutputStream(zipOutput), 64 * 1024))) {
+            requireEmbeddedImagesFit(document);
+            PDFRenderer pdfRenderer = new LimitedPDFRenderer(document);
+            pdfRenderer.setSubsamplingAllowed(true);
+            if (!includeAnnotations) {
+                pdfRenderer.setAnnotationsFilter(annotation -> false);
+            }
+            int pageCount = document.getNumberOfPages();
+            for (int i = 0; i < pageCount; ++i) {
+                final int pageIndex = i;
+                BufferedImage image;
+                try {
+                    image =
+                            ExceptionUtils.handleOomRendering(
+                                    pageIndex + 1,
+                                    DPI,
+                                    () ->
+                                            pdfRenderer.renderImageWithDPI(
+                                                    pageIndex, DPI, colorType));
+                } catch (IllegalArgumentException e) {
+                    if (e.getMessage() != null
+                            && e.getMessage().contains("Maximum size of image exceeded")) {
+                        throw ExceptionUtils.createIllegalArgumentException(
+                                "error.pageTooBigForDpi",
+                                "PDF page {0} is too large to render at {1} DPI. Please try"
+                                        + " a lower DPI value (recommended: 150 or less).",
+                                i + 1,
+                                DPI);
+                    }
+                    throw e;
+                }
+                try (ByteArrayOutputStream imageBytes = new ByteArrayOutputStream()) {
+                    ImageIO.write(image, imageType, imageBytes);
+                    zos.putNextEntry(
+                            new ZipEntry(
+                                    String.format(
+                                            Locale.ROOT,
+                                            filename + "_%d.%s",
+                                            i + 1,
+                                            imageType.toLowerCase(Locale.ROOT))));
+                    zos.write(imageBytes.toByteArray());
+                }
+            }
+        } catch (IOException e) {
             log.error("Error converting PDF to image", e);
             throw e;
         }

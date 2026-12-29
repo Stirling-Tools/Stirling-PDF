@@ -590,31 +590,20 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(2));
 
-            byte[] zipBytes = "zip-bytes".getBytes();
-            ResponseEntity<byte[]> expected = ResponseEntity.ok(zipBytes);
+            java.nio.file.Path zipPath = java.nio.file.Path.of("/tmp/rendered.zip");
+            stirling.software.common.util.TempFile zipFile =
+                    Mockito.mock(stirling.software.common.util.TempFile.class);
+            Mockito.when(zipFile.getPath()).thenReturn(zipPath);
+            Mockito.when(tempFileManager.createManagedTempFile(".zip")).thenReturn(zipFile);
+            ResponseEntity<Resource> expected =
+                    ResponseEntity.ok(
+                            new org.springframework.core.io.ByteArrayResource(new byte[0]));
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
                     MockedStatic<WebResponseUtils> wr =
                             Mockito.mockStatic(WebResponseUtils.class)) {
 
-                // greyscale -> ImageType.GRAY, multiple -> singleImage=false
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                any(PDDocument.class),
-                                                eq("JPG"),
-                                                eq(ImageType.GRAY),
-                                                eq(false),
-                                                eq(72),
-                                                any(String.class),
-                                                eq(true)))
-                        .thenReturn(zipBytes);
-                wr.when(
-                                () ->
-                                        WebResponseUtils.bytesToWebResponse(
-                                                eq(zipBytes),
-                                                any(String.class),
-                                                eq(MediaType.APPLICATION_OCTET_STREAM)))
+                wr.when(() -> WebResponseUtils.zipFileToWebResponse(eq(zipFile), any(String.class)))
                         .thenReturn(expected);
 
                 ResponseEntity<?> response = controller.convertToImage(request);

@@ -131,6 +131,29 @@ public class ConvertImgPDFController {
             boolean singleImage = "single".equals(singleOrMultiple);
             String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
 
+            if (!"webp".equalsIgnoreCase(imageFormat) && !singleImage) {
+                TempFile zipFile = tempFileManager.createManagedTempFile(".zip");
+                try {
+                    try (PDDocument document = pdfDocumentFactory.load(file)) {
+                        if (!isAllPages(pageOrderArr)) {
+                            reorderPagesInPlace(document, pageOrderArr);
+                        }
+                        PdfUtils.convertFromPdfToZip(
+                                document,
+                                imageFormat.toUpperCase(Locale.ROOT),
+                                colorTypeResult,
+                                dpi,
+                                filename,
+                                includeAnnotations,
+                                zipFile.getPath());
+                    }
+                    return WebResponseUtils.zipFileToWebResponse(zipFile, filename + ".zip");
+                } catch (Exception e) {
+                    zipFile.close();
+                    throw e;
+                }
+            }
+
             try (PDDocument document = pdfDocumentFactory.load(file)) {
                 if (!isAllPages(pageOrderArr)) {
                     reorderPagesInPlace(document, pageOrderArr);
