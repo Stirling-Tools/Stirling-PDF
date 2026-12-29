@@ -42,6 +42,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
@@ -166,7 +167,7 @@ class ValidateSignatureControllerMoreTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(signedPdfMultipart());
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(signedPdfBytes));
 
             ResponseEntity<List<SignatureValidationResult>> response =
@@ -190,7 +191,7 @@ class ValidateSignatureControllerMoreTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(signedPdfMultipart());
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(signedPdfBytes));
 
             SignatureValidationResult result =
@@ -215,7 +216,7 @@ class ValidateSignatureControllerMoreTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(signedPdfMultipart());
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(signedPdfBytes));
 
             SignatureValidationResult result =
@@ -233,7 +234,7 @@ class ValidateSignatureControllerMoreTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(signedPdfMultipart());
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(signedPdfBytes));
 
             SignatureValidationResult result =
@@ -249,7 +250,7 @@ class ValidateSignatureControllerMoreTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(signedPdfMultipart());
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(signedPdfBytes));
 
             SignatureValidationResult result =
@@ -277,7 +278,7 @@ class ValidateSignatureControllerMoreTest {
             request.setFileInput(signedPdfMultipart());
             request.setCertFile(certFile);
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(signedPdfBytes));
 
             SignatureValidationResult result =
@@ -340,7 +341,7 @@ class ValidateSignatureControllerMoreTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(signedPdfMultipart());
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenThrow(new IOException("boom"));
 
             assertThrows(IOException.class, () -> controller.validateSignature(request));
@@ -363,7 +364,7 @@ class ValidateSignatureControllerMoreTest {
             request.setFileInput(pdfFile);
 
             byte[] unsignedCopy = unsigned;
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(unsignedCopy));
 
             ResponseEntity<List<SignatureValidationResult>> response =

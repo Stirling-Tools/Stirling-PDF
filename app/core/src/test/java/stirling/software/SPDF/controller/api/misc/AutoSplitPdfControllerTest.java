@@ -42,6 +42,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -136,9 +137,9 @@ class AutoSplitPdfControllerTest {
         return doc;
     }
 
-    /** Load a PDF from the InputStream the controller hands to pdfDocumentFactory.load(...). */
-    private static PDDocument loadFromStream(InputStream in) throws Exception {
-        return Loader.loadPDF(in.readAllBytes());
+    /** Load a PDF from the upload the controller hands to pdfDocumentFactory.load(...). */
+    private static PDDocument loadFromUpload(MultipartFile file) throws Exception {
+        return Loader.loadPDF(file.getBytes());
     }
 
     private static byte[] docToBytes(PDDocument doc) throws Exception {
@@ -544,8 +545,8 @@ class AutoSplitPdfControllerTest {
         void noQrSingleOutput() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(3));
             wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             AutoSplitPdfRequest req = request(pdf, false);
             ResponseEntity<Resource> response = controller.autoSplitPdf(req);
@@ -559,7 +560,7 @@ class AutoSplitPdfControllerTest {
             assertEquals(1, names.size(), "no QR dividers -> all pages collapse into one document");
             assertEquals("input_1.pdf", names.get(0));
 
-            verify(pdfDocumentFactory).load(any(InputStream.class));
+            verify(pdfDocumentFactory).load(any(MultipartFile.class));
         }
 
         @Test
@@ -567,8 +568,8 @@ class AutoSplitPdfControllerTest {
         void singlePageOneOutput() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(1));
             wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             ResponseEntity<Resource> response = controller.autoSplitPdf(request(pdf, null));
 
@@ -583,8 +584,8 @@ class AutoSplitPdfControllerTest {
         void filenameWithoutExtension() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(2));
             wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             AutoSplitPdfRequest req = new AutoSplitPdfRequest();
             req.setFileInput(
@@ -604,8 +605,8 @@ class AutoSplitPdfControllerTest {
         void outputEntriesAreValidPdfs() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(2));
             wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             ResponseEntity<Resource> response = controller.autoSplitPdf(request(pdf, false));
             byte[] zip = readResource(response.getBody());
@@ -631,7 +632,7 @@ class AutoSplitPdfControllerTest {
             byte[] pdf = docToBytes(simpleDoc(1));
             File created = Files.createTempFile(tempDir, "stirling-fail", ".zip").toFile();
             when(tempFileManager.createTempFile(".zip")).thenReturn(created);
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenThrow(new java.io.IOException("boom"));
 
             AutoSplitPdfRequest req = request(pdf, false);
@@ -646,8 +647,8 @@ class AutoSplitPdfControllerTest {
         void duplexNullTreatedAsFalse() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(2));
             wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             ResponseEntity<Resource> response = controller.autoSplitPdf(request(pdf, null));
             assertEquals(HttpStatus.OK, response.getStatusCode());

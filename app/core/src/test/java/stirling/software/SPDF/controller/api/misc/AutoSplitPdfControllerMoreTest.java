@@ -35,6 +35,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -75,8 +76,8 @@ class AutoSplitPdfControllerMoreTest {
                         pdfDocumentFactory, tempFileManager, applicationProperties);
         when(tempFileManager.createTempFile(".zip"))
                 .thenAnswer(inv -> Files.createTempFile(tempDir, "split", ".zip").toFile());
-        when(pdfDocumentFactory.load(any(InputStream.class)))
-                .thenAnswer(inv -> Loader.loadPDF(inv.<InputStream>getArgument(0).readAllBytes()));
+        when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenAnswer(inv -> Loader.loadPDF(inv.<MultipartFile>getArgument(0).getBytes()));
     }
 
     private static BufferedImage qrImage(String text, int size) throws Exception {
