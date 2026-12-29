@@ -50,6 +50,19 @@ export function scoreMatch(queryRaw: string, targetRaw: string): number {
     return 100 - pos - Math.max(0, target.length - query.length);
   }
 
+  // A multi-word query matches when every word matches somewhere in the
+  // target, in any order ("numbers page" finds "Add Page Numbers"). Scoring
+  // by the weakest word keeps a partial match from ranking as a full one.
+  const queryWords = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (queryWords.length > 1) {
+    const wordScores = queryWords.map((word) => scoreMatch(word, targetRaw));
+    return wordScores.every(
+      (score, index) => score >= minScoreForQuery(queryWords[index]),
+    )
+      ? Math.min(...wordScores)
+      : 0;
+  }
+
   // Token-aware: check each word token too, but require better similarity
   const tokens = target.split(/[^a-z0-9]+/g).filter(Boolean);
   for (const token of tokens) {
