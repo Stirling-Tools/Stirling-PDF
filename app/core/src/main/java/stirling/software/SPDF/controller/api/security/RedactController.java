@@ -1,14 +1,22 @@
 package stirling.software.SPDF.controller.api.security;
 
 import java.awt.Color;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
+import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +44,7 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ExceptionUtils.ToolFailedException;
+import stirling.software.common.util.ImageMemoryLimit;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -43,6 +52,9 @@ import stirling.software.common.util.WebResponseUtils;
 import stirling.software.common.util.propertyeditor.JsonListPropertyEditor;
 import stirling.software.common.util.propertyeditor.JsonObjectPropertyEditor;
 import stirling.software.jpdfium.PdfDocument;
+import stirling.software.jpdfium.PdfPage;
+import stirling.software.jpdfium.model.FlattenMode;
+import stirling.software.jpdfium.model.PageSize;
 import stirling.software.jpdfium.redact.PdfRedactor;
 import stirling.software.jpdfium.redact.RedactOptions;
 import stirling.software.jpdfium.redact.RedactResult;
@@ -53,6 +65,9 @@ import tools.jackson.core.type.TypeReference;
 @Slf4j
 @RequiredArgsConstructor
 public class RedactController {
+
+    private static final int IMAGE_DPI = 150;
+    private static final long IMAGES_IN_MEMORY = 50L * 1024 * 1024;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
@@ -178,7 +193,7 @@ public class RedactController {
                                 .boxColor(boxColorInt)
                                 .padding(request.getCustomPadding())
                                 .removeContent(true)
-                                .convertToImage(Boolean.TRUE.equals(request.getConvertPDFToImage()))
+                                .convertToImage(false)
                                 .normalizeFonts(false)
                                 .fixToUnicode(false)
                                 .glyphAware(true)
@@ -210,6 +225,9 @@ public class RedactController {
                     try {
                         TextRedactionService.requireVerified(result.pageResults());
                         result.save(tempOutput.getFile().toPath());
+                        if (Boolean.TRUE.equals(request.getConvertPDFToImage())) {
+                            replacePagesWithImages(tempOutput);
+                        }
                         log.info(
                                 "JPDFium auto-redact: {} matches processed into {}",
                                 result.totalMatches(),
@@ -239,6 +257,61 @@ public class RedactController {
         } catch (Exception e) {
             log.error("Redaction operation failed: {}", e.getMessage(), e);
             throw new RuntimeException("Failed to perform PDF redaction: " + e.getMessage(), e);
+        }
+    }
+
+    private void replacePagesWithImages(TempFile pdf) throws IOException {
+        try (TempFile images = tempFileManager.createManagedTempFile(".pdf")) {
+            try (PDDocument source = pdfDocumentFactory.load(pdf.getFile(), true);
+                    PdfDocument redacted = PdfDocument.open(pdf.getPath());
+                    PDDocument output =
+                            pdfDocumentFactory.createNewDocumentBasedOnOldDocument(
+                                    source, MemoryUsageSetting.setupMixed(IMAGES_IN_MEMORY))) {
+                requirePagesFit(source);
+                flattenFormFields(redacted);
+                for (int i = 0; i < redacted.pageCount(); i++) {
+                    addPageImage(output, redacted, i);
+                }
+                output.save(images.getFile());
+            }
+            Files.move(images.getPath(), pdf.getPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void requirePagesFit(PDDocument document) throws IOException {
+        for (int i = 0; i < document.getNumberOfPages(); i++) {
+            ImageMemoryLimit.requirePageFits(document.getPage(i), i + 1, IMAGE_DPI / 72f);
+        }
+    }
+
+    /** Page images leave out form fields unless they are part of the page. */
+    private static void flattenFormFields(PdfDocument document) {
+        for (int i = 0; i < document.pageCount(); i++) {
+            try (PdfPage page = document.page(i)) {
+                // Flattening resets an inherited page size to US Letter
+                page.setMediaBox(page.getMediaBox());
+            }
+        }
+        document.flatten(FlattenMode.ANNOTATIONS);
+    }
+
+    private static void addPageImage(PDDocument output, PdfDocument redacted, int index)
+            throws IOException {
+        PageSize size;
+        BufferedImage image;
+        try (PdfPage source = redacted.page(index)) {
+            size = source.size();
+            image = source.renderImage(IMAGE_DPI);
+        }
+        PDPage page = new PDPage(new PDRectangle(size.width(), size.height()));
+        output.addPage(page);
+        try (PDPageContentStream content = new PDPageContentStream(output, page)) {
+            content.drawImage(
+                    LosslessFactory.createFromImage(output, image),
+                    0,
+                    0,
+                    size.width(),
+                    size.height());
         }
     }
 
