@@ -522,6 +522,7 @@ public class PdfUtils {
             }
             return imageDocument;
         } catch (Exception e) {
+            imageDocument.close();
             throw e;
         }
     }
