@@ -501,8 +501,7 @@ class ConvertImgPDFControllerGapTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("PNG"),
                                                 eq(ImageType.RGB),
                                                 eq(true),
@@ -537,7 +536,7 @@ class ConvertImgPDFControllerGapTest {
             request.setPageNumbers("all");
             request.setIncludeAnnotations(false);
 
-            // rearrangePdfPages loads a real document; convertFromPdf is the boundary we stub.
+            // The controller loads a real document; convertFromPdf is the boundary we stub.
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
@@ -551,8 +550,7 @@ class ConvertImgPDFControllerGapTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("PNG"),
                                                 eq(ImageType.RGB),
                                                 eq(true),
@@ -603,8 +601,7 @@ class ConvertImgPDFControllerGapTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("JPG"),
                                                 eq(ImageType.GRAY),
                                                 eq(false),
@@ -654,8 +651,7 @@ class ConvertImgPDFControllerGapTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("PNG"),
                                                 eq(ImageType.BINARY),
                                                 eq(true),
@@ -705,8 +701,7 @@ class ConvertImgPDFControllerGapTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("PNG"),
                                                 eq(ImageType.GRAY),
                                                 eq(true),
@@ -757,8 +752,7 @@ class ConvertImgPDFControllerGapTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("PNG"),
                                                 eq(ImageType.RGB),
                                                 eq(true),
@@ -806,8 +800,7 @@ class ConvertImgPDFControllerGapTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("png"),
                                                 any(ImageType.class),
                                                 anyBoolean(),

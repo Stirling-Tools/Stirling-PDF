@@ -212,7 +212,7 @@ class ConvertImgPDFControllerMoreTest {
             request.setPageNumbers("1,3");
             request.setIncludeAnnotations(false);
 
-            // rearrangePdfPages loads a real document and selects pages 1 and 3.
+            // The controller loads a real document and selects pages 1 and 3.
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDoc(3));
 
@@ -226,8 +226,7 @@ class ConvertImgPDFControllerMoreTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("PNG"),
                                                 eq(ImageType.RGB),
                                                 eq(true),

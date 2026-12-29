@@ -118,8 +118,7 @@ class ConvertImgPDFControllerExtraTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("PNG"),
                                                 eq(ImageType.RGB),
                                                 eq(true),
@@ -160,7 +159,7 @@ class ConvertImgPDFControllerExtraTest {
             ProcessExecutor executor = Mockito.mock(ProcessExecutor.class);
             Mockito.when(executor.runCommandWithOutputHandling(anyList())).thenReturn(procResult);
 
-            // parsePageList/generateFilename are stubbed so rearrangePdfPages runs without
+            // parsePageList/generateFilename are stubbed so page reordering runs without
             // touching the real installation path for script extraction.
             java.util.List<Integer> pageOrder = java.util.List.of(0);
             Path scriptPath = Path.of("png_to_webp.py");
@@ -174,8 +173,7 @@ class ConvertImgPDFControllerExtraTest {
                 pu.when(
                                 () ->
                                         PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
+                                                any(PDDocument.class),
                                                 eq("png"),
                                                 any(ImageType.class),
                                                 anyBoolean(),

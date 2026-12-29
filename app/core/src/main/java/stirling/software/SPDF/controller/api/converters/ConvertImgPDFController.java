@@ -121,9 +121,6 @@ public class ConvertImgPDFController {
                         : new String[] {"all"};
         ;
         try {
-            // Load the input PDF
-            byte[] newPdfBytes = rearrangePdfPages(file, pageOrderArr);
-
             ImageType colorTypeResult = ImageType.RGB;
             if ("greyscale".equals(colorType) || "grayscale".equals(colorType)) {
                 colorTypeResult = ImageType.GRAY;
@@ -134,18 +131,22 @@ public class ConvertImgPDFController {
             boolean singleImage = "single".equals(singleOrMultiple);
             String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
 
-            result =
-                    PdfUtils.convertFromPdf(
-                            pdfDocumentFactory,
-                            newPdfBytes,
-                            "webp".equalsIgnoreCase(imageFormat)
-                                    ? "png"
-                                    : imageFormat.toUpperCase(Locale.ROOT),
-                            colorTypeResult,
-                            singleImage,
-                            dpi,
-                            filename,
-                            includeAnnotations);
+            try (PDDocument document = pdfDocumentFactory.load(file)) {
+                if (!isAllPages(pageOrderArr)) {
+                    reorderPagesInPlace(document, pageOrderArr);
+                }
+                result =
+                        PdfUtils.convertFromPdf(
+                                document,
+                                "webp".equalsIgnoreCase(imageFormat)
+                                        ? "png"
+                                        : imageFormat.toUpperCase(Locale.ROOT),
+                                colorTypeResult,
+                                singleImage,
+                                dpi,
+                                filename,
+                                includeAnnotations);
+            }
             if (result == null || result.length == 0) {
                 log.error("resultant bytes for {} is null, error converting ", filename);
             }
@@ -429,43 +430,25 @@ public class ConvertImgPDFController {
         return "null".equals(mimeType) ? MediaType.APPLICATION_OCTET_STREAM_VALUE : mimeType;
     }
 
-    /**
-     * Rearranges the pages of the given PDF document based on the specified page order.
-     *
-     * @param pdfFile The MultipartFile of the original PDF file.
-     * @param pageOrderArr An array of page numbers indicating the new order.
-     * @return A byte array of the rearranged PDF.
-     * @throws IOException If an error occurs while processing the PDF.
-     */
-    private byte[] rearrangePdfPages(MultipartFile pdfFile, String[] pageOrderArr)
-            throws IOException {
-        // Load the input PDF
-        try (PDDocument document = pdfDocumentFactory.load(pdfFile);
-                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            int totalPages = document.getNumberOfPages();
-            GeneralUtils.requireValidPageSelection(String.join(",", pageOrderArr), totalPages);
-            List<Integer> newPageOrder =
-                    GeneralUtils.parsePageList(pageOrderArr, totalPages, false);
+    private static boolean isAllPages(String[] pageOrderArr) {
+        return pageOrderArr.length == 1 && "all".equalsIgnoreCase(pageOrderArr[0].trim());
+    }
 
-            // Create a new list to hold the pages in the new order
-            List<PDPage> newPages = new ArrayList<>();
-            for (int pageIndex : newPageOrder) {
-                newPages.add(document.getPage(pageIndex));
-            }
+    private void reorderPagesInPlace(PDDocument document, String[] pageOrderArr) {
+        int totalPages = document.getNumberOfPages();
+        GeneralUtils.requireValidPageSelection(String.join(",", pageOrderArr), totalPages);
+        List<Integer> newPageOrder = GeneralUtils.parsePageList(pageOrderArr, totalPages, false);
 
-            // Remove all the pages from the original document
-            for (int i = document.getNumberOfPages() - 1; i >= 0; i--) {
-                document.removePage(i);
-            }
+        List<PDPage> newPages = new ArrayList<>();
+        for (int pageIndex : newPageOrder) {
+            newPages.add(document.getPage(pageIndex));
+        }
 
-            // Add the pages in the new order
-            for (PDPage page : newPages) {
-                document.addPage(page);
-            }
-
-            // Convert PDDocument to byte array
-            document.save(baos);
-            return baos.toByteArray();
+        for (int i = document.getNumberOfPages() - 1; i >= 0; i--) {
+            document.removePage(i);
+        }
+        for (PDPage page : newPages) {
+            document.addPage(page);
         }
     }
 }

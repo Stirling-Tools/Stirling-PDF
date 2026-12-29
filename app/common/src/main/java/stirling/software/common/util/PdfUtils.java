@@ -211,6 +211,22 @@ public class PdfUtils {
             String filename,
             boolean includeAnnotations)
             throws IOException, Exception {
+        try (PDDocument document = pdfDocumentFactory.load(inputStream)) {
+            return convertFromPdf(
+                    document, imageType, colorType, singleImage, DPI, filename, includeAnnotations);
+        }
+    }
+
+    /** Renders {@code document}; the caller keeps ownership and closes it. */
+    public byte[] convertFromPdf(
+            PDDocument document,
+            String imageType,
+            ImageType colorType,
+            boolean singleImage,
+            int DPI,
+            String filename,
+            boolean includeAnnotations)
+            throws IOException, Exception {
 
         // Validate and limit DPI to prevent excessive memory usage
         int maxSafeDpi = 500; // Default maximum safe DPI
@@ -228,8 +244,7 @@ public class PdfUtils {
                     maxSafeDpi);
         }
 
-        try (PDDocument document = pdfDocumentFactory.load(inputStream);
-                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             requireEmbeddedImagesFit(document);
             PDFRenderer pdfRenderer = new LimitedPDFRenderer(document);
             pdfRenderer.setSubsamplingAllowed(true);
