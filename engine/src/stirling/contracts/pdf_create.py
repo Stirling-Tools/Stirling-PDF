@@ -36,7 +36,7 @@ class SectionType(StrEnum):
 class TextSection(ApiModel):
     """One or more prose paragraphs. Use for introductions, summaries, and narrative content."""
 
-    type: Literal[SectionType.TEXT] = SectionType.TEXT
+    type: Literal[SectionType.TEXT]
     heading: str | None = None
     body: str = Field(description="Paragraph text. Use \\n\\n to separate paragraphs.")
 
@@ -44,7 +44,7 @@ class TextSection(ApiModel):
 class KeyValueSection(ApiModel):
     """Labelled fields. Use for contact info, dates, invoice details, and metadata."""
 
-    type: Literal[SectionType.KEY_VALUE] = SectionType.KEY_VALUE
+    type: Literal[SectionType.KEY_VALUE]
     heading: str | None = None
     pairs: list[tuple[str, str]] = Field(description="List of (label, value) pairs.")
 
@@ -52,7 +52,7 @@ class KeyValueSection(ApiModel):
 class LineItemsSection(ApiModel):
     """A table with column headers and data rows. Use for invoices, expenses, schedules."""
 
-    type: Literal[SectionType.LINE_ITEMS] = SectionType.LINE_ITEMS
+    type: Literal[SectionType.LINE_ITEMS]
     heading: str | None = None
     columns: list[str] = Field(description="Column header names.")
     rows: list[list[str]] = Field(description="Data rows; each row must match columns in length.")
@@ -62,7 +62,7 @@ class LineItemsSection(ApiModel):
 class BulletListSection(ApiModel):
     """An unordered list. Use for requirements, responsibilities, or any enumerated items."""
 
-    type: Literal[SectionType.BULLET_LIST] = SectionType.BULLET_LIST
+    type: Literal[SectionType.BULLET_LIST]
     heading: str | None = None
     items: list[str]
 
@@ -70,11 +70,13 @@ class BulletListSection(ApiModel):
 class SignatureSection(ApiModel):
     """Signature blocks. Use when the document requires sign-off from named parties."""
 
-    type: Literal[SectionType.SIGNATURE] = SectionType.SIGNATURE
+    type: Literal[SectionType.SIGNATURE]
     heading: str | None = None
     signatories: list[str] = Field(description="Names or roles to sign, e.g. 'John Smith, CEO'.")
 
 
+# ``type`` has no default on any section, so the schema marks it required. When it is optional, local
+# models leave it out and the union cannot be resolved.
 type DocumentSection = Annotated[
     TextSection | KeyValueSection | LineItemsSection | BulletListSection | SignatureSection,
     Field(discriminator="type"),

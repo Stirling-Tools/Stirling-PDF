@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import AgentRunError
 
+from stirling.agents.output_mode import output_retries, toolless_output
 from stirling.contracts.ledger import (
     Discrepancy,
     DiscrepancyKind,
@@ -124,29 +125,35 @@ class MathAuditorAgent:
     def __init__(self, runtime: AppRuntime) -> None:
         fast_model = runtime.fast_model
         model_settings = runtime.fast_model_settings
+        chat_provider = runtime.settings.chat_provider
         self._runtime = runtime
         self._examiner = Agent(
             model=fast_model,
             deps_type=FolioManifest,
-            output_type=Requisition,
+            output_type=toolless_output(Requisition, chat_provider=chat_provider),
+            retries=output_retries(chat_provider),
             system_prompt=EXAMINER_SYSTEM_PROMPT,
             model_settings=model_settings,
         )
         self._figure_extractor = Agent(
             model=fast_model,
+            # Not toolless_output: asked for json, qwen3:8b returns only the total and drops the line items.
             output_type=FigureExtractionResult,
+            retries=output_retries(chat_provider),
             system_prompt=FIGURE_EXTRACTOR_PROMPT,
             model_settings=model_settings,
         )
         self._table_analyser = Agent(
             model=fast_model,
-            output_type=TableFormulas,
+            output_type=toolless_output(TableFormulas, chat_provider=chat_provider),
+            retries=output_retries(chat_provider),
             system_prompt=TABLE_FORMULA_PROMPT,
             model_settings=model_settings,
         )
         self._statement_verifier = Agent(
             model=fast_model,
-            output_type=StatementsResult,
+            output_type=toolless_output(StatementsResult, chat_provider=chat_provider),
+            retries=output_retries(chat_provider),
             system_prompt=STATEMENT_VERIFIER_PROMPT,
             model_settings=model_settings,
         )

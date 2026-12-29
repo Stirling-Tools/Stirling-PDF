@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
 
+from stirling.agents.output_mode import output_retries
 from stirling.contracts import (
     EditCannotDoResponse,
     EditPlanResponse,
@@ -316,6 +317,7 @@ class PdfCreateAgent:
         self._meta_planner: Agent[object, DocumentMeta] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentMeta),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=_META_PLANNER_SYSTEM_PROMPT,
             model_settings={**runtime.smart_model_settings, "temperature": 0.1},
         )
@@ -323,6 +325,7 @@ class PdfCreateAgent:
         self._sections_planner: Agent[object, DocumentSections] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(DocumentSections),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=_SECTIONS_PLANNER_SYSTEM_PROMPT,
             model_settings={**runtime.smart_model_settings, "temperature": 0.1},
         )
@@ -330,6 +333,7 @@ class PdfCreateAgent:
         self._writer: Agent[object, WrittenSections] = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(WrittenSections),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=_WRITER_SYSTEM_PROMPT,
             model_settings={**runtime.smart_model_settings, "temperature": 0.3},
         )

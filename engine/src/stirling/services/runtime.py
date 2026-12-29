@@ -275,5 +275,14 @@ def _build_model(
         # OpenAIProvider assumes OpenAI's own message handling, so pydantic-ai would send "use the output
         # tool" retries as system messages. Ollama moves those to the top of the prompt, away from the reply
         # they correct; with this off they are sent as user messages.
-        return OpenAIChatModel(model_name, provider=openai_provider, profile={"supports_inline_system_prompts": False})
+        # Ollama also uses a json schema only to constrain the reply and never shows it to the model, so the
+        # field descriptions ("0-indexed page") reach it only if the schema is written into the prompt.
+        return OpenAIChatModel(
+            model_name,
+            provider=openai_provider,
+            profile={
+                "supports_inline_system_prompts": False,
+                "native_output_requires_schema_in_instructions": True,
+            },
+        )
     raise ValueError(f"Unsupported model provider {provider!r}.")

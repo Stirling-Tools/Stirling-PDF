@@ -98,10 +98,12 @@ def _written_sections() -> WrittenSections:
     return WrittenSections(
         sections=[
             KeyValueSection(
+                type=SectionType.KEY_VALUE,
                 heading="Details",
                 pairs=[("Date", "2026-05-06"), ("Due", "2026-06-06")],
             ),
             LineItemsSection(
+                type=SectionType.LINE_ITEMS,
                 heading="Line Items",
                 columns=["Description", "Qty", "Unit Price", "Total"],
                 rows=[["Consulting services", "10", "$500.00", "$5,000.00"]],
@@ -125,20 +127,21 @@ def _orchestrator_request(message: str = "Create an invoice for Acme Corp") -> O
 
 
 def test_text_section_round_trips() -> None:
-    s = TextSection(heading="Summary", body="Hello\n\nWorld")
+    s = TextSection(type=SectionType.TEXT, heading="Summary", body="Hello\n\nWorld")
     assert s.type == "text"
     assert s.heading == "Summary"
     assert "World" in s.body
 
 
 def test_key_value_section_round_trips() -> None:
-    s = KeyValueSection(pairs=[("Name", "Alice"), ("Role", "Engineer")])
+    s = KeyValueSection(type=SectionType.KEY_VALUE, pairs=[("Name", "Alice"), ("Role", "Engineer")])
     assert s.type == "key_value"
     assert s.pairs[0] == ("Name", "Alice")
 
 
 def test_line_items_section_with_total_row() -> None:
     s = LineItemsSection(
+        type=SectionType.LINE_ITEMS,
         columns=["Item", "Amount"],
         rows=[["Widget", "$10"]],
         total_row=["Total", "$10"],
@@ -148,24 +151,24 @@ def test_line_items_section_with_total_row() -> None:
 
 
 def test_line_items_section_optional_total_row() -> None:
-    s = LineItemsSection(columns=["Item", "Amount"], rows=[["Widget", "$10"]])
+    s = LineItemsSection(type=SectionType.LINE_ITEMS, columns=["Item", "Amount"], rows=[["Widget", "$10"]])
     assert s.total_row is None
 
 
 def test_bullet_list_section_round_trips() -> None:
-    s = BulletListSection(items=["Alpha", "Beta", "Gamma"])
+    s = BulletListSection(type=SectionType.BULLET_LIST, items=["Alpha", "Beta", "Gamma"])
     assert s.type == "bullet_list"
     assert len(s.items) == 3
 
 
 def test_signature_section_round_trips() -> None:
-    s = SignatureSection(signatories=["Alice", "Bob"])
+    s = SignatureSection(type=SectionType.SIGNATURE, signatories=["Alice", "Bob"])
     assert s.type == "signature"
     assert "Alice" in s.signatories
 
 
 def test_generated_document_optional_fields() -> None:
-    doc = GeneratedDocument(title="Simple Doc", sections=[TextSection(body="Hello")])
+    doc = GeneratedDocument(title="Simple Doc", sections=[TextSection(type=SectionType.TEXT, body="Hello")])
     assert doc.subtitle is None
     assert doc.reference_number is None
 
@@ -347,8 +350,8 @@ async def test_orchestrate_assembles_multiple_chunks(agent: PdfCreateAgent) -> N
     # payload and we verify the final HTML contains the expected content.
     combined = WrittenSections(
         sections=[
-            TextSection(heading="Intro", body="Introduction text."),
-            KeyValueSection(heading="Details", pairs=[("Key", "Value")]),
+            TextSection(type=SectionType.TEXT, heading="Intro", body="Introduction text."),
+            KeyValueSection(type=SectionType.KEY_VALUE, heading="Details", pairs=[("Key", "Value")]),
         ]
     )
 
@@ -449,3 +452,11 @@ async def test_orchestrate_drops_non_hex_planner_colour(agent: PdfCreateAgent) -
     document = parameters.document
     assert "rgb(" not in document
     assert json.loads(document)["style"]["primaryColor"] is None
+
+
+def test_section_type_is_required_in_the_writer_schema() -> None:
+    """The model has to emit ``type``, or the section union cannot be resolved."""
+    definitions = WrittenSections.model_json_schema()["$defs"]
+    sections = {name: schema for name, schema in definitions.items() if "type" in schema.get("properties", {})}
+    assert len(sections) == len(SectionType)
+    assert all("type" in schema["required"] for schema in sections.values())

@@ -1,4 +1,8 @@
-"""Provider-aware output: Ollama/custom block tools under native json-schema, so use ToolOutput not NativeOutput."""
+"""Provider-aware output for Ollama and custom endpoints, which ignore ``tool_choice="required"``.
+
+An agent with its own tools has to use :func:`structured_output`: a json schema blocks tool calls there.
+An agent without tools uses :func:`toolless_output`: a lone output tool is answered in plain text or not at all.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +27,11 @@ def structured_output(output_types: Sequence[Any], *, chat_provider: str) -> Any
     return NativeOutput(types)
 
 
+def toolless_output[T](output_type: type[T], *, chat_provider: str) -> type[T] | NativeOutput[T]:
+    """Output spec for an agent that has no function tools."""
+    return NativeOutput(output_type) if uses_tool_output(chat_provider) else output_type
+
+
 def output_retries(chat_provider: str, *, native: int = 1, tool: int = 6) -> int:
-    """Local models delivering via ToolOutput need more output-validation retries."""
+    """Local models need more output-validation retries."""
     return tool if uses_tool_output(chat_provider) else native

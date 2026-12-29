@@ -9,6 +9,7 @@ from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
 
 from stirling.agents._page_text import format_page_text, get_extracted_text_artifact, has_page_text
+from stirling.agents.output_mode import output_retries
 from stirling.contracts import (
     EditCannotDoResponse,
     EditClarificationRequest,
@@ -116,6 +117,7 @@ class PdfEditSelectionAgent:
         self.agent = Agent(
             model=runtime.smart_model,
             output_type=NativeOutput(output_types),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=system_prompt,
             model_settings=runtime.smart_model_settings,
         )
@@ -148,6 +150,7 @@ class PdfEditParameterSelector:
         self.runtime = runtime
         self.agent = Agent(
             model=runtime.smart_model,
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=(
                 "Generate only the parameter object for the selected PDF operation. "
                 "Use reasonable defaults when the request does not specify optional details. "

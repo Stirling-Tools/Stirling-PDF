@@ -20,6 +20,7 @@ import logging
 from pydantic import Field
 from pydantic_ai import Agent
 
+from stirling.agents.output_mode import output_retries, toolless_output
 from stirling.agents.pdf_comment.prompts import COMMENT_AGENT_SYSTEM_PROMPT
 from stirling.contracts.pdf_comments import (
     MAX_COMMENT_TEXT_LENGTH,
@@ -77,7 +78,8 @@ class PdfCommentAgent:
         self._runtime = runtime
         self._agent = Agent(
             model=runtime.fast_model,
-            output_type=LlmCommentOutput,
+            output_type=toolless_output(LlmCommentOutput, chat_provider=runtime.settings.chat_provider),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=COMMENT_AGENT_SYSTEM_PROMPT,
             model_settings=runtime.fast_model_settings,
         )

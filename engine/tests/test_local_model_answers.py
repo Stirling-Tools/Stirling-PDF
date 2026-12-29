@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from unittest.mock import AsyncMock, patch
 
 import httpx2
 import pytest
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import UnexpectedModelBehavior
+from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -19,11 +19,21 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.output import ToolOutput
+from pydantic_ai.output import NativeOutput, ToolOutput
 
 from stirling.agents import PdfQuestionAgent
+from stirling.agents.contradiction import ContradictionDetector, ContradictionIntentClassifier
+from stirling.agents.document_classifier import DocumentClassifierAgent
+from stirling.agents.ledger import MathAuditorAgent
+from stirling.agents.ledger.agent import FigureExtractionResult
 from stirling.agents.math_presentation import MathIntentClassifier
+from stirling.agents.pdf_comment import PdfCommentAgent
+from stirling.agents.pdf_create import PdfCreateAgent
+from stirling.agents.pdf_review import PdfReviewAgent
+from stirling.agents.user_spec import UserSpecAgent
 from stirling.contracts import AiFile, PdfQuestionAnswerResponse, PdfQuestionRequest
+from stirling.contracts.ledger import Requisition
+from stirling.contracts.pdf_comments import PdfCommentRequest, TextChunk
 from stirling.documents import DocumentService
 from stirling.models import ApiModel, FileId, UserId
 from stirling.services import current_user_id
@@ -102,6 +112,49 @@ async def test_plain_text_after_a_rejected_answer_call_is_rejected(runtime: AppR
         await agent.handle(REQUEST)
 
 
+@pytest.mark.parametrize("provider", ["ollama", "custom"])
+@pytest.mark.parametrize(
+    "owner",
+    [
+        MathIntentClassifier,
+        ContradictionIntentClassifier,
+        ContradictionDetector,
+        MathAuditorAgent,
+        PdfCommentAgent,
+        PdfReviewAgent,
+        PdfCreateAgent,
+        DocumentClassifierAgent,
+        UserSpecAgent,
+    ],
+)
+def test_agents_without_tools_ask_local_models_for_json(
+    runtime: AppRuntime, owner: Callable[[AppRuntime], object], provider: str
+) -> None:
+    built = owner(_runtime_with(runtime, FunctionModel(lambda messages, info: ModelResponse(parts=[])), provider))
+    outputs = [agent.output_type for agent in vars(built).values() if isinstance(agent, Agent)]
+    assert outputs
+    exempt = (str, FigureExtractionResult)
+    assert [output for output in outputs if output not in exempt and not isinstance(output, NativeOutput)] == []
+
+
+@pytest.mark.anyio
+async def test_comment_agent_recovers_from_an_empty_reply(runtime: AppRuntime) -> None:
+    comments = {"comments": [{"chunkIndex": 0, "commentText": "Unclear."}], "rationale": "One issue."}
+    replies = iter(["", "", json.dumps(comments)])
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        assert info.output_tools == []
+        return ModelResponse(parts=[TextPart(next(replies))])
+
+    model = FunctionModel(respond, profile={"supports_json_schema_output": True})
+    chunk = TextChunk(id="c0", page=0, x=0, y=0, width=1, height=1, text="It might be done soon.")
+    response = await PdfCommentAgent(_runtime_with(runtime, model)).generate(
+        PdfCommentRequest(session_id="s", user_message="Flag unclear wording", chunks=[chunk])
+    )
+
+    assert [(c.chunk_id, c.comment_text) for c in response.comments] == [("c0", "Unclear.")]
+
+
 @pytest.mark.anyio
 async def test_math_classifier_reads_its_decision_from_json_text(runtime: AppRuntime) -> None:
     def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -144,3 +197,19 @@ async def test_output_retry_is_sent_as_a_user_message(provider: str) -> None:
         await agent.run("What is the total?")
 
     assert last_roles == ["user", "user"]
+
+
+@pytest.mark.anyio
+async def test_local_models_are_shown_the_schema() -> None:
+    """The endpoint only constrains the reply with it, so field descriptions have to be in the prompt."""
+    sent: list[dict[str, list[dict[str, str]]]] = []
+
+    async def capture(self: httpx2.AsyncHTTPTransport, request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(400, json={"error": {"message": "stop"}}, request=request)
+
+    model = _build_model("any-model", provider="ollama", base_url="http://localhost:1/v1")
+    with patch.object(httpx2.AsyncHTTPTransport, "handle_async_request", capture), pytest.raises(ModelHTTPError):
+        await Agent(model, output_type=NativeOutput(Requisition)).run("Which pages?")
+
+    assert "0-indexed page numbers" in "".join(message["content"] for message in sent[0]["messages"])
