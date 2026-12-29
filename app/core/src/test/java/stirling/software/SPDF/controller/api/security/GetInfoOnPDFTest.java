@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.security;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -38,7 +39,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
 import stirling.software.SPDF.service.VeraPDFService;
@@ -196,7 +196,7 @@ class GetInfoOnPDFTest {
             try (PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes())) {
                 Mockito.when(
                                 pdfDocumentFactory.load(
-                                        ArgumentMatchers.any(MultipartFile.class),
+                                        ArgumentMatchers.any(File.class),
                                         ArgumentMatchers.anyBoolean()))
                         .thenReturn(loadedDoc);
 
@@ -234,7 +234,7 @@ class GetInfoOnPDFTest {
             try (PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes())) {
                 Mockito.when(
                                 pdfDocumentFactory.load(
-                                        ArgumentMatchers.any(MultipartFile.class),
+                                        ArgumentMatchers.any(File.class),
                                         ArgumentMatchers.anyBoolean()))
                         .thenReturn(loadedDoc);
 
@@ -269,7 +269,7 @@ class GetInfoOnPDFTest {
             try (PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes())) {
                 Mockito.when(
                                 pdfDocumentFactory.load(
-                                        ArgumentMatchers.any(MultipartFile.class),
+                                        ArgumentMatchers.any(File.class),
                                         ArgumentMatchers.anyBoolean()))
                         .thenReturn(loadedDoc);
 
@@ -306,7 +306,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -340,7 +340,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -375,7 +375,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -402,7 +402,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -438,7 +438,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -466,7 +466,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -500,7 +500,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -536,7 +536,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -616,7 +616,7 @@ class GetInfoOnPDFTest {
                 try (PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes())) {
                     Mockito.when(
                                     pdfDocumentFactory.load(
-                                            ArgumentMatchers.any(MultipartFile.class),
+                                            ArgumentMatchers.any(File.class),
                                             ArgumentMatchers.anyBoolean()))
                             .thenReturn(loadedDoc);
 
@@ -653,7 +653,7 @@ class GetInfoOnPDFTest {
                 try (PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes())) {
                     Mockito.when(
                                     pdfDocumentFactory.load(
-                                            ArgumentMatchers.any(MultipartFile.class),
+                                            ArgumentMatchers.any(File.class),
                                             ArgumentMatchers.anyBoolean()))
                             .thenReturn(loadedDoc);
 
@@ -689,7 +689,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -698,7 +698,7 @@ class GetInfoOnPDFTest {
             result.setStandard("pdfa-1b");
             result.setCompliant(true);
             result.setComplianceSummary("PDF/A-1b compliant");
-            Mockito.when(veraPDFService.validatePDF(ArgumentMatchers.any(InputStream.class)))
+            Mockito.when(veraPDFService.validatePDF(ArgumentMatchers.any(File.class)))
                     .thenReturn(List.of(result));
 
             ResponseEntity<byte[]> response = getInfoOnPDF.getPdfInfo(request);
@@ -730,7 +730,7 @@ class GetInfoOnPDFTest {
             PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(loadedDoc);
 
@@ -832,7 +832,7 @@ class GetInfoOnPDFTest {
 
             Mockito.when(
                             pdfDocumentFactory.load(
-                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.any(File.class),
                                     ArgumentMatchers.anyBoolean()))
                     .thenReturn(Loader.loadPDF(bytes));
 

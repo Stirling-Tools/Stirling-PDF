@@ -1,7 +1,8 @@
 package stirling.software.SPDF.controller.api.security;
 
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.springframework.http.MediaType;
@@ -55,13 +56,13 @@ public class VerifyPDFController {
                     "error.pdfRequired", "PDF file is required", null);
         }
 
+        Path tempPdf = null;
         try {
             log.info("Detecting and verifying standards in PDF '{}'", file.getOriginalFilename());
 
-            List<PDFVerificationResult> results;
-            try (InputStream in = file.getInputStream()) {
-                results = veraPDFService.validatePDF(in);
-            }
+            tempPdf = Files.createTempFile("stirling-pdf-verify-", ".pdf");
+            file.transferTo(tempPdf.toFile().getAbsoluteFile());
+            List<PDFVerificationResult> results = veraPDFService.validatePDF(tempPdf.toFile());
 
             log.info(
                     "Verification complete for '{}': {} standard(s) checked",
@@ -92,6 +93,14 @@ public class VerifyPDFController {
                     "IO error during PDF verification: {0}",
                     e,
                     e.getMessage());
+        } finally {
+            if (tempPdf != null) {
+                try {
+                    Files.deleteIfExists(tempPdf);
+                } catch (IOException e) {
+                    log.debug("Could not delete verification temp file: {}", e.getMessage());
+                }
+            }
         }
     }
 }

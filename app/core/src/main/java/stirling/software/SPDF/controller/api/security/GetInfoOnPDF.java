@@ -2,8 +2,9 @@ package stirling.software.SPDF.controller.api.security;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -1125,65 +1126,76 @@ public class GetInfoOnPDF {
             description = "Extracts all available information from a PDF file.")
     public ResponseEntity<byte[]> getPdfInfo(@ModelAttribute PDFFile request) throws IOException {
         MultipartFile inputFile = request.getFileInput();
-
-        List<PDFVerificationResult> verificationResults = null;
+        Path tempInput = Files.createTempFile("stirling-pdf-info-", ".pdf");
         try {
-            try (InputStream in = inputFile.getInputStream()) {
-                verificationResults = veraPDFService.validatePDF(in);
-            }
-        } catch (Exception e) {
-            log.error("VeraPDF validation failed", e);
-        }
+            long fileSize = inputFile.getSize();
+            inputFile.transferTo(tempInput.toFile().getAbsoluteFile());
 
-        boolean readonly = true;
-
-        try (PDDocument pdfBoxDoc = pdfDocumentFactory.load(inputFile, readonly)) {
-            ObjectNode jsonOutput = objectMapper.createObjectNode();
-
-            ObjectNode metadata = extractMetadata(pdfBoxDoc);
-            ObjectNode basicInfo = extractBasicInfo(pdfBoxDoc, inputFile.getSize());
-            ObjectNode docInfoNode = extractDocumentInfo(pdfBoxDoc);
-            ObjectNode compliancy = extractComplianceInfo(pdfBoxDoc, verificationResults);
-            ObjectNode encryption = extractEncryptionInfo(pdfBoxDoc);
-            ObjectNode permissionsNode = extractPermissions(pdfBoxDoc);
-            ObjectNode other = extractOtherInfo(pdfBoxDoc);
-            ObjectNode formFieldsNode = extractFormFields(pdfBoxDoc);
-
-            ObjectNode summaryData = generatePDFSummaryData(pdfBoxDoc, verificationResults);
-
-            // Extract per-page information
-            ObjectNode pageInfoParent = extractPerPageInfo(pdfBoxDoc);
-
-            // Assemble final JSON output
-            jsonOutput.set("Metadata", metadata);
-            jsonOutput.set("BasicInfo", basicInfo);
-            jsonOutput.set("DocumentInfo", docInfoNode);
-            jsonOutput.set("Compliancy", compliancy);
-            jsonOutput.set("Encryption", encryption);
-            jsonOutput.set("Permissions", permissionsNode);
-            jsonOutput.set("FormFields", formFieldsNode);
-            jsonOutput.set("Other", other);
-            jsonOutput.set("PerPageInfo", pageInfoParent);
-
-            if (summaryData != null && !summaryData.isEmpty()) {
-                jsonOutput.set("SummaryData", summaryData);
+            List<PDFVerificationResult> verificationResults = null;
+            try {
+                verificationResults = veraPDFService.validatePDF(tempInput.toFile());
+            } catch (Exception e) {
+                log.error("VeraPDF validation failed", e);
             }
 
-            // Convert to JSON string
-            String jsonString =
-                    objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonOutput);
+            boolean readonly = true;
 
-            return WebResponseUtils.bytesToWebResponse(
-                    jsonString.getBytes(StandardCharsets.UTF_8),
-                    "response.json",
-                    MediaType.APPLICATION_JSON);
+            try (PDDocument pdfBoxDoc = pdfDocumentFactory.load(tempInput.toFile(), readonly)) {
+                ObjectNode jsonOutput = objectMapper.createObjectNode();
 
-        } catch (IOException e) {
-            log.error("IO error while processing PDF: {}", e.getMessage(), e);
-            return createErrorResponse("Error reading PDF file: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("Unexpected error while processing PDF: {}", e.getMessage(), e);
-            return createErrorResponse("Unexpected error processing PDF: " + e.getMessage());
+                ObjectNode metadata = extractMetadata(pdfBoxDoc);
+                ObjectNode basicInfo = extractBasicInfo(pdfBoxDoc, fileSize);
+                ObjectNode docInfoNode = extractDocumentInfo(pdfBoxDoc);
+                ObjectNode compliancy = extractComplianceInfo(pdfBoxDoc, verificationResults);
+                ObjectNode encryption = extractEncryptionInfo(pdfBoxDoc);
+                ObjectNode permissionsNode = extractPermissions(pdfBoxDoc);
+                ObjectNode other = extractOtherInfo(pdfBoxDoc);
+                ObjectNode formFieldsNode = extractFormFields(pdfBoxDoc);
+
+                ObjectNode summaryData = generatePDFSummaryData(pdfBoxDoc, verificationResults);
+
+                // Extract per-page information
+                ObjectNode pageInfoParent = extractPerPageInfo(pdfBoxDoc);
+
+                // Assemble final JSON output
+                jsonOutput.set("Metadata", metadata);
+                jsonOutput.set("BasicInfo", basicInfo);
+                jsonOutput.set("DocumentInfo", docInfoNode);
+                jsonOutput.set("Compliancy", compliancy);
+                jsonOutput.set("Encryption", encryption);
+                jsonOutput.set("Permissions", permissionsNode);
+                jsonOutput.set("FormFields", formFieldsNode);
+                jsonOutput.set("Other", other);
+                jsonOutput.set("PerPageInfo", pageInfoParent);
+
+                if (summaryData != null && !summaryData.isEmpty()) {
+                    jsonOutput.set("SummaryData", summaryData);
+                }
+
+                // Convert to JSON string
+                String jsonString =
+                        objectMapper
+                                .writerWithDefaultPrettyPrinter()
+                                .writeValueAsString(jsonOutput);
+
+                return WebResponseUtils.bytesToWebResponse(
+                        jsonString.getBytes(StandardCharsets.UTF_8),
+                        "response.json",
+                        MediaType.APPLICATION_JSON);
+
+            } catch (IOException e) {
+                log.error("IO error while processing PDF: {}", e.getMessage(), e);
+                return createErrorResponse("Error reading PDF file: " + e.getMessage());
+            } catch (Exception e) {
+                log.error("Unexpected error while processing PDF: {}", e.getMessage(), e);
+                return createErrorResponse("Unexpected error processing PDF: " + e.getMessage());
+            }
+        } finally {
+            try {
+                Files.deleteIfExists(tempInput);
+            } catch (IOException e) {
+                log.debug("Could not delete PDF info temp file: {}", e.getMessage());
+            }
         }
     }
 

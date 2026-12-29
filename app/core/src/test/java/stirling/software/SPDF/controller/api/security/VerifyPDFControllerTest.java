@@ -5,8 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 
@@ -77,7 +77,7 @@ class VerifyPDFControllerTest {
             result.setCompliant(true);
             result.setComplianceSummary("Compliant");
 
-            when(veraPDFService.validatePDF(any(InputStream.class))).thenReturn(List.of(result));
+            when(veraPDFService.validatePDF(any(File.class))).thenReturn(List.of(result));
 
             ResponseEntity<List<PDFVerificationResult>> response =
                     verifyPDFController.verifyPDF(request);
@@ -101,8 +101,7 @@ class VerifyPDFControllerTest {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(pdfFile);
 
-            when(veraPDFService.validatePDF(any(InputStream.class)))
-                    .thenReturn(Collections.emptyList());
+            when(veraPDFService.validatePDF(any(File.class))).thenReturn(Collections.emptyList());
 
             ResponseEntity<List<PDFVerificationResult>> response =
                     verifyPDFController.verifyPDF(request);
@@ -131,8 +130,7 @@ class VerifyPDFControllerTest {
             result2.setStandard("pdfua-1");
             result2.setCompliant(false);
 
-            when(veraPDFService.validatePDF(any(InputStream.class)))
-                    .thenReturn(List.of(result1, result2));
+            when(veraPDFService.validatePDF(any(File.class))).thenReturn(List.of(result1, result2));
 
             ResponseEntity<List<PDFVerificationResult>> response =
                     verifyPDFController.verifyPDF(request);
@@ -185,7 +183,7 @@ class VerifyPDFControllerTest {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(pdfFile);
 
-            when(veraPDFService.validatePDF(any(InputStream.class)))
+            when(veraPDFService.validatePDF(any(File.class)))
                     .thenThrow(new ValidationException("Validation error"));
 
             assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
@@ -204,7 +202,7 @@ class VerifyPDFControllerTest {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(pdfFile);
 
-            when(veraPDFService.validatePDF(any(InputStream.class)))
+            when(veraPDFService.validatePDF(any(File.class)))
                     .thenThrow(new ModelParsingException("Parsing error"));
 
             assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
@@ -223,7 +221,7 @@ class VerifyPDFControllerTest {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(pdfFile);
 
-            when(veraPDFService.validatePDF(any(InputStream.class)))
+            when(veraPDFService.validatePDF(any(File.class)))
                     .thenThrow(new EncryptedPdfException("Encrypted PDF"));
 
             assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
@@ -242,7 +240,7 @@ class VerifyPDFControllerTest {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(pdfFile);
 
-            when(veraPDFService.validatePDF(any(InputStream.class)))
+            when(veraPDFService.validatePDF(any(File.class)))
                     .thenThrow(new IOException("IO error"));
 
             assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
