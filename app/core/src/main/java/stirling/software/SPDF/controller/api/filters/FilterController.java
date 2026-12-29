@@ -11,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.multipart.MultipartFile;
 
-import io.github.pixee.security.Filenames;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -33,7 +32,6 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.PdfUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @FilterApi
@@ -41,7 +39,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class FilterController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -65,12 +62,9 @@ public class FilterController {
         String text = request.getText();
         String pageNumber = request.getPageNumbers();
 
-        try (PDDocument pdfDocument = pdfDocumentFactory.load(inputFile)) {
+        try (PDDocument pdfDocument = pdfDocumentFactory.load(inputFile, true)) {
             if (PdfUtils.hasText(pdfDocument, pageNumber, text)) {
-                return WebResponseUtils.pdfDocToWebResponse(
-                        pdfDocument,
-                        Filenames.toSimpleFileName(inputFile.getOriginalFilename()),
-                        tempFileManager);
+                return WebResponseUtils.multiPartFileToResourceResponse(inputFile);
             }
         }
         return ResponseEntity.noContent().build();
@@ -97,12 +91,9 @@ public class FilterController {
         MultipartFile inputFile = request.getFileInput();
         String pageNumber = request.getPageNumbers();
 
-        try (PDDocument pdfDocument = pdfDocumentFactory.load(inputFile)) {
+        try (PDDocument pdfDocument = pdfDocumentFactory.load(inputFile, true)) {
             if (PdfUtils.hasImages(pdfDocument, pageNumber)) {
-                return WebResponseUtils.pdfDocToWebResponse(
-                        pdfDocument,
-                        Filenames.toSimpleFileName(inputFile.getOriginalFilename()),
-                        tempFileManager);
+                return WebResponseUtils.multiPartFileToResourceResponse(inputFile);
             }
         }
         return ResponseEntity.noContent().build();
@@ -124,20 +115,20 @@ public class FilterController {
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> pageCount(@ModelAttribute PDFComparisonAndCount request)
+    public ResponseEntity<Resource> pageCount(@ModelAttribute PDFComparisonAndCount request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         int pageCount = request.getPageCount();
         String comparator = request.getComparator();
 
         boolean valid;
-        try (PDDocument document = pdfDocumentFactory.load(inputFile)) {
+        try (PDDocument document = pdfDocumentFactory.load(inputFile, true)) {
             int actualPageCount = document.getNumberOfPages();
             valid = compare(actualPageCount, pageCount, comparator);
         }
 
         return valid
-                ? WebResponseUtils.multiPartFileToWebResponse(inputFile)
+                ? WebResponseUtils.multiPartFileToResourceResponse(inputFile)
                 : ResponseEntity.noContent().build();
     }
 
@@ -157,14 +148,14 @@ public class FilterController {
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> pageSize(@ModelAttribute PageSizeRequest request)
+    public ResponseEntity<Resource> pageSize(@ModelAttribute PageSizeRequest request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         String standardPageSize = request.getStandardPageSize();
         String comparator = request.getComparator();
 
         final boolean valid;
-        try (PDDocument document = pdfDocumentFactory.load(inputFile)) {
+        try (PDDocument document = pdfDocumentFactory.load(inputFile, true)) {
             PDPage firstPage = document.getPage(0);
             PDRectangle actualPageSize = firstPage.getMediaBox();
 
@@ -176,7 +167,7 @@ public class FilterController {
         }
 
         return valid
-                ? WebResponseUtils.multiPartFileToWebResponse(inputFile)
+                ? WebResponseUtils.multiPartFileToResourceResponse(inputFile)
                 : ResponseEntity.noContent().build();
     }
 
@@ -196,7 +187,7 @@ public class FilterController {
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> fileSize(@ModelAttribute FileSizeRequest request)
+    public ResponseEntity<Resource> fileSize(@ModelAttribute FileSizeRequest request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         long fileSize = request.getFileSize();
@@ -206,7 +197,7 @@ public class FilterController {
         boolean valid = compare(actualFileSize, fileSize, comparator);
 
         return valid
-                ? WebResponseUtils.multiPartFileToWebResponse(inputFile)
+                ? WebResponseUtils.multiPartFileToResourceResponse(inputFile)
                 : ResponseEntity.noContent().build();
     }
 
@@ -226,21 +217,21 @@ public class FilterController {
                 description = "PDF did not pass filter",
                 content = @Content())
     })
-    public ResponseEntity<byte[]> pageRotation(@ModelAttribute PageRotationRequest request)
+    public ResponseEntity<Resource> pageRotation(@ModelAttribute PageRotationRequest request)
             throws IOException, InterruptedException {
         MultipartFile inputFile = request.getFileInput();
         int rotation = request.getRotation();
         String comparator = request.getComparator();
 
         boolean valid;
-        try (PDDocument document = pdfDocumentFactory.load(inputFile)) {
+        try (PDDocument document = pdfDocumentFactory.load(inputFile, true)) {
             PDPage firstPage = document.getPage(0);
             int actualRotation = firstPage.getRotation();
             valid = compare(actualRotation, rotation, comparator);
         }
 
         return valid
-                ? WebResponseUtils.multiPartFileToWebResponse(inputFile)
+                ? WebResponseUtils.multiPartFileToResourceResponse(inputFile)
                 : ResponseEntity.noContent().build();
     }
 

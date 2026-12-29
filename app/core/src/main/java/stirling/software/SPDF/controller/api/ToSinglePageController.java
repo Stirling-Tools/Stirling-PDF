@@ -25,8 +25,8 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @GeneralApi
@@ -34,7 +34,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class ToSinglePageController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -51,8 +50,8 @@ public class ToSinglePageController {
     public ResponseEntity<Resource> pdfToSinglePage(@ModelAttribute PDFFile request)
             throws IOException {
 
-        // Load the source document
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(request)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(request));
             // Calculate total height and max width
             float totalHeight = 0;
             float maxWidth = 0;
@@ -63,40 +62,40 @@ public class ToSinglePageController {
             }
 
             // Create new document and page with calculated dimensions
-            try (PDDocument newDocument =
-                    pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
-                PDPage newPage = new PDPage(new PDRectangle(maxWidth, totalHeight));
-                newDocument.addPage(newPage);
+            PDDocument newDocument =
+                    scope.own(
+                            pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument));
+            PDPage newPage = new PDPage(new PDRectangle(maxWidth, totalHeight));
+            newDocument.addPage(newPage);
 
-                LayerUtility layerUtility = new LayerUtility(newDocument);
-                float yOffset = totalHeight;
+            LayerUtility layerUtility = new LayerUtility(newDocument);
+            float yOffset = totalHeight;
 
-                // For each page, copy its content to the new page at the correct offset
-                try {
-                    layerUtility.wrapInSaveRestore(newPage);
-                } catch (NullPointerException e) {
-                }
-
-                int pageIndex = 0;
-                for (PDPage page : sourceDocument.getPages()) {
-                    PDFormXObject form = layerUtility.importPageAsForm(sourceDocument, pageIndex);
-                    if (form != null) {
-                        AffineTransform af =
-                                AffineTransform.getTranslateInstance(
-                                        0, yOffset - page.getMediaBox().getHeight());
-                        String defaultLayerName = "Layer" + pageIndex;
-                        layerUtility.appendFormAsLayer(newPage, form, af, defaultLayerName);
-                    }
-                    yOffset -= page.getMediaBox().getHeight();
-                    pageIndex++;
-                }
-
-                return WebResponseUtils.pdfDocToWebResponse(
-                        newDocument,
-                        GeneralUtils.generateFilename(
-                                request.getFileInput().getOriginalFilename(), ".pdf"),
-                        tempFileManager);
+            // For each page, copy its content to the new page at the correct offset
+            try {
+                layerUtility.wrapInSaveRestore(newPage);
+            } catch (NullPointerException e) {
             }
+
+            int pageIndex = 0;
+            for (PDPage page : sourceDocument.getPages()) {
+                PDFormXObject form = layerUtility.importPageAsForm(sourceDocument, pageIndex);
+                if (form != null) {
+                    AffineTransform af =
+                            AffineTransform.getTranslateInstance(
+                                    0, yOffset - page.getMediaBox().getHeight());
+                    String defaultLayerName = "Layer" + pageIndex;
+                    layerUtility.appendFormAsLayer(newPage, form, af, defaultLayerName);
+                }
+                yOffset -= page.getMediaBox().getHeight();
+                pageIndex++;
+            }
+
+            String filename =
+                    GeneralUtils.generateFilename(
+                            request.getFileInput().getOriginalFilename(), ".pdf");
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    newDocument, filename, null, scope.releaseExcluding(newDocument));
         }
     }
 }

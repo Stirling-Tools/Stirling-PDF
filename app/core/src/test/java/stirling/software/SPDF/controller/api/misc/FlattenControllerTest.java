@@ -223,6 +223,7 @@ class FlattenControllerTest {
         ResponseEntity<Resource> response = controller.flatten(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        drainBody(response);
         verify(doc).close();
     }
 

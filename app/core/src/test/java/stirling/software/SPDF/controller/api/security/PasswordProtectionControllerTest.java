@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -64,6 +65,11 @@ class PasswordProtectionControllerTest {
                                 Loader.loadPDF(
                                         inv.<InputStream>getArgument(0).readAllBytes(),
                                         inv.getArgument(1)));
+        when(factory.load(any(File.class), anyString(), eq(true)))
+                .thenAnswer(
+                        inv ->
+                                Loader.loadPDF(
+                                        inv.<File>getArgument(0), inv.<String>getArgument(1)));
         when(factory.load(any(MultipartFile.class), anyString()))
                 .thenAnswer(
                         inv ->
@@ -80,11 +86,11 @@ class PasswordProtectionControllerTest {
                 .thenAnswer(inv -> new TempFile(tempFiles, inv.getArgument(0)));
         doAnswer(
                         inv -> {
-                            Files.deleteIfExists(inv.<java.io.File>getArgument(0).toPath());
+                            Files.deleteIfExists(inv.<File>getArgument(0).toPath());
                             return null;
                         })
                 .when(tempFiles)
-                .deleteTempFile(any(java.io.File.class));
+                .deleteTempFile(any(File.class));
         properties = new ApplicationProperties();
         controller = new PasswordController(factory, tempFiles, properties);
     }
@@ -707,13 +713,12 @@ class PasswordProtectionControllerTest {
     @ParameterizedTest
     @CsvSource({"permissions,false", "permissions,true", "length,true", "revision,true"})
     void rejectsChangedOutputProtection(String changed, boolean owner) throws Exception {
-        when(factory.load(any(InputStream.class), anyString(), eq(true)))
+        when(factory.load(any(File.class), anyString(), eq(true)))
                 .thenAnswer(
                         inv -> {
                             var document =
                                     Loader.loadPDF(
-                                            inv.<InputStream>getArgument(0).readAllBytes(),
-                                            inv.getArgument(1));
+                                            inv.<File>getArgument(0), inv.<String>getArgument(1));
                             switch (changed) {
                                 case "permissions" -> document.getEncryption().setPermissions(-4);
                                 case "length" -> document.getEncryption().setLength(128);

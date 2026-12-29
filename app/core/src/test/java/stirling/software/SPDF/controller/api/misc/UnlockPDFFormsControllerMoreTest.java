@@ -48,7 +48,6 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 /**
@@ -61,13 +60,12 @@ import stirling.software.common.util.WebResponseUtils;
 class UnlockPDFFormsControllerMoreTest {
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
 
     private UnlockPDFFormsController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new UnlockPDFFormsController(pdfDocumentFactory, tempFileManager);
+        controller = new UnlockPDFFormsController(pdfDocumentFactory);
     }
 
     private static PDTextField buildField(PDAcroForm acroForm, boolean readOnly, boolean withLock) {
@@ -169,10 +167,8 @@ class UnlockPDFFormsControllerMoreTest {
         MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class);
         wr.when(
                         () ->
-                                WebResponseUtils.pdfDocToWebResponse(
-                                        any(PDDocument.class),
-                                        anyString(),
-                                        any(TempFileManager.class)))
+                                WebResponseUtils.streamingPdfToWebResponse(
+                                        any(PDDocument.class), anyString()))
                 .thenAnswer(
                         inv -> {
                             if (capturedNames != null) {

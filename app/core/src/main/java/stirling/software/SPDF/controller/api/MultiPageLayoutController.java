@@ -28,10 +28,10 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralFormCopyUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @GeneralApi
@@ -40,7 +40,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class MultiPageLayoutController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             value = "/multi-page-layout",
@@ -197,162 +196,162 @@ public class MultiPageLayoutController {
 
         MultipartFile file = request.getFileInput();
 
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(file)) {
-            try (PDDocument newDocument =
-                    pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
-                int totalPages = sourceDocument.getNumberOfPages();
-                LayerUtility layerUtility = new LayerUtility(newDocument);
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(file));
+            PDDocument newDocument =
+                    scope.own(
+                            pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument));
+            int totalPages = sourceDocument.getNumberOfPages();
+            LayerUtility layerUtility = new LayerUtility(newDocument);
 
-                // Margin between page and content:
-                float pageWidth =
+            // Margin between page and content:
+            float pageWidth =
+                    "PORTRAIT".equals(orientation)
+                            ? PDRectangle.A4.getWidth()
+                            : PDRectangle.A4.getHeight();
+            float pageHeight =
+                    "PORTRAIT".equals(orientation)
+                            ? PDRectangle.A4.getHeight()
+                            : PDRectangle.A4.getWidth();
+
+            // Calculate cell dimensions once (all output pages are A4) - declare outside try
+            // blocks
+            float cellWidth = (pageWidth - leftMargin - rightMargin) / cols;
+            float cellHeight = (pageHeight - topMargin - bottomMargin) / rows;
+            // Validate that outer margins and grid configuration yield positive cell size
+            if (cellWidth <= 0 || cellHeight <= 0) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.invalidFormat",
+                        "Invalid {0} format: {1}",
+                        "margin/layout configuration",
+                        "Invalid margin or layout configuration: resulting cell size is non-positive. "
+                                + "Please reduce outer margins or adjust rows/columns.");
+            }
+
+            float innerWidth = cellWidth - 2 * innerMargin;
+            float innerHeight = cellHeight - 2 * innerMargin;
+            // Validate that inner margin fits within each cell
+            if (innerWidth <= 0 || innerHeight <= 0) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.invalidFormat",
+                        "Invalid {0} format: {1}",
+                        "inner margin",
+                        "Invalid inner margin: resulting inner content area is non-positive. "
+                                + "Please reduce inner margin or adjust outer margins/layout.");
+            }
+
+            // Process pages in groups of pagesPerSheet, creating a new page and content stream
+            // for each group
+            for (int i = 0; i < totalPages; i += pagesPerSheet) {
+                // Create a new output page for each group of pagesPerSheet
+                // Create a new A4 landscape rectangle that we use when orientation is landscape
+                PDRectangle a4Landscape =
+                        new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
+                PDPage newPage =
                         "PORTRAIT".equals(orientation)
-                                ? PDRectangle.A4.getWidth()
-                                : PDRectangle.A4.getHeight();
-                float pageHeight =
-                        "PORTRAIT".equals(orientation)
-                                ? PDRectangle.A4.getHeight()
-                                : PDRectangle.A4.getWidth();
+                                ? new PDPage(PDRectangle.A4)
+                                : new PDPage(a4Landscape);
+                newDocument.addPage(newPage);
 
-                // Calculate cell dimensions once (all output pages are A4) - declare outside try
-                // blocks
-                float cellWidth = (pageWidth - leftMargin - rightMargin) / cols;
-                float cellHeight = (pageHeight - topMargin - bottomMargin) / rows;
-                // Validate that outer margins and grid configuration yield positive cell size
-                if (cellWidth <= 0 || cellHeight <= 0) {
-                    throw ExceptionUtils.createIllegalArgumentException(
-                            "error.invalidFormat",
-                            "Invalid {0} format: {1}",
-                            "margin/layout configuration",
-                            "Invalid margin or layout configuration: resulting cell size is non-positive. "
-                                    + "Please reduce outer margins or adjust rows/columns.");
-                }
+                // Use try-with-resources for each content stream to ensure proper cleanup
+                // resetContext=true: Start with a clean graphics state for new content
+                try (PDPageContentStream contentStream =
+                        new PDPageContentStream(
+                                newDocument,
+                                newPage,
+                                PDPageContentStream.AppendMode.APPEND,
+                                true,
+                                true)) {
 
-                float innerWidth = cellWidth - 2 * innerMargin;
-                float innerHeight = cellHeight - 2 * innerMargin;
-                // Validate that inner margin fits within each cell
-                if (innerWidth <= 0 || innerHeight <= 0) {
-                    throw ExceptionUtils.createIllegalArgumentException(
-                            "error.invalidFormat",
-                            "Invalid {0} format: {1}",
-                            "inner margin",
-                            "Invalid inner margin: resulting inner content area is non-positive. "
-                                    + "Please reduce inner margin or adjust outer margins/layout.");
-                }
+                    if (addBorder) {
+                        contentStream.setLineWidth(borderWidth);
+                        contentStream.setStrokingColor(Color.BLACK);
+                    }
 
-                // Process pages in groups of pagesPerSheet, creating a new page and content stream
-                // for each group
-                for (int i = 0; i < totalPages; i += pagesPerSheet) {
-                    // Create a new output page for each group of pagesPerSheet
-                    // Create a new A4 landscape rectangle that we use when orientation is landscape
-                    PDRectangle a4Landscape =
-                            new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
-                    PDPage newPage =
-                            "PORTRAIT".equals(orientation)
-                                    ? new PDPage(PDRectangle.A4)
-                                    : new PDPage(a4Landscape);
-                    newDocument.addPage(newPage);
+                    // Process all pages in this group
+                    for (int j = 0; j < pagesPerSheet && (i + j) < totalPages; j++) {
+                        int pageIndex = i + j;
+                        PDPage sourcePage = sourceDocument.getPage(pageIndex);
+                        PDRectangle rect = sourcePage.getMediaBox();
+                        float scaleWidth = innerWidth / rect.getWidth();
+                        float scaleHeight = innerHeight / rect.getHeight();
+                        float scale = Math.min(scaleWidth, scaleHeight);
 
-                    // Use try-with-resources for each content stream to ensure proper cleanup
-                    // resetContext=true: Start with a clean graphics state for new content
-                    try (PDPageContentStream contentStream =
-                            new PDPageContentStream(
-                                    newDocument,
-                                    newPage,
-                                    PDPageContentStream.AppendMode.APPEND,
-                                    true,
-                                    true)) {
+                        int adjustedPageIndex = j % pagesPerSheet;
+                        int rowIndex;
+                        int colIndex;
+
+                        if ("BY_ROWS".equals(arrangement)) {
+                            rowIndex = adjustedPageIndex / cols;
+                            if ("LTR".equals(readingDirection)) {
+                                colIndex = adjustedPageIndex % cols;
+                            } else {
+                                colIndex = cols - 1 - (adjustedPageIndex % cols);
+                            }
+                        } else {
+                            rowIndex = adjustedPageIndex % rows;
+                            if ("LTR".equals(readingDirection)) {
+                                colIndex = adjustedPageIndex / rows;
+                            } else {
+                                colIndex = cols - 1 - (adjustedPageIndex / rows);
+                            }
+                        }
+
+                        float x =
+                                leftMargin
+                                        + colIndex * cellWidth
+                                        + innerMargin
+                                        + (innerWidth - rect.getWidth() * scale) / 2;
+                        float y =
+                                newPage.getMediaBox().getHeight()
+                                        - topMargin
+                                        - ((rowIndex + 1) * cellHeight
+                                                - innerMargin
+                                                - (innerHeight - rect.getHeight() * scale) / 2);
+
+                        contentStream.saveGraphicsState();
+                        contentStream.transform(Matrix.getTranslateInstance(x, y));
+                        contentStream.transform(Matrix.getScaleInstance(scale, scale));
+
+                        PDFormXObject formXObject =
+                                layerUtility.importPageAsForm(sourceDocument, pageIndex);
+                        contentStream.drawForm(formXObject);
+
+                        contentStream.restoreGraphicsState();
 
                         if (addBorder) {
-                            contentStream.setLineWidth(borderWidth);
-                            contentStream.setStrokingColor(Color.BLACK);
+                            // Draw border around each page
+                            contentStream.addRect(
+                                    x, y, rect.getWidth() * scale, rect.getHeight() * scale);
+                            contentStream.stroke();
                         }
-
-                        // Process all pages in this group
-                        for (int j = 0; j < pagesPerSheet && (i + j) < totalPages; j++) {
-                            int pageIndex = i + j;
-                            PDPage sourcePage = sourceDocument.getPage(pageIndex);
-                            PDRectangle rect = sourcePage.getMediaBox();
-                            float scaleWidth = innerWidth / rect.getWidth();
-                            float scaleHeight = innerHeight / rect.getHeight();
-                            float scale = Math.min(scaleWidth, scaleHeight);
-
-                            int adjustedPageIndex = j % pagesPerSheet;
-                            int rowIndex;
-                            int colIndex;
-
-                            if ("BY_ROWS".equals(arrangement)) {
-                                rowIndex = adjustedPageIndex / cols;
-                                if ("LTR".equals(readingDirection)) {
-                                    colIndex = adjustedPageIndex % cols;
-                                } else {
-                                    colIndex = cols - 1 - (adjustedPageIndex % cols);
-                                }
-                            } else {
-                                rowIndex = adjustedPageIndex % rows;
-                                if ("LTR".equals(readingDirection)) {
-                                    colIndex = adjustedPageIndex / rows;
-                                } else {
-                                    colIndex = cols - 1 - (adjustedPageIndex / rows);
-                                }
-                            }
-
-                            float x =
-                                    leftMargin
-                                            + colIndex * cellWidth
-                                            + innerMargin
-                                            + (innerWidth - rect.getWidth() * scale) / 2;
-                            float y =
-                                    newPage.getMediaBox().getHeight()
-                                            - topMargin
-                                            - ((rowIndex + 1) * cellHeight
-                                                    - innerMargin
-                                                    - (innerHeight - rect.getHeight() * scale) / 2);
-
-                            contentStream.saveGraphicsState();
-                            contentStream.transform(Matrix.getTranslateInstance(x, y));
-                            contentStream.transform(Matrix.getScaleInstance(scale, scale));
-
-                            PDFormXObject formXObject =
-                                    layerUtility.importPageAsForm(sourceDocument, pageIndex);
-                            contentStream.drawForm(formXObject);
-
-                            contentStream.restoreGraphicsState();
-
-                            if (addBorder) {
-                                // Draw border around each page
-                                contentStream.addRect(
-                                        x, y, rect.getWidth() * scale, rect.getHeight() * scale);
-                                contentStream.stroke();
-                            }
-                        }
-                    } // contentStream is automatically closed here
-                }
-
-                // If any source page is rotated, skip form copying/transformation entirely
-                boolean hasRotation = GeneralFormCopyUtils.hasAnyRotatedPage(sourceDocument);
-                if (hasRotation || "LANDSCAPE".equals(orientation)) {
-                    log.info("Source document has rotated pages; skipping form field copying.");
-                } else {
-                    try {
-                        GeneralFormCopyUtils.copyAndTransformFormFields(
-                                sourceDocument,
-                                newDocument,
-                                totalPages,
-                                pagesPerSheet,
-                                cols,
-                                rows,
-                                cellWidth,
-                                cellHeight);
-                    } catch (Exception e) {
-                        log.warn("Failed to copy and transform form fields: {}", e.getMessage(), e);
                     }
-                }
+                } // contentStream is automatically closed here
+            }
 
-                return WebResponseUtils.pdfDocToWebResponse(
-                        newDocument,
-                        GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"),
-                        tempFileManager);
-            } // newDocument is closed here
-        } // sourceDocument is closed here
+            // If any source page is rotated, skip form copying/transformation entirely
+            boolean hasRotation = GeneralFormCopyUtils.hasAnyRotatedPage(sourceDocument);
+            if (hasRotation || "LANDSCAPE".equals(orientation)) {
+                log.info("Source document has rotated pages; skipping form field copying.");
+            } else {
+                try {
+                    GeneralFormCopyUtils.copyAndTransformFormFields(
+                            sourceDocument,
+                            newDocument,
+                            totalPages,
+                            pagesPerSheet,
+                            cols,
+                            rows,
+                            cellWidth,
+                            cellHeight);
+                } catch (Exception e) {
+                    log.warn("Failed to copy and transform form fields: {}", e.getMessage(), e);
+                }
+            }
+
+            String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf");
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    newDocument, filename, null, scope.releaseExcluding(newDocument));
+        }
     }
 }

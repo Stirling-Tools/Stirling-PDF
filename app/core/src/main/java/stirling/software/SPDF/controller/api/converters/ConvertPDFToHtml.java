@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.converters;
 
-import java.nio.file.Files;
+import java.io.BufferedOutputStream;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -22,15 +23,12 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @ConvertApi
 @RequiredArgsConstructor
 public class ConvertPDFToHtml {
 
-    private final TempFileManager tempFileManager;
     private final OfficeConversionService officeConversionService;
 
     @AutoJobPostMapping(
@@ -47,19 +45,20 @@ public class ConvertPDFToHtml {
         ResponseEntity<Resource> html =
                 officeConversionService.convert(
                         inputFile, "html", MediaType.TEXT_HTML, officeConversionService.settings());
-        TempFile zip = tempFileManager.createManagedTempFile(".zip");
-        try (var in = html.getBody().getInputStream();
-                var out = new ZipOutputStream(Files.newOutputStream(zip.getPath()))) {
-            out.putNextEntry(new ZipEntry("index.html"));
-            in.transferTo(out);
-            out.closeEntry();
-        } catch (Exception e) {
-            zip.close();
-            throw e;
-        }
-        return WebResponseUtils.fileToWebResponse(
-                zip,
+        Resource htmlBody = html.getBody();
+        return WebResponseUtils.streamingFileToWebResponse(
                 GeneralUtils.generateFilename(inputFile.getOriginalFilename(), ".zip"),
-                MediaType.valueOf("application/zip"));
+                MediaType.valueOf("application/zip"),
+                out -> {
+                    try (var in = htmlBody.getInputStream();
+                            var zipOut =
+                                    new ZipOutputStream(
+                                            new BufferedOutputStream(out, 256 * 1024))) {
+                        zipOut.setLevel(Deflater.BEST_SPEED);
+                        zipOut.putNextEntry(new ZipEntry("index.html"));
+                        in.transferTo(zipOut);
+                        zipOut.closeEntry();
+                    }
+                });
     }
 }

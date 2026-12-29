@@ -156,11 +156,13 @@ public class CompressController {
             }
 
             TempFile best = null;
+            long bestSize = inputFileSize;
             while (true) {
                 TempFile attempt = compressOnce(request, optimizeLevel, workingInput, tempFiles);
-                long attemptSize = Files.size(attempt.getPath());
-                if (best == null || attemptSize < Files.size(best.getPath())) {
+                long attemptSize = attempt != null ? Files.size(attempt.getPath()) : inputFileSize;
+                if (attempt != null && (best == null || attemptSize < bestSize)) {
                     best = attempt;
+                    bestSize = attemptSize;
                 }
                 if (!autoMode || attemptSize <= expectedOutputSize) {
                     break;
@@ -178,8 +180,8 @@ public class CompressController {
 
             // Return the upload byte for byte when nothing was gained: the frontend reports "could
             // not be compressed further" by the size being unchanged.
-            if (!Boolean.TRUE.equals(convertToGrayscale)
-                    && Files.size(best.getPath()) >= inputFileSize) {
+            if (best == null
+                    || (!Boolean.TRUE.equals(convertToGrayscale) && bestSize >= inputFileSize)) {
                 log.info("Compression did not reduce the file size. Returning the original file.");
                 tempFiles.remove(originalTempFile);
                 return WebResponseUtils.pdfFileToWebResponse(originalTempFile, outputFilename);
@@ -199,15 +201,15 @@ public class CompressController {
     }
 
     /**
-     * One full pass from {@code input}, so target-size retries never recompress an
-     * already-compressed file.
+     * One full pass from {@code input} straight into {@code work}, avoiding a redundant upfront
+     * full-file copy of {@code input}. Returns {@code null} when no optimization reduced size or
+     * rewrote the file.
      */
     private TempFile compressOnce(
             OptimizePdfRequest request, int optimizeLevel, Path input, List<TempFile> tempFiles)
             throws IOException {
         TempFile work = tempFileManager.createManagedTempFile(".pdf");
         tempFiles.add(work);
-        Files.copy(input, work.getPath(), StandardCopyOption.REPLACE_EXISTING);
         boolean grayscale = Boolean.TRUE.equals(request.getGrayscale());
         PdfOptimizer.Images images =
                 optimizeLevel >= 4
@@ -216,20 +218,33 @@ public class CompressController {
                                 imageQualityForLevel(optimizeLevel))
                         : null;
 
-        if (!optimize(work.getPath(), images, grayscale) && isQpdfEnabled()) {
-            try {
-                applyQpdfCompression(request, optimizeLevel, work.getPath());
-            } catch (IOException e) {
-                log.warn("QPDF compression failed: {}", e.getMessage());
+        boolean hasWorkOutput = false;
+        Boolean optimized = optimizeDirect(input, work.getPath(), images, grayscale);
+        if (optimized == null) {
+            // OfficeConvert failed: fall back to qpdf reading directly from input into work.
+            if (isQpdfEnabled()) {
+                try {
+                    hasWorkOutput =
+                            applyQpdfCompression(request, optimizeLevel, input, work.getPath());
+                } catch (IOException e) {
+                    log.warn("QPDF compression failed: {}", e.getMessage());
+                }
             }
+        } else {
+            hasWorkOutput = optimized;
         }
+
         if ((Boolean.TRUE.equals(request.getLinearize())
                         || Boolean.TRUE.equals(request.getNormalize()))
-                && isQpdfEnabled()
-                && !isSigned(work.getPath())) {
-            applyQpdfFinishing(request, work.getPath());
+                && isQpdfEnabled()) {
+            Path finishingInput = hasWorkOutput ? work.getPath() : input;
+            if (!isSigned(finishingInput)) {
+                if (applyQpdfFinishing(request, finishingInput, work.getPath())) {
+                    hasWorkOutput = true;
+                }
+            }
         }
-        return work;
+        return hasWorkOutput ? work : null;
     }
 
     private boolean isSigned(Path file) {
@@ -262,14 +277,21 @@ public class CompressController {
         };
     }
 
-    private boolean optimize(Path file, PdfOptimizer.Images images, boolean grayscale) {
+    /**
+     * Optimizes {@code input} directly into {@code output}. Returns {@code Boolean.TRUE} when
+     * {@code output} should be used, {@code Boolean.FALSE} when optimization succeeded without
+     * improving on {@code input}, or {@code null} when optimization failed and qpdf fallback should
+     * run.
+     */
+    private Boolean optimizeDirect(
+            Path input, Path output, PdfOptimizer.Images images, boolean grayscale) {
         PdfOptimizer.Options options =
                 PdfOptimizer.Options.defaults()
                         .timeout(Duration.ofMinutes(10))
                         .images(images)
                         .grayscale(grayscale);
-        try (TempFile out = tempFileManager.createManagedTempFile(".pdf")) {
-            PdfOptimizer.Result result = PdfOptimizer.optimize(file, out.getPath(), options);
+        try {
+            PdfOptimizer.Result result = PdfOptimizer.optimize(input, output, options);
             log.info(
                     "Optimised {} -> {} (images: {}, grayscale: {}, rewritten: {}, warnings: {})",
                     GeneralUtils.formatBytes(result.inputBytes()),
@@ -278,17 +300,15 @@ public class CompressController {
                     grayscale,
                     result.rewritten(),
                     result.warnings());
-            if (result.rewritten() && (grayscale || Files.size(out.getPath()) < Files.size(file))) {
-                Files.move(out.getPath(), file, StandardCopyOption.REPLACE_EXISTING);
-            }
-            return true;
+            return result.rewritten() && (grayscale || Files.size(output) < Files.size(input));
         } catch (IOException | RuntimeException e) {
             log.warn("Optimisation failed, falling back to qpdf: {}", e.getMessage());
-            return false;
+            return null;
         }
     }
 
-    private void applyQpdfFinishing(OptimizePdfRequest request, Path file) throws IOException {
+    private boolean applyQpdfFinishing(OptimizePdfRequest request, Path input, Path target)
+            throws IOException {
         List<String> command = new ArrayList<>();
         command.add("qpdf");
         if (Boolean.TRUE.equals(request.getNormalize())) {
@@ -298,12 +318,27 @@ public class CompressController {
             command.add("--linearize");
             // qpdf writes a wrong outlines hint table when it keeps another writer's object streams
             // as they are. Regenerate them, but only where some exist: PDF/A-1 forbids them.
-            if (containsObjectStreams(file)) {
+            if (containsObjectStreams(input)) {
                 command.add("--object-streams=generate");
             }
         }
+        boolean samePath = input.equals(target);
+        if (!samePath) {
+            command.add(input.toString());
+            command.add(target.toString());
+            try {
+                ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF)
+                        .runCommandWithOutputHandling(command, null);
+                return Files.size(target) > 0;
+            } catch (InterruptedException e) {
+                throw ExceptionUtils.createProcessingInterruptedException("QPDF", e);
+            } catch (IOException e) {
+                log.warn("QPDF linearize/normalize failed: {}", e.getMessage());
+                return false;
+            }
+        }
         try (TempFile out = tempFileManager.createManagedTempFile(".pdf")) {
-            command.add(file.toString());
+            command.add(input.toString());
             command.add(out.getPath().toString());
             try {
                 ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF)
@@ -312,11 +347,13 @@ public class CompressController {
                 throw ExceptionUtils.createProcessingInterruptedException("QPDF", e);
             } catch (IOException e) {
                 log.warn("QPDF linearize/normalize failed: {}", e.getMessage());
-                return;
+                return false;
             }
             if (Files.size(out.getPath()) > 0) {
-                Files.move(out.getPath(), file, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(out.getPath(), target, StandardCopyOption.REPLACE_EXISTING);
+                return true;
             }
+            return false;
         }
     }
 
@@ -350,10 +387,11 @@ public class CompressController {
         return lineArtFile.getPath();
     }
 
-    private void applyQpdfCompression(
-            OptimizePdfRequest request, int optimizeLevel, Path currentFile) throws IOException {
+    private boolean applyQpdfCompression(
+            OptimizePdfRequest request, int optimizeLevel, Path inputFile, Path outputFile)
+            throws IOException {
 
-        long preQpdfSize = Files.size(currentFile);
+        long preQpdfSize = Files.size(inputFile);
         log.info("Pre-QPDF file size: {}", GeneralUtils.formatBytes(preQpdfSize));
 
         // Map optimization levels to QPDF compression levels
@@ -365,90 +403,81 @@ public class CompressController {
                     default -> 9; // 6-9 use max
                 };
 
-        try (TempFile qpdfOutputFile = tempFileManager.createManagedTempFile(".pdf")) {
-            Path qpdfOutputPath = qpdfOutputFile.getPath();
+        // Build QPDF command
+        List<String> command = new ArrayList<>();
+        command.add("qpdf");
+        if (Boolean.TRUE.equals(request.getNormalize())) {
+            command.add("--normalize-content=y");
+        }
+        if (Boolean.TRUE.equals(request.getLinearize())) {
+            command.add("--linearize");
+        }
+        // Decode/encode settings for maximal recompression
+        command.add("--decode-level=generalized");
+        command.add("--recompress-flate");
+        command.add("--compression-level=" + qpdfCompressionLevel);
+        command.add("--compress-streams=y");
+        command.add("--stream-data=compress");
+        // Preserve unreferenced only at lower levels for safety; skip at highest levels for size
+        if (optimizeLevel <= 3) {
+            command.add("--preserve-unreferenced");
+        }
+        // Optional image optimization in qpdf (no resampling; lossy JPEG when beneficial)
+        if (optimizeLevel >= 5) {
+            command.add("--optimize-images");
+            Integer jpegQuality =
+                    switch (optimizeLevel) {
+                        case 5 -> 78;
+                        case 6 -> 68;
+                        case 7 -> 58;
+                        case 8 -> 46;
+                        default -> 34; // 9+
+                    };
+            command.add("--jpeg-quality=" + jpegQuality);
+        }
+        command.add("--object-streams=generate");
+        command.add(inputFile.toString());
+        command.add(outputFile.toString());
 
-            // Build QPDF command
-            List<String> command = new ArrayList<>();
-            command.add("qpdf");
-            if (Boolean.TRUE.equals(request.getNormalize())) {
-                command.add("--normalize-content=y");
-            }
-            if (Boolean.TRUE.equals(request.getLinearize())) {
-                command.add("--linearize");
-            }
-            // Decode/encode settings for maximal recompression
-            command.add("--decode-level=generalized");
-            command.add("--recompress-flate");
-            command.add("--compression-level=" + qpdfCompressionLevel);
-            command.add("--compress-streams=y");
-            command.add("--stream-data=compress");
-            // Preserve unreferenced only at lower levels for safety; skip at highest levels for
-            // size
-            if (optimizeLevel <= 3) {
-                command.add("--preserve-unreferenced");
-            }
-            // Optional image optimization in qpdf (no resampling; lossy JPEG when beneficial)
-            // Enable qpdf image optimization at medium/high levels
-            if (optimizeLevel >= 5) {
-                command.add("--optimize-images");
-                // Map optimize level to JPEG quality (lower number => smaller size)
-                Integer jpegQuality =
-                        switch (optimizeLevel) {
-                            case 5 -> 78;
-                            case 6 -> 68;
-                            case 7 -> 58;
-                            case 8 -> 46;
-                            default -> 34; // 9+
-                        };
-                command.add("--jpeg-quality=" + jpegQuality);
-            }
-            command.add("--object-streams=generate");
-            command.add(currentFile.toString());
-            command.add(qpdfOutputPath.toString());
-
-            ProcessExecutorResult returnCode = null;
-            try {
-                // On high levels, prefer zopfli if platform supports env wrapper
-                if (optimizeLevel >= 8) {
-                    String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-                    if (!os.contains("win")) {
-                        // Prepend env QPDF_ZOPFLI=silent for Unix-like systems
-                        List<String> zopfliCommand = new ArrayList<>();
-                        zopfliCommand.add("env");
-                        zopfliCommand.add("QPDF_ZOPFLI=silent");
-                        zopfliCommand.addAll(command);
-                        command = zopfliCommand;
-                    }
+        ProcessExecutorResult returnCode = null;
+        try {
+            if (optimizeLevel >= 8) {
+                String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+                if (!os.contains("win")) {
+                    List<String> zopfliCommand = new ArrayList<>();
+                    zopfliCommand.add("env");
+                    zopfliCommand.add("QPDF_ZOPFLI=silent");
+                    zopfliCommand.addAll(command);
+                    command = zopfliCommand;
                 }
-                returnCode =
-                        ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF)
-                                .runCommandWithOutputHandling(command, null);
+            }
+            returnCode =
+                    ProcessExecutor.getInstance(ProcessExecutor.Processes.QPDF)
+                            .runCommandWithOutputHandling(command, null);
 
-                long postQpdfSize = Files.size(qpdfOutputPath);
-                if (postQpdfSize >= preQpdfSize) {
-                    log.info(
-                            "QPDF output ({}) is not smaller than its input, keeping the input",
-                            GeneralUtils.formatBytes(postQpdfSize));
-                    return;
-                }
-                Files.copy(qpdfOutputPath, currentFile, StandardCopyOption.REPLACE_EXISTING);
-
-                double qpdfReduction = 100.0 - ((postQpdfSize * 100.0) / preQpdfSize);
+            long postQpdfSize = Files.size(outputFile);
+            if (postQpdfSize >= preQpdfSize) {
                 log.info(
-                        "Post-QPDF file size: {} (reduced by {}%)",
-                        GeneralUtils.formatBytes(postQpdfSize),
-                        String.format(Locale.ROOT, "%.1f", qpdfReduction));
-
-            } catch (IOException e) {
-                if (returnCode != null && returnCode.getRc() != 3) {
-                    throw ExceptionUtils.createQpdfCompressionException(e);
-                }
-                // If QPDF fails, keep using the current file
-                log.warn("QPDF compression failed, continuing with current file", e);
-            } catch (InterruptedException e) {
-                throw ExceptionUtils.createProcessingInterruptedException("QPDF", e);
+                        "QPDF output ({}) is not smaller than its input, keeping the input",
+                        GeneralUtils.formatBytes(postQpdfSize));
+                return false;
             }
+
+            double qpdfReduction = 100.0 - ((postQpdfSize * 100.0) / preQpdfSize);
+            log.info(
+                    "Post-QPDF file size: {} (reduced by {}%)",
+                    GeneralUtils.formatBytes(postQpdfSize),
+                    String.format(Locale.ROOT, "%.1f", qpdfReduction));
+            return true;
+
+        } catch (IOException e) {
+            if (returnCode != null && returnCode.getRc() != 3) {
+                throw ExceptionUtils.createQpdfCompressionException(e);
+            }
+            log.warn("QPDF compression failed, continuing with current file", e);
+            return false;
+        } catch (InterruptedException e) {
+            throw ExceptionUtils.createProcessingInterruptedException("QPDF", e);
         }
     }
 }

@@ -3,8 +3,6 @@ package stirling.software.SPDF.controller.api.misc;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.beans.PropertyEditorSupport;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +18,6 @@ import java.util.regex.Pattern;
 
 import javax.imageio.ImageIO;
 
-import org.apache.commons.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -58,11 +55,10 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.RegexPatternUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -71,7 +67,6 @@ public class StampController {
 
     private static final Pattern NEWLINE_PATTERN = Pattern.compile("\\r?\\n");
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     private static final int MAX_DATE_FORMAT_LENGTH = 50;
     private static final Pattern SAFE_DATE_FORMAT_PATTERN =
@@ -165,13 +160,18 @@ public class StampController {
                     default -> 0.035f;
                 };
 
-        // Load the input PDF
-        try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
-
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(pdfFile));
             List<Integer> pageNumbers = request.getPageNumbersList(document, true);
-            // CJK fonts are several MB, so load once per document rather than per page.
+            // CJK fonts and stamp images are heavy, so load once per document rather than per page.
             PDFont stampFont =
                     "text".equalsIgnoreCase(stampType) ? loadStampFont(document, alphabet) : null;
+            PDImageXObject stampXObject =
+                    "image".equalsIgnoreCase(stampType)
+                            ? loadStampImage(document, stampImage)
+                            : null;
+            PDExtendedGraphicsState graphicsState = new PDExtendedGraphicsState();
+            graphicsState.setNonStrokingAlphaConstant(opacity);
 
             for (int pageIndex : pageNumbers) {
                 int zeroBasedIndex = pageIndex - 1;
@@ -195,67 +195,60 @@ public class StampController {
                         qrMatrix = encodeQrCode(qrContent);
                     }
 
-                    PDPageContentStream contentStream =
+                    try (PDPageContentStream contentStream =
                             new PDPageContentStream(
                                     document,
                                     page,
                                     PDPageContentStream.AppendMode.APPEND,
                                     true,
-                                    true);
+                                    true)) {
 
-                    PDExtendedGraphicsState graphicsState = new PDExtendedGraphicsState();
-                    graphicsState.setNonStrokingAlphaConstant(opacity);
-                    contentStream.setGraphicsStateParameters(graphicsState);
+                        contentStream.setGraphicsStateParameters(graphicsState);
 
-                    if ("text".equalsIgnoreCase(stampType)) {
-                        addTextStamp(
-                                contentStream,
-                                stampText,
-                                document,
-                                page,
-                                rotation,
-                                position,
-                                fontSize,
-                                stampFont,
-                                overrideX,
-                                overrideY,
-                                margin,
-                                customColor,
-                                pageIndex,
-                                pdfFileName);
-                    } else if ("image".equalsIgnoreCase(stampType)) {
-                        addImageStamp(
-                                contentStream,
-                                stampImage,
-                                document,
-                                page,
-                                rotation,
-                                position,
-                                fontSize,
-                                overrideX,
-                                overrideY,
-                                margin);
-                    } else if (qrMatrix != null) {
-                        addQrStamp(
-                                contentStream,
-                                qrMatrix,
-                                page,
-                                rotation,
-                                position,
-                                fontSize,
-                                overrideX,
-                                overrideY,
-                                margin);
+                        if ("text".equalsIgnoreCase(stampType)) {
+                            addTextStamp(
+                                    contentStream,
+                                    stampText,
+                                    document,
+                                    page,
+                                    rotation,
+                                    position,
+                                    fontSize,
+                                    stampFont,
+                                    overrideX,
+                                    overrideY,
+                                    margin,
+                                    customColor,
+                                    pageIndex,
+                                    pdfFileName);
+                        } else if ("image".equalsIgnoreCase(stampType)) {
+                            addImageStamp(
+                                    contentStream,
+                                    stampXObject,
+                                    page,
+                                    rotation,
+                                    position,
+                                    fontSize,
+                                    overrideX,
+                                    overrideY,
+                                    margin);
+                        } else if (qrMatrix != null) {
+                            addQrStamp(
+                                    contentStream,
+                                    qrMatrix,
+                                    page,
+                                    rotation,
+                                    position,
+                                    fontSize,
+                                    overrideX,
+                                    overrideY,
+                                    margin);
+                        }
                     }
-
-                    contentStream.close();
                 }
             }
-            // Return the stamped PDF as a response
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
-                    GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf"),
-                    tempFileManager);
+            String filename = GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 
@@ -284,15 +277,8 @@ public class StampController {
                     case "thai" -> "static/fonts/NotoSansThai-Regular.ttf";
                     default -> "static/fonts/NotoSans-Regular.ttf";
                 };
-        ClassPathResource classPathResource = new ClassPathResource(resourceDir);
-        String fileExtension = resourceDir.substring(resourceDir.lastIndexOf('.'));
-        try (TempFile tempFileWrapper = new TempFile(tempFileManager, fileExtension)) {
-            File tempFile = tempFileWrapper.getFile();
-            try (InputStream is = classPathResource.getInputStream();
-                    FileOutputStream os = new FileOutputStream(tempFile)) {
-                IOUtils.copy(is, os);
-            }
-            return PDType0Font.load(document, tempFile);
+        try (InputStream is = new ClassPathResource(resourceDir).getInputStream()) {
+            return PDType0Font.load(document, is);
         }
     }
 
@@ -513,10 +499,24 @@ public class StampController {
         }
     }
 
+    private PDImageXObject loadStampImage(PDDocument document, MultipartFile stampImage)
+            throws IOException {
+        BufferedImage image;
+        try (InputStream is = stampImage.getInputStream()) {
+            image = ImageIO.read(is);
+        }
+        if (image == null) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    ExceptionUtils.ErrorCode.INVALID_ARGUMENT,
+                    "stampImage",
+                    "must be a supported image");
+        }
+        return LosslessFactory.createFromImage(document, image);
+    }
+
     private void addImageStamp(
             PDPageContentStream contentStream,
-            MultipartFile stampImage,
-            PDDocument document,
+            PDImageXObject xobject,
             PDPage page,
             float rotation,
             int position, // 1-9 positioning logic
@@ -525,27 +525,9 @@ public class StampController {
             float overrideY,
             float margin)
             throws IOException {
-
-        // Load the stamp image
-        BufferedImage image = ImageIO.read(stampImage.getInputStream());
-        if (image == null) {
-            throw ExceptionUtils.createIllegalArgumentException(
-                    ExceptionUtils.ErrorCode.INVALID_ARGUMENT,
-                    "stampImage",
-                    "must be a supported image");
-        }
-
-        // Compute width based on original aspect ratio
-        float aspectRatio = (float) image.getWidth() / (float) image.getHeight();
-
-        // Desired physical height (in PDF points)
+        float aspectRatio = (float) xobject.getWidth() / (float) xobject.getHeight();
         float desiredPhysicalHeight = fontSize;
-
-        // Desired physical width based on the aspect ratio
         float desiredPhysicalWidth = desiredPhysicalHeight * aspectRatio;
-
-        // Convert the BufferedImage to PDImageXObject
-        PDImageXObject xobject = LosslessFactory.createFromImage(document, image);
 
         enterStampBox(
                 contentStream,

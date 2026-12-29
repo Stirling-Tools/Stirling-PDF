@@ -4,20 +4,28 @@ import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.awt.image.RenderedImage;
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -54,11 +62,11 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.ImageMemoryLimit;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -85,7 +93,6 @@ public class ExtractImagesController {
                     COSName.WIDTH);
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -103,91 +110,195 @@ public class ExtractImagesController {
         MultipartFile file = request.getFileInput();
         String imageFormat = request.getFormat();
 
-        String baseFilename = GeneralUtils.removeExtension(file.getOriginalFilename());
-        ImageFingerprints fingerprints = new ImageFingerprints();
-
-        TempFile zipFile = new TempFile(tempFileManager, ".zip");
-        try (ZipOutputStream zipStream =
-                        new ZipOutputStream(Files.newOutputStream(zipFile.getPath()));
-                PDDocument pdfDoc = pdfDocumentFactory.load(file)) {
-
-            zipStream.setLevel(Deflater.BEST_COMPRESSION);
-
-            int totalPages = pdfDoc.getNumberOfPages();
-            for (int pageIndex = 0; pageIndex < totalPages; pageIndex++) {
-                PDPage currentPage = pdfDoc.getPage(pageIndex);
-                extractAndAddImagesToZip(
-                        currentPage,
-                        imageFormat,
-                        baseFilename,
-                        pageIndex + 1,
-                        fingerprints,
-                        zipStream);
-            }
-        } catch (Exception e) {
-            zipFile.close();
-            throw e;
+        if (!ImageIO.getImageWritersByFormatName(imageFormat).hasNext()) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.unsupportedImageFormat",
+                    "No image writer is available for format {0}.",
+                    imageFormat);
         }
 
-        return WebResponseUtils.zipFileToWebResponse(
-                zipFile, baseFilename + "_extracted-images.zip");
+        String baseFilename = GeneralUtils.removeExtension(file.getOriginalFilename());
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument pdfDoc = scope.own(pdfDocumentFactory.load(file));
+            // Validate embedded image limits and deduplicate upfront before response headers
+            // commit so errors map to normal HTTP status codes and pages are walked once.
+            List<PendingImage> imagesToExtract =
+                    collectUniqueImages(pdfDoc, baseFilename, imageFormat);
+
+            return WebResponseUtils.streamingFileToWebResponse(
+                    baseFilename + "_extracted-images.zip",
+                    MediaType.APPLICATION_OCTET_STREAM,
+                    out -> streamExtractedImagesZip(imagesToExtract, imageFormat, out),
+                    scope.release());
+        }
     }
 
-    private void extractAndAddImagesToZip(
-            PDPage page,
-            String imageFormat,
-            String baseFilename,
-            int pageNumber,
-            ImageFingerprints fingerprints,
-            ZipOutputStream zipOutput)
-            throws IOException {
-        if (page.getResources() == null || page.getResources().getXObjectNames() == null) {
-            return;
+    private static final long MAX_INFLIGHT_PIXEL_BYTES = 48L * 1024 * 1024;
+
+    private record PendingImage(PDImageXObject image, String entryName, long estimatedPixelBytes) {}
+
+    private record InflightImage(Future<EncodedImageEntry> future, long estimatedPixelBytes) {}
+
+    private record EncodedImageEntry(String name, DirectByteArrayOutputStream buffer) {}
+
+    private static final class DirectByteArrayOutputStream extends ByteArrayOutputStream {
+        DirectByteArrayOutputStream(int size) {
+            super(size);
         }
 
-        int imageCount = 1;
-        for (COSName resourceName : page.getResources().getXObjectNames()) {
-            if (!page.getResources().isImageXObject(resourceName)) {
+        byte[] rawBuffer() {
+            return buf;
+        }
+    }
+
+    private List<PendingImage> collectUniqueImages(
+            PDDocument pdfDoc, String baseFilename, String imageFormat) throws IOException {
+        List<PendingImage> pending = new ArrayList<>();
+        ImageFingerprints fingerprints = new ImageFingerprints();
+        int totalPages = pdfDoc.getNumberOfPages();
+        for (int pageIndex = 0; pageIndex < totalPages; pageIndex++) {
+            PDPage page = pdfDoc.getPage(pageIndex);
+            if (page.getResources() == null || page.getResources().getXObjectNames() == null) {
                 continue;
             }
-
-            try {
-                PDImageXObject imageObject =
-                        (PDImageXObject) page.getResources().getXObject(resourceName);
-                // Before fingerprinting, which reads the colour space: a JPEG 2000 image decodes
-                // in full to supply it.
+            int imageCount = 1;
+            for (COSName resourceName : page.getResources().getXObjectNames()) {
+                if (!page.getResources().isImageXObject(resourceName)) {
+                    continue;
+                }
+                PDImageXObject imageObject;
+                try {
+                    imageObject = (PDImageXObject) page.getResources().getXObject(resourceName);
+                } catch (IOException e) {
+                    ExceptionUtils.logException("image extraction failed", e);
+                    throw ExceptionUtils.handlePdfException(e, "during image extraction");
+                }
                 ImageMemoryLimit.requireEmbeddedImageFits(imageObject);
-
                 if (!fingerprints.isFirstOccurrence(imageObject)) {
                     continue;
                 }
-
-                RenderedImage sourceImage = imageObject.getImage();
-                RenderedImage outputImage = toWritableImage(sourceImage, imageFormat);
-
                 String imagePath =
                         baseFilename
                                 + "_page_"
-                                + pageNumber
+                                + (pageIndex + 1)
                                 + "_"
                                 + imageCount++
                                 + "."
                                 + imageFormat;
-
-                zipOutput.putNextEntry(new ZipEntry(imagePath));
-                if (!ImageIO.write(outputImage, imageFormat, zipOutput)) {
-                    throw ExceptionUtils.createIllegalArgumentException(
-                            "error.unsupportedImageFormat",
-                            "No image writer is available for format {0}.",
-                            imageFormat);
-                }
-                zipOutput.closeEntry();
-
-            } catch (IOException e) {
-                ExceptionUtils.logException("image extraction failed", e);
-                throw ExceptionUtils.handlePdfException(e, "during image extraction");
+                long estimatedPixelBytes =
+                        Math.max(4L * imageObject.getWidth() * imageObject.getHeight(), 64L * 1024);
+                pending.add(new PendingImage(imageObject, imagePath, estimatedPixelBytes));
             }
         }
+        return pending;
+    }
+
+    private void streamExtractedImagesZip(
+            List<PendingImage> images, String imageFormat, OutputStream out) throws IOException {
+        boolean precompressed = StreamingZipWriter.isPrecompressed("." + imageFormat);
+        int maxInflight = Math.max(2, Math.min(Runtime.getRuntime().availableProcessors(), 3));
+
+        try (ZipOutputStream zipStream =
+                        new ZipOutputStream(new BufferedOutputStream(out, 256 * 1024));
+                ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            zipStream.setLevel(precompressed ? Deflater.NO_COMPRESSION : Deflater.BEST_SPEED);
+            Deque<InflightImage> inflight = new ArrayDeque<>(maxInflight);
+            Deque<DirectByteArrayOutputStream> freeBuffers = new ArrayDeque<>(maxInflight);
+            long inflightPixelBytes = 0;
+            try {
+                for (PendingImage pending : images) {
+                    while (inflight.size() >= maxInflight
+                            || (!inflight.isEmpty()
+                                    && inflightPixelBytes + pending.estimatedPixelBytes()
+                                            > MAX_INFLIGHT_PIXEL_BYTES)) {
+                        InflightImage oldest = inflight.removeFirst();
+                        inflightPixelBytes -= oldest.estimatedPixelBytes();
+                        writeNextEncodedImage(oldest.future(), zipStream, freeBuffers);
+                    }
+                    RenderedImage sourceImage;
+                    try {
+                        sourceImage = pending.image().getImage();
+                    } catch (IOException e) {
+                        ExceptionUtils.logException("image extraction failed", e);
+                        throw ExceptionUtils.handlePdfException(e, "during image extraction");
+                    }
+                    String entryName = pending.entryName();
+                    DirectByteArrayOutputStream reusableBuffer = freeBuffers.pollFirst();
+                    DirectByteArrayOutputStream targetBuffer =
+                            reusableBuffer != null
+                                    ? reusableBuffer
+                                    : new DirectByteArrayOutputStream(256 * 1024);
+                    Future<EncodedImageEntry> future =
+                            pool.submit(
+                                    () ->
+                                            encodeImage(
+                                                    sourceImage,
+                                                    imageFormat,
+                                                    entryName,
+                                                    targetBuffer));
+                    inflight.addLast(new InflightImage(future, pending.estimatedPixelBytes()));
+                    inflightPixelBytes += pending.estimatedPixelBytes();
+                }
+                while (!inflight.isEmpty()) {
+                    writeNextEncodedImage(inflight.removeFirst().future(), zipStream, freeBuffers);
+                }
+            } finally {
+                for (InflightImage pending : inflight) {
+                    pending.future().cancel(true);
+                }
+            }
+        }
+    }
+
+    private EncodedImageEntry encodeImage(
+            RenderedImage sourceImage,
+            String imageFormat,
+            String imagePath,
+            DirectByteArrayOutputStream baos)
+            throws IOException {
+        baos.reset();
+        RenderedImage outputImage = toWritableImage(sourceImage, imageFormat);
+        if (sourceImage != outputImage && sourceImage instanceof BufferedImage sbi) {
+            sbi.flush();
+        }
+        if (!ImageIO.write(outputImage, imageFormat, baos)) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.unsupportedImageFormat",
+                    "No image writer is available for format {0}.",
+                    imageFormat);
+        }
+        if (outputImage instanceof BufferedImage bi) {
+            bi.flush();
+        }
+        return new EncodedImageEntry(imagePath, baos);
+    }
+
+    private static void writeNextEncodedImage(
+            Future<EncodedImageEntry> future,
+            ZipOutputStream zipStream,
+            Deque<DirectByteArrayOutputStream> freeBuffers)
+            throws IOException {
+        EncodedImageEntry entry;
+        try {
+            entry = future.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted encoding extracted image", e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof IOException io) {
+                throw io;
+            }
+            if (cause instanceof RuntimeException re) {
+                throw re;
+            }
+            throw new IOException("Failed encoding extracted image", cause);
+        }
+        zipStream.putNextEntry(new ZipEntry(entry.name()));
+        zipStream.write(entry.buffer().rawBuffer(), 0, entry.buffer().size());
+        zipStream.closeEntry();
+        entry.buffer().reset();
+        freeBuffers.addLast(entry.buffer());
     }
 
     /**

@@ -2,8 +2,6 @@ package stirling.software.SPDF.controller.api.misc;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,12 +36,12 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ApplicationContextProvider;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
 import stirling.software.common.util.PdfUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -56,7 +54,6 @@ public class BlankPageController {
     private static final int BLANK_DETECTION_DPI = 150;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     public static boolean isBlankImage(
             BufferedImage image, int threshold, double whitePercent, int blurSize) {
@@ -107,7 +104,8 @@ public class BlankPageController {
         int threshold = request.getThreshold();
         float whitePercent = request.getWhitePercent();
 
-        try (PDDocument document = pdfDocumentFactory.load(inputFile)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(inputFile));
             PDPageTree pages = document.getDocumentCatalog().getPages();
             PDFTextStripper textStripper = new PDFTextStripper();
 
@@ -171,31 +169,45 @@ public class BlankPageController {
                     GeneralUtils.removeExtension(
                             Filenames.toSimpleFileName(inputFile.getOriginalFilename()));
 
-            TempFile tempOut = tempFileManager.createManagedTempFile(".zip");
-            try (OutputStream fos = Files.newOutputStream(tempOut.getFile().toPath());
-                    ZipOutputStream zos = new ZipOutputStream(fos)) {
-                if (!nonBlankPages.isEmpty()) {
-                    createZipEntry(zos, document, nonBlankPages, filename + ".pdf");
-                } else {
-                    createZipEntry(zos, document, blankPages, filename + "_allBlankPages.pdf");
-                }
-
-                if (!nonBlankPages.isEmpty() && !blankPages.isEmpty()) {
-                    createZipEntry(zos, document, blankPages, filename + "_blankPages.pdf");
-                }
-            } catch (IOException e) {
-                tempOut.close();
-                throw e;
-            }
-
             log.info("Returning ZIP file: {}", filename + ".zip");
-            return WebResponseUtils.zipFileToWebResponse(tempOut, filename + ".zip");
+            return WebResponseUtils.streamingFileToWebResponse(
+                    filename + ".zip",
+                    MediaType.APPLICATION_OCTET_STREAM,
+                    out -> {
+                        try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+                            if (!nonBlankPages.isEmpty()) {
+                                writeZipEntry(zipOut, document, nonBlankPages, filename + ".pdf");
+                            } else {
+                                writeZipEntry(
+                                        zipOut,
+                                        document,
+                                        blankPages,
+                                        filename + "_allBlankPages.pdf");
+                            }
+                            if (!nonBlankPages.isEmpty() && !blankPages.isEmpty()) {
+                                writeZipEntry(
+                                        zipOut, document, blankPages, filename + "_blankPages.pdf");
+                            }
+                        }
+                    },
+                    scope.release());
 
         } catch (ExceptionUtils.OutOfMemoryDpiException e) {
             throw e;
         } catch (IOException e) {
             log.error("exception", e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    private void writeZipEntry(
+            StreamingZipWriter zipOut, PDDocument source, List<PDPage> pages, String entryName)
+            throws IOException {
+        try (PDDocument document = pdfDocumentFactory.createNewDocumentBasedOnOldDocument(source)) {
+            for (PDPage page : pages) {
+                document.addPage(page);
+            }
+            zipOut.writeCompressedPdf(entryName, document);
         }
     }
 

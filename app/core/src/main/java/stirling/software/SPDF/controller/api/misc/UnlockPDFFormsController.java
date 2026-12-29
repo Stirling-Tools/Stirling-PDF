@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import io.github.pixee.security.Filenames;
 import io.swagger.v3.oas.annotations.Operation;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
@@ -28,22 +29,16 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.RegexPatternUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
 @Slf4j
+@RequiredArgsConstructor
 public class UnlockPDFFormsController {
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
-
-    public UnlockPDFFormsController(
-            CustomPDFDocumentFactory pdfDocumentFactory, TempFileManager tempFileManager) {
-        this.pdfDocumentFactory = pdfDocumentFactory;
-        this.tempFileManager = tempFileManager;
-    }
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -55,7 +50,8 @@ public class UnlockPDFFormsController {
             summary = "Remove read-only property from form fields",
             description = "Removing read-only property from form fields making them fillable")
     public ResponseEntity<Resource> unlockPDFForms(@ModelAttribute PDFFile file) {
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
 
             if (acroForm != null) {
@@ -125,8 +121,9 @@ public class UnlockPDFFormsController {
             String mergedFileName =
                     GeneralUtils.generateFilename(
                             file.getFileInput().getOriginalFilename(), ".pdf");
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document, Filenames.toSimpleFileName(mergedFileName), tempFileManager);
+            return scope.transfer(
+                    WebResponseUtils.streamingPdfToWebResponse(
+                            document, Filenames.toSimpleFileName(mergedFileName)));
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }

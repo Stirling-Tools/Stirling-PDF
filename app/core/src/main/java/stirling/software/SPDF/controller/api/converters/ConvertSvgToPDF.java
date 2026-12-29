@@ -2,12 +2,9 @@ package stirling.software.SPDF.controller.api.converters;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -36,9 +33,8 @@ import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.SvgSanitizer;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @ConvertApi
@@ -48,7 +44,6 @@ public class ConvertSvgToPDF {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final SvgSanitizer svgSanitizer;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -167,14 +162,8 @@ public class ConvertSvgToPDF {
 
             log.info("Successfully combined {} SVGs into single PDF", sanitizedSvgs.size());
 
-            TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-            try {
-                Files.write(tempOut.getPath(), pdfBytes);
-            } catch (Exception e) {
-                tempOut.close();
-                throw e;
-            }
-            return WebResponseUtils.pdfFileToWebResponse(tempOut, outputFilename);
+            return WebResponseUtils.bytesToResourceResponse(
+                    pdfBytes, outputFilename, MediaType.APPLICATION_PDF);
 
         } catch (IOException e) {
             log.error("Error combining SVGs into PDF", e);
@@ -217,48 +206,29 @@ public class ConvertSvgToPDF {
                     HttpStatus.INTERNAL_SERVER_ERROR, "No files were successfully converted");
         }
 
-        try {
-            if (convertedPdfs.size() == 1) {
-                ConvertedPdf pdf = convertedPdfs.getFirst();
-                TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-                try {
-                    Files.write(tempOut.getPath(), pdf.content);
-                } catch (Exception e) {
-                    tempOut.close();
-                    throw e;
-                }
-                return WebResponseUtils.pdfFileToWebResponse(tempOut, pdf.filename);
-            }
-
-            String zipFilename =
-                    filenames.isEmpty()
-                            ? "converted_svgs.zip"
-                            : GeneralUtils.generateFilename(
-                                    filenames.getFirst(), "_converted_svgs.zip");
-            TempFile zipFile = createZipFromPdfs(convertedPdfs);
-            return WebResponseUtils.zipFileToWebResponse(zipFile, zipFilename);
-        } catch (IOException e) {
-            log.error("Failed to create response", e);
-            return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to create response");
+        if (convertedPdfs.size() == 1) {
+            ConvertedPdf pdf = convertedPdfs.getFirst();
+            return WebResponseUtils.bytesToResourceResponse(
+                    pdf.content, pdf.filename, MediaType.APPLICATION_PDF);
         }
-    }
 
-    private TempFile createZipFromPdfs(List<ConvertedPdf> pdfs) throws IOException {
-        TempFile tempZipFile = tempFileManager.createManagedTempFile(".zip");
-        try (ZipOutputStream zipOut =
-                new ZipOutputStream(Files.newOutputStream(tempZipFile.getPath()))) {
-            for (ConvertedPdf pdf : pdfs) {
-                ZipEntry pdfEntry = new ZipEntry(pdf.filename);
-                zipOut.putNextEntry(pdfEntry);
-                zipOut.write(pdf.content);
-                zipOut.closeEntry();
-                log.debug("Added {} to ZIP", pdf.filename);
-            }
-        } catch (IOException e) {
-            tempZipFile.close();
-            throw e;
-        }
-        return tempZipFile;
+        String zipFilename =
+                filenames.isEmpty()
+                        ? "converted_svgs.zip"
+                        : GeneralUtils.generateFilename(
+                                filenames.getFirst(), "_converted_svgs.zip");
+        return WebResponseUtils.streamingFileToWebResponse(
+                zipFilename,
+                MediaType.APPLICATION_OCTET_STREAM,
+                out -> {
+                    try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+                        for (ConvertedPdf pdf : convertedPdfs) {
+                            zipOut.writeUncompressedEntry(
+                                    pdf.filename, entryOut -> entryOut.write(pdf.content));
+                            log.debug("Added {} to ZIP", pdf.filename);
+                        }
+                    }
+                });
     }
 
     private static class ConvertedPdf {

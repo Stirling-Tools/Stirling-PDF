@@ -34,9 +34,9 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ApplicationContextProvider;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -48,7 +48,6 @@ public class FlattenController {
     private static final int FLATTEN_RENDER_DPI = 300;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -66,7 +65,8 @@ public class FlattenController {
             throws Exception {
         MultipartFile file = request.getFileInput();
 
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             Boolean flattenOnlyForms = request.getFlattenOnlyForms();
 
             if (Boolean.TRUE.equals(flattenOnlyForms)) {
@@ -74,10 +74,9 @@ public class FlattenController {
                 if (acroForm != null) {
                     acroForm.flatten();
                 }
-                return WebResponseUtils.pdfDocToWebResponse(
-                        document,
-                        Filenames.toSimpleFileName(file.getOriginalFilename()),
-                        tempFileManager);
+                String filename = Filenames.toSimpleFileName(file.getOriginalFilename());
+                return scope.transfer(
+                        WebResponseUtils.streamingPdfToWebResponse(document, filename));
             } else {
                 // flatten whole page aka convert each page to image and re-add it (making text
                 // unselectable)
@@ -85,9 +84,11 @@ public class FlattenController {
                 pdfRenderer.setSubsamplingAllowed(
                         true); // Enable subsampling to reduce memory usage
 
-                try (PDDocument newDocument =
-                        pdfDocumentFactory.createNewDocumentBasedOnOldDocument(document)) {
-
+                try (CloseableScope outScope = new CloseableScope()) {
+                    PDDocument newDocument =
+                            outScope.own(
+                                    pdfDocumentFactory.createNewDocumentBasedOnOldDocument(
+                                            document));
                     ApplicationProperties properties =
                             ApplicationContextProvider.getBean(ApplicationProperties.class);
                     Integer configuredMaxDpi = null;
@@ -161,10 +162,9 @@ public class FlattenController {
                             image = null;
                         }
                     }
-                    return WebResponseUtils.pdfDocToWebResponse(
-                            newDocument,
-                            Filenames.toSimpleFileName(file.getOriginalFilename()),
-                            tempFileManager);
+                    String filename = Filenames.toSimpleFileName(file.getOriginalFilename());
+                    return outScope.transfer(
+                            WebResponseUtils.streamingPdfToWebResponse(newDocument, filename));
                 }
             }
         }

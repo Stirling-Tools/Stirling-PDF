@@ -1,14 +1,20 @@
 package stirling.software.SPDF.controller.api.security;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSInputStream;
@@ -62,6 +68,7 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.common.util.XmpUtils;
@@ -82,6 +89,19 @@ public class GetInfoOnPDF {
     private static final String PAGE_PREFIX = "Page ";
     private static final long MAX_FILE_SIZE = 100L * 1024 * 1024;
     private static final int MAX_OUTLINE_DEPTH = 64;
+    private static final DateTimeFormatter DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final Map<String, PDRectangle> STANDARD_SIZES =
+            Map.of(
+                    "Letter", PDRectangle.LETTER,
+                    "LEGAL", PDRectangle.LEGAL,
+                    "A0", PDRectangle.A0,
+                    "A1", PDRectangle.A1,
+                    "A2", PDRectangle.A2,
+                    "A3", PDRectangle.A3,
+                    "A4", PDRectangle.A4,
+                    "A5", PDRectangle.A5,
+                    "A6", PDRectangle.A6);
 
     private static final ObjectMapper objectMapper = JsonMapper.builder().build();
 
@@ -184,19 +204,7 @@ public class GetInfoOnPDF {
     }
 
     public static String getPageSize(float width, float height) {
-        // Define standard page sizes
-        Map<String, PDRectangle> standardSizes = new HashMap<>();
-        standardSizes.put("Letter", PDRectangle.LETTER);
-        standardSizes.put("LEGAL", PDRectangle.LEGAL);
-        standardSizes.put("A0", PDRectangle.A0);
-        standardSizes.put("A1", PDRectangle.A1);
-        standardSizes.put("A2", PDRectangle.A2);
-        standardSizes.put("A3", PDRectangle.A3);
-        standardSizes.put("A4", PDRectangle.A4);
-        standardSizes.put("A5", PDRectangle.A5);
-        standardSizes.put("A6", PDRectangle.A6);
-
-        for (Map.Entry<String, PDRectangle> entry : standardSizes.entrySet()) {
+        for (Map.Entry<String, PDRectangle> entry : STANDARD_SIZES.entrySet()) {
             PDRectangle size = entry.getValue();
             if (isCloseToSize(width, height, size.getWidth(), size.getHeight())) {
                 return entry.getKey();
@@ -278,9 +286,8 @@ public class GetInfoOnPDF {
 
     private static String formatDate(Instant instant) {
         if (instant != null) {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
             ZonedDateTime zonedDateTime = instant.atZone(ZoneId.systemDefault());
-            return zonedDateTime.format(formatter);
+            return zonedDateTime.format(DATE_FORMATTER);
         } else {
             return null;
         }
@@ -394,7 +401,9 @@ public class GetInfoOnPDF {
     }
 
     private static ObjectNode extractComplianceInfo(
-            PDDocument doc, List<PDFVerificationResult> verificationResults) {
+            PDDocument doc,
+            List<PDFVerificationResult> verificationResults,
+            boolean hasExternalLinksOrActions) {
         ObjectNode compliancy = objectMapper.createObjectNode();
 
         boolean isPdfA = false;
@@ -439,7 +448,7 @@ public class GetInfoOnPDF {
             compliancy.put("PDF/AConformanceLevel", pdfAConformanceLevel);
         }
 
-        compliancy.put("IsPDF/SECCompliant", isSECCompliant(doc));
+        compliancy.put("IsPDF/SECCompliant", isSECCompliant(doc, hasExternalLinksOrActions));
 
         if (verificationResults != null && !verificationResults.isEmpty()) {
             // Keep original simple structure as backup or extra info
@@ -474,40 +483,18 @@ public class GetInfoOnPDF {
         return id.startsWith("ua") ? "pdfua" + family : family;
     }
 
-    private static boolean isSECCompliant(PDDocument doc) {
+    private static boolean isSECCompliant(PDDocument doc, boolean hasExternalLinksOrActions) {
         try {
-            // 1. Check Encryption
-            if (doc.isEncrypted()) return false;
+            if (doc.isEncrypted() || hasExternalLinksOrActions) return false;
 
             PDDocumentCatalog catalog = doc.getDocumentCatalog();
 
-            // 2. Check for JavaScript (Active Content)
             if (catalog.getOpenAction() instanceof PDActionJavaScript) return false;
             if (catalog.getNames() != null && catalog.getNames().getJavaScript() != null)
                 return false;
-
-            // Check for AcroForm
             if (catalog.getAcroForm() != null) return false;
-
-            // 3. Check for Embedded Files
             if (catalog.getNames() != null && catalog.getNames().getEmbeddedFiles() != null)
                 return false;
-
-            // 4. Check for External Links or Navigation Actions
-            for (PDPage page : doc.getPages()) {
-                for (PDAnnotation annotation : page.getAnnotations()) {
-                    if (annotation instanceof PDAnnotationLink) {
-                        PDAnnotationLink link = (PDAnnotationLink) annotation;
-                        PDAction action = link.getAction();
-                        if (action instanceof PDActionURI
-                                || action instanceof PDActionLaunch
-                                || action instanceof PDActionRemoteGoTo
-                                || action instanceof PDActionSubmitForm) {
-                            return false;
-                        }
-                    }
-                }
-            }
 
             return true;
         } catch (Exception e) {
@@ -570,7 +557,7 @@ public class GetInfoOnPDF {
         return formFieldsNode;
     }
 
-    private static ObjectNode extractOtherInfo(PDDocument document) {
+    private static ObjectNode extractOtherInfo(PDDocument document, ArrayNode attachmentsArray) {
         ObjectNode other = objectMapper.createObjectNode();
 
         try {
@@ -580,8 +567,7 @@ public class GetInfoOnPDF {
             ArrayNode embeddedFilesArray = extractEmbeddedFiles(catalog);
             other.set("EmbeddedFiles", embeddedFilesArray);
 
-            // Attachments
-            ArrayNode attachmentsArray = extractAttachments(document);
+            // Attachments (collected during the single per-page annotation pass)
             other.set("Attachments", attachmentsArray);
 
             // Portfolio (Adobe PDF Collection): a /Collection dictionary in the catalog
@@ -811,8 +797,70 @@ public class GetInfoOnPDF {
         return xmpString;
     }
 
-    private static ObjectNode extractPerPageInfo(PDDocument document) {
-        ObjectNode pageInfoParent = objectMapper.createObjectNode();
+    /**
+     * Single-pass text extraction collecting both full document text and per-page character counts,
+     * skipping content-stream tokenization on pages that have neither fonts nor form XObjects.
+     */
+    private static final class PageTrackingTextStripper extends PDFTextStripper {
+        private final int[] pageCharCounts;
+        private final StringWriter bufferWriter;
+
+        PageTrackingTextStripper(int pageCount) {
+            this.pageCharCounts = new int[pageCount];
+            this.bufferWriter = new StringWriter();
+        }
+
+        String extractAll(PDDocument document) throws IOException {
+            writeText(document, bufferWriter);
+            return bufferWriter.toString();
+        }
+
+        int[] getPageCharCounts() {
+            return pageCharCounts;
+        }
+
+        @Override
+        public void processPage(PDPage page) throws IOException {
+            int pageIndex = getCurrentPageNo() - 1;
+            int startLen = bufferWriter.getBuffer().length();
+            if (!pageMayContainText(page)) {
+                output.write(getPageEnd());
+            } else {
+                super.processPage(page);
+            }
+            int pageLen = bufferWriter.getBuffer().length() - startLen;
+            if (pageIndex >= 0 && pageIndex < pageCharCounts.length) {
+                pageCharCounts[pageIndex] = pageLen;
+            }
+        }
+
+        private static boolean pageMayContainText(PDPage page) {
+            PDResources resources = page.getResources();
+            if (resources == null) {
+                return false;
+            }
+            if (resources.getFontNames().iterator().hasNext()) {
+                return true;
+            }
+            for (COSName name : resources.getXObjectNames()) {
+                if (!resources.isImageXObject(name)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static final class PageScanResult {
+        final ObjectNode perPageInfo = objectMapper.createObjectNode();
+        final ArrayNode attachments = objectMapper.createArrayNode();
+        final ImageStatistics imageStats = new ImageStatistics();
+        boolean hasExternalLinksOrActions;
+    }
+
+    private static PageScanResult scanPages(PDDocument document, int[] pageCharCounts) {
+        PageScanResult scan = new PageScanResult();
+        Set<String> uniqueImageHashes = new HashSet<>();
 
         try {
             int pageCount = document.getNumberOfPages();
@@ -821,23 +869,27 @@ public class GetInfoOnPDF {
             for (int pageNum = 0; pageNum < pageCount; pageNum++) {
                 try {
                     PDPage page = document.getPage(pageNum);
-                    ObjectNode pageInfo = extractSinglePageInfo(document, page, pageNum);
+                    int charCount = pageNum < pageCharCounts.length ? pageCharCounts[pageNum] : 0;
+                    ObjectNode pageInfo =
+                            extractSinglePageInfo(page, charCount, scan, uniqueImageHashes);
 
                     keyBuilder.setLength(0);
                     keyBuilder.append(PAGE_PREFIX).append(pageNum + 1);
-                    pageInfoParent.set(keyBuilder.toString(), pageInfo);
+                    scan.perPageInfo.set(keyBuilder.toString(), pageInfo);
                 } catch (Exception e) {
                     log.error("Error extracting info for page {}: {}", pageNum + 1, e.getMessage());
                 }
             }
+            scan.imageStats.uniqueImages = uniqueImageHashes.size();
         } catch (Exception e) {
             log.error("Error extracting per-page info: {}", e.getMessage());
         }
 
-        return pageInfoParent;
+        return scan;
     }
 
-    private static ObjectNode extractSinglePageInfo(PDDocument document, PDPage page, int pageNum)
+    private static ObjectNode extractSinglePageInfo(
+            PDPage page, int textCharCount, PageScanResult scan, Set<String> uniqueImageHashes)
             throws IOException {
         ObjectNode pageInfo = objectMapper.createObjectNode();
 
@@ -866,120 +918,131 @@ public class GetInfoOnPDF {
         pageInfo.put(
                 "ArtBox", page.getArtBox() == null ? "Undefined" : page.getArtBox().toString());
 
-        // Text content
-        PDFTextStripper textStripper = new PDFTextStripper();
-        textStripper.setStartPage(pageNum + 1);
-        textStripper.setEndPage(pageNum + 1);
-        String pageText = textStripper.getText(document);
-        pageInfo.put("Text Characters Count", pageText.length());
+        pageInfo.put("Text Characters Count", textCharCount);
 
-        // Annotations
-        ObjectNode annotationsObject = extractPageAnnotations(page);
-        pageInfo.set("Annotations", annotationsObject);
-
-        // Resources
-        PDResources resources = page.getResources();
-        if (resources != null) {
-            // Images
-            ArrayNode imagesArray = extractPageImages(resources);
-            pageInfo.set("Images", imagesArray);
-
-            // Links
-            ArrayNode linksArray = extractPageLinks(page);
-            pageInfo.set("Links", linksArray);
-
-            // Fonts
-            ArrayNode fontsArray = extractPageFonts(resources);
-            pageInfo.set("Fonts", fontsArray);
-
-            // XObjects count
-            ObjectNode xObjectCountNode = extractPageXObjects(resources);
-            pageInfo.set("XObjectCounts", xObjectCountNode);
-        }
-
-        // Multimedia
-        ArrayNode multimediaArray = extractPageMultimedia(page);
-        pageInfo.set("Multimedia", multimediaArray);
-
-        return pageInfo;
-    }
-
-    private static ObjectNode extractPageAnnotations(PDPage page) throws IOException {
-        ObjectNode annotationsObject = objectMapper.createObjectNode();
-
+        // Single pass over this page's annotations feeds counts, links, multimedia, attachments,
+        // and SEC compliance checks.
         List<PDAnnotation> annotations = page.getAnnotations();
+        ObjectNode annotationsObject = objectMapper.createObjectNode();
         int subtypeCount = 0;
         int contentsCount = 0;
+        Set<String> uniqueURIs = new HashSet<>();
+        ArrayNode multimediaArray = objectMapper.createArrayNode();
 
         for (PDAnnotation annotation : annotations) {
             if (annotation.getSubtype() != null) {
                 subtypeCount++;
+                if ("RichMedia".equals(annotation.getSubtype())) {
+                    ObjectNode multimediaNode = objectMapper.createObjectNode();
+                    multimediaNode.put("Subtype", annotation.getSubtype());
+                    multimediaNode.put("Contents", annotation.getContents());
+                    multimediaArray.add(multimediaNode);
+                }
             }
             if (annotation.getContents() != null) {
                 contentsCount++;
             }
+            if (annotation instanceof PDAnnotationLink linkAnnotation) {
+                PDAction action = linkAnnotation.getAction();
+                if (action instanceof PDActionURI uriAction) {
+                    uniqueURIs.add(uriAction.getURI());
+                    scan.hasExternalLinksOrActions = true;
+                } else if (action instanceof PDActionLaunch
+                        || action instanceof PDActionRemoteGoTo
+                        || action instanceof PDActionSubmitForm) {
+                    scan.hasExternalLinksOrActions = true;
+                }
+            } else if (annotation instanceof PDAnnotationFileAttachment fileAttachmentAnnotation) {
+                ObjectNode attachmentNode = objectMapper.createObjectNode();
+                attachmentNode.put("Name", fileAttachmentAnnotation.getAttachmentName());
+                attachmentNode.put("Description", fileAttachmentAnnotation.getContents());
+                try {
+                    PDComplexFileSpecification fileSpec =
+                            (PDComplexFileSpecification) fileAttachmentAnnotation.getFile();
+                    if (fileSpec != null && fileSpec.getEmbeddedFile() != null) {
+                        attachmentNode.put("FileSize", fileSpec.getEmbeddedFile().getLength());
+                    }
+                } catch (Exception e) {
+                    log.debug("Could not get attachment file size: {}", e.getMessage());
+                }
+                scan.attachments.add(attachmentNode);
+            }
         }
-
         annotationsObject.put("AnnotationsCount", annotations.size());
         annotationsObject.put("SubtypeCount", subtypeCount);
         annotationsObject.put("ContentsCount", contentsCount);
+        pageInfo.set("Annotations", annotationsObject);
 
-        return annotationsObject;
-    }
+        // Resources: single XObject pass feeds page images, XObject counts, and document image
+        // stats
+        PDResources resources = page.getResources();
+        if (resources != null) {
+            ArrayNode imagesArray = objectMapper.createArrayNode();
+            ObjectNode xObjectCountNode = objectMapper.createObjectNode();
+            Map<String, Integer> xObjectCountMap = new HashMap<>();
+            try {
+                for (COSName name : resources.getXObjectNames()) {
+                    PDXObject xObject = resources.getXObject(name);
+                    String xObjectType;
+                    if (xObject instanceof PDImageXObject image) {
+                        xObjectType = "Image";
+                        scan.imageStats.totalImages++;
+                        String imageHash =
+                                image.getWidth()
+                                        + "_"
+                                        + image.getHeight()
+                                        + "_"
+                                        + image.getBitsPerComponent()
+                                        + "_"
+                                        + image.getSuffix();
+                        uniqueImageHashes.add(imageHash);
 
-    private static ArrayNode extractPageImages(PDResources resources) {
-        ArrayNode imagesArray = objectMapper.createArrayNode();
-
-        try {
-            for (COSName name : resources.getXObjectNames()) {
-                PDXObject xObject = resources.getXObject(name);
-                if (xObject instanceof PDImageXObject image) {
-                    ObjectNode imageNode = objectMapper.createObjectNode();
-                    imageNode.put("Width", image.getWidth());
-                    imageNode.put("Height", image.getHeight());
-
-                    if (image.getMetadata() != null
-                            && image.getMetadata().getFile() != null
-                            && image.getMetadata().getFile().getFile() != null) {
-                        imageNode.put("Name", image.getMetadata().getFile().getFile());
+                        ObjectNode imageNode = objectMapper.createObjectNode();
+                        imageNode.put("Width", image.getWidth());
+                        imageNode.put("Height", image.getHeight());
+                        if (image.getMetadata() != null
+                                && image.getMetadata().getFile() != null
+                                && image.getMetadata().getFile().getFile() != null) {
+                            imageNode.put("Name", image.getMetadata().getFile().getFile());
+                        }
+                        if (image.getColorSpace() != null) {
+                            imageNode.put("ColorSpace", image.getColorSpace().getName());
+                        }
+                        imageNode.put("BitsPerComponent", image.getBitsPerComponent());
+                        imagesArray.add(imageNode);
+                    } else if (xObject instanceof PDFormXObject) {
+                        xObjectType = "Form";
+                    } else {
+                        xObjectType = "Other";
                     }
-
-                    if (image.getColorSpace() != null) {
-                        imageNode.put("ColorSpace", image.getColorSpace().getName());
-                    }
-
-                    imageNode.put("BitsPerComponent", image.getBitsPerComponent());
-
-                    imagesArray.add(imageNode);
+                    xObjectCountMap.put(
+                            xObjectType, xObjectCountMap.getOrDefault(xObjectType, 0) + 1);
                 }
+                for (Map.Entry<String, Integer> entry : xObjectCountMap.entrySet()) {
+                    xObjectCountNode.put(entry.getKey(), entry.getValue());
+                }
+            } catch (Exception e) {
+                log.error("Error extracting page XObjects: {}", e.getMessage());
             }
-        } catch (Exception e) {
-            log.error("Error extracting page images: {}", e.getMessage());
-        }
 
-        return imagesArray;
-    }
+            pageInfo.set("Images", imagesArray);
 
-    private static ArrayNode extractPageLinks(PDPage page) throws IOException {
-        ArrayNode linksArray = objectMapper.createArrayNode();
-        Set<String> uniqueURIs = new HashSet<>();
-
-        List<PDAnnotation> annotations = page.getAnnotations();
-        for (PDAnnotation annotation : annotations) {
-            if (annotation instanceof PDAnnotationLink linkAnnotation
-                    && linkAnnotation.getAction() instanceof PDActionURI uriAction) {
-                String uri = uriAction.getURI();
-                uniqueURIs.add(uri);
+            ArrayNode linksArray = objectMapper.createArrayNode();
+            for (String uri : uniqueURIs) {
+                ObjectNode linkNode = objectMapper.createObjectNode();
+                linkNode.put("URI", uri);
+                linksArray.add(linkNode);
             }
+            pageInfo.set("Links", linksArray);
+
+            ArrayNode fontsArray = extractPageFonts(resources);
+            pageInfo.set("Fonts", fontsArray);
+            pageInfo.set("XObjectCounts", xObjectCountNode);
         }
 
-        for (String uri : uniqueURIs) {
-            ObjectNode linkNode = objectMapper.createObjectNode();
-            linkNode.put("URI", uri);
-            linksArray.add(linkNode);
-        }
+        pageInfo.set("Multimedia", multimediaArray);
 
-        return linksArray;
+        return pageInfo;
     }
 
     private static ArrayNode extractPageFonts(PDResources resources) {
@@ -1125,75 +1188,123 @@ public class GetInfoOnPDF {
             description = "Extracts all available information from a PDF file.")
     public ResponseEntity<byte[]> getPdfInfo(@ModelAttribute PDFFile request) throws IOException {
         MultipartFile inputFile = request.getFileInput();
-
-        List<PDFVerificationResult> verificationResults = null;
-        try {
-            try (InputStream in = inputFile.getInputStream()) {
-                verificationResults = veraPDFService.validatePDF(in);
-            }
-        } catch (Exception e) {
-            log.error("VeraPDF validation failed", e);
+        Path ownedTempInput = null;
+        File sourceFile;
+        if (inputFile instanceof FileBackedMultipartFile backed) {
+            sourceFile = backed.getPath().toFile();
+        } else {
+            ownedTempInput = Files.createTempFile("stirling-pdf-info-", ".pdf");
+            sourceFile = ownedTempInput.toFile().getAbsoluteFile();
         }
-
-        boolean readonly = true;
-
-        try (PDDocument pdfBoxDoc = pdfDocumentFactory.load(inputFile, readonly)) {
-            ObjectNode jsonOutput = objectMapper.createObjectNode();
-
-            ObjectNode metadata = extractMetadata(pdfBoxDoc);
-            ObjectNode basicInfo = extractBasicInfo(pdfBoxDoc, inputFile.getSize());
-            ObjectNode docInfoNode = extractDocumentInfo(pdfBoxDoc);
-            ObjectNode compliancy = extractComplianceInfo(pdfBoxDoc, verificationResults);
-            ObjectNode encryption = extractEncryptionInfo(pdfBoxDoc);
-            ObjectNode permissionsNode = extractPermissions(pdfBoxDoc);
-            ObjectNode other = extractOtherInfo(pdfBoxDoc);
-            ObjectNode formFieldsNode = extractFormFields(pdfBoxDoc);
-
-            ObjectNode summaryData = generatePDFSummaryData(pdfBoxDoc, verificationResults);
-
-            // Extract per-page information
-            ObjectNode pageInfoParent = extractPerPageInfo(pdfBoxDoc);
-
-            // Assemble final JSON output
-            jsonOutput.set("Metadata", metadata);
-            jsonOutput.set("BasicInfo", basicInfo);
-            jsonOutput.set("DocumentInfo", docInfoNode);
-            jsonOutput.set("Compliancy", compliancy);
-            jsonOutput.set("Encryption", encryption);
-            jsonOutput.set("Permissions", permissionsNode);
-            jsonOutput.set("FormFields", formFieldsNode);
-            jsonOutput.set("Other", other);
-            jsonOutput.set("PerPageInfo", pageInfoParent);
-
-            if (summaryData != null && !summaryData.isEmpty()) {
-                jsonOutput.set("SummaryData", summaryData);
+        try {
+            long fileSize = inputFile.getSize();
+            if (ownedTempInput != null) {
+                inputFile.transferTo(sourceFile);
             }
 
-            // Convert to JSON string
-            String jsonString =
-                    objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonOutput);
+            try (ExecutorService vte = Executors.newVirtualThreadPerTaskExecutor();
+                    PDDocument pdfBoxDoc = pdfDocumentFactory.load(sourceFile, true)) {
+                final File veraTarget = sourceFile;
+                Future<List<PDFVerificationResult>> veraFuture =
+                        vte.submit(
+                                () -> {
+                                    try {
+                                        return veraPDFService.validatePDF(veraTarget);
+                                    } catch (Exception e) {
+                                        log.error("VeraPDF validation failed", e);
+                                        return null;
+                                    }
+                                });
 
-            return WebResponseUtils.bytesToWebResponse(
-                    jsonString.getBytes(StandardCharsets.UTF_8),
-                    "response.json",
-                    MediaType.APPLICATION_JSON);
+                String fullText = "";
+                int[] pageCharCounts = new int[pdfBoxDoc.getNumberOfPages()];
+                try {
+                    PageTrackingTextStripper stripper =
+                            new PageTrackingTextStripper(pdfBoxDoc.getNumberOfPages());
+                    fullText = stripper.extractAll(pdfBoxDoc);
+                    pageCharCounts = stripper.getPageCharCounts();
+                } catch (Exception e) {
+                    log.error("Error extracting PDF text: {}", e.getMessage());
+                }
 
-        } catch (IOException e) {
-            log.error("IO error while processing PDF: {}", e.getMessage(), e);
-            return createErrorResponse("Error reading PDF file: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("Unexpected error while processing PDF: {}", e.getMessage(), e);
-            return createErrorResponse("Unexpected error processing PDF: " + e.getMessage());
+                PageScanResult pageScan = scanPages(pdfBoxDoc, pageCharCounts);
+
+                ObjectNode metadata = extractMetadata(pdfBoxDoc);
+                ObjectNode basicInfo =
+                        extractBasicInfo(pdfBoxDoc, fileSize, fullText, pageScan.imageStats);
+                ObjectNode docInfoNode = extractDocumentInfo(pdfBoxDoc);
+                ObjectNode encryption = extractEncryptionInfo(pdfBoxDoc);
+                ObjectNode permissionsNode = extractPermissions(pdfBoxDoc);
+                ObjectNode other = extractOtherInfo(pdfBoxDoc, pageScan.attachments);
+                ObjectNode formFieldsNode = extractFormFields(pdfBoxDoc);
+
+                List<PDFVerificationResult> verificationResults = null;
+                try {
+                    verificationResults = veraFuture.get();
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception e) {
+                    log.error("VeraPDF validation failed", e);
+                }
+
+                ObjectNode compliancy =
+                        extractComplianceInfo(
+                                pdfBoxDoc, verificationResults, pageScan.hasExternalLinksOrActions);
+                ObjectNode summaryData = generatePDFSummaryData(pdfBoxDoc, verificationResults);
+
+                ObjectNode jsonOutput = objectMapper.createObjectNode();
+                jsonOutput.set("Metadata", metadata);
+                jsonOutput.set("BasicInfo", basicInfo);
+                jsonOutput.set("DocumentInfo", docInfoNode);
+                jsonOutput.set("Compliancy", compliancy);
+                jsonOutput.set("Encryption", encryption);
+                jsonOutput.set("Permissions", permissionsNode);
+                jsonOutput.set("FormFields", formFieldsNode);
+                jsonOutput.set("Other", other);
+                jsonOutput.set("PerPageInfo", pageScan.perPageInfo);
+
+                if (summaryData != null && !summaryData.isEmpty()) {
+                    jsonOutput.set("SummaryData", summaryData);
+                }
+
+                String jsonString =
+                        objectMapper
+                                .writerWithDefaultPrettyPrinter()
+                                .writeValueAsString(jsonOutput);
+
+                return WebResponseUtils.bytesToWebResponse(
+                        jsonString.getBytes(StandardCharsets.UTF_8),
+                        "response.json",
+                        MediaType.APPLICATION_JSON);
+
+            } catch (IOException e) {
+                log.error("IO error while processing PDF: {}", e.getMessage(), e);
+                return createErrorResponse("Error reading PDF file: " + e.getMessage());
+            } catch (Exception e) {
+                log.error("Unexpected error while processing PDF: {}", e.getMessage(), e);
+                return createErrorResponse("Unexpected error processing PDF: " + e.getMessage());
+            }
+        } finally {
+            if (ownedTempInput != null) {
+                try {
+                    Files.deleteIfExists(ownedTempInput);
+                } catch (IOException e) {
+                    log.debug("Could not delete PDF info temp file: {}", e.getMessage());
+                }
+            }
         }
     }
 
-    private ObjectNode extractBasicInfo(PDDocument document, long fileSizeInBytes) {
+    private ObjectNode extractBasicInfo(
+            PDDocument document,
+            long fileSizeInBytes,
+            String fullText,
+            ImageStatistics imageStats) {
         ObjectNode basicInfo = objectMapper.createObjectNode();
 
         try {
             basicInfo.put("FileSizeInBytes", fileSizeInBytes);
 
-            String fullText = new PDFTextStripper().getText(document);
             String[] words = RegexPatternUtils.getInstance().getWhitespacePattern().split(fullText);
             int paragraphCount =
                     RegexPatternUtils.getInstance()
@@ -1211,7 +1322,6 @@ public class GetInfoOnPDF {
             }
             basicInfo.put("Number of pages", document.getNumberOfPages());
 
-            ImageStatistics imageStats = calculateImageStatistics(document);
             basicInfo.put("TotalImages", imageStats.totalImages);
             basicInfo.put("UniqueImages", imageStats.uniqueImages);
 

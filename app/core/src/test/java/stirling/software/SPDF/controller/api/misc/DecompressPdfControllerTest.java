@@ -102,9 +102,10 @@ class DecompressPdfControllerTest {
         ResponseEntity<Resource> response = controller.decompressPdf(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(drainBody(response)).isNotEmpty();
+        byte[] body = drainBody(response);
+        assertThat(body).isNotEmpty();
         // Verify the result is a valid PDF
-        try (PDDocument result = Loader.loadPDF(drainBody(response))) {
+        try (PDDocument result = Loader.loadPDF(body)) {
             assertThat(result.getNumberOfPages()).isEqualTo(1);
         }
     }

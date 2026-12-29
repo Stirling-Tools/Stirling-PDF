@@ -8,7 +8,6 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -26,7 +25,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -35,6 +33,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -45,7 +44,6 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import stirling.software.SPDF.model.api.misc.AutoSplitPdfRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFileManager;
 
 /**
  * Additional branch coverage for {@link AutoSplitPdfController}: the actual splitting that happens
@@ -60,23 +58,16 @@ class AutoSplitPdfControllerMoreTest {
     private static final String VALID_QR = "https://stirlingpdf.com";
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
     private ApplicationProperties applicationProperties;
     private AutoSplitPdfController controller;
-
-    @TempDir java.nio.file.Path tempDir;
 
     @BeforeEach
     void setUp() throws Exception {
         applicationProperties = new ApplicationProperties();
         applicationProperties.getSystem().setMaxDPI(150);
-        controller =
-                new AutoSplitPdfController(
-                        pdfDocumentFactory, tempFileManager, applicationProperties);
-        when(tempFileManager.createTempFile(".zip"))
-                .thenAnswer(inv -> Files.createTempFile(tempDir, "split", ".zip").toFile());
-        when(pdfDocumentFactory.load(any(InputStream.class)))
-                .thenAnswer(inv -> Loader.loadPDF(inv.<InputStream>getArgument(0).readAllBytes()));
+        controller = new AutoSplitPdfController(pdfDocumentFactory, applicationProperties);
+        when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenAnswer(inv -> Loader.loadPDF(inv.<MultipartFile>getArgument(0).getBytes()));
     }
 
     private static BufferedImage qrImage(String text, int size) throws Exception {

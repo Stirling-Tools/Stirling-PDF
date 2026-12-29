@@ -270,6 +270,7 @@ class EditTableOfContentsControllerTest {
         PDDocumentOutline capturedOutline = outlineCaptor.getValue();
         assertNotNull(capturedOutline);
 
+        result.getBody().getContentAsByteArray();
         verify(mockDocument).close();
     }
 
@@ -326,6 +327,7 @@ class EditTableOfContentsControllerTest {
         // Then
         assertNotNull(result);
         verify(mockCatalog).setDocumentOutline(any(PDDocumentOutline.class));
+        result.getBody().getContentAsByteArray();
         verify(mockDocument).close();
     }
 
@@ -381,6 +383,7 @@ class EditTableOfContentsControllerTest {
         assertNotNull(result);
         verify(mockDocument).getPage(0); // Clamped to first page
         verify(mockDocument).getPage(4); // Clamped to last page
+        result.getBody().getContentAsByteArray();
         verify(mockDocument).close();
     }
 

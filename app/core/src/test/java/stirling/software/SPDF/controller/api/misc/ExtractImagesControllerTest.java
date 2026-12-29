@@ -146,8 +146,6 @@ class ExtractImagesControllerTest {
         request.setFormat(format);
 
         when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(inv -> createTempFile(inv.getArgument(0)));
 
         var response = controller.extractImages(request);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -246,8 +244,6 @@ class ExtractImagesControllerTest {
         request.setFormat("png");
 
         when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(inv -> createTempFile(inv.getArgument(0)));
 
         try (MockedStatic<MessageDigest> digests =
                 mockStatic(MessageDigest.class, Mockito.CALLS_REAL_METHODS)) {
@@ -282,8 +278,6 @@ class ExtractImagesControllerTest {
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
         when(pdfDocumentFactory.load(file)).thenReturn(doc);
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(inv -> createTempFile(inv.getArgument(0)));
 
         var response = controller.extractImages(request);
 
@@ -299,8 +293,6 @@ class ExtractImagesControllerTest {
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
         when(pdfDocumentFactory.load(file)).thenReturn(doc);
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(inv -> createTempFile(inv.getArgument(0)));
 
         var response = controller.extractImages(request);
 
@@ -316,8 +308,6 @@ class ExtractImagesControllerTest {
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
         when(pdfDocumentFactory.load(file)).thenReturn(doc);
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(inv -> createTempFile(inv.getArgument(0)));
 
         var response = controller.extractImages(request);
 
@@ -332,8 +322,6 @@ class ExtractImagesControllerTest {
         request.setFormat("png");
 
         when(pdfDocumentFactory.load(file)).thenThrow(new IOException("load error"));
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(inv -> createTempFile(inv.getArgument(0)));
 
         assertThatThrownBy(() -> controller.extractImages(request)).isInstanceOf(IOException.class);
     }
@@ -347,8 +335,6 @@ class ExtractImagesControllerTest {
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
         when(pdfDocumentFactory.load(file)).thenReturn(doc);
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(inv -> createTempFile(inv.getArgument(0)));
 
         var response = controller.extractImages(request);
 

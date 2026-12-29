@@ -251,6 +251,7 @@ class CropControllerTest {
 
             verify(pdfDocumentFactory).load(request);
             verify(pdfDocumentFactory).createNewDocumentBasedOnOldDocument(mockDocument);
+            drainBody(response);
             verify(mockDocument, times(1)).close();
             verify(newDocument, times(1)).close();
         }
@@ -280,6 +281,7 @@ class CropControllerTest {
             assertThat(response).isNotNull();
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
+            drainBody(response);
 
             verify(pdfDocumentFactory).load(request);
             verify(mockDocument, times(1)).close();
@@ -341,9 +343,10 @@ class CropControllerTest {
 
                 assertThat(response).isNotNull();
                 assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-                assertThat(drainBody(response)).isNotEmpty();
+                byte[] body = drainBody(response);
+                assertThat(body).isNotEmpty();
 
-                try (PDDocument result = Loader.loadPDF(drainBody(response))) {
+                try (PDDocument result = Loader.loadPDF(body)) {
                     assertThat(result.getNumberOfPages()).isEqualTo(1);
 
                     PDPage page = result.getPage(0);
@@ -665,7 +668,10 @@ class CropControllerTest {
             when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(mockDocument))
                     .thenReturn(newDocument);
 
-            assertThatCode(() -> cropController.cropPdf(request)).doesNotThrowAnyException();
+            ResponseEntity<Resource>[] holder = new ResponseEntity[1];
+            assertThatCode(() -> holder[0] = cropController.cropPdf(request))
+                    .doesNotThrowAnyException();
+            drainBody(holder[0]);
 
             verify(mockDocument, times(1)).close();
             verify(newDocument, times(1)).close();
@@ -761,6 +767,7 @@ class CropControllerTest {
             ResponseEntity<Resource> response = cropController.cropPdf(request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            drainBody(response);
             verify(mockDocument, times(1)).close();
             verify(newDocument, times(1)).close();
         }

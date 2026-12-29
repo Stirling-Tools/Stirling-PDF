@@ -1,16 +1,10 @@
 package stirling.software.SPDF.controller.api;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
@@ -40,14 +34,16 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
-import stirling.software.jpdfium.PdfSplit;
 
 @GeneralApi
 @Slf4j
@@ -112,14 +108,19 @@ public class SplitPdfByChaptersController {
                     "error.invalidArgument", "Invalid argument: {0}", "bookmark level");
         }
 
-        try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
+        try (CloseableScope scope = new CloseableScope()) {
+            File sourceFile;
+            if (file instanceof FileBackedMultipartFile backed) {
+                sourceFile = backed.getPath().toFile();
+            } else {
+                TempFile ownedTempFile = scope.own(new TempFile(tempFileManager, ".pdf"));
+                sourceFile = ownedTempFile.getFile();
+                file.transferTo(sourceFile.getAbsoluteFile());
             }
 
             List<Bookmark> bookmarks = new ArrayList<>();
             int totalPages;
-            try (PdfDocument sourceDocument = PdfDocument.open(sourceTempFile.getPath())) {
+            try (PdfDocument sourceDocument = PdfDocument.open(sourceFile.toPath())) {
                 totalPages = sourceDocument.pageCount();
                 List<stirling.software.jpdfium.doc.Bookmark> roots = sourceDocument.bookmarks();
                 if (roots == null || roots.isEmpty()) {
@@ -145,22 +146,34 @@ public class SplitPdfByChaptersController {
             PdfMetadata metadata = null;
             boolean hasForm = false;
             if (includeMetadata) {
-                try (PDDocument metaDoc = pdfDocumentFactory.load(sourceTempFile.getFile())) {
+                try (PDDocument metaDoc = pdfDocumentFactory.load(sourceFile)) {
                     metadata = pdfMetadataService.extractMetadataFromPdf(metaDoc);
                     PDAcroForm acroForm = metaDoc.getDocumentCatalog().getAcroForm(null);
                     hasForm = acroForm != null;
                 }
             } else {
-                try (PDDocument acroDoc = pdfDocumentFactory.load(sourceTempFile.getFile(), true)) {
+                try (PDDocument acroDoc = pdfDocumentFactory.load(sourceFile, true)) {
                     hasForm = acroDoc.getDocumentCatalog().getAcroForm(null) != null;
                 }
             }
 
-            TempFile zipTempFile =
-                    createZipFile(
-                            sourceTempFile.getFile(), bookmarks, metadata, totalPages, hasForm);
+            final List<Bookmark> finalBookmarks = bookmarks;
+            final PdfMetadata finalMetadata = metadata;
+            final boolean finalHasForm = hasForm;
+            final int finalTotalPages = totalPages;
             String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
-            return WebResponseUtils.zipFileToWebResponse(zipTempFile, filename + ".zip");
+            return WebResponseUtils.streamingFileToWebResponse(
+                    filename + ".zip",
+                    MediaType.APPLICATION_OCTET_STREAM,
+                    out ->
+                            streamChaptersZip(
+                                    sourceFile,
+                                    finalBookmarks,
+                                    finalMetadata,
+                                    finalTotalPages,
+                                    finalHasForm,
+                                    out),
+                    scope.release());
         }
     }
 
@@ -189,20 +202,17 @@ public class SplitPdfByChaptersController {
         return bookmarks;
     }
 
-    private TempFile createZipFile(
+    private void streamChaptersZip(
             File sourceFile,
             List<Bookmark> bookmarks,
             PdfMetadata metadata,
             int totalPages,
-            boolean hasForm)
+            boolean hasForm,
+            OutputStream out)
             throws Exception {
         String fileNumberFormatter = "%0" + (Integer.toString(bookmarks.size()).length()) + "d ";
-        TempFile zipTempFile = new TempFile(tempFileManager, ".zip");
-        try (ZipOutputStream zipOut =
-                new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+        try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
             if (hasForm) {
-                // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary. For form
-                // PDFs, do the per-chapter extract via PDFBox so form fields survive the split.
                 for (int i = 0; i < bookmarks.size(); i++) {
                     writeChapterViaPdfBox(
                             sourceFile,
@@ -227,13 +237,6 @@ public class SplitPdfByChaptersController {
                     }
                 }
             }
-            log.info(
-                    "Successfully created zip file with split documents: {}",
-                    zipTempFile.getPath());
-            return zipTempFile;
-        } catch (Exception e) {
-            zipTempFile.close();
-            throw e;
         }
     }
 
@@ -243,32 +246,25 @@ public class SplitPdfByChaptersController {
             int index,
             String fileNumberFormatter,
             PdfMetadata metadata,
-            ZipOutputStream zipOut,
+            StreamingZipWriter zipOut,
             int totalPages)
             throws Exception {
         int[] range = clampRange(bookmark, totalPages);
         int from = range[0];
         int to = range[1];
         try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-            try (PdfDocument splitDoc = PdfSplit.extractPageRange(sourceDocument, from, to)) {
-                splitDoc.save(splitTemp.getPath());
-            }
-            Path finalPath = splitTemp.getPath();
-            TempFile metaTemp = null;
-            try {
-                if (metadata != null) {
-                    metaTemp = new TempFile(tempFileManager, ".pdf");
-                    try (PDDocument doc = pdfDocumentFactory.load(splitTemp.getFile())) {
-                        pdfMetadataService.setMetadataToPdf(doc, metadata);
-                        doc.save(metaTemp.getFile());
-                    }
-                    finalPath = metaTemp.getPath();
+            PageRangeExtractor.extractToFile(sourceDocument, from, to, splitTemp.getPath());
+            String fileName =
+                    String.format(Locale.ROOT, fileNumberFormatter, index)
+                            + bookmark.getTitle()
+                            + ".pdf";
+            if (metadata != null) {
+                try (PDDocument doc = pdfDocumentFactory.load(splitTemp.getFile())) {
+                    pdfMetadataService.setMetadataToPdf(doc, metadata);
+                    zipOut.writeCompressedPdf(fileName, doc);
                 }
-                writeZipEntry(zipOut, fileNumberFormatter, index, bookmark.getTitle(), finalPath);
-            } finally {
-                if (metaTemp != null) {
-                    metaTemp.close();
-                }
+            } else {
+                zipOut.writeAdaptiveFile(fileName, splitTemp.getPath());
             }
         }
     }
@@ -279,7 +275,7 @@ public class SplitPdfByChaptersController {
             int index,
             String fileNumberFormatter,
             PdfMetadata metadata,
-            ZipOutputStream zipOut,
+            StreamingZipWriter zipOut,
             int totalPages)
             throws Exception {
         int[] range = clampRange(bookmark, totalPages);
@@ -299,25 +295,9 @@ public class SplitPdfByChaptersController {
                     String.format(Locale.ROOT, fileNumberFormatter, index)
                             + bookmark.getTitle()
                             + ".pdf";
-            zipOut.putNextEntry(new ZipEntry(fileName));
-            doc.save(zipOut);
-            zipOut.closeEntry();
+            zipOut.writeCompressedPdf(fileName, doc);
             log.debug("Wrote split document {} to zip file", fileName);
         }
-    }
-
-    private void writeZipEntry(
-            ZipOutputStream zipOut,
-            String fileNumberFormatter,
-            int index,
-            String title,
-            Path pdfPath)
-            throws IOException {
-        String fileName = String.format(Locale.ROOT, fileNumberFormatter, index) + title + ".pdf";
-        zipOut.putNextEntry(new ZipEntry(fileName));
-        Files.copy(pdfPath, zipOut);
-        zipOut.closeEntry();
-        log.debug("Wrote split document {} to zip file", fileName);
     }
 
     private static int[] clampRange(Bookmark bookmark, int totalPages) {

@@ -33,10 +33,9 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @GeneralApi
@@ -45,7 +44,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class RemoveImagesController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -62,7 +60,8 @@ public class RemoveImagesController {
 
         MultipartFile inputFile = request.getFileInput();
 
-        try (PDDocument pdfDoc = pdfDocumentFactory.load(request)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument pdfDoc = scope.own(pdfDocumentFactory.load(request));
 
             int totalPages = pdfDoc.getNumberOfPages();
             int imagesRemoved = 0;
@@ -76,17 +75,9 @@ public class RemoveImagesController {
 
             log.info("Removed {} images from PDF with {} pages", imagesRemoved, totalPages);
 
-            TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-            try {
-                pdfDoc.save(tempOut.getFile());
-            } catch (IOException e) {
-                tempOut.close();
-                throw e;
-            }
-
-            return WebResponseUtils.pdfFileToWebResponse(
-                    tempOut,
-                    GeneralUtils.generateFilename(inputFile.getOriginalFilename(), ".pdf"));
+            String filename =
+                    GeneralUtils.generateFilename(inputFile.getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(pdfDoc, filename));
 
         } catch (IOException e) {
             throw ExceptionUtils.handlePdfException(e, "during image removal");

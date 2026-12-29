@@ -25,8 +25,8 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @SecurityApi
@@ -34,7 +34,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class RemoveCertSignController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -51,9 +50,8 @@ public class RemoveCertSignController {
             throws Exception {
         MultipartFile pdf = request.getFileInput();
 
-        // Load the PDF document with proper resource management
-        try (PDDocument document = pdfDocumentFactory.load(pdf)) {
-
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(pdf));
             // Get the document catalog
             PDDocumentCatalog catalog = document.getDocumentCatalog();
 
@@ -70,11 +68,8 @@ public class RemoveCertSignController {
                     acroForm.flatten(fieldsToRemove, false);
                 }
             }
-            // Return the modified PDF as a response
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
-                    GeneralUtils.generateFilename(pdf.getOriginalFilename(), ".pdf"),
-                    tempFileManager);
+            String filename = GeneralUtils.generateFilename(pdf.getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 }

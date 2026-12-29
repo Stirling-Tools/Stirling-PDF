@@ -127,6 +127,7 @@ class CropControllerMoreTest {
             ResponseEntity<Resource> response = cropController.cropPdf(request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            response.getBody().getContentAsByteArray();
             // PDFBox path constructs a new document; gs path would not.
             verify(pdfDocumentFactory).createNewDocumentBasedOnOldDocument(source);
             verify(source).close();

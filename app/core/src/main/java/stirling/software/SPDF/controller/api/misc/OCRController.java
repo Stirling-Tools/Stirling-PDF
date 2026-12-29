@@ -13,8 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import javax.imageio.ImageIO;
 
@@ -55,11 +53,14 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.TempDirectory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -155,12 +156,11 @@ public class OCRController {
             throw ExceptionUtils.createOcrInvalidLanguagesException();
         }
 
-        TempFile tempOutputFile = new TempFile(tempFileManager, ".pdf");
-        TempFile tempZipFile = null;
-        boolean pdfOwnershipTransferred = false;
-        boolean zipOwnershipTransferred = false;
-        try (TempFile tempInputFile = new TempFile(tempFileManager, ".pdf");
-                TempFile sidecarTextFile = sidecar ? new TempFile(tempFileManager, ".txt") : null) {
+        try (CloseableScope scope = new CloseableScope();
+                TempFile tempInputFile = new TempFile(tempFileManager, ".pdf")) {
+            TempFile tempOutputFile = scope.own(new TempFile(tempFileManager, ".pdf"));
+            TempFile sidecarTextFile =
+                    sidecar ? scope.own(new TempFile(tempFileManager, ".txt")) : null;
 
             inputFile.transferTo(tempInputFile.getFile());
 
@@ -218,51 +218,25 @@ public class OCRController {
                             + ".pdf";
 
             if (sidecar && sidecarTextFile != null) {
-                // Create a zip file containing both the PDF and the text file
                 String outputZipFilename =
                         GeneralUtils.removeExtension(
                                         Filenames.toSimpleFileName(inputFile.getOriginalFilename()))
                                 + ".zip";
-
-                tempZipFile = new TempFile(tempFileManager, ".zip");
-                try (ZipOutputStream zipOut =
-                        new ZipOutputStream(Files.newOutputStream(tempZipFile.getPath()))) {
-
-                    // Add PDF file to the zip
-                    ZipEntry pdfEntry = new ZipEntry(outputFilename);
-                    zipOut.putNextEntry(pdfEntry);
-                    Files.copy(tempOutputFile.getPath(), zipOut);
-                    zipOut.closeEntry();
-
-                    // Add text file to the zip
-                    ZipEntry txtEntry = new ZipEntry(outputFilename.replace(".pdf", ".txt"));
-                    zipOut.putNextEntry(txtEntry);
-                    Files.copy(sidecarTextFile.getPath(), zipOut);
-                    zipOut.closeEntry();
-
-                    zipOut.finish();
-                }
-
-                // The intermediate PDF temp file is no longer needed; only the zip is streamed.
-                tempOutputFile.close();
-                pdfOwnershipTransferred = true;
-                ResponseEntity<Resource> response =
-                        WebResponseUtils.fileToWebResponse(
-                                tempZipFile, outputZipFilename, MediaType.APPLICATION_OCTET_STREAM);
-                zipOwnershipTransferred = true;
-                return response;
+                return WebResponseUtils.streamingFileToWebResponse(
+                        outputZipFilename,
+                        MediaType.APPLICATION_OCTET_STREAM,
+                        out -> {
+                            try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+                                zipOut.writeAdaptiveFile(outputFilename, tempOutputFile.getPath());
+                                zipOut.writeAdaptiveFile(
+                                        outputFilename.replace(".pdf", ".txt"),
+                                        sidecarTextFile.getPath());
+                            }
+                        },
+                        scope.release());
             } else {
-                ResponseEntity<Resource> response =
-                        WebResponseUtils.pdfFileToWebResponse(tempOutputFile, outputFilename);
-                pdfOwnershipTransferred = true;
-                return response;
-            }
-        } finally {
-            if (!pdfOwnershipTransferred) {
-                tempOutputFile.close();
-            }
-            if (tempZipFile != null && !zipOwnershipTransferred) {
-                tempZipFile.close();
+                return scope.transfer(
+                        WebResponseUtils.pdfFileToWebResponse(tempOutputFile, outputFilename));
             }
         }
     }
@@ -273,7 +247,7 @@ public class OCRController {
                 if (OcrScanBackground.markScanBackgrounds(document) == 0) {
                     return;
                 }
-                document.save(marked.getFile());
+                PdfIOUtils.save(document, marked.getFile());
             }
             Files.move(
                     marked.getPath(),
@@ -395,7 +369,7 @@ public class OCRController {
                 Files.copy(
                         tempPdfWithoutImages.getPath(),
                         tempOutputFile,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        StandardCopyOption.REPLACE_EXISTING);
             }
         }
     }
@@ -425,7 +399,7 @@ public class OCRController {
                             options,
                             ocrRenderDpi(),
                             tempDir.getPath());
-            document.save(tempOutputFile.toFile());
+            PdfIOUtils.save(document, tempOutputFile.toFile());
             if (sidecarTextPath != null) {
                 Files.writeString(sidecarTextPath, sidecar, StandardCharsets.UTF_8);
             }
@@ -576,7 +550,8 @@ public class OCRController {
                                 // NO_COMPRESSION: page is copied from another document;
                                 // PDFBox 3.0.7 compressed writer (PDFBOX-6203) drops shared
                                 // resources, corrupting fonts. Revert once on 3.0.8.
-                                pageDoc.save(pageOutputPath, CompressParameters.NO_COMPRESSION);
+                                PdfIOUtils.save(
+                                        pageDoc, pageOutputPath, CompressParameters.NO_COMPRESSION);
                             }
                         }
 
@@ -589,7 +564,8 @@ public class OCRController {
                             // NO_COMPRESSION: page is copied from another document; PDFBox 3.0.7
                             // compressed writer (PDFBOX-6203) drops shared resources, corrupting
                             // fonts on retained text pages. Revert once on 3.0.8.
-                            pageDoc.save(pageOutputPath, CompressParameters.NO_COMPRESSION);
+                            PdfIOUtils.save(
+                                    pageDoc, pageOutputPath, CompressParameters.NO_COMPRESSION);
                             merger.addSource(pageOutputPath);
                         }
                     }
@@ -601,9 +577,7 @@ public class OCRController {
 
             // Copy final output to the expected location
             Files.copy(
-                    finalOutputFile.toPath(),
-                    tempOutputFile,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    finalOutputFile.toPath(), tempOutputFile, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 }

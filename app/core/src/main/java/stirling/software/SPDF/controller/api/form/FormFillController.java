@@ -1,8 +1,10 @@
 package stirling.software.SPDF.controller.api.form;
 
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -43,9 +46,11 @@ import lombok.RequiredArgsConstructor;
 
 import stirling.software.common.model.FormFieldWithCoordinates;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.CsvSanitizer;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.FormUtils;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -94,9 +99,8 @@ public class FormFillController {
     private final ObjectMapper objectMapper;
     private final TempFileManager tempFileManager;
 
-    private ResponseEntity<Resource> saveDocument(PDDocument document, String baseName)
-            throws IOException {
-        return WebResponseUtils.pdfDocToWebResponse(document, baseName + ".pdf", tempFileManager);
+    private ResponseEntity<Resource> saveDocument(PDDocument document, String baseName) {
+        return WebResponseUtils.streamingPdfToWebResponse(document, baseName + ".pdf");
     }
 
     /**
@@ -584,57 +588,52 @@ public class FormFillController {
         requirePdf(file);
 
         String baseName = buildBaseName(file, suffix);
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             FormUtils.repairMissingWidgetPageReferences(document);
             processor.accept(document);
-            return includeFields
-                    ? saveDocumentWithFields(document, baseName)
-                    : saveDocument(document, baseName);
+            if (includeFields) {
+                return saveDocumentWithFields(document, baseName);
+            }
+            return scope.transfer(saveDocument(document, baseName));
         }
     }
 
     /**
      * Answers "what fields does the saved file have?" from the document still open here, so the
-     * caller does not have to upload the result back to ask.
+     * caller does not have to upload the result back to ask. Streams the ZIP directly (no ZIP temp
+     * file) while storing {@code document.pdf} with {@link ZipEntry#STORED} and deflating {@code
+     * fields.json}.
      */
     private ResponseEntity<Resource> saveDocumentWithFields(PDDocument document, String baseName)
             throws IOException {
-        TempFile zip = null;
-        boolean zipTransferred = false;
-        try (TempFile pdf = tempFileManager.createManagedTempFile(".pdf")) {
-            document.save(pdf.getFile());
+        try (CloseableScope scope = new CloseableScope()) {
+            TempFile pdf = scope.own(tempFileManager.createManagedTempFile(".pdf"));
+            PdfIOUtils.save(document, pdf.getFile());
             // Read the fields after the save so they describe the bytes actually being returned.
             byte[] fields =
                     objectMapper.writeValueAsBytes(
                             FormUtils.extractFormFieldsWithCoordinates(document));
-            zip = tempFileManager.createManagedTempFile(".zip");
-            writeFieldBundle(zip.getPath(), pdf.getPath(), fields);
-            ResponseEntity<Resource> response =
-                    WebResponseUtils.zipFileToWebResponse(zip, baseName + ".zip");
-            zipTransferred = true;
-            return response;
-        } finally {
-            if (zip != null && !zipTransferred) {
-                zip.close();
-            }
+            return WebResponseUtils.streamingFileToWebResponse(
+                    baseName + ".zip",
+                    MediaType.APPLICATION_OCTET_STREAM,
+                    out -> streamFieldBundle(out, pdf.getPath(), fields),
+                    scope.release());
         }
     }
 
-    /**
-     * Deflates the JSON because it is text, but stores the PDF: its streams are already compressed,
-     * so deflating costs ~25ms per MB to save a few percent.
-     */
-    private static void writeFieldBundle(Path zipPath, Path pdfPath, byte[] fields)
+    private static void streamFieldBundle(OutputStream out, Path pdfPath, byte[] fields)
             throws IOException {
         long pdfSize = Files.size(pdfPath);
         CRC32 crc = new CRC32();
+        byte[] buffer = new byte[256 * 1024];
         try (InputStream in = Files.newInputStream(pdfPath)) {
-            byte[] buffer = new byte[8192];
             for (int read; (read = in.read(buffer)) != -1; ) {
                 crc.update(buffer, 0, read);
             }
         }
-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(zipPath))) {
+        try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(out, 256 * 1024))) {
+            zip.setLevel(Deflater.BEST_SPEED);
             ZipEntry fieldsEntry = new ZipEntry(FIELDS_ENTRY);
             fieldsEntry.setMethod(ZipEntry.DEFLATED);
             zip.putNextEntry(fieldsEntry);
@@ -647,7 +646,11 @@ public class FormFillController {
             documentEntry.setCompressedSize(pdfSize);
             documentEntry.setCrc(crc.getValue());
             zip.putNextEntry(documentEntry);
-            Files.copy(pdfPath, zip);
+            try (InputStream in = Files.newInputStream(pdfPath)) {
+                for (int read; (read = in.read(buffer)) != -1; ) {
+                    zip.write(buffer, 0, read);
+                }
+            }
             zip.closeEntry();
             zip.finish();
         }

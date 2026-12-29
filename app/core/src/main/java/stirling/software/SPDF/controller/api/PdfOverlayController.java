@@ -10,7 +10,6 @@ import java.util.Map;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.Overlay;
-import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -31,10 +30,11 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.WebResponseUtils;
 
 @GeneralApi
@@ -42,7 +42,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class PdfOverlayController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             value = "/overlay-pdfs",
@@ -63,60 +62,50 @@ public class PdfOverlayController {
         MultipartFile[] overlayFiles = request.getOverlayFiles();
         validateOverlayFiles(overlayFiles);
         File[] overlayPdfFiles = new File[overlayFiles.length];
-        List<File> tempFiles = new ArrayList<>(); // List to keep track of temporary files
+        List<File> tempFiles = new ArrayList<>();
 
-        TempFile tempOut = null;
-        try {
+        try (CloseableScope scope = new CloseableScope()) {
             for (int i = 0; i < overlayFiles.length; i++) {
-                overlayPdfFiles[i] = GeneralUtils.multipartToFile(overlayFiles[i]);
-            }
-
-            String mode = request.getOverlayMode(); // "SequentialOverlay", "InterleavedOverlay",
-            // "FixedRepeatOverlay"
-            int[] counts = request.getCounts(); // Used for FixedRepeatOverlay mode
-
-            try (PDDocument basePdf = pdfDocumentFactory.load(baseFile);
-                    Overlay overlay = new Overlay()) {
-                Map<Integer, String> overlayGuide =
-                        prepareOverlayGuide(
-                                basePdf.getNumberOfPages(),
-                                overlayPdfFiles,
-                                mode,
-                                counts,
-                                tempFiles);
-
-                overlay.setInputPDF(basePdf);
-                if (overlayPos == 0) {
-                    overlay.setOverlayPosition(Overlay.Position.FOREGROUND);
+                if (overlayFiles[i] instanceof FileBackedMultipartFile backed) {
+                    overlayPdfFiles[i] = backed.getPath().toFile();
                 } else {
-                    overlay.setOverlayPosition(Overlay.Position.BACKGROUND);
+                    File copied = GeneralUtils.multipartToFile(overlayFiles[i]);
+                    overlayPdfFiles[i] = copied;
+                    scope.onClose(() -> Files.deleteIfExists(copied.toPath()));
                 }
+            }
 
-                tempOut = tempFileManager.createManagedTempFile(".pdf");
-                overlay.overlay(overlayGuide).save(tempOut.getFile());
-                String outputFilename =
-                        GeneralUtils.generateFilename(baseFile.getOriginalFilename(), ".pdf");
+            scope.onClose(
+                    () -> {
+                        for (File f : tempFiles) {
+                            if (f != null) {
+                                Files.deleteIfExists(f.toPath());
+                            }
+                        }
+                    });
 
-                TempFile out = tempOut;
-                tempOut = null; // ownership transferred to response Resource
-                return WebResponseUtils.pdfFileToWebResponse(out, outputFilename);
+            String mode = request.getOverlayMode();
+            int[] counts = request.getCounts();
+
+            PDDocument basePdf = scope.own(pdfDocumentFactory.load(baseFile));
+            Overlay overlay = scope.own(new Overlay());
+            Map<Integer, String> overlayGuide =
+                    prepareOverlayGuide(
+                            basePdf.getNumberOfPages(), overlayPdfFiles, mode, counts, tempFiles);
+
+            overlay.setInputPDF(basePdf);
+            if (overlayPos == 0) {
+                overlay.setOverlayPosition(Overlay.Position.FOREGROUND);
+            } else {
+                overlay.setOverlayPosition(Overlay.Position.BACKGROUND);
             }
-        } catch (Exception e) {
-            if (tempOut != null) {
-                tempOut.close();
-            }
-            throw e;
-        } finally {
-            for (File overlayPdfFile : overlayPdfFiles) {
-                if (overlayPdfFile != null) {
-                    Files.deleteIfExists(overlayPdfFile.toPath());
-                }
-            }
-            for (File tempFile : tempFiles) { // Delete temporary files
-                if (tempFile != null) {
-                    Files.deleteIfExists(tempFile.toPath());
-                }
-            }
+
+            PDDocument resultDoc = scope.own(overlay.overlay(overlayGuide));
+            String outputFilename =
+                    GeneralUtils.generateFilename(baseFile.getOriginalFilename(), ".pdf");
+
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    resultDoc, outputFilename, null, scope.releaseExcluding(resultDoc));
         }
     }
 
@@ -166,37 +155,42 @@ public class PdfOverlayController {
             int basePageCount,
             List<File> tempFiles)
             throws IOException {
-        int overlayFileIndex = -1; // the first iteration advances to file 0
-        int pageCountInCurrentOverlay = 0;
+        // Load each overlay PDF at most once and cache extracted single-page paths so repeating
+        // overlays reuse one file instead of reloading and writing N copies to disk.
+        int[] pageCounts = new int[overlayFiles.length];
+        String[][] cachedPaths = new String[overlayFiles.length][];
+        for (int i = 0; i < overlayFiles.length; i++) {
+            try (PDDocument overlayPdf = Loader.loadPDF(overlayFiles[i])) {
+                int count = overlayPdf.getNumberOfPages();
+                pageCounts[i] = count;
+                if (count == 1) {
+                    cachedPaths[i] = new String[] {overlayFiles[i].getAbsolutePath()};
+                } else {
+                    cachedPaths[i] = new String[count];
+                    int pagesToExtract = Math.min(count, basePageCount);
+                    for (int p = 0; p < pagesToExtract; p++) {
+                        try (PDDocument singlePageDocument = new PDDocument()) {
+                            singlePageDocument.addPage(overlayPdf.getPage(p));
+                            File tempFile = Files.createTempFile("overlay-page-", ".pdf").toFile();
+                            PdfIOUtils.save(singlePageDocument, tempFile);
+                            cachedPaths[i][p] = tempFile.getAbsolutePath();
+                            tempFiles.add(tempFile);
+                        }
+                    }
+                }
+            }
+        }
 
+        int overlayFileIndex = 0;
+        int pageCountInCurrentOverlay = 0;
         for (int basePageIndex = 1; basePageIndex <= basePageCount; basePageIndex++) {
-            if (pageCountInCurrentOverlay == 0
-                    || pageCountInCurrentOverlay
-                            >= getNumberOfPages(overlayFiles[overlayFileIndex])) {
+            if (pageCountInCurrentOverlay >= pageCounts[overlayFileIndex]) {
                 pageCountInCurrentOverlay = 0;
                 overlayFileIndex = (overlayFileIndex + 1) % overlayFiles.length;
             }
-
-            try (PDDocument overlayPdf = Loader.loadPDF(overlayFiles[overlayFileIndex]);
-                    PDDocument singlePageDocument = new PDDocument()) {
-                singlePageDocument.addPage(overlayPdf.getPage(pageCountInCurrentOverlay));
-                File tempFile = Files.createTempFile("overlay-page-", ".pdf").toFile();
-                // NO_COMPRESSION: this single-page doc holds a page copied from overlayPdf.
-                // PDFBox 3.0.7's compressed writer (PDFBOX-6203) drops shared resources imported
-                // across documents, corrupting overlay fonts. Revert once on 3.0.8.
-                singlePageDocument.save(tempFile, CompressParameters.NO_COMPRESSION);
-
-                overlayGuide.put(basePageIndex, tempFile.getAbsolutePath());
-                tempFiles.add(tempFile); // Keep track of the temporary file for cleanup
-            }
-
+            overlayGuide.put(
+                    basePageIndex, cachedPaths[overlayFileIndex][pageCountInCurrentOverlay]);
             pageCountInCurrentOverlay++;
-        }
-    }
-
-    private int getNumberOfPages(File file) throws IOException {
-        try (PDDocument doc = Loader.loadPDF(file)) {
-            return doc.getNumberOfPages();
         }
     }
 

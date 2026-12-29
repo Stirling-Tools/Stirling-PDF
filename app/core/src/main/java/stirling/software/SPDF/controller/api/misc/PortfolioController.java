@@ -31,9 +31,9 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -44,8 +44,6 @@ public class PortfolioController {
     private final CustomPDFDocumentFactory pdfDocumentFactory;
 
     private final PortfolioServiceInterface portfolioService;
-
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -63,10 +61,12 @@ public class PortfolioController {
         List<MultipartFile> files = request.getFiles();
         validatePortfolioFiles(files);
 
-        try (PDDocument document =
-                portfolioService.createPortfolio(files, request.getCoverTitle())) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document =
+                    scope.own(portfolioService.createPortfolio(files, request.getCoverTitle()));
             PdfMetadataService.writeCustomInfo(document, agreedCustomInfo(files));
-            return WebResponseUtils.pdfDocToWebResponse(document, "portfolio.pdf", tempFileManager);
+            return scope.transfer(
+                    WebResponseUtils.streamingPdfToWebResponse(document, "portfolio.pdf"));
         }
     }
 
@@ -139,7 +139,8 @@ public class PortfolioController {
                             + " as a standard PDF, keeping the bundled files as attachments.")
     public ResponseEntity<Resource> flattenPortfolio(
             @ModelAttribute FlattenPortfolioRequest request) throws Exception {
-        try (PDDocument document = pdfDocumentFactory.load(request, false)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(request, false));
             if (!portfolioService.isPortfolio(document)) {
                 throw ExceptionUtils.createIllegalArgumentException(
                         "error.notAPortfolio",
@@ -147,13 +148,12 @@ public class PortfolioController {
             }
             portfolioService.flattenPortfolio(document);
 
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
+            String filename =
                     GeneralUtils.generateFilename(
                             Filenames.toSimpleFileName(
                                     request.getFileInput().getOriginalFilename()),
-                            ".pdf"),
-                    tempFileManager);
+                            ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 }

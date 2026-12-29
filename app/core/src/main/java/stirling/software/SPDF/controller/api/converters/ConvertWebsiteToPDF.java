@@ -33,6 +33,7 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -140,7 +141,7 @@ public class ConvertWebsiteToPDF {
             String outputFilename = convertURLToFileName(URL);
             TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
             try (PDDocument doc = pdfDocumentFactory.load(tempOutputFile.toFile())) {
-                doc.save(tempOut.getFile());
+                PdfIOUtils.save(doc, tempOut.getFile());
             } catch (Exception e) {
                 tempOut.close();
                 throw e;

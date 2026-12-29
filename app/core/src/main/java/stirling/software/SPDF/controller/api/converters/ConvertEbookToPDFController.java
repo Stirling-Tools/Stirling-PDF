@@ -1,10 +1,8 @@
 package stirling.software.SPDF.controller.api.converters;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -35,6 +33,7 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.OfficeDocumentSanitizer;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -120,9 +119,7 @@ public class ConvertEbookToPDFController {
                 }
                 Files.write(inputPath, sanitized);
             } else {
-                try (InputStream inputStream = inputFile.getInputStream()) {
-                    Files.copy(inputStream, inputPath, StandardCopyOption.REPLACE_EXISTING);
-                }
+                inputFile.transferTo(inputPath.toAbsolutePath().toFile());
             }
 
             officeToPdfService.convert(
@@ -156,7 +153,7 @@ public class ConvertEbookToPDFController {
                     }
                 } else {
                     try (PDDocument document = pdfDocumentFactory.load(outputPath.toFile())) {
-                        document.save(tempOut.getFile());
+                        PdfIOUtils.save(document, tempOut.getFile());
                     }
                 }
                 ResponseEntity<Resource> response =

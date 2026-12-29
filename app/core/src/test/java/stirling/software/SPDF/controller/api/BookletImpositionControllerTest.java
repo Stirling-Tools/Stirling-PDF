@@ -101,8 +101,9 @@ class BookletImpositionControllerTest {
         ResponseEntity<Resource> response = controller.createBookletImposition(request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(drainBody(response)).isNotEmpty();
-        try (PDDocument result = Loader.loadPDF(drainBody(response))) {
+        byte[] body = drainBody(response);
+        assertThat(body).isNotEmpty();
+        try (PDDocument result = Loader.loadPDF(body)) {
             assertThat(result.getNumberOfPages()).isGreaterThan(0);
         }
     }

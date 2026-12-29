@@ -34,9 +34,9 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @GeneralApi
@@ -45,7 +45,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class ScalePagesController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     private static final float POINTS_PER_INCH = 72f;
     // ISO 32000-1 Annex C page size limits; the frontend validator mirrors them.
@@ -145,10 +144,11 @@ public class ScalePagesController {
         MultipartFile file = request.getFileInput();
         float scaleFactor = request.getScaleFactor();
 
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(file);
-                PDDocument outputDocument =
-                        pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
-
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(file));
+            PDDocument outputDocument =
+                    scope.own(
+                            pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument));
             boolean keepSize = keepsPageSize(request.getPageSize());
             if (keepSize && sourceDocument.getNumberOfPages() == 0) {
                 throw ExceptionUtils.createPdfNoPages();
@@ -195,10 +195,9 @@ public class ScalePagesController {
                 }
             }
 
-            return WebResponseUtils.pdfDocToWebResponse(
-                    outputDocument,
-                    GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"),
-                    tempFileManager);
+            String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf");
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    outputDocument, filename, null, scope.releaseExcluding(outputDocument));
         }
     }
 

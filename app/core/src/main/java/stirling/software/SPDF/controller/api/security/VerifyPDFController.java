@@ -1,7 +1,9 @@
 package stirling.software.SPDF.controller.api.security;
 
+import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.springframework.http.MediaType;
@@ -26,6 +28,7 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 
 @SecurityApi
 @RequiredArgsConstructor
@@ -55,13 +58,19 @@ public class VerifyPDFController {
                     "error.pdfRequired", "PDF file is required", null);
         }
 
+        Path ownedTempPdf = null;
         try {
             log.info("Detecting and verifying standards in PDF '{}'", file.getOriginalFilename());
 
-            List<PDFVerificationResult> results;
-            try (InputStream in = file.getInputStream()) {
-                results = veraPDFService.validatePDF(in);
+            File pdfFile;
+            if (file instanceof FileBackedMultipartFile backed) {
+                pdfFile = backed.getPath().toFile();
+            } else {
+                ownedTempPdf = Files.createTempFile("stirling-pdf-verify-", ".pdf");
+                pdfFile = ownedTempPdf.toFile().getAbsoluteFile();
+                file.transferTo(pdfFile);
             }
+            List<PDFVerificationResult> results = veraPDFService.validatePDF(pdfFile);
 
             log.info(
                     "Verification complete for '{}': {} standard(s) checked",
@@ -92,6 +101,14 @@ public class VerifyPDFController {
                     "IO error during PDF verification: {0}",
                     e,
                     e.getMessage());
+        } finally {
+            if (ownedTempPdf != null) {
+                try {
+                    Files.deleteIfExists(ownedTempPdf);
+                } catch (IOException e) {
+                    log.debug("Could not delete verification temp file: {}", e.getMessage());
+                }
+            }
         }
     }
 }

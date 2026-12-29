@@ -1,12 +1,10 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -29,9 +27,12 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.util.ApplicationContextProvider;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.ImageMemoryLimit;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.TempDirectory;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -91,13 +92,21 @@ public class ExtractImageScansController {
         }
         options = options.dpi(renderDpi).maxPixels(ImageMemoryLimit.maxPixels());
 
-        TempFile finalOutput = null;
-        boolean finalOutputOwnershipTransferred = false;
-        try (TempFile input = tempFileManager.createManagedTempFile("." + extension);
-                TempDirectory photosDir = new TempDirectory(tempFileManager)) {
-            inputFile.transferTo(input.getPath());
-            List<Path> photos =
-                    PhotoSplitter.split(input.getPath(), photosDir.getPath(), "photo", options);
+        try (CloseableScope scope = new CloseableScope()) {
+            TempDirectory photosDir = scope.own(new TempDirectory(tempFileManager));
+            List<Path> photos;
+            if (inputFile instanceof FileBackedMultipartFile backed) {
+                photos =
+                        PhotoSplitter.split(
+                                backed.getPath(), photosDir.getPath(), "photo", options);
+            } else {
+                try (TempFile input = tempFileManager.createManagedTempFile("." + extension)) {
+                    inputFile.transferTo(input.getPath());
+                    photos =
+                            PhotoSplitter.split(
+                                    input.getPath(), photosDir.getPath(), "photo", options);
+                }
+            }
 
             if (photos.isEmpty()) {
                 throw ExceptionUtils.createIllegalArgumentException(
@@ -106,37 +115,32 @@ public class ExtractImageScansController {
             if (photos.size() > 1) {
                 String outputZipFilename =
                         GeneralUtils.generateFilename(fileName, "_processed.zip");
-                finalOutput = tempFileManager.createManagedTempFile(".zip");
-                try (ZipOutputStream zipOut =
-                        new ZipOutputStream(Files.newOutputStream(finalOutput.getPath()))) {
-                    for (int i = 0; i < photos.size(); i++) {
-                        zipOut.putNextEntry(
-                                new ZipEntry(
-                                        GeneralUtils.generateFilename(
-                                                fileName, "_processed_" + (i + 1) + ".png")));
-                        Files.copy(photos.get(i), zipOut);
-                        zipOut.closeEntry();
-                    }
-                }
-                ResponseEntity<Resource> response =
-                        WebResponseUtils.zipFileToWebResponse(finalOutput, outputZipFilename);
-                finalOutputOwnershipTransferred = true;
-                return response;
+                final List<Path> photoPaths = photos;
+                return WebResponseUtils.streamingFileToWebResponse(
+                        outputZipFilename,
+                        MediaType.APPLICATION_OCTET_STREAM,
+                        out -> {
+                            try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+                                for (int i = 0; i < photoPaths.size(); i++) {
+                                    zipOut.writeAdaptiveFile(
+                                            GeneralUtils.generateFilename(
+                                                    fileName, "_processed_" + (i + 1) + ".png"),
+                                            photoPaths.get(i));
+                                }
+                            }
+                        },
+                        scope.release());
             }
-            finalOutput = tempFileManager.createManagedTempFile(".png");
-            Files.copy(
-                    photos.getFirst(), finalOutput.getPath(), StandardCopyOption.REPLACE_EXISTING);
-            ResponseEntity<Resource> response =
-                    WebResponseUtils.fileToWebResponse(
-                            finalOutput,
-                            GeneralUtils.generateFilename(fileName, ".png"),
-                            MediaType.IMAGE_PNG);
-            finalOutputOwnershipTransferred = true;
-            return response;
-        } finally {
-            if (finalOutput != null && !finalOutputOwnershipTransferred) {
-                finalOutput.close();
-            }
+            final Path singlePhoto = photos.getFirst();
+            return WebResponseUtils.streamingFileToWebResponse(
+                    GeneralUtils.generateFilename(fileName, ".png"),
+                    MediaType.IMAGE_PNG,
+                    out -> {
+                        try (InputStream in = Files.newInputStream(singlePhoto)) {
+                            in.transferTo(out);
+                        }
+                    },
+                    scope.release());
         }
     }
 }

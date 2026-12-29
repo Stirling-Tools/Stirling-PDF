@@ -2,18 +2,15 @@ package stirling.software.SPDF.controller.api;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
+import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,14 +31,18 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfIOUtils;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
-import stirling.software.jpdfium.PdfSplit;
+import stirling.software.jpdfium.exception.JPDFiumException;
 
 @GeneralApi
 @Slf4j
@@ -67,51 +68,159 @@ public class SplitPdfBySizeController {
     public ResponseEntity<Resource> autoSplitPdf(
             @ModelAttribute SplitPdfBySizeOrCountRequest request) throws Exception {
 
-        if (request.getSplitType() == 1 || request.getSplitType() == 2) {
+        int splitType = request.getSplitType();
+        if (splitType == 1 || splitType == 2) {
             requirePositiveCount(request.getSplitValue());
+        } else if (splitType != 0) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidArgument", "Invalid argument: {0}", "split type: " + splitType);
         }
+
         MultipartFile file = request.getFileInput();
         String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
 
-        TempFile zipTempFile = new TempFile(tempFileManager, ".zip");
-        try {
-            try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf");
-                    ZipOutputStream zipOut =
-                            new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
-                try (InputStream in = file.getInputStream()) {
-                    Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
-
-                boolean hasForm;
-                try (PDDocument acroDoc = pdfDocumentFactory.load(sourceTempFile.getFile(), true)) {
-                    hasForm = acroDoc.getDocumentCatalog().getAcroForm(null) != null;
-                }
-
-                try (PdfDocument sourceDocument = PdfDocument.open(sourceTempFile.getPath())) {
-                    List<int[]> ranges = computeRanges(request, sourceDocument);
-
-                    int fileIndex = 1;
-                    for (int[] range : ranges) {
-                        if (range.length == 0) {
-                            continue;
-                        }
-                        writeRange(
-                                sourceDocument,
-                                sourceTempFile.getFile(),
-                                range,
-                                zipOut,
-                                filename,
-                                fileIndex++,
-                                hasForm);
-                    }
-                }
+        try (CloseableScope scope = new CloseableScope()) {
+            File sourceFile;
+            if (file instanceof FileBackedMultipartFile backed) {
+                sourceFile = backed.getPath().toFile();
+            } else {
+                TempFile ownedTempFile = scope.own(new TempFile(tempFileManager, ".pdf"));
+                sourceFile = ownedTempFile.getFile();
+                file.transferTo(sourceFile.getAbsoluteFile());
             }
 
-            return WebResponseUtils.zipFileToWebResponse(zipTempFile, filename + ".zip");
+            PDDocument loadedDoc = scope.own(pdfDocumentFactory.load(sourceFile, true));
+            boolean hasForm = loadedDoc.getDocumentCatalog().getAcroForm(null) != null;
+            boolean fastStreamEligible =
+                    splitType != 0
+                            && !hasForm
+                            && PdfIOUtils.isEligibleForFastPageTransfer(loadedDoc);
+
+            if (fastStreamEligible) {
+                int totalPages = loadedDoc.getNumberOfPages();
+                List<int[]> ranges =
+                        splitType == 1
+                                ? computePageCountRanges(
+                                        totalPages, requirePositiveCount(request.getSplitValue()))
+                                : computeDocCountRanges(
+                                        totalPages, requirePositiveCount(request.getSplitValue()));
+                return WebResponseUtils.streamingFileToWebResponse(
+                        filename + ".zip",
+                        MediaType.APPLICATION_OCTET_STREAM,
+                        out -> {
+                            try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+                                writeRangesStreaming(loadedDoc, ranges, filename, zipOut);
+                            }
+                        },
+                        scope.release());
+            }
+
+            loadedDoc.close();
+
+            // Pre-validate size split inputs eagerly so invalid arguments return 400 before
+            // streaming begins.
+            if (splitType == 0) {
+                GeneralUtils.convertSizeToBytes(request.getSplitValue());
+            }
+
+            return WebResponseUtils.streamingFileToWebResponse(
+                    filename + ".zip",
+                    MediaType.APPLICATION_OCTET_STREAM,
+                    out -> {
+                        try (StreamingZipWriter zipOut = new StreamingZipWriter(out);
+                                PdfDocument sourceDocument =
+                                        PdfDocument.open(sourceFile.toPath())) {
+                            List<int[]> ranges = computeRanges(request, sourceDocument);
+                            if (!hasForm
+                                    && sourceDocument.bookmarks().isEmpty()
+                                    && writeRangesViaBatchExtract(
+                                            sourceDocument, ranges, filename, zipOut)) {
+                                return;
+                            }
+                            int fileIndex = 1;
+                            for (int[] range : ranges) {
+                                if (range.length == 0) {
+                                    continue;
+                                }
+                                writeRange(
+                                        sourceDocument,
+                                        sourceFile,
+                                        range,
+                                        zipOut,
+                                        filename,
+                                        fileIndex++,
+                                        hasForm);
+                            }
+                        }
+                    },
+                    scope.releaseExcluding(loadedDoc));
         } catch (Exception e) {
             ExceptionUtils.logException("PDF splitting process", e);
-            zipTempFile.close();
             throw e;
+        }
+    }
+
+    private void writeRangesStreaming(
+            PDDocument sourceDoc,
+            List<int[]> ranges,
+            String baseFilename,
+            StreamingZipWriter zipOut)
+            throws IOException {
+        float version = Math.max(1.5f, sourceDoc.getVersion());
+        int fileIndex = 1;
+        for (int[] range : ranges) {
+            if (range.length == 0) {
+                continue;
+            }
+            try (PDDocument rangeDoc = new PDDocument(IOUtils.createMemoryOnlyStreamCache())) {
+                rangeDoc.setVersion(version);
+                for (int p : range) {
+                    PDPage page = sourceDoc.getPage(p);
+                    PdfIOUtils.materializeInheritedPageAttributes(page);
+                    rangeDoc.addPage(page);
+                }
+                zipOut.writeCompressedPdf(baseFilename + "_" + (fileIndex++) + ".pdf", rangeDoc);
+            }
+        }
+    }
+
+    private boolean writeRangesViaBatchExtract(
+            PdfDocument sourceDoc,
+            List<int[]> ranges,
+            String baseFilename,
+            StreamingZipWriter zipOut)
+            throws IOException {
+        List<int[]> bounds = new ArrayList<>(ranges.size());
+        for (int[] range : ranges) {
+            if (range.length > 0) {
+                bounds.add(new int[] {range[0], range[range.length - 1]});
+            }
+        }
+        if (bounds.isEmpty()) {
+            return true;
+        }
+        List<TempFile> outputs = new ArrayList<>(bounds.size());
+        List<Path> outputPaths = new ArrayList<>(bounds.size());
+        try {
+            for (int i = 0; i < bounds.size(); i++) {
+                TempFile output = new TempFile(tempFileManager, ".pdf");
+                outputs.add(output);
+                outputPaths.add(output.getPath());
+            }
+            try {
+                PageRangeExtractor.extractRangesToFiles(sourceDoc, bounds, outputPaths);
+            } catch (IOException | JPDFiumException e) {
+                log.debug("Batch split extraction failed; falling back to per-range extraction", e);
+                return false;
+            }
+            for (int i = 0; i < outputPaths.size(); i++) {
+                zipOut.writeAdaptiveFile(baseFilename + "_" + (i + 1) + ".pdf", outputPaths.get(i));
+            }
+            return true;
+        } finally {
+            for (TempFile output : outputs) {
+                output.close();
+            }
         }
     }
 
@@ -134,9 +243,9 @@ public class SplitPdfBySizeController {
         if (type == 0) {
             return computeSizeRanges(sourceDoc, GeneralUtils.convertSizeToBytes(value));
         } else if (type == 1) {
-            return computePageCountRanges(sourceDoc, requirePositiveCount(value));
+            return computePageCountRanges(sourceDoc.pageCount(), requirePositiveCount(value));
         } else if (type == 2) {
-            return computeDocCountRanges(sourceDoc, requirePositiveCount(value));
+            return computeDocCountRanges(sourceDoc.pageCount(), requirePositiveCount(value));
         }
         throw ExceptionUtils.createIllegalArgumentException(
                 "error.invalidArgument", "Invalid argument: {0}", "split type: " + type);
@@ -146,20 +255,18 @@ public class SplitPdfBySizeController {
             PdfDocument sourceDoc,
             File sourceFile,
             int[] range,
-            ZipOutputStream zipOut,
+            StreamingZipWriter zipOut,
             String baseFilename,
             int fileIndex,
             boolean hasForm)
             throws IOException {
         if (hasForm) {
-            // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary, breaking form
-            // fields downstream. For form-bearing PDFs, do the extract via PDFBox so the
-            // AcroForm survives (pruneOrphanedFormFields removes references to dropped pages).
             writeRangeViaPdfBox(sourceFile, range, zipOut, baseFilename, fileIndex);
         } else {
             try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
                 extractRangeToFile(sourceDoc, range, splitTemp.getPath());
-                writeEntry(zipOut, baseFilename, fileIndex, splitTemp.getPath());
+                zipOut.writeAdaptiveFile(
+                        baseFilename + "_" + fileIndex + ".pdf", splitTemp.getPath());
             }
         }
     }
@@ -167,7 +274,7 @@ public class SplitPdfBySizeController {
     private void writeRangeViaPdfBox(
             File sourceFile,
             int[] range,
-            ZipOutputStream zipOut,
+            StreamingZipWriter zipOut,
             String baseFilename,
             int fileIndex)
             throws IOException {
@@ -182,9 +289,7 @@ public class SplitPdfBySizeController {
                 }
             }
             FormUtils.pruneOrphanedFormFields(doc);
-            zipOut.putNextEntry(new ZipEntry(baseFilename + "_" + fileIndex + ".pdf"));
-            doc.save(zipOut);
-            zipOut.closeEntry();
+            zipOut.writeCompressedPdf(baseFilename + "_" + fileIndex + ".pdf", doc);
         }
     }
 
@@ -192,17 +297,7 @@ public class SplitPdfBySizeController {
             throws IOException {
         int from = range[0];
         int to = range[range.length - 1];
-        try (PdfDocument split = PdfSplit.extractPageRange(sourceDoc, from, to)) {
-            split.save(outputPath);
-        }
-    }
-
-    private void writeEntry(
-            ZipOutputStream zipOut, String baseFilename, int fileIndex, Path pdfPath)
-            throws IOException {
-        zipOut.putNextEntry(new ZipEntry(baseFilename + "_" + fileIndex + ".pdf"));
-        Files.copy(pdfPath, zipOut);
-        zipOut.closeEntry();
+        PageRangeExtractor.extractToFile(sourceDoc, from, to, outputPath);
     }
 
     /** Returns contiguous page-index ranges fitting within {@code maxBytes}. */
@@ -256,9 +351,7 @@ public class SplitPdfBySizeController {
 
     private long saveRange(PdfDocument sourceDoc, int from, int to, File output)
             throws IOException {
-        try (PdfDocument split = PdfSplit.extractPageRange(sourceDoc, from, to)) {
-            split.save(output.toPath());
-        }
+        extractRangeToFile(sourceDoc, buildRange(from, to), output.toPath());
         return output.length();
     }
 
@@ -283,12 +376,11 @@ public class SplitPdfBySizeController {
         return extra;
     }
 
-    private List<int[]> computePageCountRanges(PdfDocument sourceDoc, int pageCount) {
+    private List<int[]> computePageCountRanges(int totalPages, int pageCount) {
         if (pageCount <= 0) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.invalidArgument", "Invalid argument: {0}", "page count: " + pageCount);
         }
-        int totalPages = sourceDoc.pageCount();
         List<int[]> ranges = new ArrayList<>();
         int start = 0;
         while (start < totalPages) {
@@ -299,14 +391,13 @@ public class SplitPdfBySizeController {
         return ranges;
     }
 
-    private List<int[]> computeDocCountRanges(PdfDocument sourceDoc, int documentCount) {
+    private List<int[]> computeDocCountRanges(int totalPages, int documentCount) {
         if (documentCount <= 0) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.invalidArgument",
                     "Invalid argument: {0}",
                     "document count: " + documentCount);
         }
-        int totalPages = sourceDoc.pageCount();
         int pagesPerDocument = totalPages / documentCount;
         int extraPages = totalPages % documentCount;
         List<int[]> ranges = new ArrayList<>();

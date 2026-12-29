@@ -34,10 +34,10 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.FormUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @GeneralApi
@@ -49,7 +49,6 @@ public class RearrangePagesPDFController {
     private static final int MAX_OUTPUT_PAGES = 100_000;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -68,8 +67,8 @@ public class RearrangePagesPDFController {
         MultipartFile pdfFile = request.getFileInput();
         String pagesToDelete = request.getPageNumbers();
 
-        try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
-
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(pdfFile));
             GeneralUtils.requireValidPageSelection(pagesToDelete, document.getNumberOfPages());
             // Split the page order string into an array of page numbers or range of numbers
             String[] pageOrderArr = pagesToDelete.split(",");
@@ -91,10 +90,8 @@ public class RearrangePagesPDFController {
                 document.removePage(pageIndex);
             }
             FormUtils.pruneOrphanedFormFields(document);
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
-                    GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf"),
-                    tempFileManager);
+            String filename = GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 
@@ -289,60 +286,52 @@ public class RearrangePagesPDFController {
         MultipartFile pdfFile = request.getFileInput();
         String pageOrder = request.getPageNumbers();
         String sortType = request.getCustomMode();
-        try {
-            // Load the input PDF with proper resource management
-            try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
-
-                // Split the page order string into an array of page numbers or range of numbers
-                String[] pageOrderArr = pageOrder != null ? pageOrder.split(",") : new String[0];
-                int totalPages = document.getNumberOfPages();
-                List<Integer> newPageOrder;
-                if (sortType != null
-                        && !sortType.isEmpty()
-                        && !"custom".equals(sortType.toLowerCase(Locale.ROOT))) {
-                    newPageOrder = processSortTypes(sortType, totalPages, pageOrder);
-                } else {
-                    GeneralUtils.requireValidPageSelection(pageOrder, totalPages);
-                    newPageOrder = GeneralUtils.parsePageList(pageOrderArr, totalPages, false);
-                }
-                log.debug(
-                        "Rearranging {} pages into {} output pages",
-                        totalPages,
-                        newPageOrder.size());
-
-                // Snapshot desired pages before mutating the tree; clone repeats (e.g. DUPLICATE)
-                // so each slot is a distinct node, not one PDPage under multiple /Kids.
-                List<PDPage> newPages = new ArrayList<>(newPageOrder.size());
-                Set<Integer> seenIndices = new HashSet<>();
-                for (Integer idx : newPageOrder) {
-                    PDPage page = document.getPage(idx);
-                    if (!seenIndices.add(idx)) {
-                        // Duplicate index: distinct page node sharing content/resources.
-                        COSDictionary clonedDict = new COSDictionary();
-                        clonedDict.addAll(page.getCOSObject());
-                        page = new PDPage(clonedDict);
-                    }
-                    newPages.add(page);
-                }
-
-                // Rearrange in-place on the source document rather than copying pages into a
-                // freshly-created PDDocument. Copying pages across documents triggers a PDFBox
-                // 3.0.7 compressed-save regression (PDFBOX-6203, fixed for 3.0.8) where shared
-                // resource objects (fonts, etc.) imported from the source can be silently
-                // dropped from the output, producing pages with "font not found" errors.
-                PDPageTree pages = document.getPages();
-                for (int i = totalPages - 1; i >= 0; i--) {
-                    pages.remove(i);
-                }
-                for (PDPage page : newPages) {
-                    pages.add(page);
-                }
-
-                return WebResponseUtils.pdfDocToWebResponse(
-                        document,
-                        GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf"),
-                        tempFileManager);
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(pdfFile));
+            // Split the page order string into an array of page numbers or range of numbers
+            String[] pageOrderArr = pageOrder != null ? pageOrder.split(",") : new String[0];
+            int totalPages = document.getNumberOfPages();
+            List<Integer> newPageOrder;
+            if (sortType != null
+                    && !sortType.isEmpty()
+                    && !"custom".equals(sortType.toLowerCase(Locale.ROOT))) {
+                newPageOrder = processSortTypes(sortType, totalPages, pageOrder);
+            } else {
+                GeneralUtils.requireValidPageSelection(pageOrder, totalPages);
+                newPageOrder = GeneralUtils.parsePageList(pageOrderArr, totalPages, false);
             }
+            log.debug("Rearranging {} pages into {} output pages", totalPages, newPageOrder.size());
+
+            // Snapshot desired pages before mutating the tree; clone repeats (e.g. DUPLICATE)
+            // so each slot is a distinct node, not one PDPage under multiple /Kids.
+            List<PDPage> newPages = new ArrayList<>(newPageOrder.size());
+            Set<Integer> seenIndices = new HashSet<>();
+            for (Integer idx : newPageOrder) {
+                PDPage page = document.getPage(idx);
+                if (!seenIndices.add(idx)) {
+                    // Duplicate index: distinct page node sharing content/resources.
+                    COSDictionary clonedDict = new COSDictionary();
+                    clonedDict.addAll(page.getCOSObject());
+                    page = new PDPage(clonedDict);
+                }
+                newPages.add(page);
+            }
+
+            // Rearrange in-place on the source document rather than copying pages into a
+            // freshly-created PDDocument. Copying pages across documents triggers a PDFBox
+            // 3.0.7 compressed-save regression (PDFBOX-6203, fixed for 3.0.8) where shared
+            // resource objects (fonts, etc.) imported from the source can be silently
+            // dropped from the output, producing pages with "font not found" errors.
+            PDPageTree pages = document.getPages();
+            for (int i = totalPages - 1; i >= 0; i--) {
+                pages.remove(i);
+            }
+            for (PDPage page : newPages) {
+                pages.add(page);
+            }
+
+            String filename = GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         } catch (IOException e) {
             ExceptionUtils.logException("document rearrangement", e);
             throw e;

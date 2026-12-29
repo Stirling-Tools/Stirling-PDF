@@ -52,6 +52,7 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
@@ -127,10 +128,11 @@ public class AutoRotateController {
                     "must be one of auto, text, osd");
         }
 
-        try (PDDocument document = pdfDocumentFactory.load(request)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(request));
             if (request.getPageRotations() != null && !request.getPageRotations().isEmpty()) {
                 applyExplicitRotations(document, request.getPageRotations());
-                return pdfResponse(document, request);
+                return scope.transfer(pdfResponse(document, request));
             }
 
             AutoRotateAnalysisResult analysis = analyse(document, mode, request);
@@ -144,7 +146,7 @@ public class AutoRotateController {
                             Math.floorMod(page.getRotation() + pageResult.getCorrection(), 360));
                 }
             }
-            return pdfResponse(document, request);
+            return scope.transfer(pdfResponse(document, request));
         }
     }
 
@@ -409,13 +411,12 @@ public class AutoRotateController {
                 .build();
     }
 
-    private ResponseEntity<?> pdfResponse(PDDocument document, AutoRotatePdfRequest request)
-            throws IOException {
+    private ResponseEntity<?> pdfResponse(PDDocument document, AutoRotatePdfRequest request) {
         String originalName =
                 request.getFileInput() != null
                         ? request.getFileInput().getOriginalFilename()
                         : "document.pdf";
-        return WebResponseUtils.pdfDocToWebResponse(
-                document, GeneralUtils.generateFilename(originalName, ".pdf"), tempFileManager);
+        return WebResponseUtils.streamingPdfToWebResponse(
+                document, GeneralUtils.generateFilename(originalName, ".pdf"));
     }
 }

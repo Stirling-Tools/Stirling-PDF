@@ -8,6 +8,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,6 +24,9 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
 import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
@@ -390,5 +394,60 @@ class SplitPDFControllerTest {
         assertThat(widgetCountOnPage(outputs.get(0), 1)).isEqualTo(1);
         assertThat(widgetCountOnPage(outputs.get(1), 0)).isEqualTo(1);
         assertThat(widgetCountOnPage(outputs.get(1), 1)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Should preserve bookmarks in split outputs when source PDF has outlines")
+    void shouldPreserveBookmarksWhenSplitting() throws Exception {
+        byte[] pdfBytes;
+        try (PDDocument doc = new PDDocument();
+                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            for (int i = 0; i < 4; i++) {
+                doc.addPage(new PDPage(PDRectangle.A4));
+            }
+            PDDocumentOutline outline = new PDDocumentOutline();
+            PDOutlineItem ch1 = new PDOutlineItem();
+            ch1.setTitle("Chapter 1");
+            PDPageFitDestination d1 = new PDPageFitDestination();
+            d1.setPage(doc.getPage(0));
+            ch1.setDestination(d1);
+            outline.addLast(ch1);
+
+            PDOutlineItem ch2 = new PDOutlineItem();
+            ch2.setTitle("Chapter 2");
+            PDPageFitDestination d2 = new PDPageFitDestination();
+            d2.setPage(doc.getPage(2));
+            ch2.setDestination(d2);
+            outline.addLast(ch2);
+
+            doc.getDocumentCatalog().setDocumentOutline(outline);
+            doc.save(baos);
+            pdfBytes = baos.toByteArray();
+        }
+
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "bookmarked.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPagesRequest request = new SplitPagesRequest();
+        request.setFileInput(file);
+        request.setPageNumbers("2");
+
+        ResponseEntity<Resource> response = controller.splitPdf(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<byte[]> outputs = unzip(response.getBody());
+        assertThat(outputs).hasSize(2);
+        assertThat(pageCountsOf(outputs)).containsExactly(2, 2);
+
+        try (PDDocument part1 = Loader.loadPDF(outputs.get(0));
+                PDDocument part2 = Loader.loadPDF(outputs.get(1))) {
+            assertThat(part1.getDocumentCatalog().getDocumentOutline()).isNotNull();
+            assertThat(part1.getDocumentCatalog().getDocumentOutline().getFirstChild().getTitle())
+                    .isEqualTo("Chapter 1");
+            assertThat(part2.getDocumentCatalog().getDocumentOutline()).isNotNull();
+            assertThat(part2.getDocumentCatalog().getDocumentOutline().getFirstChild().getTitle())
+                    .isEqualTo("Chapter 2");
+        }
     }
 }

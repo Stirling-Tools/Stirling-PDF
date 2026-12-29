@@ -52,10 +52,11 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ApplicationContextProvider;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -64,7 +65,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class ScannerEffectController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
     private static final int MAX_IMAGE_WIDTH = 8192;
     private static final int MAX_IMAGE_HEIGHT = 8192;
     private static final long MAX_IMAGE_PIXELS = 16_777_216; // 4096x4096
@@ -581,11 +581,14 @@ public class ScannerEffectController {
         Path processingInput;
 
         try {
-            Path originalInput = Files.createTempFile("scanner_effect_input_", ".pdf");
-            tempFiles.add(originalInput);
-            file.transferTo(originalInput.toFile());
-
-            processingInput = originalInput;
+            if (file instanceof FileBackedMultipartFile backed) {
+                processingInput = backed.getPath();
+            } else {
+                Path originalInput = Files.createTempFile("scanner_effect_input_", ".pdf");
+                tempFiles.add(originalInput);
+                file.transferTo(originalInput.toFile());
+                processingInput = originalInput;
+            }
 
             if (!request.isAdvancedEnabled()) {
                 switch (request.getQuality()) {
@@ -631,11 +634,12 @@ public class ScannerEffectController {
                         maxSafeDpi);
             }
 
-            try (PDDocument document =
+            try (CloseableScope scope = new CloseableScope();
+                    PDDocument document =
                             sharedPdfBytes != null
                                     ? pdfDocumentFactory.load(sharedPdfBytes)
-                                    : pdfDocumentFactory.load(processingInput);
-                    PDDocument outputDocument = new PDDocument()) {
+                                    : pdfDocumentFactory.load(processingInput)) {
+                PDDocument outputDocument = scope.own(new PDDocument());
 
                 int totalPages = document.getNumberOfPages();
                 if (totalPages == 0) {
@@ -718,10 +722,10 @@ public class ScannerEffectController {
 
                     writeProcessedPagesToDocument(processedPages, outputDocument);
 
-                    return WebResponseUtils.pdfDocToWebResponse(
-                            outputDocument,
-                            GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"),
-                            tempFileManager);
+                    String filename =
+                            GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf");
+                    return scope.transfer(
+                            WebResponseUtils.streamingPdfToWebResponse(outputDocument, filename));
                 }
             }
         } finally {

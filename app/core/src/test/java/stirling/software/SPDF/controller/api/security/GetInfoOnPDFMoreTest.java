@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
@@ -44,7 +45,6 @@ import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.service.VeraPDFService;
 import stirling.software.common.model.api.PDFFile;
@@ -80,7 +80,7 @@ class GetInfoOnPDFMoreTest {
                 new MockMultipartFile("fileInput", "test.pdf", "application/pdf", bytes);
         PDFFile request = new PDFFile();
         request.setFileInput(mf);
-        when(pdfDocumentFactory.load(any(MultipartFile.class), eq(true)))
+        when(pdfDocumentFactory.load(any(File.class), eq(true)))
                 .thenAnswer(inv -> Loader.loadPDF(bytes));
         ResponseEntity<byte[]> resp = getInfoOnPDF.getPdfInfo(request);
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -287,7 +287,8 @@ class GetInfoOnPDFMoreTest {
         @Test
         @DisplayName("veraPDF failure is swallowed and a report is still produced")
         void veraPdfFailureSwallowed() throws Exception {
-            when(veraPDFService.validatePDF(any())).thenThrow(new RuntimeException("veraPDF boom"));
+            when(veraPDFService.validatePDF(any(java.io.File.class)))
+                    .thenThrow(new RuntimeException("veraPDF boom"));
             PDDocument doc = new PDDocument();
             doc.addPage(new PDPage(PDRectangle.A4));
             JsonNode json = run(doc);

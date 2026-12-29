@@ -217,24 +217,25 @@ class ToSinglePageControllerTest {
             when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(any(PDDocument.class)))
                     .thenAnswer(inv -> new PDDocument());
 
-            controller.pdfToSinglePage(request);
+            ResponseEntity<Resource> response = controller.pdfToSinglePage(request);
+            response.getBody().getContentAsByteArray();
 
             verify(pdfDocumentFactory).load(any(PDFFile.class));
             verify(pdfDocumentFactory).createNewDocumentBasedOnOldDocument(any(PDDocument.class));
-            // try-with-resources must close the loaded source document.
             verify(sourceSpy).close();
         }
 
         @Test
-        @DisplayName("A managed temp file is requested for the response body")
-        void requestsManagedTempFile() throws Exception {
+        @DisplayName("Streams output without creating a managed response temp file")
+        void streamsWithoutManagedTempFile() throws Exception {
             byte[] pdfBytes = createPdf(PDRectangle.A4);
             PDFFile request = requestFor("input.pdf", pdfBytes);
             setupFactory();
 
-            controller.pdfToSinglePage(request);
+            ResponseEntity<Resource> response = controller.pdfToSinglePage(request);
+            assertTrue(response.getBody().getContentAsByteArray().length > 0);
 
-            verify(tempFileManager).createManagedTempFile(".pdf");
+            verifyNoInteractions(tempFileManager);
         }
     }
 
@@ -308,17 +309,19 @@ class ToSinglePageControllerTest {
         }
 
         @Test
-        @DisplayName("IOException from temp file creation propagates")
-        void tempFileIOExceptionPropagates() throws Exception {
+        @DisplayName("IOException from createNewDocumentBasedOnOldDocument() closes source doc")
+        void createNewDocumentIOExceptionClosesSource() throws Exception {
             byte[] pdfBytes = createPdf(PDRectangle.A4);
             PDFFile request = requestFor("input.pdf", pdfBytes);
-            setupFactory();
-            when(tempFileManager.createManagedTempFile(anyString()))
+            PDDocument sourceSpy = spy(Loader.loadPDF(pdfBytes));
+            when(pdfDocumentFactory.load(any(PDFFile.class))).thenReturn(sourceSpy);
+            when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(any(PDDocument.class)))
                     .thenThrow(new IOException("disk full"));
 
             IOException ex =
                     assertThrows(IOException.class, () -> controller.pdfToSinglePage(request));
             assertEquals("disk full", ex.getMessage());
+            verify(sourceSpy).close();
         }
     }
 }

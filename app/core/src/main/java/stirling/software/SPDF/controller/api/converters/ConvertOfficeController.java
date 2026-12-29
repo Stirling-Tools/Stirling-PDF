@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -35,6 +34,7 @@ import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.OfficeDocumentSanitizer;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -107,9 +107,7 @@ public class ConvertOfficeController {
             }
             Files.write(inputPath, sanitized);
         } else {
-            try (InputStream in = inputFile.getInputStream()) {
-                Files.copy(in, inputPath, StandardCopyOption.REPLACE_EXISTING);
-            }
+            inputFile.transferTo(inputPath.toAbsolutePath().toFile());
         }
         try {
             officeToPdfService.convert(inputPath, outputPath);
@@ -159,7 +157,7 @@ public class ConvertOfficeController {
 
             tempOut = tempFileManager.createManagedTempFile(".pdf");
             try (PDDocument doc = pdfDocumentFactory.load(file)) {
-                doc.save(tempOut.getFile());
+                PdfIOUtils.save(doc, tempOut.getFile());
             }
             String filename =
                     GeneralUtils.generateFilename(inputFile.getOriginalFilename(), ".pdf");

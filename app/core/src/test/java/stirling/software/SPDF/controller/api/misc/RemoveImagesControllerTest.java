@@ -1,23 +1,18 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +33,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.ByteArrayResource;
@@ -50,44 +44,19 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("RemoveImagesController")
 class RemoveImagesControllerTest {
 
-    @TempDir Path tempDir;
-
     private CustomPDFDocumentFactory pdfDocumentFactory;
-    private TempFileManager tempFileManager;
     private RemoveImagesController controller;
 
-    // Holds the temp file backing the most recent createManagedTempFile call so tests can
-    // re-load the actually-saved (image-stripped) document from disk and assert on it.
-    private final List<File> savedTempFiles = new ArrayList<>();
-
     @BeforeEach
-    void setUp() throws IOException {
+    void setUp() {
         pdfDocumentFactory = mock(CustomPDFDocumentFactory.class);
-        tempFileManager = mock(TempFileManager.class);
-        controller = new RemoveImagesController(pdfDocumentFactory, tempFileManager);
-        savedTempFiles.clear();
-
-        lenient()
-                .when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile(tempDir, "out", inv.<String>getArgument(0))
-                                            .toFile();
-                            savedTempFiles.add(f);
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
+        controller = new RemoveImagesController(pdfDocumentFactory);
     }
 
     // ----- helpers -------------------------------------------------------------------------
@@ -162,10 +131,10 @@ class RemoveImagesControllerTest {
     }
 
     /** Counts every PDImageXObject reachable through page + nested form resources. */
-    private int countImagesInSavedOutput() throws IOException {
-        assertFalse(savedTempFiles.isEmpty(), "expected the controller to create a temp file");
-        File out = savedTempFiles.getLast();
-        try (PDDocument doc = Loader.loadPDF(out)) {
+    private int countImagesInResponse(ResponseEntity<Resource> response) throws IOException {
+        assertNotNull(response.getBody());
+        byte[] outputBytes = response.getBody().getContentAsByteArray();
+        try (PDDocument doc = Loader.loadPDF(outputBytes)) {
             int count = 0;
             for (PDPage page : doc.getPages()) {
                 count += countImagesInResources(page.getResources());
@@ -209,19 +178,11 @@ class RemoveImagesControllerTest {
             // sanity: the input genuinely had one image to remove
             assertEquals(1, countImagesInResources(loaded.getPage(0).getResources()));
 
-            ResponseEntity<Resource> response;
-            try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
-                web.when(
-                                () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
-                        .thenReturn(okResponse());
-                response = controller.removeImages(req);
-            }
+            ResponseEntity<Resource> response = controller.removeImages(req);
 
             assertNotNull(response);
             assertEquals(HttpStatus.OK, response.getStatusCode());
-            assertEquals(0, countImagesInSavedOutput(), "all images should have been removed");
+            assertEquals(0, countImagesInResponse(response), "all images should have been removed");
         }
 
         @Test
@@ -235,21 +196,14 @@ class RemoveImagesControllerTest {
             assertEquals(3, loaded.getNumberOfPages());
             when(pdfDocumentFactory.load(req)).thenReturn(loaded);
 
-            try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
-                web.when(
-                                () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
-                        .thenReturn(okResponse());
-                ResponseEntity<Resource> response = controller.removeImages(req);
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-            }
-
-            assertEquals(0, countImagesInSavedOutput());
-            // page count must be preserved
-            File out = savedTempFiles.getLast();
-            try (PDDocument result = Loader.loadPDF(out)) {
+            ResponseEntity<Resource> response = controller.removeImages(req);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            byte[] outBytes = response.getBody().getContentAsByteArray();
+            try (PDDocument result = Loader.loadPDF(outBytes)) {
                 assertEquals(3, result.getNumberOfPages());
+                for (PDPage page : result.getPages()) {
+                    assertEquals(0, countImagesInResources(page.getResources()));
+                }
             }
         }
 
@@ -266,16 +220,9 @@ class RemoveImagesControllerTest {
             // sanity: the nested image is present before removal
             assertEquals(1, countImagesInResources(loaded.getPage(0).getResources()));
 
-            try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
-                web.when(
-                                () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
-                        .thenReturn(okResponse());
-                controller.removeImages(req);
-            }
+            ResponseEntity<Resource> response = controller.removeImages(req);
 
-            assertEquals(0, countImagesInSavedOutput(), "nested form image should be removed");
+            assertEquals(0, countImagesInResponse(response), "nested form image should be removed");
         }
     }
 
@@ -295,17 +242,9 @@ class RemoveImagesControllerTest {
             PDDocument loaded = Loader.loadPDF(bytes);
             when(pdfDocumentFactory.load(req)).thenReturn(loaded);
 
-            try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
-                web.when(
-                                () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
-                        .thenReturn(okResponse());
-                ResponseEntity<Resource> response = controller.removeImages(req);
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-            }
-
-            assertEquals(0, countImagesInSavedOutput());
+            ResponseEntity<Resource> response = controller.removeImages(req);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            assertEquals(0, countImagesInResponse(response));
         }
 
         @Test
@@ -323,41 +262,25 @@ class RemoveImagesControllerTest {
             PDDocument loaded = Loader.loadPDF(bytes);
             when(pdfDocumentFactory.load(req)).thenReturn(loaded);
 
-            try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
-                web.when(
-                                () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
-                        .thenReturn(okResponse());
-                ResponseEntity<Resource> response = controller.removeImages(req);
-                assertEquals(HttpStatus.OK, response.getStatusCode());
-            }
-
-            assertEquals(0, countImagesInSavedOutput());
+            ResponseEntity<Resource> response = controller.removeImages(req);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            assertEquals(0, countImagesInResponse(response));
         }
 
         @Test
-        @DisplayName("creates exactly one managed temp file and saves into it")
-        void savesIntoManagedTempFile() throws IOException {
+        @DisplayName("streams output without creating a managed response temp file")
+        void streamsWithoutManagedTempFile() throws IOException {
             byte[] bytes = pdfWithImagesBytes(1);
             MockMultipartFile file = multipart("doc.pdf", bytes);
             PDFFile req = request(file);
 
             when(pdfDocumentFactory.load(req)).thenReturn(Loader.loadPDF(bytes));
 
-            try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
-                web.when(
-                                () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
-                        .thenReturn(okResponse());
-                controller.removeImages(req);
-            }
-
-            assertEquals(1, savedTempFiles.size());
-            File out = savedTempFiles.get(0);
-            assertTrue(out.exists());
-            assertTrue(out.length() > 0, "saved PDF must be non-empty");
+            ResponseEntity<Resource> response = controller.removeImages(req);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            assertTrue(
+                    response.getBody().getContentAsByteArray().length > 0,
+                    "streamed PDF must be non-empty");
         }
     }
 
@@ -379,16 +302,16 @@ class RemoveImagesControllerTest {
             try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
                 web.when(
                                 () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
+                                        WebResponseUtils.streamingPdfToWebResponse(
+                                                any(PDDocument.class), anyString()))
                         .thenReturn(okResponse());
 
                 controller.removeImages(req);
 
                 web.verify(
                         () ->
-                                WebResponseUtils.pdfFileToWebResponse(
-                                        any(TempFile.class),
+                                WebResponseUtils.streamingPdfToWebResponse(
+                                        any(PDDocument.class),
                                         org.mockito.ArgumentMatchers.eq("report.pdf")));
             }
         }
@@ -408,8 +331,8 @@ class RemoveImagesControllerTest {
             try (MockedStatic<WebResponseUtils> web = mockStatic(WebResponseUtils.class)) {
                 web.when(
                                 () ->
-                                        WebResponseUtils.pdfFileToWebResponse(
-                                                any(TempFile.class), anyString()))
+                                        WebResponseUtils.streamingPdfToWebResponse(
+                                                any(PDDocument.class), anyString()))
                         .thenReturn(okResponse());
 
                 ResponseEntity<Resource> response = controller.removeImages(req);
@@ -418,8 +341,8 @@ class RemoveImagesControllerTest {
                 // GeneralUtils.generateFilename handles null safely; just assert it was called
                 web.verify(
                         () ->
-                                WebResponseUtils.pdfFileToWebResponse(
-                                        any(TempFile.class), anyString()));
+                                WebResponseUtils.streamingPdfToWebResponse(
+                                        any(PDDocument.class), anyString()));
             }
         }
     }

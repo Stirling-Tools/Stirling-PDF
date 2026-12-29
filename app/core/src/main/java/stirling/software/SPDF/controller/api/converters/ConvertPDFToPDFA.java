@@ -69,6 +69,7 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.PdfMetadataService;
 import stirling.software.common.service.PdfaLevelAServiceInterface;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFile;
@@ -1074,7 +1075,7 @@ public class ConvertPDFToPDFA {
                 }
             }
 
-            doc.save(outputPath.toFile());
+            PdfIOUtils.save(doc, outputPath.toFile());
         }
     }
 
@@ -1662,7 +1663,7 @@ public class ConvertPDFToPDFA {
         Path inputPath = workingDir.resolve("input.pdf");
 
         try {
-            document.save(inputPath.toFile());
+            PdfIOUtils.save(document, inputPath.toFile());
             return convertWithOfficeConvert(inputPath, workingDir, profile);
         } finally {
             deleteQuietly(workingDir);

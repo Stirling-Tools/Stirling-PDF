@@ -40,29 +40,24 @@ import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
 
 import stirling.software.SPDF.model.api.misc.AddStampRequest;
-import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
-import stirling.software.common.util.TempFileManager;
-import stirling.software.common.util.TempFileRegistry;
 
 /**
  * End-to-end coverage for {@link StampController#addStamp} using real in-memory PDFs and a real
- * {@link CustomPDFDocumentFactory}/{@link TempFileManager}. Exercises the text and image stamping
- * paths, the 1-9 position grid, rotation, opacity, override coordinates, margins, colours and the
- * validation branches that the reflection-based {@code StampControllerTest} does not reach.
+ * {@link CustomPDFDocumentFactory}. Exercises the text and image stamping paths, the 1-9 position
+ * grid, rotation, opacity, override coordinates, margins, colours and the validation branches that
+ * the reflection-based {@code StampControllerTest} does not reach.
  */
 class StampControllerMoreTest {
 
     private CustomPDFDocumentFactory pdfDocumentFactory;
-    private TempFileManager tempFileManager;
     private StampController stampController;
 
     @BeforeEach
     void setUp() {
         pdfDocumentFactory = new CustomPDFDocumentFactory(mock(PdfMetadataService.class));
-        tempFileManager = new TempFileManager(new TempFileRegistry(), new ApplicationProperties());
-        stampController = new StampController(pdfDocumentFactory, tempFileManager);
+        stampController = new StampController(pdfDocumentFactory);
     }
 
     // ---- helpers ------------------------------------------------------------

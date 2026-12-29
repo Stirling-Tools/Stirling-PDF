@@ -51,11 +51,15 @@ import stirling.software.jpdfium.PdfMerge;
 import stirling.software.jpdfium.doc.Bookmark;
 import stirling.software.jpdfium.doc.PdfBookmarkEditor;
 import stirling.software.jpdfium.doc.PdfBookmarkEditor.BookmarkTree;
+import stirling.software.jpdfium.model.StorageOptions;
 
 @GeneralApi
 @Slf4j
 @RequiredArgsConstructor
 public class MergeController {
+    private static final StorageOptions FILE_STORAGE =
+            StorageOptions.builder().file().durable(false).build();
+
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
     public static final int ENTRIES_PER_TOC_PAGE = 32;
@@ -81,9 +85,7 @@ public class MergeController {
     private static MultipartFile[] reorderFilesByProvidedOrder(
             MultipartFile[] files, String fileOrder) {
         String[] desired =
-                stirling.software.common.util.RegexPatternUtils.getInstance()
-                        .getNewlineSplitPattern()
-                        .split(fileOrder);
+                RegexPatternUtils.getInstance().getNewlineSplitPattern().split(fileOrder);
 
         List<MultipartFile> remaining = new ArrayList<>(Arrays.asList(files));
         List<MultipartFile> ordered = new ArrayList<>(files.length);
@@ -263,10 +265,29 @@ public class MergeController {
             files = reorderFilesByProvidedOrder(files, fileOrder);
         } else {
             log.debug("Sorting files based on sortType: {}", request.getSortType());
+        }
+
+        // Fast streaming merge for standard PDFs without outlines, forms, TOC, or complex catalog
+        // structures: reads inputs once, streams compressed output directly with zero merge temp
+        // file. Falls back to JPDFium for images, bookmarks, forms, TOC, or damaged PDFs.
+        ResponseEntity<Resource> streamed =
+                tryStreamingMerge(
+                        files,
+                        fileOrder == null || fileOrder.isBlank() ? request.getSortType() : null,
+                        generateBookmarks,
+                        generateTocPage,
+                        removeCertSign);
+        if (streamed != null) {
+            return streamed;
+        }
+
+        if (fileOrder == null || fileOrder.isBlank()) {
             Arrays.sort(files, getSortComparator(request.getSortType()));
         }
 
-        try (TempFile mt = new TempFile(tempFileManager, ".pdf")) {
+        TempFile mergeTemp = null;
+        try {
+            mergeTemp = new TempFile(tempFileManager, ".pdf");
 
             List<Path> inputPaths = new ArrayList<>(files.length);
             List<Integer> invalidIndexes = new ArrayList<>();
@@ -280,10 +301,10 @@ public class MergeController {
                         tempFile = convertImageToPdf(multipartFile);
                     } catch (Exception e) {
                         ExceptionUtils.logException("image to PDF conversion for merge", e);
-                        tempFile = tempFileManager.convertMultipartFileToFile(multipartFile);
+                        tempFile = spoolUpload(multipartFile);
                     }
                 } else {
-                    tempFile = tempFileManager.convertMultipartFileToFile(multipartFile);
+                    tempFile = spoolUpload(multipartFile);
                 }
                 filesToDelete.add(tempFile);
                 inputPaths.add(tempFile.toPath());
@@ -321,7 +342,7 @@ public class MergeController {
                                 files,
                                 generateBookmarks,
                                 tocOffset,
-                                mt.getFile().toPath());
+                                mergeTemp.getFile().toPath());
             } catch (IOException e) {
                 ExceptionUtils.logException("PDF merge", e);
                 if (PdfErrorUtils.isCorruptedPdfError(e)) {
@@ -332,7 +353,7 @@ public class MergeController {
 
             boolean sigFlattenNeeded = false;
             if (removeCertSign) {
-                try (PdfDocument check = PdfDocument.open(mt.getFile().toPath())) {
+                try (PdfDocument check = PdfDocument.open(mergeTemp.getFile().toPath())) {
                     sigFlattenNeeded = !check.signatures().isEmpty();
                 } catch (Exception e) {
                     log.debug(
@@ -349,26 +370,17 @@ public class MergeController {
             }
 
             if (sigFlattenNeeded) {
-                outputTempFile = rewriteMerged(mt.getFile(), true, customInfo);
+                outputTempFile = rewriteMerged(mergeTemp.getFile(), true, customInfo);
             } else if (customInfoNeedsRewrite) {
                 try {
-                    outputTempFile = rewriteMerged(mt.getFile(), false, customInfo);
+                    outputTempFile = rewriteMerged(mergeTemp.getFile(), false, customInfo);
                 } catch (IOException | RuntimeException e) {
                     log.warn("Could not carry custom metadata into the merged PDF", e);
                 }
             }
             if (outputTempFile == null) {
-                outputTempFile = new TempFile(tempFileManager, ".pdf");
-                try {
-                    Files.copy(
-                            mt.getFile().toPath(),
-                            outputTempFile.getFile().toPath(),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                } catch (Exception e) {
-                    outputTempFile.close();
-                    outputTempFile = null;
-                    throw e;
-                }
+                outputTempFile = mergeTemp;
+                mergeTemp = null;
             }
         } catch (Exception ex) {
             if (outputTempFile != null) {
@@ -381,6 +393,9 @@ public class MergeController {
             }
             throw ex;
         } finally {
+            if (mergeTemp != null) {
+                mergeTemp.close();
+            }
             for (File file : filesToDelete) {
                 tempFileManager.deleteTempFile(file);
             }
@@ -392,6 +407,168 @@ public class MergeController {
         return WebResponseUtils.pdfFileToWebResponse(outputTempFile, mergedFileName);
     }
 
+    private ResponseEntity<Resource> tryStreamingMerge(
+            MultipartFile[] files,
+            String sortType,
+            boolean generateBookmarks,
+            boolean generateTocPage,
+            boolean removeCertSign)
+            throws IOException {
+        if (files.length == 0 || generateBookmarks || generateTocPage) {
+            return null;
+        }
+        for (MultipartFile file : files) {
+            if (file == null || file.isEmpty() || isImageFile(file)) {
+                return null;
+            }
+        }
+
+        try (CloseableScope scope = new CloseableScope()) {
+            List<LoadedMergeInput> loaded = new ArrayList<>(files.length);
+            boolean needDate =
+                    "byDateModified".equals(sortType) || "byDateCreated".equals(sortType);
+            boolean needTitle = "byPDFTitle".equals(sortType);
+
+            for (int i = 0; i < files.length; i++) {
+                MultipartFile mf = files[i];
+                PDDocument doc;
+                try {
+                    doc = scope.own(pdfDocumentFactory.load(mf, true));
+                } catch (IOException | RuntimeException e) {
+                    return null;
+                }
+                if (doc == null || !isEligibleForStreamingMerge(doc, removeCertSign)) {
+                    return null;
+                }
+                long dateTime = needDate ? extractPdfDateTime(doc) : 0L;
+                String title = needTitle ? extractPdfTitle(doc) : null;
+                Map<String, String> customInfo = PdfMetadataService.readCustomInfo(doc);
+                loaded.add(new LoadedMergeInput(mf, doc, i, dateTime, title, customInfo));
+            }
+
+            if (sortType != null) {
+                sortLoadedInputs(loaded, sortType);
+            }
+
+            List<Map<String, String>> allCustomInfo =
+                    loaded.stream().map(LoadedMergeInput::customInfo).toList();
+            Map<String, String> agreedCustomInfo =
+                    PdfMetadataService.agreedCustomInfo(allCustomInfo);
+
+            PDDocument mergedDoc = scope.own(pdfDocumentFactory.createNewDocument());
+            if (mergedDoc == null) {
+                return null;
+            }
+            float maxVersion = 1.5f;
+            for (LoadedMergeInput input : loaded) {
+                maxVersion = Math.max(maxVersion, input.doc().getVersion());
+                for (PDPage page : input.doc().getPages()) {
+                    PdfIOUtils.materializeInheritedPageAttributes(page);
+                    mergedDoc.addPage(page);
+                }
+            }
+            mergedDoc.setVersion(maxVersion);
+            if (!agreedCustomInfo.isEmpty()) {
+                PdfMetadataService.replaceCustomInfo(mergedDoc, agreedCustomInfo);
+            }
+
+            String firstFilename = loaded.getFirst().file().getOriginalFilename();
+            String mergedFileName = GeneralUtils.generateFilename(firstFilename, "_merged.pdf");
+
+            return WebResponseUtils.streamingCompressedPdfToWebResponse(
+                    mergedDoc, mergedFileName, scope.releaseExcluding(mergedDoc));
+        }
+    }
+
+    private static boolean isEligibleForStreamingMerge(PDDocument doc, boolean removeCertSign) {
+        if (!PdfIOUtils.isEligibleForFastPageTransfer(doc)) {
+            return false;
+        }
+        if (removeCertSign && !doc.getSignatureDictionaries().isEmpty()) {
+            return false;
+        }
+        return true;
+    }
+
+    private static void sortLoadedInputs(List<LoadedMergeInput> loaded, String sortType) {
+        switch (sortType) {
+            case "byFileName" ->
+                    loaded.sort(
+                            Comparator.comparing(
+                                    in -> {
+                                        String n = in.file().getOriginalFilename();
+                                        return n == null ? "" : n;
+                                    },
+                                    String.CASE_INSENSITIVE_ORDER));
+            case "byDateModified", "byDateCreated" ->
+                    loaded.sort((a, b) -> Long.compare(b.dateTime(), a.dateTime()));
+            case "byPDFTitle" ->
+                    loaded.sort(
+                            Comparator.comparing(
+                                    LoadedMergeInput::title,
+                                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+            default -> {
+                // orderProvided or unknown: preserve order
+            }
+        }
+    }
+
+    private static String extractPdfTitle(PDDocument doc) {
+        PDDocumentInformation info = doc.getDocumentInformation();
+        return info != null ? info.getTitle() : null;
+    }
+
+    private long extractPdfDateTime(PDDocument doc) {
+        PDDocumentInformation info = doc.getDocumentInformation();
+        if (info != null) {
+            if (info.getModificationDate() != null) {
+                return info.getModificationDate().getTimeInMillis();
+            }
+            if (info.getCreationDate() != null) {
+                return info.getCreationDate().getTimeInMillis();
+            }
+        }
+        PDMetadata metadata = doc.getDocumentCatalog().getMetadata();
+        if (metadata != null) {
+            try {
+                XMPMetadata xmp = XmpUtils.parse(metadata, true);
+                XMPBasicSchema basic = xmp.getXMPBasicSchema();
+                if (basic != null) {
+                    if (basic.getModifyDate() != null) {
+                        return basic.getModifyDate().getTimeInMillis();
+                    }
+                    if (basic.getCreateDate() != null) {
+                        return basic.getCreateDate().getTimeInMillis();
+                    }
+                }
+            } catch (Exception e) {
+                log.debug(
+                        "Unable to read XMP metadata dates from uploaded file: {}", e.getMessage());
+            }
+        }
+        return 0L;
+    }
+
+    private record LoadedMergeInput(
+            MultipartFile file,
+            PDDocument doc,
+            int originalIndex,
+            long dateTime,
+            String title,
+            Map<String, String> customInfo) {}
+
+    private File spoolUpload(MultipartFile multipartFile) throws IOException {
+        TempFile spooled = tempFileManager.createManagedTempFile(".pdf");
+        try {
+            // transferTo moves the container's spooled upload instead of copying it again.
+            multipartFile.transferTo(spooled.getFile().getAbsoluteFile());
+            return spooled.getFile();
+        } catch (IOException | RuntimeException e) {
+            tempFileManager.deleteTempFile(spooled.getFile());
+            throw e;
+        }
+    }
+
     private TempFile rewriteMerged(
             File merged, boolean flattenSignatures, Map<String, String> customInfo)
             throws IOException {
@@ -401,7 +578,7 @@ public class MergeController {
                 flattenSignatureFields(mergedDocument);
             }
             PdfMetadataService.replaceCustomInfo(mergedDocument, customInfo);
-            mergedDocument.save(output.getFile());
+            PdfIOUtils.save(mergedDocument, output.getFile());
         } catch (IOException | RuntimeException e) {
             output.close();
             throw e;
@@ -646,7 +823,6 @@ public class MergeController {
             return new int[0];
         }
 
-        List<PdfDocument> docs = new ArrayList<>(inputPaths.size());
         int[] pageCounts = new int[inputPaths.size()];
         int[] pageOffsets = new int[inputPaths.size()];
         List<List<Bookmark>> sourceBookmarks = new ArrayList<>(inputPaths.size());
@@ -654,11 +830,11 @@ public class MergeController {
         try {
             for (int i = 0; i < inputPaths.size(); i++) {
                 Path p = inputPaths.get(i);
-                PdfDocument doc = PdfDocument.open(p);
-                docs.add(doc);
-                pageCounts[i] = doc.pageCount();
-                pageOffsets[i] = runningOffset;
-                sourceBookmarks.add(doc.bookmarks());
+                try (PdfDocument doc = PdfDocument.open(p)) {
+                    pageCounts[i] = doc.pageCount();
+                    pageOffsets[i] = runningOffset;
+                    sourceBookmarks.add(doc.bookmarks());
+                }
                 runningOffset += pageCounts[i];
             }
 
@@ -666,24 +842,29 @@ public class MergeController {
                     buildCombinedBookmarkTree(
                             files, pageOffsets, tocOffset, sourceBookmarks, generateToc);
 
-            try (PdfDocument merged = PdfMerge.merge(docs)) {
-                if (combinedTree.entries().isEmpty()) {
-                    merged.save(outputPath);
-                } else {
-                    PdfBookmarkEditor.setBookmarks(merged, combinedTree, outputPath);
-                }
+            if (combinedTree.entries().isEmpty()) {
+                PdfMerge.mergeFilesToFile(inputPaths, outputPath, FILE_STORAGE);
+            } else {
+                mergeWithBookmarks(inputPaths, combinedTree, outputPath);
             }
         } catch (RuntimeException e) {
             throw new IOException("JPDFium merge failed", e);
-        } finally {
-            for (PdfDocument doc : docs) {
-                try {
-                    doc.close();
-                } catch (Exception ignored) {
-                }
-            }
         }
         return pageCounts;
+    }
+
+    /**
+     * {@code mergeFilesToFile} deliberately never merges outlines, so merge to an intermediate file
+     * and apply the combined tree as a separate step.
+     */
+    private void mergeWithBookmarks(List<Path> inputPaths, BookmarkTree tree, Path outputPath)
+            throws IOException {
+        try (TempFile mergedPdf = new TempFile(tempFileManager, ".pdf")) {
+            PdfMerge.mergeFilesToFile(inputPaths, mergedPdf.getPath(), FILE_STORAGE);
+            try (PdfDocument merged = PdfDocument.open(mergedPdf.getPath())) {
+                PdfBookmarkEditor.setBookmarks(merged, tree, outputPath);
+            }
+        }
     }
 
     private BookmarkTree buildCombinedBookmarkTree(

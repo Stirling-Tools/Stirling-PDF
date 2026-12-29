@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -31,9 +32,9 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.RegexPatternUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.common.util.propertyeditor.StringToMapPropertyEditor;
 
@@ -43,7 +44,6 @@ import stirling.software.common.util.propertyeditor.StringToMapPropertyEditor;
 public class MetadataController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     private String checkUndefined(String entry) {
         // Check if the string is "undefined"
@@ -112,10 +112,10 @@ public class MetadataController {
         // Extract additional custom parameters
         Map<String, String> allRequestParams = request.getAllRequestParams();
         if (allRequestParams == null) {
-            allRequestParams = new java.util.HashMap<String, String>();
+            allRequestParams = new HashMap<>();
         }
-        // Load the PDF file into a PDDocument with proper resource management
-        try (PDDocument document = pdfDocumentFactory.load(pdfFile, true)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(pdfFile, true));
 
             // Get the document information from the PDF
             PDDocumentInformation info = document.getDocumentInformation();
@@ -210,12 +210,11 @@ public class MetadataController {
             }
 
             document.setDocumentInformation(info);
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
+            String filename =
                     GeneralUtils.removeExtension(
                                     Filenames.toSimpleFileName(pdfFile.getOriginalFilename()))
-                            + ".pdf",
-                    tempFileManager);
+                            + ".pdf";
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 }

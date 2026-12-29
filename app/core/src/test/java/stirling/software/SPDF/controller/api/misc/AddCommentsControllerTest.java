@@ -3,15 +3,10 @@ package stirling.software.SPDF.controller.api.misc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,7 +22,6 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.Resource;
@@ -42,8 +36,6 @@ import stirling.software.SPDF.model.api.misc.AddCommentsRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfAnnotationService;
 import stirling.software.common.util.PdfTextLocator;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -51,9 +43,7 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(MockitoExtension.class)
 class AddCommentsControllerTest {
 
-    @TempDir Path tempDir;
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
 
     private PdfAnnotationService pdfAnnotationService;
     private PdfTextLocator pdfTextLocator;
@@ -61,29 +51,13 @@ class AddCommentsControllerTest {
     private AddCommentsController controller;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         pdfAnnotationService = new PdfAnnotationService();
         pdfTextLocator = new PdfTextLocator();
         objectMapper = JsonMapper.builder().build();
         controller =
                 new AddCommentsController(
-                        pdfDocumentFactory,
-                        tempFileManager,
-                        pdfAnnotationService,
-                        pdfTextLocator,
-                        objectMapper);
-
-        lenient()
-                .when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File file =
-                                    Files.createTempFile(tempDir, "addcomments", ".pdf").toFile();
-                            TempFile tf = org.mockito.Mockito.mock(TempFile.class);
-                            lenient().when(tf.getPath()).thenReturn(file.toPath());
-                            lenient().when(tf.getFile()).thenReturn(file);
-                            return tf;
-                        });
+                        pdfDocumentFactory, pdfAnnotationService, pdfTextLocator, objectMapper);
     }
 
     @Test

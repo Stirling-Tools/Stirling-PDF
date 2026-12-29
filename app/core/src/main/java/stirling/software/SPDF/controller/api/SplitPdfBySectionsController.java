@@ -1,11 +1,8 @@
 package stirling.software.SPDF.controller.api;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.*;
 import java.util.stream.IntStream;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import org.apache.pdfbox.multipdf.LayerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -38,10 +35,10 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.WebResponseUtils;
 
 @GeneralApi
@@ -53,7 +50,6 @@ public class SplitPdfBySectionsController {
     private static final int MAX_OUTPUT_PAGES = 100_000;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -76,7 +72,8 @@ public class SplitPdfBySectionsController {
                         .map(SplitTypes::valueOf)
                         .orElse(SplitTypes.SPLIT_ALL);
 
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(file));
             Set<Integer> pagesToSplit =
                     getPagesToSplit(pageNumbers, splitMode, sourceDocument.getNumberOfPages());
 
@@ -93,93 +90,90 @@ public class SplitPdfBySectionsController {
             String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
 
             if (merge) {
-                try (PDDocument mergedDoc =
-                        pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
-                    LayerUtility layerUtility = new LayerUtility(mergedDoc);
-                    for (int pageIndex = 0;
-                            pageIndex < sourceDocument.getNumberOfPages();
-                            pageIndex++) {
-                        if (pagesToSplit.contains(pageIndex)) {
-                            addSplitPageToTarget(
-                                    sourceDocument,
-                                    pageIndex,
-                                    mergedDoc,
-                                    layerUtility,
-                                    horiz,
-                                    verti);
-                        } else {
-                            addPageToTarget(sourceDocument, pageIndex, mergedDoc, layerUtility);
-                        }
+                PDDocument mergedDoc =
+                        scope.own(
+                                pdfDocumentFactory.createNewDocumentBasedOnOldDocument(
+                                        sourceDocument));
+                LayerUtility layerUtility = new LayerUtility(mergedDoc);
+                for (int pageIndex = 0;
+                        pageIndex < sourceDocument.getNumberOfPages();
+                        pageIndex++) {
+                    if (pagesToSplit.contains(pageIndex)) {
+                        addSplitPageToTarget(
+                                sourceDocument, pageIndex, mergedDoc, layerUtility, horiz, verti);
+                    } else {
+                        addPageToTarget(sourceDocument, pageIndex, mergedDoc, layerUtility);
                     }
-                    return WebResponseUtils.pdfDocToWebResponse(
-                            mergedDoc, filename + ".pdf", tempFileManager);
                 }
+                return WebResponseUtils.streamingPdfToWebResponse(
+                        mergedDoc, filename + ".pdf", null, scope.releaseExcluding(mergedDoc));
             } else {
-                TempFile zipTempFile = tempFileManager.createManagedTempFile(".zip");
-                try {
-                    try (ZipOutputStream zipOut =
-                            new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
-                        for (int pageIndex = 0;
-                                pageIndex < sourceDocument.getNumberOfPages();
-                                pageIndex++) {
-                            int pageNum = pageIndex + 1;
-                            if (pagesToSplit.contains(pageIndex)) {
-                                for (int i = 0; i < horiz; i++) {
-                                    for (int j = 0; j < verti; j++) {
+                return WebResponseUtils.streamingFileToWebResponse(
+                        filename + "_split.zip",
+                        MediaType.APPLICATION_OCTET_STREAM,
+                        out -> {
+                            try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+                                for (int pageIndex = 0;
+                                        pageIndex < sourceDocument.getNumberOfPages();
+                                        pageIndex++) {
+                                    int pageNum = pageIndex + 1;
+                                    if (pagesToSplit.contains(pageIndex)) {
+                                        for (int i = 0; i < horiz; i++) {
+                                            for (int j = 0; j < verti; j++) {
+                                                try (PDDocument subDoc =
+                                                        pdfDocumentFactory.createNewDocument()) {
+                                                    LayerUtility subLayerUtility =
+                                                            new LayerUtility(subDoc);
+                                                    addSingleSectionToTarget(
+                                                            sourceDocument,
+                                                            pageIndex,
+                                                            subDoc,
+                                                            subLayerUtility,
+                                                            i,
+                                                            j,
+                                                            horiz,
+                                                            verti);
+                                                    int sectionNum = i * verti + j + 1;
+                                                    String entryName =
+                                                            filename
+                                                                    + "_"
+                                                                    + pageNum
+                                                                    + "_"
+                                                                    + sectionNum
+                                                                    + ".pdf";
+                                                    zipOut.writeCompressedPdf(entryName, subDoc);
+                                                } catch (IOException e) {
+                                                    log.error(
+                                                            "Error creating section {} for"
+                                                                    + " page {}",
+                                                            (i * verti + j + 1),
+                                                            pageNum,
+                                                            e);
+                                                    throw e;
+                                                }
+                                            }
+                                        }
+                                    } else {
                                         try (PDDocument subDoc =
                                                 pdfDocumentFactory.createNewDocument()) {
                                             LayerUtility subLayerUtility = new LayerUtility(subDoc);
-                                            addSingleSectionToTarget(
+                                            addPageToTarget(
                                                     sourceDocument,
                                                     pageIndex,
                                                     subDoc,
-                                                    subLayerUtility,
-                                                    i,
-                                                    j,
-                                                    horiz,
-                                                    verti);
-                                            int sectionNum = i * verti + j + 1;
-                                            String entryName =
-                                                    filename
-                                                            + "_"
-                                                            + pageNum
-                                                            + "_"
-                                                            + sectionNum
-                                                            + ".pdf";
-                                            saveDocToZip(subDoc, zipOut, entryName);
+                                                    subLayerUtility);
+                                            String entryName = filename + "_" + pageNum + "_1.pdf";
+                                            zipOut.writeCompressedPdf(entryName, subDoc);
                                         } catch (IOException e) {
                                             log.error(
-                                                    "Error creating section {} for page {}",
-                                                    (i * verti + j + 1),
-                                                    pageNum,
-                                                    e);
+                                                    "Error processing unsplit page {}", pageNum, e);
                                             throw e;
                                         }
                                     }
                                 }
-                            } else {
-                                try (PDDocument subDoc = pdfDocumentFactory.createNewDocument()) {
-                                    LayerUtility subLayerUtility = new LayerUtility(subDoc);
-                                    addPageToTarget(
-                                            sourceDocument, pageIndex, subDoc, subLayerUtility);
-                                    String entryName = filename + "_" + pageNum + "_1.pdf";
-                                    saveDocToZip(subDoc, zipOut, entryName);
-                                } catch (IOException e) {
-                                    log.error("Error processing unsplit page {}", pageNum, e);
-                                    throw e;
-                                }
                             }
-                        }
-                    } catch (IOException e) {
-                        log.error("Error creating ZIP file with split PDF sections", e);
-                        throw e;
-                    }
-                    return WebResponseUtils.zipFileToWebResponse(
-                            zipTempFile, filename + "_split.zip");
-                } catch (Exception ex) {
-                    zipTempFile.close();
-                    throw ex;
-                }
+                        },
+                        scope.release());
             }
         } catch (Exception e) {
             log.error("Error splitting PDF file: {}", file.getOriginalFilename(), e);
@@ -287,14 +281,6 @@ public class SplitPdfBySectionsController {
                     e);
             throw e;
         }
-    }
-
-    private void saveDocToZip(PDDocument doc, ZipOutputStream zipOut, String entryName)
-            throws IOException {
-        ZipEntry entry = new ZipEntry(entryName);
-        zipOut.putNextEntry(entry);
-        doc.save(zipOut);
-        zipOut.closeEntry();
     }
 
     // Based on the mode, get the pages that need to be split and return the pages set

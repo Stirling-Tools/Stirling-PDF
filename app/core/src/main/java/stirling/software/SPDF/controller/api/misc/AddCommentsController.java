@@ -30,11 +30,10 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfAnnotationService;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfTextLocator;
 import stirling.software.common.util.PdfTextLocator.MatchedBox;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 import tools.jackson.core.JacksonException;
@@ -64,7 +63,6 @@ public class AddCommentsController {
     private static final float ANCHOR_ICON_SIZE = 20f;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
     private final PdfAnnotationService pdfAnnotationService;
     private final PdfTextLocator pdfTextLocator;
     private final ObjectMapper objectMapper;
@@ -104,19 +102,13 @@ public class AddCommentsController {
                     HttpStatus.BAD_REQUEST, "comments must be a JSON array of CommentSpec objects");
         }
 
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             List<StickyNoteSpec> specs = resolveSpecs(document, dtos);
             pdfAnnotationService.addStickyNotes(document, specs);
 
-            TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-            try {
-                document.save(tempOut.getFile());
-            } catch (IOException e) {
-                tempOut.close();
-                throw e;
-            }
-            return WebResponseUtils.pdfFileToWebResponse(
-                    tempOut, GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"));
+            String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 

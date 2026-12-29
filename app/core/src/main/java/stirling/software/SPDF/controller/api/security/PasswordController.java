@@ -1,7 +1,6 @@
 package stirling.software.SPDF.controller.api.security;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 
@@ -39,8 +38,10 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.model.tool.ToolIOCase;
 import stirling.software.common.model.tool.ToolIOWhen;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
@@ -106,10 +107,12 @@ public class PasswordController {
                     request.getSourcePassword() == null ? password : request.getSourcePassword();
             if (credential == null) credential = "";
         }
-        try (PDDocument document =
-                request.isRemoveAll()
-                        ? pdfDocumentFactory.load(fileInput, credential, true)
-                        : pdfDocumentFactory.load(fileInput, credential)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document =
+                    scope.own(
+                            request.isRemoveAll()
+                                    ? pdfDocumentFactory.load(fileInput, credential, true)
+                                    : pdfDocumentFactory.load(fileInput, credential));
             if (request.isRemoveAll()) {
                 PdfSessionPermissions.requireOwner(
                         document, applicationProperties.getSecurity().isHonorOwnerPasswords());
@@ -137,10 +140,9 @@ public class PasswordController {
                     }
                 }
             }
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
-                    GeneralUtils.generateFilename(fileInput.getOriginalFilename(), ".pdf"),
-                    tempFileManager);
+            String filename =
+                    GeneralUtils.generateFilename(fileInput.getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         } catch (IOException e) {
             // Handle password errors specifically
             if (ExceptionUtils.isPasswordError(e)) {
@@ -246,11 +248,15 @@ public class PasswordController {
             throws IOException {
         boolean explicitProtection =
                 request.getSourcePassword() != null || request.isPreserveExisting();
-        try (PDDocument document =
-                pdfDocumentFactory.load(
-                        request.getFileInput(),
-                        request.getSourcePassword() == null ? "" : request.getSourcePassword(),
-                        true)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document =
+                    scope.own(
+                            pdfDocumentFactory.load(
+                                    request.getFileInput(),
+                                    request.getSourcePassword() == null
+                                            ? ""
+                                            : request.getSourcePassword(),
+                                    true));
             if (explicitProtection || document.isEncrypted()) {
                 PdfSessionPermissions.requireOwner(
                         document, applicationProperties.getSecurity().isHonorOwnerPasswords());
@@ -268,11 +274,11 @@ public class PasswordController {
                     }
                     PdfPermissionSecurityHandler.changePermissions(
                             document, credential, permissions);
-                    return WebResponseUtils.pdfDocToWebResponse(
-                            document,
+                    String filename =
                             GeneralUtils.generateFilename(
-                                    request.getFileInput().getOriginalFilename(), ".pdf"),
-                            tempFileManager);
+                                    request.getFileInput().getOriginalFilename(), ".pdf");
+                    return scope.transfer(
+                            WebResponseUtils.streamingPdfToWebResponse(document, filename));
                 }
                 String reader = request.getPassword() == null ? "" : request.getPassword();
                 if (!PdfPasswordRoles.isOpeningPassword(document, reader)) {
@@ -286,11 +292,12 @@ public class PasswordController {
                 request.setPassword(reader);
                 request.setKeyLength(document.getEncryption().getLength());
             }
-            return applyProtection(document, request, permissions, explicitProtection);
+            return applyProtection(scope, document, request, permissions, explicitProtection);
         }
     }
 
     private ResponseEntity<Resource> applyProtection(
+            CloseableScope documentScope,
             PDDocument document,
             AddPasswordRequest request,
             AccessPermission permissions,
@@ -327,25 +334,22 @@ public class PasswordController {
         String filename =
                 GeneralUtils.generateFilename(request.getFileInput().getOriginalFilename(), ".pdf");
         if (!validate || permissions.isOwnerPermission()) {
-            return WebResponseUtils.pdfDocToWebResponse(document, filename, tempFileManager);
+            return documentScope.transfer(
+                    WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
-        var output = tempFileManager.createManagedTempFile(".pdf");
-        try {
-            document.save(output.getFile());
+        try (CloseableScope outputScope = new CloseableScope()) {
+            var output = outputScope.own(tempFileManager.createManagedTempFile(".pdf"));
+            PdfIOUtils.save(document, output.getFile());
             // PDF password encoding/truncation can collapse distinct credentials into the same
             // role.
-            try (var stream = Files.newInputStream(output.getPath());
-                    var result = pdfDocumentFactory.load(stream, reader, true)) {
+            try (var result = pdfDocumentFactory.load(output.getFile(), reader, true)) {
                 if (PdfSessionPermissions.isOwnerAuthenticated(result)) {
                     throw new ResponseStatusException(
                             HttpStatus.BAD_REQUEST,
                             "The opening and permissions passwords must remain distinct after PDF encoding");
                 }
             }
-            return WebResponseUtils.pdfFileToWebResponse(output, filename);
-        } catch (IOException | RuntimeException e) {
-            output.close();
-            throw e;
+            return outputScope.transfer(WebResponseUtils.pdfFileToWebResponse(output, filename));
         }
     }
 
@@ -372,8 +376,11 @@ public class PasswordController {
     public ResponseEntity<Resource> prepare(
             @ModelAttribute PDFPasswordRequest request, @RequestParam String endpoint)
             throws IOException {
-        try (PDDocument document =
-                pdfDocumentFactory.load(request.getFileInput(), request.getPassword(), true)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document =
+                    scope.own(
+                            pdfDocumentFactory.load(
+                                    request.getFileInput(), request.getPassword(), true));
             PdfSessionPermissions.requireOperation(
                     document,
                     endpoint,
@@ -384,8 +391,9 @@ public class PasswordController {
                             .getMicrosoft()
                             .rightsManagementEnabled());
             document.setAllSecurityToBeRemoved(true);
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document, request.getFileInput().getOriginalFilename(), tempFileManager);
+            return scope.transfer(
+                    WebResponseUtils.streamingPdfToWebResponse(
+                            document, request.getFileInput().getOriginalFilename()));
         }
     }
 
@@ -414,10 +422,10 @@ public class PasswordController {
             sourceRevision = source.getEncryption().getRevision();
         }
 
-        TempFile output = tempFileManager.createManagedTempFile(".pdf");
-        boolean transferred = false;
-        try (TempFile input = new TempFile(tempFileManager, ".pdf");
+        try (CloseableScope scope = new CloseableScope();
+                TempFile input = new TempFile(tempFileManager, ".pdf");
                 TempFile source = new TempFile(tempFileManager, ".pdf")) {
+            TempFile output = scope.own(tempFileManager.createManagedTempFile(".pdf"));
             fileInput.transferTo(input.getFile());
             sourceFile.transferTo(source.getFile());
             try {
@@ -426,21 +434,16 @@ public class PasswordController {
             } catch (JPDFiumException e) {
                 throw new IOException("Unable to restore PDF protection", e);
             }
-            try (var stream = Files.newInputStream(output.getPath());
-                    PDDocument protectedDocument =
-                            pdfDocumentFactory.load(stream, password, true)) {
+            try (PDDocument protectedDocument =
+                    pdfDocumentFactory.load(output.getFile(), password, true)) {
                 if (!protectedDocument.isEncrypted()
                         || protectedDocument.getEncryption().getPermissions() != sourcePermissions
                         || protectedDocument.getEncryption().getLength() != sourceKeyLength
                         || protectedDocument.getEncryption().getRevision() != sourceRevision)
                     throw new IOException("Output protection verification failed");
             }
-            var response =
-                    WebResponseUtils.pdfFileToWebResponse(output, fileInput.getOriginalFilename());
-            transferred = true;
-            return response;
-        } finally {
-            if (!transferred) output.close();
+            return scope.transfer(
+                    WebResponseUtils.pdfFileToWebResponse(output, fileInput.getOriginalFilename()));
         }
     }
 }

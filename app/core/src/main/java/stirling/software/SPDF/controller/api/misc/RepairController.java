@@ -34,6 +34,7 @@ import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.ProcessExecutor.ProcessExecutorResult;
 import stirling.software.common.util.TempFile;
@@ -154,7 +155,7 @@ public class RepairController {
 
     private boolean repairWithPdfBox(Path input, Path output) throws IOException {
         try (var document = pdfDocumentFactory.load(input.toFile())) {
-            document.save(output.toFile());
+            PdfIOUtils.save(document, output.toFile());
             return true;
         } catch (ExceptionUtils.PdfPasswordException e) {
             // A locked file is not a damaged one, and no later step can open it either.

@@ -2,14 +2,9 @@ package stirling.software.SPDF.controller.api.misc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -24,7 +19,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -43,8 +37,6 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.SPDF.model.api.misc.AddPageNumbersRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 
 @ExtendWith(MockitoExtension.class)
 class PageNumbersControllerTest {
@@ -52,27 +44,8 @@ class PageNumbersControllerTest {
     @TempDir Path tempDir;
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
 
     @InjectMocks private PageNumbersController controller;
-
-    @BeforeEach
-    void setUp() throws Exception {
-        // Each managed temp file is backed by a real on-disk file so document.save() works
-        // and WebResponseUtils can stat/stream it.
-        lenient()
-                .when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile("pgnum-test", inv.<String>getArgument(0))
-                                            .toFile();
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
-    }
 
     // ---- helpers ----------------------------------------------------------
 
@@ -204,8 +177,6 @@ class PageNumbersControllerTest {
             try (PDDocument out = Loader.loadPDF(drainBody(response))) {
                 assertThat(out.getNumberOfPages()).isEqualTo(5);
             }
-            // The loaded document is closed by the try-with-resources in the controller.
-            verify(tempFileManager).createManagedTempFile(".pdf");
         }
 
         @Test

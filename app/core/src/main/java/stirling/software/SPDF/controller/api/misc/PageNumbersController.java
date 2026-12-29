@@ -32,12 +32,11 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfAccessibleText;
 import stirling.software.common.util.PdfAccessibleText.Face;
 import stirling.software.common.util.PdfAccessibleText.Pagination;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -45,7 +44,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class PageNumbersController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             value = "/add-page-numbers",
@@ -86,7 +84,8 @@ public class PageNumbersController {
             }
         }
 
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             float marginFactor =
                     switch (customMargin == null ? "" : customMargin.toLowerCase(Locale.ROOT)) {
                         case "small" -> 0.02f;
@@ -238,16 +237,10 @@ public class PageNumbersController {
                 pageNumber++;
             }
 
-            TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-            try {
-                document.save(tempOut.getFile());
-            } catch (IOException e) {
-                tempOut.close();
-                throw e;
-            }
-
-            return WebResponseUtils.pdfFileToWebResponse(
-                    tempOut, GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"));
+            String outputFilename =
+                    GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf");
+            return scope.transfer(
+                    WebResponseUtils.streamingPdfToWebResponse(document, outputFilename));
         }
     }
 }

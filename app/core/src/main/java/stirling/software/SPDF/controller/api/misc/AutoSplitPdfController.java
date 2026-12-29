@@ -3,19 +3,13 @@ package stirling.software.SPDF.controller.api.misc;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.pdfwriter.compress.CompressParameters;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
@@ -46,12 +40,12 @@ import stirling.software.common.model.tool.ToolArity;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.ImageMemoryLimit;
 import stirling.software.common.util.LimitedPDFRenderer;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
+import stirling.software.common.util.StreamingZipWriter;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -90,7 +84,6 @@ public class AutoSplitPdfController {
     }
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
     private final ApplicationProperties applicationProperties;
 
     /**
@@ -296,10 +289,9 @@ public class AutoSplitPdfController {
                 file.getSize(),
                 duplexMode);
 
-        List<PDDocument> splitDocuments = new ArrayList<>();
-        TempFile outputTempFile = new TempFile(tempFileManager, ".zip");
-        try (InputStream in = file.getInputStream();
-                PDDocument document = pdfDocumentFactory.load(in)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            List<PDDocument> splitDocuments = new ArrayList<>();
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             int totalPages = document.getNumberOfPages();
             log.info("PDF loaded, totalPages={}", totalPages);
 
@@ -334,13 +326,13 @@ public class AutoSplitPdfController {
                 }
 
                 if (isValidQrCode && page != 0) {
-                    splitDocuments.add(new PDDocument());
+                    splitDocuments.add(scope.own(new PDDocument()));
                 }
 
                 if (!splitDocuments.isEmpty() && !isValidQrCode) {
                     splitDocuments.getLast().addPage(document.getPage(page));
                 } else if (page == 0) {
-                    PDDocument firstDocument = new PDDocument();
+                    PDDocument firstDocument = scope.own(new PDDocument());
                     firstDocument.addPage(document.getPage(page));
                     splitDocuments.add(firstDocument);
                 }
@@ -357,34 +349,22 @@ public class AutoSplitPdfController {
                     GeneralUtils.removeExtension(
                             Filenames.toSimpleFileName(file.getOriginalFilename()));
 
-            // Stream split documents directly into zip — avoids holding all PDFs in memory
-            try (OutputStream fileOut = Files.newOutputStream(outputTempFile.getPath());
-                    ZipOutputStream zipOut = new ZipOutputStream(fileOut)) {
-                for (int i = 0; i < splitDocuments.size(); i++) {
-                    String fileName = filename + "_" + (i + 1) + ".pdf";
-                    zipOut.putNextEntry(new ZipEntry(fileName));
-                    // NO_COMPRESSION: split docs are built by addPage()-ing pages copied from the
-                    // source document. PDFBox 3.0.7's compressed writer (PDFBOX-6203) drops shared
-                    // resources imported across documents, corrupting fonts. Revert once on 3.0.8.
-                    splitDocuments.get(i).save(zipOut, CompressParameters.NO_COMPRESSION);
-                    zipOut.closeEntry();
-                }
-            }
-
-            return WebResponseUtils.zipFileToWebResponse(outputTempFile, filename + ".zip");
+            return WebResponseUtils.streamingFileToWebResponse(
+                    filename + ".zip",
+                    MediaType.APPLICATION_OCTET_STREAM,
+                    out -> {
+                        try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+                            for (int i = 0; i < splitDocuments.size(); i++) {
+                                zipOut.writeCompressedPdf(
+                                        filename + "_" + (i + 1) + ".pdf", splitDocuments.get(i));
+                            }
+                        }
+                    },
+                    scope.release());
 
         } catch (Exception e) {
-            outputTempFile.close();
             log.error("Error in auto split", e);
             throw e;
-        } finally {
-            for (PDDocument splitDoc : splitDocuments) {
-                try {
-                    splitDoc.close();
-                } catch (IOException e) {
-                    log.error("Error closing split PDDocument", e);
-                }
-            }
         }
     }
 }

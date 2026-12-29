@@ -50,7 +50,9 @@ import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.CbrUtils;
 import stirling.software.common.util.CbzUtils;
 import stirling.software.common.util.CheckProgramInstall;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfToCbrUtils;
 import stirling.software.common.util.PdfToCbzUtils;
@@ -121,18 +123,50 @@ public class ConvertImgPDFController {
                         : new String[] {"all"};
         ;
         try {
-            // Load the input PDF
-            byte[] newPdfBytes = rearrangePdfPages(file, pageOrderArr);
-
             ImageType colorTypeResult = ImageType.RGB;
             if ("greyscale".equals(colorType) || "grayscale".equals(colorType)) {
                 colorTypeResult = ImageType.GRAY;
             } else if ("blackwhite".equals(colorType)) {
                 colorTypeResult = ImageType.BINARY;
             }
-            // returns bytes for image
             boolean singleImage = "single".equals(singleOrMultiple);
             String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
+
+            // Fast streaming path for real HTTP uploads (FileBackedMultipartFile) on multi-page
+            // non-WebP requests: skips PDF re-serialization and streams the ZIP directly.
+            if (file instanceof FileBackedMultipartFile
+                    && !singleImage
+                    && !"webp".equalsIgnoreCase(imageFormat)) {
+                try (CloseableScope scope = new CloseableScope()) {
+                    PDDocument document = scope.own(pdfDocumentFactory.load(file, true));
+                    int totalPages = document.getNumberOfPages();
+                    GeneralUtils.requireValidPageSelection(
+                            String.join(",", pageOrderArr), totalPages);
+                    List<Integer> pageOrder =
+                            GeneralUtils.parsePageList(pageOrderArr, totalPages, false);
+                    PdfUtils.validateConvertFromPdf(document, dpi);
+
+                    final ImageType finalColor = colorTypeResult;
+                    final String formatUpper = imageFormat.toUpperCase(Locale.ROOT);
+                    return WebResponseUtils.streamingFileToWebResponse(
+                            filename + ".zip",
+                            MediaType.APPLICATION_OCTET_STREAM,
+                            out ->
+                                    PdfUtils.streamImagesToZip(
+                                            document,
+                                            pageOrder,
+                                            formatUpper,
+                                            finalColor,
+                                            dpi,
+                                            filename,
+                                            includeAnnotations,
+                                            out),
+                            scope.release());
+                }
+            }
+
+            // Load the input PDF
+            byte[] newPdfBytes = rearrangePdfPages(file, pageOrderArr);
 
             result =
                     PdfUtils.convertFromPdf(
@@ -439,33 +473,45 @@ public class ConvertImgPDFController {
      */
     private byte[] rearrangePdfPages(MultipartFile pdfFile, String[] pageOrderArr)
             throws IOException {
-        // Load the input PDF
-        try (PDDocument document = pdfDocumentFactory.load(pdfFile);
-                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+        try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
             int totalPages = document.getNumberOfPages();
             GeneralUtils.requireValidPageSelection(String.join(",", pageOrderArr), totalPages);
             List<Integer> newPageOrder =
                     GeneralUtils.parsePageList(pageOrderArr, totalPages, false);
 
-            // Create a new list to hold the pages in the new order
+            // Skip full re-serialization when the requested page order matches the source document.
+            if (isIdentityPageOrder(newPageOrder, totalPages)) {
+                return pdfFile.getBytes();
+            }
+
             List<PDPage> newPages = new ArrayList<>();
             for (int pageIndex : newPageOrder) {
                 newPages.add(document.getPage(pageIndex));
             }
 
-            // Remove all the pages from the original document
             for (int i = document.getNumberOfPages() - 1; i >= 0; i--) {
                 document.removePage(i);
             }
 
-            // Add the pages in the new order
             for (PDPage page : newPages) {
                 document.addPage(page);
             }
 
-            // Convert PDDocument to byte array
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
             document.save(baos);
             return baos.toByteArray();
         }
+    }
+
+    private static boolean isIdentityPageOrder(List<Integer> order, int totalPages) {
+        if (order.size() != totalPages) {
+            return false;
+        }
+        for (int i = 0; i < totalPages; i++) {
+            if (order.get(i) != i) {
+                return false;
+            }
+        }
+        return true;
     }
 }

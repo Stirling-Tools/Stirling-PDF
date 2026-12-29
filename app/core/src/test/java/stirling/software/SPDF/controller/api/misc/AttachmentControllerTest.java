@@ -116,10 +116,8 @@ class AttachmentControllerTest {
             mockedWebResponseUtils
                     .when(
                             () ->
-                                    WebResponseUtils.pdfDocToWebResponse(
-                                            any(PDDocument.class),
-                                            anyString(),
-                                            any(TempFileManager.class)))
+                                    WebResponseUtils.streamingPdfToWebResponse(
+                                            any(PDDocument.class), anyString()))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> response = attachmentController.addAttachments(request);
@@ -148,10 +146,8 @@ class AttachmentControllerTest {
             mockedWebResponseUtils
                     .when(
                             () ->
-                                    WebResponseUtils.pdfDocToWebResponse(
-                                            any(PDDocument.class),
-                                            anyString(),
-                                            any(TempFileManager.class)))
+                                    WebResponseUtils.streamingPdfToWebResponse(
+                                            any(PDDocument.class), anyString()))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> response = attachmentController.addAttachments(request);

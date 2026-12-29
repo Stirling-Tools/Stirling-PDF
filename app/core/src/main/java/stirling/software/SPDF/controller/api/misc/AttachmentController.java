@@ -1,7 +1,6 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.SPDF.config.swagger.StandardPdfResponse;
 import stirling.software.SPDF.controller.api.converters.ConvertPDFToPDFA;
 import stirling.software.SPDF.model.api.misc.AddAttachmentRequest;
+import stirling.software.SPDF.model.api.misc.AttachmentInfo;
 import stirling.software.SPDF.model.api.misc.BatchAttachmentRequest;
 import stirling.software.SPDF.model.api.misc.DeleteAttachmentRequest;
 import stirling.software.SPDF.model.api.misc.ExtractAttachmentsRequest;
@@ -40,10 +40,9 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 import tools.jackson.databind.ObjectMapper;
@@ -61,8 +60,6 @@ public class AttachmentController {
     private final AttachmentServiceInterface pdfAttachmentService;
 
     private final ConvertPDFToPDFA convertPDFToPDFA;
-
-    private final TempFileManager tempFileManager;
 
     private final ObjectMapper objectMapper;
 
@@ -101,7 +98,8 @@ public class AttachmentController {
                 pdfaBytes = convertPDFToPDFA.convertPDDocumentToPDFA(document, "pdfa-3b");
             }
 
-            try (PDDocument pdfaDocument = org.apache.pdfbox.Loader.loadPDF(pdfaBytes)) {
+            try (CloseableScope scope = new CloseableScope()) {
+                PDDocument pdfaDocument = scope.own(Loader.loadPDF(pdfaBytes));
                 pdfAttachmentService.addAttachment(pdfaDocument, attachments);
 
                 convertPDFToPDFA.ensureEmbeddedFileCompliance(pdfaDocument);
@@ -109,19 +107,20 @@ public class AttachmentController {
                 ConvertPDFToPDFA.fixType1FontCharSet(pdfaDocument);
 
                 String outputFilename = baseFileName + ".pdf";
-                return WebResponseUtils.pdfDocToWebResponse(
-                        pdfaDocument, outputFilename, tempFileManager);
+                return scope.transfer(
+                        WebResponseUtils.streamingPdfToWebResponse(pdfaDocument, outputFilename));
             }
         } else {
-            try (PDDocument document = loadUnencrypted(request, false)) {
+            try (CloseableScope scope = new CloseableScope()) {
+                PDDocument document = scope.own(loadUnencrypted(request, false));
                 pdfAttachmentService.addAttachment(document, attachments);
-                return WebResponseUtils.pdfDocToWebResponse(
-                        document,
+                String filename =
                         GeneralUtils.generateFilename(
                                 Filenames.toSimpleFileName(
                                         sourceFileName(fileInput, request.getFileId())),
-                                ".pdf"),
-                        tempFileManager);
+                                ".pdf");
+                return scope.transfer(
+                        WebResponseUtils.streamingPdfToWebResponse(document, filename));
             }
         }
     }
@@ -213,14 +212,8 @@ public class AttachmentController {
                     Filenames.toSimpleFileName(
                             GeneralUtils.generateFilename(sourceName, "_attachments.zip"));
 
-            TempFile tempOut = tempFileManager.createManagedTempFile(".zip");
-            try {
-                Files.write(tempOut.getFile().toPath(), extracted.get());
-            } catch (IOException e) {
-                tempOut.close();
-                throw e;
-            }
-            return WebResponseUtils.zipFileToWebResponse(tempOut, outputName);
+            return WebResponseUtils.bytesToResourceResponse(
+                    extracted.get(), outputName, MediaType.APPLICATION_OCTET_STREAM);
         }
     }
 
@@ -232,12 +225,11 @@ public class AttachmentController {
     @Operation(
             summary = "List attachments in PDF",
             description = "This endpoint lists all embedded attachments in a PDF.")
-    public ResponseEntity<List<stirling.software.SPDF.model.api.misc.AttachmentInfo>>
-            listAttachments(@ModelAttribute ListAttachmentsRequest request) throws IOException {
+    public ResponseEntity<List<AttachmentInfo>> listAttachments(
+            @ModelAttribute ListAttachmentsRequest request) throws IOException {
         // Listing reads only names and sizes, so it needs no extraction permission.
         try (PDDocument document = pdfDocumentFactory.load(request, true)) {
-            List<stirling.software.SPDF.model.api.misc.AttachmentInfo> attachments =
-                    pdfAttachmentService.listAttachments(document);
+            List<AttachmentInfo> attachments = pdfAttachmentService.listAttachments(document);
 
             return ResponseEntity.ok(attachments);
         }
@@ -267,16 +259,16 @@ public class AttachmentController {
                     "error.newNameRequired", "New attachment name cannot be null or empty");
         }
 
-        try (PDDocument document = loadUnencrypted(request, false)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(loadUnencrypted(request, false));
             pdfAttachmentService.renameAttachment(document, attachmentName, newName);
 
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
+            String filename =
                     GeneralUtils.generateFilename(
                             Filenames.toSimpleFileName(
                                     sourceFileName(fileInput, request.getFileId())),
-                            ".pdf"),
-                    tempFileManager);
+                            ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 
@@ -299,16 +291,16 @@ public class AttachmentController {
                     "error.attachmentNameRequired", "Attachment name cannot be null or empty");
         }
 
-        try (PDDocument document = loadUnencrypted(request, false)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(loadUnencrypted(request, false));
             pdfAttachmentService.deleteAttachment(document, attachmentName);
 
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
+            String filename =
                     GeneralUtils.generateFilename(
                             Filenames.toSimpleFileName(
                                     sourceFileName(fileInput, request.getFileId())),
-                            ".pdf"),
-                    tempFileManager);
+                            ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 
@@ -340,16 +332,8 @@ public class AttachmentController {
             }
 
             String simpleName = Filenames.toSimpleFileName(attachmentName);
-            TempFile tempOut = tempFileManager.createManagedTempFile(".bin");
-            try {
-                Files.write(tempOut.getFile().toPath(), extracted.get());
-            } catch (IOException e) {
-                tempOut.close();
-                throw e;
-            }
-
-            return WebResponseUtils.fileToWebResponse(
-                    tempOut, simpleName, MediaType.APPLICATION_OCTET_STREAM);
+            return WebResponseUtils.bytesToResourceResponse(
+                    extracted.get(), simpleName, MediaType.APPLICATION_OCTET_STREAM);
         }
     }
 
@@ -379,7 +363,8 @@ public class AttachmentController {
             opsData = objectMapper.readValue(opsJson, BatchOpsData.class);
         }
 
-        try (PDDocument document = loadUnencrypted(request, false)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(loadUnencrypted(request, false));
             if (opsData != null) {
                 if (opsData.getDeletions() != null) {
                     for (String delName : opsData.getDeletions()) {
@@ -424,21 +409,23 @@ public class AttachmentController {
 
             if (convertToPdfA3b) {
                 byte[] pdfaBytes = convertPDFToPDFA.convertPDDocumentToPDFA(document, "pdfa-3b");
-                try (PDDocument pdfaDocument = Loader.loadPDF(pdfaBytes)) {
+                try (CloseableScope pdfaScope = new CloseableScope()) {
+                    PDDocument pdfaDocument = pdfaScope.own(Loader.loadPDF(pdfaBytes));
                     convertPDFToPDFA.ensureEmbeddedFileCompliance(pdfaDocument);
                     ConvertPDFToPDFA.fixType1FontCharSet(pdfaDocument);
                     String outputFilename = baseFileName + ".pdf";
-                    return WebResponseUtils.pdfDocToWebResponse(
-                            pdfaDocument, outputFilename, tempFileManager);
+                    return pdfaScope.transfer(
+                            WebResponseUtils.streamingPdfToWebResponse(
+                                    pdfaDocument, outputFilename));
                 }
             } else {
-                return WebResponseUtils.pdfDocToWebResponse(
-                        document,
+                String filename =
                         GeneralUtils.generateFilename(
                                 Filenames.toSimpleFileName(
                                         sourceFileName(fileInput, request.getFileId())),
-                                ".pdf"),
-                        tempFileManager);
+                                ".pdf");
+                return scope.transfer(
+                        WebResponseUtils.streamingPdfToWebResponse(document, filename));
             }
         }
     }

@@ -118,7 +118,7 @@ class OfficeConvertIntegrationTest {
 
     @Test
     void htmlOutputRemainsAZipAndConvertsBack() throws Exception {
-        var controller = new ConvertPDFToHtml(tempFiles, office);
+        var controller = new ConvertPDFToHtml(office);
         PDFFile request = new PDFFile();
         request.setFileInput(uploadPdf());
         byte[] zip = body(controller.processPdfToHTML(request));

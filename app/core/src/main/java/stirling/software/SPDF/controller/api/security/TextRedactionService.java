@@ -25,6 +25,7 @@ import stirling.software.SPDF.model.PDFText;
 import stirling.software.SPDF.utils.text.TextFinderUtils;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.ExceptionUtils.ToolFailedException;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.jpdfium.PdfDocument;
 import stirling.software.jpdfium.exception.JPDFiumException;
 import stirling.software.jpdfium.redact.PdfRedactor;
@@ -156,7 +157,7 @@ class TextRedactionService {
             tempIn = File.createTempFile("jpdfium_redact_in_", ".pdf");
             tempOut = File.createTempFile("jpdfium_redact_out_", ".pdf");
 
-            document.save(tempIn);
+            PdfIOUtils.save(document, tempIn);
 
             RedactOptions options =
                     RedactOptions.builder()

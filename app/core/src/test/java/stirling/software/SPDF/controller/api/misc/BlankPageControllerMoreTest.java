@@ -4,17 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.awt.Color;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -43,13 +39,12 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.misc.RemoveBlankPagesRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ApplicationContextProvider;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 
 /**
  * Endpoint-level coverage for {@link BlankPageController#removeBlankPages} using real PDFs so the
@@ -61,34 +56,19 @@ import stirling.software.common.util.TempFileManager;
 class BlankPageControllerMoreTest {
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
 
     private BlankPageController controller;
 
     @BeforeEach
     void setUp() throws Exception {
-        controller = new BlankPageController(pdfDocumentFactory, tempFileManager);
-
-        when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile("blank_test", inv.<String>getArgument(0))
-                                            .toFile();
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
+        controller = new BlankPageController(pdfDocumentFactory);
 
         // load(MultipartFile) hands back a freshly loaded document from the upload bytes.
         lenient()
-                .when(
-                        pdfDocumentFactory.load(
-                                any(org.springframework.web.multipart.MultipartFile.class)))
+                .when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(
                         inv -> {
-                            org.springframework.web.multipart.MultipartFile mf = inv.getArgument(0);
+                            MultipartFile mf = inv.getArgument(0);
                             return Loader.loadPDF(mf.getBytes());
                         });
 

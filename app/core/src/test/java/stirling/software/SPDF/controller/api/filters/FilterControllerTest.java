@@ -72,7 +72,7 @@ class FilterControllerTest {
         request.setPageNumbers("all");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
 
         ResponseEntity<Resource> expectedResponse = streamingOk(new byte[] {1, 2, 3});
 
@@ -80,10 +80,7 @@ class FilterControllerTest {
                 MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
 
             pdfUtilsMock.when(() -> PdfUtils.hasText(mockDoc, "all", "hello")).thenReturn(true);
-            webMock.when(
-                            () ->
-                                    WebResponseUtils.pdfDocToWebResponse(
-                                            mockDoc, "test.pdf", tempFileManager))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> result = filterController.containsText(request);
@@ -101,7 +98,7 @@ class FilterControllerTest {
         request.setPageNumbers("all");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
 
         try (MockedStatic<PdfUtils> pdfUtilsMock = mockStatic(PdfUtils.class)) {
             pdfUtilsMock.when(() -> PdfUtils.hasText(mockDoc, "all", "missing")).thenReturn(false);
@@ -122,7 +119,7 @@ class FilterControllerTest {
         request.setPageNumbers("all");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
 
         ResponseEntity<Resource> expectedResponse = streamingOk(new byte[] {4, 5, 6});
 
@@ -130,10 +127,7 @@ class FilterControllerTest {
                 MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
 
             pdfUtilsMock.when(() -> PdfUtils.hasImages(mockDoc, "all")).thenReturn(true);
-            webMock.when(
-                            () ->
-                                    WebResponseUtils.pdfDocToWebResponse(
-                                            mockDoc, "test.pdf", tempFileManager))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> result = filterController.containsImage(request);
@@ -150,7 +144,7 @@ class FilterControllerTest {
         request.setPageNumbers("1");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
 
         try (MockedStatic<PdfUtils> pdfUtilsMock = mockStatic(PdfUtils.class)) {
             pdfUtilsMock.when(() -> PdfUtils.hasImages(mockDoc, "1")).thenReturn(false);
@@ -171,16 +165,16 @@ class FilterControllerTest {
         request.setComparator("Greater");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getNumberOfPages()).thenReturn(5);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageCount(request);
+            ResponseEntity<Resource> result = filterController.pageCount(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -194,10 +188,10 @@ class FilterControllerTest {
         request.setComparator("Greater");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getNumberOfPages()).thenReturn(5);
 
-        ResponseEntity<byte[]> result = filterController.pageCount(request);
+        ResponseEntity<Resource> result = filterController.pageCount(request);
 
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
     }
@@ -210,16 +204,16 @@ class FilterControllerTest {
         request.setComparator("Equal");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getNumberOfPages()).thenReturn(5);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageCount(request);
+            ResponseEntity<Resource> result = filterController.pageCount(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -233,16 +227,16 @@ class FilterControllerTest {
         request.setComparator("Less");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getNumberOfPages()).thenReturn(5);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageCount(request);
+            ResponseEntity<Resource> result = filterController.pageCount(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -256,7 +250,7 @@ class FilterControllerTest {
         request.setComparator("Invalid");
 
         PDDocument mockDoc = mock(PDDocument.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getNumberOfPages()).thenReturn(5);
 
         assertThrows(IllegalArgumentException.class, () -> filterController.pageCount(request));
@@ -273,20 +267,20 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getMediaBox()).thenReturn(PDRectangle.A4);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<PdfUtils> pdfUtilsMock = mockStatic(PdfUtils.class);
                 MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
 
             pdfUtilsMock.when(() -> PdfUtils.textToPageSize("A4")).thenReturn(PDRectangle.A4);
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageSize(request);
+            ResponseEntity<Resource> result = filterController.pageSize(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -301,14 +295,14 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getMediaBox()).thenReturn(PDRectangle.A5);
 
         try (MockedStatic<PdfUtils> pdfUtilsMock = mockStatic(PdfUtils.class)) {
             pdfUtilsMock.when(() -> PdfUtils.textToPageSize("A4")).thenReturn(PDRectangle.A4);
 
-            ResponseEntity<byte[]> result = filterController.pageSize(request);
+            ResponseEntity<Resource> result = filterController.pageSize(request);
 
             assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
         }
@@ -323,20 +317,20 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getMediaBox()).thenReturn(PDRectangle.A3);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<PdfUtils> pdfUtilsMock = mockStatic(PdfUtils.class);
                 MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
 
             pdfUtilsMock.when(() -> PdfUtils.textToPageSize("A4")).thenReturn(PDRectangle.A4);
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageSize(request);
+            ResponseEntity<Resource> result = filterController.pageSize(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -351,13 +345,13 @@ class FilterControllerTest {
         request.setFileSize(5L);
         request.setComparator("Greater");
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.fileSize(request);
+            ResponseEntity<Resource> result = filterController.fileSize(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -370,7 +364,7 @@ class FilterControllerTest {
         request.setFileSize(999999L);
         request.setComparator("Greater");
 
-        ResponseEntity<byte[]> result = filterController.fileSize(request);
+        ResponseEntity<Resource> result = filterController.fileSize(request);
 
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
     }
@@ -382,13 +376,13 @@ class FilterControllerTest {
         request.setFileSize(mockFile.getSize());
         request.setComparator("Equal");
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.fileSize(request);
+            ResponseEntity<Resource> result = filterController.fileSize(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -415,17 +409,17 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getRotation()).thenReturn(90);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageRotation(request);
+            ResponseEntity<Resource> result = filterController.pageRotation(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -440,11 +434,11 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getRotation()).thenReturn(0);
 
-        ResponseEntity<byte[]> result = filterController.pageRotation(request);
+        ResponseEntity<Resource> result = filterController.pageRotation(request);
 
         assertEquals(HttpStatus.NO_CONTENT, result.getStatusCode());
     }
@@ -458,17 +452,17 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getRotation()).thenReturn(90);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageRotation(request);
+            ResponseEntity<Resource> result = filterController.pageRotation(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -483,17 +477,17 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getRotation()).thenReturn(90);
 
-        ResponseEntity<byte[]> expectedResponse = ResponseEntity.ok(mockFile.getBytes());
+        ResponseEntity<Resource> expectedResponse = streamingOk(mockFile.getBytes());
 
         try (MockedStatic<WebResponseUtils> webMock = mockStatic(WebResponseUtils.class)) {
-            webMock.when(() -> WebResponseUtils.multiPartFileToWebResponse(mockFile))
+            webMock.when(() -> WebResponseUtils.multiPartFileToResourceResponse(mockFile))
                     .thenReturn(expectedResponse);
 
-            ResponseEntity<byte[]> result = filterController.pageRotation(request);
+            ResponseEntity<Resource> result = filterController.pageRotation(request);
 
             assertEquals(HttpStatus.OK, result.getStatusCode());
         }
@@ -508,7 +502,7 @@ class FilterControllerTest {
 
         PDDocument mockDoc = mock(PDDocument.class);
         PDPage mockPage = mock(PDPage.class);
-        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(mockFile, true)).thenReturn(mockDoc);
         when(mockDoc.getPage(0)).thenReturn(mockPage);
         when(mockPage.getRotation()).thenReturn(90);
 

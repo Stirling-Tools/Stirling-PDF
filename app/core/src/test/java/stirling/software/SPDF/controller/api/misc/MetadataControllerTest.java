@@ -34,7 +34,6 @@ import org.springframework.web.multipart.MultipartFile;
 import stirling.software.SPDF.model.api.misc.MetadataRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.TempFileRegistry;
 
 @ExtendWith(MockitoExtension.class)
@@ -447,9 +446,7 @@ class MetadataControllerTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
         ApplicationProperties properties = new ApplicationProperties();
         properties.getSystem().getTempFileManagement().setBaseTmpDir(responseDirectory.toString());
-        MetadataController controller =
-                new MetadataController(
-                        pdfDocumentFactory, new TempFileManager(registry, properties));
+        MetadataController controller = new MetadataController(pdfDocumentFactory);
         var response = controller.metadata(request);
         assertEquals(200, response.getStatusCode().value());
         assertEquals(MediaType.APPLICATION_PDF, response.getHeaders().getContentType());

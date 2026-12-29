@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -16,15 +15,12 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -49,15 +45,13 @@ import stirling.software.SPDF.model.api.HandleDataRequest;
 import stirling.software.common.service.PostHogService;
 import stirling.software.common.util.PipelineLimits;
 import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * Unit tests for {@link PipelineController#handleData}. The controller is exercised directly with a
- * real {@link ObjectMapper} for JSON parsing and mocked collaborators for the processor, analytics
- * and temp-file management. The {@link TempFileManager} is stubbed to hand out real on-disk temp
- * files so the {@code TempFile} wrapper and the stream-copy / zip paths run for real.
+ * real {@link ObjectMapper} for JSON parsing and mocked collaborators for the processor and
+ * analytics.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -67,13 +61,8 @@ class PipelineControllerGapTest {
 
     @Mock private PostHogService postHogService;
 
-    @Mock private TempFileManager tempFileManager;
-
     private ObjectMapper objectMapper;
     private PipelineController controller;
-
-    // Real temp files handed back by the mocked TempFileManager; cleaned up after each test.
-    private final List<Path> createdTempFiles = new ArrayList<>();
 
     private static final String VALID_JSON =
             "{\"name\":\"test-pipeline\",\"pipeline\":["
@@ -82,32 +71,7 @@ class PipelineControllerGapTest {
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();
-        controller =
-                new PipelineController(processor, objectMapper, postHogService, tempFileManager);
-    }
-
-    /**
-     * Stub the manager so every {@code new TempFile(manager, suffix)} the controller builds gets a
-     * real on-disk file. Only invoked by tests that actually exercise an output path, so tests that
-     * short-circuit can assert {@code verifyNoInteractions(tempFileManager)}.
-     */
-    private void stubTempFiles() throws IOException {
-        when(tempFileManager.createTempFile(anyString()))
-                .thenAnswer(
-                        invocation -> {
-                            String suffix = invocation.getArgument(0);
-                            Path p = Files.createTempFile("pipeline-gap-test-", suffix);
-                            createdTempFiles.add(p);
-                            return p.toFile();
-                        });
-    }
-
-    @AfterEach
-    void tearDown() throws IOException {
-        for (Path p : createdTempFiles) {
-            Files.deleteIfExists(p);
-        }
-        createdTempFiles.clear();
+        controller = new PipelineController(processor, objectMapper, postHogService);
     }
 
     private HandleDataRequest request(MultipartFile[] files, String json) {
@@ -148,7 +112,6 @@ class PipelineControllerGapTest {
             assertNull(response);
             verifyNoInteractions(processor);
             verifyNoInteractions(postHogService);
-            verifyNoInteractions(tempFileManager);
         }
 
         @Test
@@ -201,7 +164,6 @@ class PipelineControllerGapTest {
         @Test
         @DisplayName("returns the single file streamed through a temp file")
         void singleOutput_returnsFileResponse() throws Exception {
-            stubTempFiles();
             MultipartFile[] files = oneFile();
             List<Resource> inputFiles = List.of(namedResource("input.pdf", "in".getBytes()));
             when(processor.generateInputFiles(files)).thenReturn(inputFiles);
@@ -218,10 +180,7 @@ class PipelineControllerGapTest {
             assertEquals(HttpStatus.OK, response.getStatusCode());
             assertNotNull(response.getBody());
 
-            // The controller copied the single file into a ".out" temp file.
-            verify(tempFileManager).createTempFile(".out");
-
-            // The streamed body matches what the processor produced.
+            // The streamed body matches what the processor produced without creating a temp file.
             try (InputStream is = response.getBody().getInputStream()) {
                 assertEquals(
                         new String(outBytes, StandardCharsets.UTF_8),
@@ -232,7 +191,6 @@ class PipelineControllerGapTest {
         @Test
         @DisplayName("releases the step outputs once the response copy exists")
         void singleOutput_releasesStepOutputs() throws Exception {
-            stubTempFiles();
             MultipartFile[] files = oneFile();
             List<Resource> inputFiles = List.of(namedResource("input.pdf", "in".getBytes()));
             when(processor.generateInputFiles(files)).thenReturn(inputFiles);
@@ -243,7 +201,11 @@ class PipelineControllerGapTest {
             result.addTempFile(stepOutput);
             when(processor.runPipelineAgainstFiles(any(), any())).thenReturn(result);
 
-            assertNotNull(controller.handleData(request(files, VALID_JSON)));
+            ResponseEntity<Resource> response = controller.handleData(request(files, VALID_JSON));
+            assertNotNull(response);
+            try (InputStream is = response.getBody().getInputStream()) {
+                is.readAllBytes();
+            }
 
             verify(stepOutput).close();
             verify(processor).deleteInputFiles(inputFiles);
@@ -252,7 +214,6 @@ class PipelineControllerGapTest {
         @Test
         @DisplayName("captures analytics event with operations and file count")
         void singleOutput_capturesAnalytics() throws Exception {
-            stubTempFiles();
             MultipartFile[] files = oneFile();
             when(processor.generateInputFiles(files))
                     .thenReturn(List.of(namedResource("input.pdf", "in".getBytes())));
@@ -280,7 +241,6 @@ class PipelineControllerGapTest {
         @Test
         @DisplayName("zips multiple output files into output.zip")
         void multipleOutputs_returnsZipResponse() throws Exception {
-            stubTempFiles();
             MultipartFile[] files = oneFile();
             when(processor.generateInputFiles(files))
                     .thenReturn(List.of(namedResource("input.pdf", "in".getBytes())));
@@ -296,9 +256,7 @@ class PipelineControllerGapTest {
             assertNotNull(response);
             assertEquals(HttpStatus.OK, response.getStatusCode());
             assertNotNull(response.getBody());
-            verify(tempFileManager).createTempFile(".zip");
-
-            // Inspect zip contents: both entries present with their bytes.
+            // Inspect zip contents: both entries present with their bytes and no temp ZIP file.
             Map<String, String> entries = readZip(response.getBody());
             assertEquals(2, entries.size());
             assertEquals("alpha", entries.get("a.pdf"));
@@ -308,7 +266,6 @@ class PipelineControllerGapTest {
         @Test
         @DisplayName("duplicate filenames are de-duplicated within the zip")
         void multipleOutputs_duplicateNames_areDeduped() throws Exception {
-            stubTempFiles();
             MultipartFile[] files = oneFile();
             when(processor.generateInputFiles(files))
                     .thenReturn(List.of(namedResource("input.pdf", "in".getBytes())));
@@ -331,7 +288,6 @@ class PipelineControllerGapTest {
         @Test
         @DisplayName("a renamed duplicate skips a name another output already has")
         void multipleOutputs_renamedDuplicateSkipsTakenName() throws Exception {
-            stubTempFiles();
             MultipartFile[] files = oneFile();
             when(processor.generateInputFiles(files))
                     .thenReturn(List.of(namedResource("input.pdf", "in".getBytes())));
@@ -356,7 +312,6 @@ class PipelineControllerGapTest {
         @Test
         @DisplayName("a renamed duplicate stays in its folder")
         void multipleOutputs_duplicateInFolderKeepsFolder() throws Exception {
-            stubTempFiles();
             MultipartFile[] files = oneFile();
             when(processor.generateInputFiles(files))
                     .thenReturn(List.of(namedResource("input.pdf", "in".getBytes())));

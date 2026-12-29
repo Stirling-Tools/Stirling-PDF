@@ -7,9 +7,8 @@ import static org.mockito.Mockito.*;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
+import java.io.InputStream;
 
 import javax.imageio.ImageIO;
 
@@ -29,12 +28,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.misc.OverlayImageRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.SvgSanitizer;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,16 +41,15 @@ class OverlayImageControllerTest {
         return ResponseEntity.ok(new ByteArrayResource(bytes));
     }
 
-    private static byte[] drainBody(ResponseEntity<Resource> response) throws java.io.IOException {
-        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-        try (java.io.InputStream __in = response.getBody().getInputStream()) {
-            __in.transferTo(baos);
+    private static byte[] drainBody(ResponseEntity<Resource> response) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (InputStream in = response.getBody().getInputStream()) {
+            in.transferTo(baos);
         }
         return baos.toByteArray();
     }
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
     @Mock private SvgSanitizer svgSanitizer;
 
     @InjectMocks private OverlayImageController controller;
@@ -62,18 +59,6 @@ class OverlayImageControllerTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        lenient()
-                .when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile("test", inv.<String>getArgument(0))
-                                            .toFile();
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
         pdfFile =
                 new MockMultipartFile(
                         "fileInput",
@@ -108,7 +93,7 @@ class OverlayImageControllerTest {
         PDDocument mockDoc = new PDDocument();
         PDPage page = new PDPage(PDRectangle.A4);
         mockDoc.addPage(page);
-        when(pdfDocumentFactory.load(any(byte[].class))).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(mockDoc);
 
         try (MockedStatic<WebResponseUtils> mockedWebResponse =
                 mockStatic(WebResponseUtils.class)) {
@@ -116,8 +101,8 @@ class OverlayImageControllerTest {
             mockedWebResponse
                     .when(
                             () ->
-                                    WebResponseUtils.pdfFileToWebResponse(
-                                            any(TempFile.class), anyString()))
+                                    WebResponseUtils.streamingPdfToWebResponse(
+                                            any(PDDocument.class), anyString()))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> response = controller.overlayImage(request);
@@ -137,7 +122,8 @@ class OverlayImageControllerTest {
         request.setY(0);
         request.setEveryPage(false);
 
-        when(pdfDocumentFactory.load(any(byte[].class))).thenThrow(new IOException("bad PDF"));
+        when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenThrow(new IOException("bad PDF"));
 
         ResponseEntity<Resource> response = controller.overlayImage(request);
 
@@ -156,7 +142,7 @@ class OverlayImageControllerTest {
         PDDocument mockDoc = new PDDocument();
         mockDoc.addPage(new PDPage(PDRectangle.A4));
         mockDoc.addPage(new PDPage(PDRectangle.A4));
-        when(pdfDocumentFactory.load(any(byte[].class))).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(mockDoc);
 
         try (MockedStatic<WebResponseUtils> mockedWebResponse =
                 mockStatic(WebResponseUtils.class)) {
@@ -164,8 +150,8 @@ class OverlayImageControllerTest {
             mockedWebResponse
                     .when(
                             () ->
-                                    WebResponseUtils.pdfFileToWebResponse(
-                                            any(TempFile.class), anyString()))
+                                    WebResponseUtils.streamingPdfToWebResponse(
+                                            any(PDDocument.class), anyString()))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> response = controller.overlayImage(request);
@@ -187,7 +173,7 @@ class OverlayImageControllerTest {
 
         PDDocument mockDoc = new PDDocument();
         mockDoc.addPage(new PDPage(PDRectangle.A4));
-        when(pdfDocumentFactory.load(any(byte[].class))).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(mockDoc);
 
         try (MockedStatic<WebResponseUtils> mockedWebResponse =
                 mockStatic(WebResponseUtils.class)) {
@@ -195,8 +181,8 @@ class OverlayImageControllerTest {
             mockedWebResponse
                     .when(
                             () ->
-                                    WebResponseUtils.pdfFileToWebResponse(
-                                            any(TempFile.class), anyString()))
+                                    WebResponseUtils.streamingPdfToWebResponse(
+                                            any(PDDocument.class), anyString()))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> response = controller.overlayImage(request);
@@ -235,15 +221,15 @@ class OverlayImageControllerTest {
 
         PDDocument mockDoc = new PDDocument();
         mockDoc.addPage(new PDPage(PDRectangle.A4));
-        when(pdfDocumentFactory.load(any(byte[].class))).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(mockDoc);
 
         try (MockedStatic<WebResponseUtils> mockedWebResponse =
                 mockStatic(WebResponseUtils.class)) {
             mockedWebResponse
                     .when(
                             () ->
-                                    WebResponseUtils.pdfFileToWebResponse(
-                                            any(TempFile.class), anyString()))
+                                    WebResponseUtils.streamingPdfToWebResponse(
+                                            any(PDDocument.class), anyString()))
                     .thenReturn(streamingOk("result".getBytes()));
 
             controller.overlayImage(request);
@@ -264,7 +250,7 @@ class OverlayImageControllerTest {
 
         PDDocument mockDoc = new PDDocument();
         mockDoc.addPage(new PDPage(PDRectangle.A4));
-        when(pdfDocumentFactory.load(any(byte[].class))).thenReturn(mockDoc);
+        when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(mockDoc);
 
         try (MockedStatic<WebResponseUtils> mockedWebResponse =
                 mockStatic(WebResponseUtils.class)) {
@@ -272,8 +258,8 @@ class OverlayImageControllerTest {
             mockedWebResponse
                     .when(
                             () ->
-                                    WebResponseUtils.pdfFileToWebResponse(
-                                            any(TempFile.class), anyString()))
+                                    WebResponseUtils.streamingPdfToWebResponse(
+                                            any(PDDocument.class), anyString()))
                     .thenReturn(expectedResponse);
 
             // Should not throw - coordinates are passed to contentStream.drawImage

@@ -6,7 +6,6 @@ import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 
 import org.apache.pdfbox.Loader;
@@ -26,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
@@ -71,7 +71,7 @@ class ValidateSignatureControllerTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(pdfFile);
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(simplePdfBytes));
 
             ResponseEntity<List<SignatureValidationResult>> response =
@@ -96,7 +96,7 @@ class ValidateSignatureControllerTest {
             request.setFileInput(pdfFile);
             request.setCertFile(null);
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(simplePdfBytes));
 
             ResponseEntity<List<SignatureValidationResult>> response =
@@ -124,7 +124,7 @@ class ValidateSignatureControllerTest {
             request.setFileInput(pdfFile);
             request.setCertFile(emptyCert);
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(simplePdfBytes));
 
             ResponseEntity<List<SignatureValidationResult>> response =
@@ -172,7 +172,7 @@ class ValidateSignatureControllerTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(pdfFile);
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenThrow(new IOException("Cannot load PDF"));
 
             assertThrows(
@@ -202,7 +202,7 @@ class ValidateSignatureControllerTest {
             SignatureValidationRequest request = new SignatureValidationRequest();
             request.setFileInput(pdfFile);
 
-            when(pdfDocumentFactory.load(any(InputStream.class)))
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
                     .thenAnswer(inv -> Loader.loadPDF(multiPagePdf));
 
             ResponseEntity<List<SignatureValidationResult>> response =

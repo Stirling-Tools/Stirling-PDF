@@ -5,17 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.nio.file.Files;
 
 import javax.imageio.ImageIO;
 
@@ -43,8 +38,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.AddWatermarkRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 
 /**
  * Gap coverage for {@link WatermarkController}: the image watermark path, the convert-to-image
@@ -56,7 +49,6 @@ import stirling.software.common.util.TempFileManager;
 class WatermarkControllerMoreTest {
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
 
     private WatermarkController controller;
 
@@ -65,18 +57,7 @@ class WatermarkControllerMoreTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        controller = new WatermarkController(pdfDocumentFactory, tempFileManager);
-
-        when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile("wm", inv.<String>getArgument(0)).toFile();
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
+        controller = new WatermarkController(pdfDocumentFactory);
 
         try (PDDocument doc = new PDDocument();
                 ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
@@ -131,7 +112,7 @@ class WatermarkControllerMoreTest {
 
             assertEquals(HttpStatus.OK, response.getStatusCode());
             assertNotNull(response.getBody());
-            assertTrue(response.getBody().contentLength() > 0);
+            assertTrue(response.getBody().getInputStream().readAllBytes().length > 0);
         }
 
         @Test
@@ -169,7 +150,7 @@ class WatermarkControllerMoreTest {
 
             assertEquals(HttpStatus.OK, response.getStatusCode());
             assertNotNull(response.getBody());
-            assertTrue(response.getBody().contentLength() > 0);
+            assertTrue(response.getBody().getInputStream().readAllBytes().length > 0);
         }
     }
 
@@ -228,7 +209,7 @@ class WatermarkControllerMoreTest {
             ResponseEntity<Resource> response = controller.addWatermark(request);
 
             assertEquals(HttpStatus.OK, response.getStatusCode());
-            assertTrue(response.getBody().contentLength() > 0);
+            assertTrue(response.getBody().getInputStream().readAllBytes().length > 0);
         }
 
         @Test

@@ -27,10 +27,9 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -39,7 +38,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class DecompressPdfController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             value = "/decompress-pdf",
@@ -54,22 +52,15 @@ public class DecompressPdfController {
 
         MultipartFile file = request.getFileInput();
 
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             // Process all objects in document
             processAllObjects(document);
 
-            // Save with explicit no compression to a temp file
-            TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-            try {
-                document.save(tempOut.getFile(), CompressParameters.NO_COMPRESSION);
-            } catch (IOException e) {
-                tempOut.close();
-                throw e;
-            }
-
-            // Return the PDF as a streaming response
-            return WebResponseUtils.pdfFileToWebResponse(
-                    tempOut, GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf"));
+            String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), ".pdf");
+            return scope.transfer(
+                    WebResponseUtils.streamingPdfToWebResponse(
+                            document, filename, CompressParameters.NO_COMPRESSION));
         }
     }
 

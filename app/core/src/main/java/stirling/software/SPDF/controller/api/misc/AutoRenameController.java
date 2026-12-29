@@ -27,8 +27,8 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.RegexPatternUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -40,7 +40,6 @@ public class AutoRenameController {
     private static final int LINE_LIMIT = 200;
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -57,7 +56,8 @@ public class AutoRenameController {
         MultipartFile file = request.getFileInput();
         boolean useFirstTextAsFallback = Boolean.TRUE.equals(request.getUseFirstTextAsFallback());
 
-        try (PDDocument document = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(file));
             PDFTextStripper reader =
                     new PDFTextStripper() {
                         List<LineInfo> lineInfos = new ArrayList<>();
@@ -145,6 +145,7 @@ public class AutoRenameController {
             String header = reader.getText(document);
 
             // Sanitize the header string by removing characters not allowed in a filename.
+            String outputName;
             if (header != null && header.length() < 255) {
                 header =
                         RegexPatternUtils.getInstance()
@@ -152,15 +153,12 @@ public class AutoRenameController {
                                 .matcher(header)
                                 .replaceAll("")
                                 .trim();
-                return WebResponseUtils.pdfDocToWebResponse(
-                        document, header + ".pdf", tempFileManager);
+                outputName = header + ".pdf";
             } else {
                 log.info("File has no good title to be found");
-                return WebResponseUtils.pdfDocToWebResponse(
-                        document,
-                        Filenames.toSimpleFileName(file.getOriginalFilename()),
-                        tempFileManager);
+                outputName = Filenames.toSimpleFileName(file.getOriginalFilename());
             }
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, outputName));
         }
     }
 }

@@ -21,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -131,12 +132,12 @@ class ValidateComplianceControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenReturn(List.of(pdfaResult(true)));
 
-            ResponseEntity<byte[]> response =
+            ResponseEntity<Resource> response =
                     validateComplianceController.validateCompliance(request("report.pdf"));
 
             assertEquals(HttpStatus.OK, response.getStatusCode());
             assertNotNull(response.getBody());
-            assertArrayEquals(simplePdfBytes, response.getBody());
+            assertArrayEquals(simplePdfBytes, response.getBody().getContentAsByteArray());
             assertEquals(MediaType.APPLICATION_PDF, response.getHeaders().getContentType());
             assertEquals("report.pdf", response.getHeaders().getContentDisposition().getFilename());
         }
@@ -147,7 +148,7 @@ class ValidateComplianceControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenReturn(List.of(pdfaResult(true)));
 
-            ResponseEntity<byte[]> response =
+            ResponseEntity<Resource> response =
                     validateComplianceController.validateCompliance(request(""));
 
             assertEquals(
@@ -160,11 +161,11 @@ class ValidateComplianceControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenReturn(List.of(pdfaResult(true), pdfUaResult(false)));
 
-            ResponseEntity<byte[]> response =
+            ResponseEntity<Resource> response =
                     validateComplianceController.validateCompliance(request("tagged.pdf"));
 
             assertEquals(HttpStatus.OK, response.getStatusCode());
-            assertArrayEquals(simplePdfBytes, response.getBody());
+            assertArrayEquals(simplePdfBytes, response.getBody().getContentAsByteArray());
         }
 
         @Test
@@ -173,7 +174,7 @@ class ValidateComplianceControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenReturn(List.of(pdfaResult(true)));
 
-            ResponseEntity<byte[]> response =
+            ResponseEntity<Resource> response =
                     validateComplianceController.validateCompliance(request("report.txt"));
 
             assertEquals(

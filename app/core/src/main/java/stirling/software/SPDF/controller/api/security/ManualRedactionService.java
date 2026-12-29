@@ -27,6 +27,7 @@ import stirling.software.SPDF.model.api.security.ManualRedactPdfRequest;
 import stirling.software.SPDF.pdf.parser.PageImageLocator;
 import stirling.software.common.model.api.security.RedactionArea;
 import stirling.software.common.util.GeneralUtils;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -339,7 +340,7 @@ class ManualRedactionService {
 
                 TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
                 try {
-                    convertedPdf.save(tempOut.getFile());
+                    PdfIOUtils.save(convertedPdf, tempOut.getFile());
                 } catch (IOException e) {
                     tempOut.close();
                     throw e;
@@ -356,7 +357,7 @@ class ManualRedactionService {
 
         TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
         try {
-            document.save(tempOut.getFile());
+            PdfIOUtils.save(document, tempOut.getFile());
         } catch (IOException e) {
             tempOut.close();
             throw e;

@@ -32,7 +32,7 @@ class ToolInputGuardRegressionTest {
         request.setStampImage(new MockMultipartFile("stampImage", new byte[0]));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new StampController(factory, temps).addStamp(request));
+                () -> new StampController(factory).addStamp(request));
         verifyNoInteractions(factory);
     }
 
@@ -47,7 +47,7 @@ class ToolInputGuardRegressionTest {
         request.setWatermarkImage(new MockMultipartFile("watermarkImage", new byte[0]));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> new WatermarkController(factory, temps).addWatermark(request));
+                () -> new WatermarkController(factory).addWatermark(request));
         verifyNoInteractions(factory);
     }
 

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.security.SignatureValidationRequest;
 import stirling.software.SPDF.model.api.security.SignatureValidationResult;
@@ -39,11 +40,11 @@ class DocumentTimestampValidationTest {
                 new CertificateValidationService(null, new ApplicationProperties());
         CustomPDFDocumentFactory factory = org.mockito.Mockito.mock(CustomPDFDocumentFactory.class);
         // Delegate to the real loader so the signature dictionary is parsed as in production.
-        when(factory.load(any(InputStream.class)))
+        when(factory.load(any(MultipartFile.class)))
                 .thenAnswer(
                         invocation ->
                                 Loader.loadPDF(
-                                        ((InputStream) invocation.getArgument(0)).readAllBytes()));
+                                        ((MultipartFile) invocation.getArgument(0)).getBytes()));
         controller = new ValidateSignatureController(factory, certValidationService);
     }
 

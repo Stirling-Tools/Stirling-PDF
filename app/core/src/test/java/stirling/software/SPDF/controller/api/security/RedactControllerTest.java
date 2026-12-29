@@ -54,6 +54,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.PDFText;
 import stirling.software.SPDF.model.api.security.RedactPdfRequest;
@@ -150,7 +151,7 @@ class RedactControllerTest {
         PDDocumentCatalog mockCatalog = mock(PDDocumentCatalog.class);
 
         // Setup document structure properly
-        when(pdfDocumentFactory.load(any(MockMultipartFile.class))).thenReturn(mockDocument);
+        when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(mockDocument);
         when(mockDocument.getDocumentCatalog()).thenReturn(mockCatalog);
         when(mockCatalog.getPages()).thenReturn(mockPages);
         when(mockDocument.getNumberOfPages()).thenReturn(1);

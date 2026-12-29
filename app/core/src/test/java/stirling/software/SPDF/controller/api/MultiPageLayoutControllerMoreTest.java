@@ -4,13 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-
-import java.io.File;
-import java.nio.file.Files;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -28,11 +22,10 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.model.api.general.MergeMultiplePagesRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 
 /**
  * Branch coverage for {@link MultiPageLayoutController#mergeMultiplePagesIntoOne} options:
@@ -45,24 +38,12 @@ import stirling.software.common.util.TempFileManager;
 class MultiPageLayoutControllerMoreTest {
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
 
     private MultiPageLayoutController controller;
 
     @BeforeEach
-    void setUp() throws Exception {
-        controller = new MultiPageLayoutController(pdfDocumentFactory, tempFileManager);
-        when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile("mpl", inv.<String>getArgument(0))
-                                            .toFile();
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
+    void setUp() {
+        controller = new MultiPageLayoutController(pdfDocumentFactory);
     }
 
     /** Wires the factory to load real source pages and return a real target document. */
@@ -71,8 +52,7 @@ class MultiPageLayoutControllerMoreTest {
         for (int i = 0; i < pages; i++) {
             source.addPage(new PDPage(PDRectangle.A4));
         }
-        when(pdfDocumentFactory.load(any(org.springframework.web.multipart.MultipartFile.class)))
-                .thenReturn(source);
+        when(pdfDocumentFactory.load(any(MultipartFile.class))).thenReturn(source);
         when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(source))
                 .thenReturn(new PDDocument());
     }
@@ -193,7 +173,7 @@ class MultiPageLayoutControllerMoreTest {
 
             ResponseEntity<Resource> response = controller.mergeMultiplePagesIntoOne(req);
             assertEquals(HttpStatus.OK, response.getStatusCode());
-            assertTrue(response.getBody().contentLength() >= 0);
+            assertTrue(response.getBody().getInputStream().readAllBytes().length > 0);
         }
 
         @Test

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.LayerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -33,9 +34,11 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.LimitedPDFRenderer;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.ProcessExecutor;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
@@ -198,131 +201,127 @@ public class CropController {
 
     private ResponseEntity<Resource> cropWithAutomaticDetection(@ModelAttribute CropPdfForm request)
             throws IOException {
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(request)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(request));
+            PDDocument newDocument =
+                    scope.own(
+                            pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument));
+            PDFRenderer renderer = new LimitedPDFRenderer(sourceDocument);
+            renderer.setSubsamplingAllowed(true); // Enable subsampling to reduce memory usage
+            LayerUtility layerUtility = new LayerUtility(newDocument);
+            BitSet pagesToCrop = pageSelection(request, sourceDocument);
 
-            try (PDDocument newDocument =
-                    pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
-                PDFRenderer renderer = new LimitedPDFRenderer(sourceDocument);
-                renderer.setSubsamplingAllowed(true); // Enable subsampling to reduce memory usage
-                LayerUtility layerUtility = new LayerUtility(newDocument);
-                BitSet pagesToCrop = pageSelection(request, sourceDocument);
-
-                for (int i = 0; i < sourceDocument.getNumberOfPages(); i++) {
-                    if (!pagesToCrop.get(i)) {
-                        PDPage imported = newDocument.importPage(sourceDocument.getPage(i));
-                        imported.setResources(sourceDocument.getPage(i).getResources());
-                        continue;
-                    }
-
-                    PDPage sourcePage = sourceDocument.getPage(i);
-                    PDRectangle mediaBox = sourcePage.getMediaBox();
-
-                    BufferedImage image = renderer.renderImageWithDPI(i, DEFAULT_RENDER_DPI);
-                    int[] bounds = detectContentBounds(image);
-
-                    float scaleX = mediaBox.getWidth() / image.getWidth();
-                    float scaleY = mediaBox.getHeight() / image.getHeight();
-
-                    CropBounds cropBounds = CropBounds.fromPixels(bounds, scaleX, scaleY);
-
-                    PDPage newPage = new PDPage(mediaBox);
-                    newDocument.addPage(newPage);
-                    try (PDPageContentStream contentStream =
-                            new PDPageContentStream(
-                                    newDocument, newPage, AppendMode.OVERWRITE, true, true)) {
-                        PDFormXObject formXObject =
-                                layerUtility.importPageAsForm(sourceDocument, i);
-                        contentStream.saveGraphicsState();
-                        contentStream.addRect(
-                                cropBounds.x, cropBounds.y, cropBounds.width, cropBounds.height);
-                        contentStream.clip();
-                        contentStream.drawForm(formXObject);
-                        contentStream.restoreGraphicsState();
-                    }
-
-                    newPage.setMediaBox(
-                            new PDRectangle(
-                                    cropBounds.x,
-                                    cropBounds.y,
-                                    cropBounds.width,
-                                    cropBounds.height));
+            for (int i = 0; i < sourceDocument.getNumberOfPages(); i++) {
+                if (!pagesToCrop.get(i)) {
+                    PDPage imported = newDocument.importPage(sourceDocument.getPage(i));
+                    imported.setResources(sourceDocument.getPage(i).getResources());
+                    continue;
                 }
 
-                return WebResponseUtils.pdfDocToWebResponse(
-                        newDocument,
-                        GeneralUtils.generateFilename(
-                                request.getFileInput().getOriginalFilename(), ".pdf"),
-                        tempFileManager);
+                PDPage sourcePage = sourceDocument.getPage(i);
+                PDRectangle mediaBox = sourcePage.getMediaBox();
+
+                BufferedImage image = renderer.renderImageWithDPI(i, DEFAULT_RENDER_DPI);
+                int[] bounds = detectContentBounds(image);
+
+                float scaleX = mediaBox.getWidth() / image.getWidth();
+                float scaleY = mediaBox.getHeight() / image.getHeight();
+
+                CropBounds cropBounds = CropBounds.fromPixels(bounds, scaleX, scaleY);
+
+                PDPage newPage = new PDPage(mediaBox);
+                newDocument.addPage(newPage);
+                try (PDPageContentStream contentStream =
+                        new PDPageContentStream(
+                                newDocument, newPage, AppendMode.OVERWRITE, true, true)) {
+                    PDFormXObject formXObject = layerUtility.importPageAsForm(sourceDocument, i);
+                    contentStream.saveGraphicsState();
+                    contentStream.addRect(
+                            cropBounds.x, cropBounds.y, cropBounds.width, cropBounds.height);
+                    contentStream.clip();
+                    contentStream.drawForm(formXObject);
+                    contentStream.restoreGraphicsState();
+                }
+
+                newPage.setMediaBox(
+                        new PDRectangle(
+                                cropBounds.x, cropBounds.y, cropBounds.width, cropBounds.height));
             }
+
+            String filename =
+                    GeneralUtils.generateFilename(
+                            request.getFileInput().getOriginalFilename(), ".pdf");
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    newDocument, filename, null, scope.releaseExcluding(newDocument));
         }
     }
 
     private ResponseEntity<Resource> cropWithPDFBox(@ModelAttribute CropPdfForm request)
             throws IOException {
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(request)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(request));
+            PDDocument newDocument =
+                    scope.own(
+                            pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument));
+            int totalPages = sourceDocument.getNumberOfPages();
+            LayerUtility layerUtility = new LayerUtility(newDocument);
+            BitSet pagesToCrop = pageSelection(request, sourceDocument);
 
-            try (PDDocument newDocument =
-                    pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
-                int totalPages = sourceDocument.getNumberOfPages();
-                LayerUtility layerUtility = new LayerUtility(newDocument);
-                BitSet pagesToCrop = pageSelection(request, sourceDocument);
+            for (int i = 0; i < totalPages; i++) {
+                if (!pagesToCrop.get(i)) {
+                    PDPage imported = newDocument.importPage(sourceDocument.getPage(i));
+                    imported.setResources(sourceDocument.getPage(i).getResources());
+                    continue;
+                }
 
-                for (int i = 0; i < totalPages; i++) {
-                    if (!pagesToCrop.get(i)) {
-                        PDPage imported = newDocument.importPage(sourceDocument.getPage(i));
-                        imported.setResources(sourceDocument.getPage(i).getResources());
-                        continue;
-                    }
+                PDPage sourcePage = sourceDocument.getPage(i);
 
-                    PDPage sourcePage = sourceDocument.getPage(i);
+                // Create a new page with the size of the source page
+                PDPage newPage = new PDPage(sourcePage.getMediaBox());
+                newDocument.addPage(newPage);
+                try (PDPageContentStream contentStream =
+                        new PDPageContentStream(
+                                newDocument, newPage, AppendMode.OVERWRITE, true, true)) {
+                    // Import the source page as a form XObject
+                    PDFormXObject formXObject = layerUtility.importPageAsForm(sourceDocument, i);
 
-                    // Create a new page with the size of the source page
-                    PDPage newPage = new PDPage(sourcePage.getMediaBox());
-                    newDocument.addPage(newPage);
-                    try (PDPageContentStream contentStream =
-                            new PDPageContentStream(
-                                    newDocument, newPage, AppendMode.OVERWRITE, true, true)) {
-                        // Import the source page as a form XObject
-                        PDFormXObject formXObject =
-                                layerUtility.importPageAsForm(sourceDocument, i);
+                    contentStream.saveGraphicsState();
 
-                        contentStream.saveGraphicsState();
+                    // Define the crop area
+                    contentStream.addRect(
+                            request.getX(),
+                            request.getY(),
+                            request.getWidth(),
+                            request.getHeight());
+                    contentStream.clip();
 
-                        // Define the crop area
-                        contentStream.addRect(
+                    // Draw the entire formXObject
+                    contentStream.drawForm(formXObject);
+
+                    contentStream.restoreGraphicsState();
+                }
+
+                // Now, set the new page's media box to the cropped size
+                newPage.setMediaBox(
+                        new PDRectangle(
                                 request.getX(),
                                 request.getY(),
                                 request.getWidth(),
-                                request.getHeight());
-                        contentStream.clip();
-
-                        // Draw the entire formXObject
-                        contentStream.drawForm(formXObject);
-
-                        contentStream.restoreGraphicsState();
-                    }
-
-                    // Now, set the new page's media box to the cropped size
-                    newPage.setMediaBox(
-                            new PDRectangle(
-                                    request.getX(),
-                                    request.getY(),
-                                    request.getWidth(),
-                                    request.getHeight()));
-                }
-
-                return WebResponseUtils.pdfDocToWebResponse(
-                        newDocument,
-                        GeneralUtils.generateFilename(
-                                request.getFileInput().getOriginalFilename(), ".pdf"),
-                        tempFileManager);
+                                request.getHeight()));
             }
+
+            String filename =
+                    GeneralUtils.generateFilename(
+                            request.getFileInput().getOriginalFilename(), ".pdf");
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    newDocument, filename, null, scope.releaseExcluding(newDocument));
         }
     }
 
     private ResponseEntity<Resource> cropWithGhostscript(@ModelAttribute CropPdfForm request)
             throws IOException {
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(request)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(request));
             BitSet pagesToCrop = pageSelection(request, sourceDocument);
             int totalPages = sourceDocument.getNumberOfPages();
             for (int i = 0; i < totalPages; i++) {
@@ -351,53 +350,40 @@ public class CropController {
                 }
             }
 
-            // Ghostscript only ever sees the selected pages: unselected pages
-            // merge back pristine, so a document-wide re-distill can never
-            // alter their geometry or content.
-            TempFile croppedFile = null;
             PDDocument croppedDocument = null;
-            try {
-                if (!selected.isEmpty()) {
-                    try (PDDocument selectedDocument = new PDDocument()) {
-                        for (int pageIndex : selected) {
-                            selectedDocument.importPage(sourceDocument.getPage(pageIndex));
-                        }
-                        croppedFile = runGhostscriptDocument(selectedDocument);
+            if (!selected.isEmpty()) {
+                TempFile croppedFile;
+                try (PDDocument selectedDocument = new PDDocument()) {
+                    for (int pageIndex : selected) {
+                        selectedDocument.importPage(sourceDocument.getPage(pageIndex));
                     }
-                    croppedDocument = org.apache.pdfbox.Loader.loadPDF(croppedFile.getFile());
-                    if (croppedDocument.getNumberOfPages() != selected.size()) {
-                        throw new IOException(
-                                "Ghostscript returned "
-                                        + croppedDocument.getNumberOfPages()
-                                        + " pages for "
-                                        + selected.size()
-                                        + " selected pages");
-                    }
+                    croppedFile = scope.own(runGhostscriptDocument(selectedDocument));
                 }
-
-                try (PDDocument mergedDocument =
-                        pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
-                    int ghostscriptIndex = 0;
-                    for (int i = 0; i < totalPages; i++) {
-                        if (pagesToCrop.get(i)) {
-                            mergedDocument.importPage(croppedDocument.getPage(ghostscriptIndex++));
-                        } else {
-                            PDPage imported = mergedDocument.importPage(sourceDocument.getPage(i));
-                            imported.setResources(sourceDocument.getPage(i).getResources());
-                        }
-                    }
-                    return WebResponseUtils.pdfDocToWebResponse(
-                            mergedDocument, outputFilename, tempFileManager);
-                } finally {
-                    if (croppedDocument != null) {
-                        croppedDocument.close();
-                    }
-                }
-            } finally {
-                if (croppedFile != null) {
-                    croppedFile.close();
+                croppedDocument = scope.own(Loader.loadPDF(croppedFile.getFile()));
+                if (croppedDocument.getNumberOfPages() != selected.size()) {
+                    throw new IOException(
+                            "Ghostscript returned "
+                                    + croppedDocument.getNumberOfPages()
+                                    + " pages for "
+                                    + selected.size()
+                                    + " selected pages");
                 }
             }
+
+            PDDocument mergedDocument =
+                    scope.own(
+                            pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument));
+            int ghostscriptIndex = 0;
+            for (int i = 0; i < totalPages; i++) {
+                if (pagesToCrop.get(i)) {
+                    mergedDocument.importPage(croppedDocument.getPage(ghostscriptIndex++));
+                } else {
+                    PDPage imported = mergedDocument.importPage(sourceDocument.getPage(i));
+                    imported.setResources(sourceDocument.getPage(i).getResources());
+                }
+            }
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    mergedDocument, outputFilename, null, scope.releaseExcluding(mergedDocument));
         }
     }
 
@@ -409,7 +395,7 @@ public class CropController {
         TempFile tempInputFile = tempFileManager.createManagedTempFile(PDF_EXTENSION);
         TempFile tempOutputFile = tempFileManager.createManagedTempFile(PDF_EXTENSION);
         try {
-            document.save(tempInputFile.getFile());
+            PdfIOUtils.save(document, tempInputFile.getFile());
 
             ProcessExecutor processExecutor =
                     ProcessExecutor.getInstance(ProcessExecutor.Processes.GHOSTSCRIPT);

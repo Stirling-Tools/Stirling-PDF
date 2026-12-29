@@ -31,10 +31,11 @@ import stirling.software.SPDF.controller.api.EditTableOfContentsController;
 import stirling.software.SPDF.controller.api.security.GetInfoOnPDF;
 import stirling.software.SPDF.service.AttachmentService;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFileManager;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 
 /** Walkers over PDF object graphs must visit a shared or cyclic object once. */
 class SharedReferenceWalkTest {
@@ -62,8 +63,7 @@ class SharedReferenceWalkTest {
                         "file", "x.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[1]);
         when(factory.load(file)).thenReturn(selfLinkedOutline());
         EditTableOfContentsController controller =
-                new EditTableOfContentsController(
-                        factory, new ObjectMapper(), mock(TempFileManager.class));
+                new EditTableOfContentsController(factory, new ObjectMapper());
 
         List<Map<String, Object>> bookmarks =
                 assertTimeoutPreemptively(LIMIT, () -> controller.extractBookmarks(file).getBody());
@@ -148,6 +148,13 @@ class SharedReferenceWalkTest {
     }
 
     private static JsonNode invokeGetInfo(String name, PDDocument document) throws Exception {
+        if ("extractOtherInfo".equals(name)) {
+            Method method =
+                    GetInfoOnPDF.class.getDeclaredMethod(name, PDDocument.class, ArrayNode.class);
+            method.setAccessible(true);
+            return (JsonNode)
+                    method.invoke(null, document, JsonMapper.builder().build().createArrayNode());
+        }
         Method method = GetInfoOnPDF.class.getDeclaredMethod(name, PDDocument.class);
         method.setAccessible(true);
         return (JsonNode) method.invoke(null, document);

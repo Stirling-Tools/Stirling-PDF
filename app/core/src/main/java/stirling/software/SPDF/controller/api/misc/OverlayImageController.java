@@ -26,10 +26,9 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.SvgSanitizer;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @MiscApi
@@ -38,7 +37,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class OverlayImageController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
     private final SvgSanitizer svgSanitizer;
 
     @AutoJobPostMapping(
@@ -61,7 +59,6 @@ public class OverlayImageController {
         boolean everyPage = Boolean.TRUE.equals(request.getEveryPage());
 
         try {
-            byte[] pdfBytes = pdfFile.getBytes();
             byte[] imageBytes = imageFile.getBytes();
 
             boolean isSvg = SvgOverlayUtil.isSvgImage(imageBytes);
@@ -69,8 +66,11 @@ public class OverlayImageController {
                 imageBytes = svgSanitizer.sanitize(imageBytes);
             }
 
-            try (PDDocument document = pdfDocumentFactory.load(pdfBytes)) {
+            try (CloseableScope scope = new CloseableScope()) {
+                PDDocument document = scope.own(pdfDocumentFactory.load(pdfFile));
                 int pages = document.getNumberOfPages();
+                PDImageXObject image =
+                        isSvg ? null : PDImageXObject.createFromByteArray(document, imageBytes, "");
                 for (int i = 0; i < pages; i++) {
                     PDPage page = document.getPage(i);
 
@@ -84,10 +84,8 @@ public class OverlayImageController {
                                         PDPageContentStream.AppendMode.APPEND,
                                         true,
                                         true)) {
-                            PDImageXObject image =
-                                    PDImageXObject.createFromByteArray(document, imageBytes, "");
                             contentStream.drawImage(image, x, y);
-                            log.info("Image successfully overlaid onto PDF page {}", i);
+                            log.debug("Image successfully overlaid onto PDF page {}", i);
                         }
                     }
 
@@ -96,18 +94,10 @@ public class OverlayImageController {
                     }
                 }
 
-                TempFile tempOut = tempFileManager.createManagedTempFile(".pdf");
-                try {
-                    document.save(tempOut.getFile());
-                } catch (IOException e) {
-                    tempOut.close();
-                    throw e;
-                }
-                log.info("PDF with overlaid image successfully created");
-
-                return WebResponseUtils.pdfFileToWebResponse(
-                        tempOut,
-                        GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf"));
+                String filename =
+                        GeneralUtils.generateFilename(pdfFile.getOriginalFilename(), ".pdf");
+                return scope.transfer(
+                        WebResponseUtils.streamingPdfToWebResponse(document, filename));
             }
 
         } catch (IOException e) {

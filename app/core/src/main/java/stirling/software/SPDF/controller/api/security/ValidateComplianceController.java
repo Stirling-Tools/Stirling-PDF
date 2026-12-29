@@ -1,11 +1,12 @@
 package stirling.software.SPDF.controller.api.security;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
+import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -27,6 +28,7 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 import stirling.software.common.util.WebResponseUtils;
 
 /**
@@ -61,7 +63,7 @@ public class ValidateComplianceController {
                             + " conforms. A document that does not - including one that declares no"
                             + " PDF/A at all - fails the request, so this composes as the last step"
                             + " of a pipeline that must not deliver a non-compliant file.")
-    public ResponseEntity<byte[]> validateCompliance(@ModelAttribute PDFFile request)
+    public ResponseEntity<Resource> validateCompliance(@ModelAttribute PDFFile request)
             throws IOException {
 
         MultipartFile file = request.getFileInput();
@@ -72,12 +74,15 @@ public class ValidateComplianceController {
 
         String filename = resolveFilename(file.getOriginalFilename());
 
-        byte[] bytes;
         List<PDFVerificationResult> results;
         try {
-            // Read once: the same bytes feed validation and the pass-through response.
-            bytes = file.getBytes();
-            results = veraPDFService.validatePDF(new ByteArrayInputStream(bytes));
+            if (file instanceof FileBackedMultipartFile backed) {
+                results = veraPDFService.validatePDF(backed.getPath().toFile());
+            } else {
+                try (InputStream in = file.getInputStream()) {
+                    results = veraPDFService.validatePDF(in);
+                }
+            }
         } catch (ValidationException | ModelParsingException e) {
             // Typed, not a bare RuntimeException: an uncoded one is rendered as "an unexpected
             // error occurred", losing the sentence that says which document is unreadable.
@@ -101,7 +106,7 @@ public class ValidateComplianceController {
         }
         log.info("PDF/A compliance check passed for '{}'", filename);
 
-        return WebResponseUtils.bytesToWebResponse(bytes, filename);
+        return WebResponseUtils.multiPartFileToResourceResponse(file, filename);
     }
 
     // The pipeline names the next step's input from this filename, and matches the next step's

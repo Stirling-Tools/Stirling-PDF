@@ -5,14 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.io.File;
-import java.nio.file.Files;
 import java.util.List;
 import java.util.Optional;
 
@@ -45,8 +43,6 @@ import stirling.software.SPDF.model.api.misc.RenameAttachmentRequest;
 import stirling.software.SPDF.service.AttachmentServiceInterface;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 import tools.jackson.databind.ObjectMapper;
@@ -65,7 +61,6 @@ class AttachmentControllerMoreTest {
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @Mock private AttachmentServiceInterface pdfAttachmentService;
     @Mock private ConvertPDFToPDFA convertPDFToPDFA;
-    @Mock private TempFileManager tempFileManager;
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     private AttachmentController controller;
@@ -73,28 +68,15 @@ class AttachmentControllerMoreTest {
     private PDDocument mockDocument;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         controller =
                 new AttachmentController(
                         pdfDocumentFactory,
                         pdfAttachmentService,
                         convertPDFToPDFA,
-                        tempFileManager,
                         objectMapper,
                         new ApplicationProperties());
         mockDocument = mock(PDDocument.class);
-
-        when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile("att_test", inv.<String>getArgument(0))
-                                            .toFile();
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
     }
 
     private static MockMultipartFile pdf() {
@@ -121,8 +103,10 @@ class AttachmentControllerMoreTest {
             try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
                 wr.when(
                                 () ->
-                                        WebResponseUtils.zipFileToWebResponse(
-                                                any(TempFile.class), anyString()))
+                                        WebResponseUtils.bytesToResourceResponse(
+                                                any(byte[].class),
+                                                anyString(),
+                                                eq(MediaType.APPLICATION_OCTET_STREAM)))
                         .thenReturn(expected);
 
                 ResponseEntity<Resource> response = controller.extractAttachments(request);
@@ -161,8 +145,10 @@ class AttachmentControllerMoreTest {
             try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
                 wr.when(
                                 () ->
-                                        WebResponseUtils.zipFileToWebResponse(
-                                                any(TempFile.class), anyString()))
+                                        WebResponseUtils.bytesToResourceResponse(
+                                                any(byte[].class),
+                                                anyString(),
+                                                eq(MediaType.APPLICATION_OCTET_STREAM)))
                         .thenReturn(expected);
 
                 ResponseEntity<Resource> response = controller.extractAttachments(request);
@@ -229,10 +215,8 @@ class AttachmentControllerMoreTest {
             try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
                 wr.when(
                                 () ->
-                                        WebResponseUtils.pdfDocToWebResponse(
-                                                any(PDDocument.class),
-                                                anyString(),
-                                                any(TempFileManager.class)))
+                                        WebResponseUtils.streamingPdfToWebResponse(
+                                                any(PDDocument.class), anyString()))
                         .thenReturn(expected);
 
                 ResponseEntity<Resource> response = controller.renameAttachment(request);
@@ -288,10 +272,8 @@ class AttachmentControllerMoreTest {
             try (MockedStatic<WebResponseUtils> wr = Mockito.mockStatic(WebResponseUtils.class)) {
                 wr.when(
                                 () ->
-                                        WebResponseUtils.pdfDocToWebResponse(
-                                                any(PDDocument.class),
-                                                anyString(),
-                                                any(TempFileManager.class)))
+                                        WebResponseUtils.streamingPdfToWebResponse(
+                                                any(PDDocument.class), anyString()))
                         .thenReturn(expected);
 
                 ResponseEntity<Resource> response = controller.deleteAttachment(request);

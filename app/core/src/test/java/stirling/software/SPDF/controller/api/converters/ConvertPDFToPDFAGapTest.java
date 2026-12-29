@@ -653,7 +653,8 @@ class ConvertPDFToPDFAGapTest {
             ok.setCompliant(true);
             ok.setStandard("1b");
             ok.setComplianceSummary("PDF/A-1b compliant");
-            when(veraPDFService.validatePDF(any())).thenReturn(List.of(ok));
+            when(veraPDFService.validatePDF(any(java.io.InputStream.class)))
+                    .thenReturn(List.of(ok));
 
             assertThat(verify("pdfa-1", true)).isNull();
         }
@@ -665,7 +666,8 @@ class ConvertPDFToPDFAGapTest {
             bad.setCompliant(false);
             bad.setStandard("1b");
             bad.setComplianceSummary("PDF/A-1b with errors");
-            when(veraPDFService.validatePDF(any())).thenReturn(List.of(bad));
+            when(veraPDFService.validatePDF(any(java.io.InputStream.class)))
+                    .thenReturn(List.of(bad));
 
             ResponseStatusException ex = (ResponseStatusException) verify("pdfa-1", true);
             assertThat(ex).isNotNull();
@@ -680,7 +682,8 @@ class ConvertPDFToPDFAGapTest {
             ok.setCompliant(true);
             ok.setStandard("1b");
             ok.setComplianceSummary("PDF/A-1b compliant");
-            when(veraPDFService.validatePDF(any())).thenReturn(List.of(ok));
+            when(veraPDFService.validatePDF(any(java.io.InputStream.class)))
+                    .thenReturn(List.of(ok));
 
             ResponseStatusException ex = (ResponseStatusException) verify("pdfa-1a", true);
             assertThat(ex).isNotNull();
@@ -695,7 +698,8 @@ class ConvertPDFToPDFAGapTest {
             ok.setCompliant(true);
             ok.setStandard("2a");
             ok.setComplianceSummary("PDF/A-2a compliant");
-            when(veraPDFService.validatePDF(any())).thenReturn(List.of(ok));
+            when(veraPDFService.validatePDF(any(java.io.InputStream.class)))
+                    .thenReturn(List.of(ok));
 
             assertThat(verify("pdfa-2a", true)).isNull();
         }
@@ -718,7 +722,8 @@ class ConvertPDFToPDFAGapTest {
             ua.setStandard("ua1");
             ua.setValidationProfile("ua1");
             ua.setComplianceSummary("PDF/UA-1 compliant");
-            when(veraPDFService.validatePDF(any())).thenReturn(List.of(ua));
+            when(veraPDFService.validatePDF(any(java.io.InputStream.class)))
+                    .thenReturn(List.of(ua));
 
             ResponseStatusException ex = (ResponseStatusException) verify("pdfa-2b", true);
             assertThat(ex).isNotNull();
@@ -728,7 +733,8 @@ class ConvertPDFToPDFAGapTest {
         @Test
         @DisplayName("empty result list is treated as non-compliant -> 400")
         void emptyResultsTreatedNonCompliant() throws Exception {
-            when(veraPDFService.validatePDF(any())).thenReturn(Collections.emptyList());
+            when(veraPDFService.validatePDF(any(java.io.InputStream.class)))
+                    .thenReturn(Collections.emptyList());
 
             ResponseStatusException ex = (ResponseStatusException) verify("pdfa-1", true);
             assertThat(ex).isNotNull();
@@ -738,7 +744,8 @@ class ConvertPDFToPDFAGapTest {
         @Test
         @DisplayName("service error is wrapped as 500 ResponseStatusException")
         void serviceErrorWrappedAs500() throws Exception {
-            when(veraPDFService.validatePDF(any())).thenThrow(new IOException("boom"));
+            when(veraPDFService.validatePDF(any(java.io.InputStream.class)))
+                    .thenThrow(new IOException("boom"));
 
             ResponseStatusException ex = (ResponseStatusException) verify("pdfa-1", true);
             assertThat(ex).isNotNull();

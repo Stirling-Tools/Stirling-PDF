@@ -8,12 +8,10 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,7 +32,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -42,6 +39,8 @@ import org.mockito.quality.Strictness;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -52,7 +51,6 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import stirling.software.SPDF.model.api.misc.AutoSplitPdfRequest;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.service.CustomPDFDocumentFactory;
-import stirling.software.common.util.TempFileManager;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -61,21 +59,16 @@ class AutoSplitPdfControllerTest {
     private static final String VALID_QR = "https://stirlingpdf.com";
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
-    @Mock private TempFileManager tempFileManager;
 
     private ApplicationProperties applicationProperties;
     private AutoSplitPdfController controller;
-
-    @TempDir Path tempDir;
 
     @BeforeEach
     void setUp() {
         applicationProperties = new ApplicationProperties();
         // Keep maxDPI at the QR detection DPI so the high-DPI retry path is skipped (fast tests).
         applicationProperties.getSystem().setMaxDPI(150);
-        controller =
-                new AutoSplitPdfController(
-                        pdfDocumentFactory, tempFileManager, applicationProperties);
+        controller = new AutoSplitPdfController(pdfDocumentFactory, applicationProperties);
     }
 
     // ---------------------------------------------------------------------
@@ -136,9 +129,9 @@ class AutoSplitPdfControllerTest {
         return doc;
     }
 
-    /** Load a PDF from the InputStream the controller hands to pdfDocumentFactory.load(...). */
-    private static PDDocument loadFromStream(InputStream in) throws Exception {
-        return Loader.loadPDF(in.readAllBytes());
+    /** Load a PDF from the upload the controller hands to pdfDocumentFactory.load(...). */
+    private static PDDocument loadFromUpload(MultipartFile file) throws Exception {
+        return Loader.loadPDF(file.getBytes());
     }
 
     private static byte[] docToBytes(PDDocument doc) throws Exception {
@@ -151,18 +144,9 @@ class AutoSplitPdfControllerTest {
     private static AutoSplitPdfRequest request(byte[] pdfBytes, Boolean duplex) {
         AutoSplitPdfRequest req = new AutoSplitPdfRequest();
         req.setFileInput(
-                new org.springframework.mock.web.MockMultipartFile(
-                        "fileInput", "input.pdf", "application/pdf", pdfBytes));
+                new MockMultipartFile("fileInput", "input.pdf", "application/pdf", pdfBytes));
         req.setDuplexMode(duplex);
         return req;
-    }
-
-    /** Make tempFileManager.createTempFile(".zip") create a real file inside the JUnit temp dir. */
-    private void wireRealTempFile() throws Exception {
-        when(tempFileManager.createTempFile(".zip"))
-                .thenAnswer(
-                        invocation ->
-                                Files.createTempFile(tempDir, "stirling-test", ".zip").toFile());
     }
 
     private static List<String> zipEntryNames(byte[] zipBytes) throws Exception {
@@ -479,8 +463,7 @@ class AutoSplitPdfControllerTest {
         @Test
         @DisplayName("falls back to the default detection DPI when applicationProperties is null")
         void fallsBackWhenNull() throws Exception {
-            AutoSplitPdfController noProps =
-                    new AutoSplitPdfController(pdfDocumentFactory, tempFileManager, null);
+            AutoSplitPdfController noProps = new AutoSplitPdfController(pdfDocumentFactory, null);
             Method m = AutoSplitPdfController.class.getDeclaredMethod("getSystemMaxDpi");
             m.setAccessible(true);
             Object result = m.invoke(noProps);
@@ -543,9 +526,8 @@ class AutoSplitPdfControllerTest {
         @DisplayName("PDF without QR dividers yields a single-PDF zip")
         void noQrSingleOutput() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(3));
-            wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             AutoSplitPdfRequest req = request(pdf, false);
             ResponseEntity<Resource> response = controller.autoSplitPdf(req);
@@ -559,16 +541,15 @@ class AutoSplitPdfControllerTest {
             assertEquals(1, names.size(), "no QR dividers -> all pages collapse into one document");
             assertEquals("input_1.pdf", names.get(0));
 
-            verify(pdfDocumentFactory).load(any(InputStream.class));
+            verify(pdfDocumentFactory).load(any(MultipartFile.class));
         }
 
         @Test
         @DisplayName("single-page PDF without QR yields one output PDF in the zip")
         void singlePageOneOutput() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(1));
-            wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             ResponseEntity<Resource> response = controller.autoSplitPdf(request(pdf, null));
 
@@ -582,14 +563,11 @@ class AutoSplitPdfControllerTest {
         @DisplayName("filename without extension is used as-is for entry names")
         void filenameWithoutExtension() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(2));
-            wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             AutoSplitPdfRequest req = new AutoSplitPdfRequest();
-            req.setFileInput(
-                    new org.springframework.mock.web.MockMultipartFile(
-                            "fileInput", "myfile", "application/pdf", pdf));
+            req.setFileInput(new MockMultipartFile("fileInput", "myfile", "application/pdf", pdf));
             req.setDuplexMode(false);
 
             ResponseEntity<Resource> response = controller.autoSplitPdf(req);
@@ -603,9 +581,8 @@ class AutoSplitPdfControllerTest {
         @DisplayName("each output zip entry contains a valid, loadable PDF")
         void outputEntriesAreValidPdfs() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(2));
-            wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             ResponseEntity<Resource> response = controller.autoSplitPdf(request(pdf, false));
             byte[] zip = readResource(response.getBody());
@@ -626,28 +603,23 @@ class AutoSplitPdfControllerTest {
         }
 
         @Test
-        @DisplayName("loader failure propagates and the temp file is closed")
+        @DisplayName("loader failure propagates without creating an output temp file")
         void loaderFailurePropagates() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(1));
-            File created = Files.createTempFile(tempDir, "stirling-fail", ".zip").toFile();
-            when(tempFileManager.createTempFile(".zip")).thenReturn(created);
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenThrow(new java.io.IOException("boom"));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenThrow(new IOException("boom"));
 
             AutoSplitPdfRequest req = request(pdf, false);
 
-            assertThrows(java.io.IOException.class, () -> controller.autoSplitPdf(req));
-            // outputTempFile.close() deletes the file on the error path.
-            verify(tempFileManager).deleteTempFile(created);
+            assertThrows(IOException.class, () -> controller.autoSplitPdf(req));
         }
 
         @Test
         @DisplayName("duplexMode flag is accepted (null treated as false)")
         void duplexNullTreatedAsFalse() throws Exception {
             byte[] pdf = docToBytes(simpleDoc(2));
-            wireRealTempFile();
-            when(pdfDocumentFactory.load(any(InputStream.class)))
-                    .thenAnswer(invocation -> loadFromStream(invocation.getArgument(0)));
+            when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                    .thenAnswer(invocation -> loadFromUpload(invocation.getArgument(0)));
 
             ResponseEntity<Resource> response = controller.autoSplitPdf(request(pdf, null));
             assertEquals(HttpStatus.OK, response.getStatusCode());

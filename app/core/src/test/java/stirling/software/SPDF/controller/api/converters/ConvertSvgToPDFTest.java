@@ -4,16 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
-import java.io.File;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -24,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -32,8 +31,6 @@ import stirling.software.SPDF.utils.SvgToPdf;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.SvgSanitizer;
-import stirling.software.common.util.TempFile;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,38 +39,21 @@ class ConvertSvgToPDFTest {
         return ResponseEntity.ok(new ByteArrayResource(bytes));
     }
 
-    private static byte[] drainBody(ResponseEntity<Resource> response) throws java.io.IOException {
-        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-        try (java.io.InputStream __in = response.getBody().getInputStream()) {
-            __in.transferTo(baos);
+    private static byte[] drainBody(ResponseEntity<Resource> response) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (InputStream in = response.getBody().getInputStream()) {
+            in.transferTo(baos);
         }
         return baos.toByteArray();
     }
 
     @Mock private CustomPDFDocumentFactory pdfDocumentFactory;
     @Mock private SvgSanitizer svgSanitizer;
-    @Mock private TempFileManager tempFileManager;
 
     @InjectMocks private ConvertSvgToPDF controller;
 
-    @BeforeEach
-    void setUp() throws Exception {
-        lenient()
-                .when(tempFileManager.createManagedTempFile(anyString()))
-                .thenAnswer(
-                        inv -> {
-                            File f =
-                                    Files.createTempFile("test", inv.<String>getArgument(0))
-                                            .toFile();
-                            TempFile tf = mock(TempFile.class);
-                            lenient().when(tf.getFile()).thenReturn(f);
-                            lenient().when(tf.getPath()).thenReturn(f.toPath());
-                            return tf;
-                        });
-    }
-
     @Test
-    void convertSvgToPdf_nullFilesReturnsBadRequest() throws java.io.IOException {
+    void convertSvgToPdf_nullFilesReturnsBadRequest() throws IOException {
         SvgToPdfRequest request = new SvgToPdfRequest();
         request.setFileInput(null);
 
@@ -157,8 +137,10 @@ class ConvertSvgToPDFTest {
 
             wrMock.when(
                             () ->
-                                    WebResponseUtils.pdfFileToWebResponse(
-                                            any(TempFile.class), anyString()))
+                                    WebResponseUtils.bytesToResourceResponse(
+                                            any(byte[].class),
+                                            anyString(),
+                                            eq(MediaType.APPLICATION_PDF)))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> response = controller.convertSvgToPdf(request);
@@ -204,8 +186,10 @@ class ConvertSvgToPDFTest {
 
             wrMock.when(
                             () ->
-                                    WebResponseUtils.pdfFileToWebResponse(
-                                            any(TempFile.class), anyString()))
+                                    WebResponseUtils.bytesToResourceResponse(
+                                            any(byte[].class),
+                                            anyString(),
+                                            eq(MediaType.APPLICATION_PDF)))
                     .thenReturn(expectedResponse);
 
             ResponseEntity<Resource> response = controller.convertSvgToPdf(request);

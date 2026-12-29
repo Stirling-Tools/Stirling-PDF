@@ -4,6 +4,7 @@ import java.beans.PropertyEditorSupport;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.PKIXCertPathBuilderResult;
@@ -52,6 +53,7 @@ import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
 
 @Slf4j
 @SecurityApi
@@ -109,8 +111,8 @@ public class ValidateSignatureController {
             }
         }
 
-        try (InputStream in = file.getInputStream();
-                PDDocument document = pdfDocumentFactory.load(in)) {
+        try (FileBackedMultipartFile spooled = FileBackedMultipartFile.spool(file, ".pdf");
+                PDDocument document = pdfDocumentFactory.load(spooled)) {
             List<PDSignature> signatures = document.getSignatureDictionaries();
 
             // Detect content appended outside every signature's ByteRange (added after signing). A
@@ -118,7 +120,7 @@ public class ValidateSignatureController {
             // furthest any signature reaches stops short of the file length, the tail is unsigned.
             // Taking the max across all signatures avoids false positives on legitimately
             // multi-signed PDFs, where an earlier signature intentionally omits later revisions.
-            long fileLength = file.getSize();
+            long fileLength = spooled.getSize();
             long maxCovered = 0;
             for (PDSignature sig : signatures) {
                 int[] byteRange = sig.getByteRange();
@@ -139,11 +141,11 @@ public class ValidateSignatureController {
                     // Opened one after the other: an S3 stream left unread while the other is
                     // consumed can be aborted by the SDK's idle timeout.
                     byte[] signedContent;
-                    try (InputStream signedIn = file.getInputStream()) {
+                    try (InputStream signedIn = Files.newInputStream(spooled.getPath())) {
                         signedContent = sig.getSignedContent(signedIn);
                     }
                     byte[] signatureBytes;
-                    try (InputStream contentsIn = file.getInputStream()) {
+                    try (InputStream contentsIn = Files.newInputStream(spooled.getPath())) {
                         signatureBytes = sig.getContents(contentsIn);
                     }
 

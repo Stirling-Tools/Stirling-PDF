@@ -20,9 +20,9 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.officeconvert.pdfa.FontEmbedder;
 
@@ -36,7 +36,6 @@ import stirling.software.officeconvert.pdfa.FontEmbedder;
 public class EmbedFontsController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
@@ -55,7 +54,8 @@ public class EmbedFontsController {
         if (request.getFileInput() == null || request.getFileInput().isEmpty()) {
             throw ExceptionUtils.createPdfFileRequiredException();
         }
-        try (PDDocument document = pdfDocumentFactory.load(request)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument document = scope.own(pdfDocumentFactory.load(request));
             FontEmbedder.Result result = FontEmbedder.embedMissing(document);
             rejectUnusable(result);
             log.info(
@@ -63,11 +63,10 @@ public class EmbedFontsController {
                     result.embedded().size(),
                     result.failed().size(),
                     result.failed());
-            return WebResponseUtils.pdfDocToWebResponse(
-                    document,
+            String filename =
                     GeneralUtils.generateFilename(
-                            request.getFileInput().getOriginalFilename(), ".pdf"),
-                    tempFileManager);
+                            request.getFileInput().getOriginalFilename(), ".pdf");
+            return scope.transfer(WebResponseUtils.streamingPdfToWebResponse(document, filename));
         }
     }
 

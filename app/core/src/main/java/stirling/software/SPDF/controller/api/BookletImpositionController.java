@@ -32,8 +32,8 @@ import stirling.software.common.enumeration.ResourceWeight;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.CloseableScope;
 import stirling.software.common.util.GeneralUtils;
-import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 
 @RestController
@@ -43,7 +43,6 @@ import stirling.software.common.util.WebResponseUtils;
 public class BookletImpositionController {
 
     private final CustomPDFDocumentFactory pdfDocumentFactory;
-    private final TempFileManager tempFileManager;
 
     @AutoJobPostMapping(
             value = "/booklet-imposition",
@@ -76,28 +75,29 @@ public class BookletImpositionController {
                     "Booklet printing uses 2 pages per side (landscape). For 4-up, use the N-up feature.");
         }
 
-        try (PDDocument sourceDocument = pdfDocumentFactory.load(file)) {
+        try (CloseableScope scope = new CloseableScope()) {
+            PDDocument sourceDocument = scope.own(pdfDocumentFactory.load(file));
             int totalPages = sourceDocument.getNumberOfPages();
 
             // Create proper booklet with signature-based page ordering
-            try (PDDocument newDocument =
-                    createSaddleBooklet(
-                            sourceDocument,
-                            totalPages,
-                            addBorder,
-                            spineLocation,
-                            addGutter,
-                            gutterSize,
-                            doubleSided,
-                            duplexPass,
-                            flipOnShortEdge)) {
+            PDDocument newDocument =
+                    scope.own(
+                            createSaddleBooklet(
+                                    sourceDocument,
+                                    totalPages,
+                                    addBorder,
+                                    spineLocation,
+                                    addGutter,
+                                    gutterSize,
+                                    doubleSided,
+                                    duplexPass,
+                                    flipOnShortEdge));
 
-                return WebResponseUtils.pdfDocToWebResponse(
-                        newDocument,
-                        GeneralUtils.generateFilename(
-                                Filenames.toSimpleFileName(file.getOriginalFilename()), ".pdf"),
-                        tempFileManager);
-            }
+            String filename =
+                    GeneralUtils.generateFilename(
+                            Filenames.toSimpleFileName(file.getOriginalFilename()), ".pdf");
+            return WebResponseUtils.streamingPdfToWebResponse(
+                    newDocument, filename, null, scope.releaseExcluding(newDocument));
         }
     }
 
