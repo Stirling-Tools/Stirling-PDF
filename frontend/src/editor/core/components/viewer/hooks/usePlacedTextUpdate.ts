@@ -73,16 +73,18 @@ export function resizeFromTextStart(
   };
 }
 
-/** Longest wait for EmbedPDF to write a change before the swap is given up. */
+/** Longest single wait for EmbedPDF to write a change. */
 const WRITE_TIMEOUT_MS = 10_000;
+
+const isIdle = (annotationApi: AnnotationCapability) =>
+  !annotationApi.getState().hasPendingChanges;
 
 /**
  * Resolves true once every annotation change is in the document, or false if
  * that takes too long.
  */
 function whenIdle(annotationApi: AnnotationCapability): Promise<boolean> {
-  const isIdle = () => !annotationApi.getState().hasPendingChanges;
-  if (isIdle()) return Promise.resolve(true);
+  if (isIdle(annotationApi)) return Promise.resolve(true);
   return new Promise((resolve) => {
     const finish = (idle: boolean) => {
       clearTimeout(timer);
@@ -91,7 +93,7 @@ function whenIdle(annotationApi: AnnotationCapability): Promise<boolean> {
     };
     const timer = setTimeout(() => finish(false), WRITE_TIMEOUT_MS);
     const unsubscribe = annotationApi.onStateChange(() => {
-      if (isIdle()) finish(true);
+      if (isIdle(annotationApi)) finish(true);
     });
   });
 }
@@ -119,6 +121,12 @@ function whenWritten(
   });
 }
 
+const isSameRect = (a: Rect, b: Rect) =>
+  a.origin.x === b.origin.x &&
+  a.origin.y === b.origin.y &&
+  a.size.width === b.size.width &&
+  a.size.height === b.size.height;
+
 /** The stamp with this id, if it can be swapped for a redrawn one. */
 function replaceableStamp(
   annotationApi: AnnotationCapability,
@@ -143,8 +151,9 @@ function replaceableStamp(
  * EmbedPDF draws a stamp created with a rotation squashed.
  *
  * Only text placed during the current `placedTextSessionRef` session is redrawn.
- * `settlePlacedText` resolves when no swap is under way; export before then can
- * miss the latest settings or hold both stamps.
+ * `settlePlacedText` resolves when no swap is under way, and rejects if that
+ * takes too long; export before then can miss the latest settings or hold both
+ * stamps.
  */
 export function usePlacedTextUpdate(): {
   updatePlacedText: (config: SignParameters) => void;
@@ -195,8 +204,15 @@ export function usePlacedTextUpdate(): {
         hasSameSignatureAppearance(placed.config, config)
       )
         return;
+      const retry = () => {
+        wantedRef.current ??= config;
+      };
+      // EmbedPDF asks for a stamp's picture once, as it is created. Behind a
+      // write under way that is before the stamp exists, and it stays invisible.
+      const idle = await whenIdle(annotationApi);
       const current = replaceableStamp(annotationApi, placed.id);
       if (!current) return;
+      if (!idle) return retry();
       const { pageIndex } = current;
       const core = registry?.getStore().getState().core;
       const documentId = core?.activeDocumentId;
@@ -237,15 +253,14 @@ export function usePlacedTextUpdate(): {
         if (!turned) return;
         ({ dataUrl, buffer: data } = turned);
       }
-      // EmbedPDF asks for a stamp's picture once, as it is created. Behind a
-      // write under way that is before the stamp exists, and it stays invisible.
-      if (!(await whenIdle(annotationApi))) return;
-      // The waits above are async, and the calls below act on the active document.
-      if (
-        registry?.getStore().getState().core.activeDocumentId !== documentId ||
-        !replaceableStamp(annotationApi, placed.id)
-      )
+      // Drawing is async, and the calls below act on the active document.
+      if (registry?.getStore().getState().core.activeDocumentId !== documentId)
         return;
+      const latest = replaceableStamp(annotationApi, placed.id);
+      if (!latest) return;
+      // The user can move or resize the stamp meanwhile.
+      if (!isIdle(annotationApi) || !isSameRect(latest.rect, current.rect))
+        return retry();
 
       const next: PdfStampAnnoObject & {
         imageSrc: string;
@@ -279,19 +294,23 @@ export function usePlacedTextUpdate(): {
         shrunk:
           scale < fullScale ? { lineHeight: height, fullScale } : undefined,
       };
-      // The old stamp stays until then, so the text does not blink.
       const dropHistory = (id: string) =>
         historyApi?.purgeByMetadata<{ annotationIds?: string[] }>((metadata) =>
           Boolean(metadata?.annotationIds?.includes(id)),
         );
-      if (!(await written)) {
-        // Undone or not written: the old stamp is still there, so keep that one.
+      // The old stamp stays until then, so the text does not blink.
+      const isWritten = await written;
+      const old = annotationApi.getAnnotationById(placed.id);
+      const moved = old !== null && !isSameRect(old.object.rect, current.rect);
+      if (!isWritten || moved) {
+        // Undone, not written or out of date: keep the old stamp instead.
         if (annotationApi.getAnnotationById(next.id)) {
           replacedStampIds.add(next.id);
           annotationApi.deleteAnnotation(pageIndex, next.id);
         }
         dropHistory(next.id);
         if (placedRef.current?.id === next.id) placedRef.current = placed;
+        if (isWritten) retry();
         return;
       }
       // Deleting clears the selection, whichever annotation it was on.
@@ -342,7 +361,18 @@ export function usePlacedTextUpdate(): {
   );
 
   const settlePlacedText = useCallback(async () => {
-    await runningRef.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tooLong = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(
+        () => reject(new Error("The placed text is still being updated")),
+        WRITE_TIMEOUT_MS,
+      );
+    });
+    try {
+      await Promise.race([runningRef.current, tooLong]);
+    } finally {
+      clearTimeout(timer);
+    }
   }, []);
 
   return { updatePlacedText, settlePlacedText };

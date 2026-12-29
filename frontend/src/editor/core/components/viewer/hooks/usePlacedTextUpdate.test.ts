@@ -218,6 +218,63 @@ describe("usePlacedTextUpdate", () => {
     await vi.waitFor(() => expect(fake.onPage.size).toBe(2));
   });
 
+  test("starts from where the user moved the stamp during the wait", async () => {
+    const update = placeText();
+    fake.setPending(true);
+    act(() => update.updatePlacedText(text("Hi there")));
+    await new Promise(setImmediate);
+    const placed = fake.onPage.get("placed")!;
+    fake.onPage.set("placed", {
+      ...placed,
+      rect: { ...placed.rect, origin: { x: 300, y: 200 } },
+    });
+
+    fake.setPending(false);
+    await vi.waitFor(() => expect(fake.onPage.size).toBe(2));
+    expect([...fake.onPage.values()][1].rect.origin).toEqual({
+      x: 300,
+      y: 200,
+    });
+  });
+
+  test("redraws again when the user moves the old stamp mid-swap", async () => {
+    const update = placeText();
+    const outdated = await startRedraw(update);
+    const placed = fake.onPage.get("placed")!;
+    const origin = { x: 300, y: 200 };
+    fake.onPage.set("placed", { ...placed, rect: { ...placed.rect, origin } });
+    fake.emit({ type: "create", committed: true, annotation: outdated });
+
+    await vi.waitFor(() => {
+      expect(fake.onPage.size).toBe(2);
+      expect(fake.onPage.has(outdated.id)).toBe(false);
+    });
+    const redrawn = [...fake.onPage.values()][1];
+    fake.emit({ type: "create", committed: true, annotation: redrawn });
+    await update.settlePlacedText();
+    expect([...fake.onPage.values()]).toEqual([redrawn]);
+    expect(redrawn.rect.origin).toEqual(origin);
+  });
+
+  test("a slow write fails the settle, and the redraw still follows it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const update = placeText();
+      fake.setPending(true);
+      act(() => update.updatePlacedText(text("Hi there")));
+      const settling = expect(update.settlePlacedText()).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(25_000);
+      await settling;
+      expect(texts()).toEqual(["Text Signature - Hi"]);
+
+      fake.setPending(false);
+      while (fake.onPage.size < 2) await new Promise(setImmediate);
+      expect(texts()).toContain("Text Signature - Hi there");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("keeps the old stamp and its history when undo removes the new one", async () => {
     const update = placeText();
     const redrawn = await startRedraw(update);

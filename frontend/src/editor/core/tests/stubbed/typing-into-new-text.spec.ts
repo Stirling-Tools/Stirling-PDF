@@ -60,6 +60,9 @@ test.describe("Add Text: the side panel redraws the text just placed", () => {
 
   async function placeText(page: Page, text: string): Promise<Locator> {
     await page.goto("/add-text");
+    await expect(page.getByTestId("files-button")).toBeVisible({
+      timeout: 30_000,
+    });
     await uploadFiles(page, CANVAS_PDF);
     await expect(viewerPage(page, 0)).toBeVisible({ timeout: 30_000 });
     await field(page).fill(text);
