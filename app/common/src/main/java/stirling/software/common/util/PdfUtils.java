@@ -441,7 +441,8 @@ public class PdfUtils {
                                     new ZipEntry(
                                             String.format(
                                                     Locale.ROOT,
-                                                    filename + "_%d.%s",
+                                                    "%s_%d.%s",
+                                                    filename,
                                                     i + 1,
                                                     imageType.toLowerCase(Locale.ROOT))));
                             zos.write(baosImage.toByteArray());
