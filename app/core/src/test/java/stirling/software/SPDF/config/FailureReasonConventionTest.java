@@ -26,6 +26,7 @@ class FailureReasonConventionTest {
         IOException locked = ExceptionUtils.createPdfPasswordException(reset);
         return Stream.of(
                 of(200, null, "none"),
+                of(200, new IllegalStateException("x"), "error"),
                 of(404, new IllegalStateException("x"), "invalid"),
                 of(500, new IOException("Missing root object specification"), "damaged"),
                 of(500, new RuntimeException(locked), "locked"),

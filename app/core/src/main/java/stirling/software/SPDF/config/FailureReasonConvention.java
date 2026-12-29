@@ -41,8 +41,10 @@ public class FailureReasonConvention extends DefaultServerRequestObservationConv
             return FailureReason.DISCONNECTED;
         }
         FailureReason byFailure = FailureReason.of(failure);
-        return byFailure == FailureReason.ERROR
-                ? FailureReason.ofStatus(context.getResponse().getStatus())
+        int status = context.getResponse().getStatus();
+        // An error after the response has started leaves its status at 200
+        return byFailure == FailureReason.ERROR && (failure == null || status >= 400)
+                ? FailureReason.ofStatus(status)
                 : byFailure;
     }
 
