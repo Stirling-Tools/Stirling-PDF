@@ -37,6 +37,8 @@ export function wasReplacedByRedraw(annotationId: string): boolean {
 
 interface PlacedText {
   id: string;
+  /** The tool session that placed it. */
+  session: symbol;
   /** What the stamp was drawn from. */
   config: SignParameters;
   /** Set when the text had to shrink to fit its page. */
@@ -71,29 +73,28 @@ export function resizeFromTextStart(
   };
 }
 
-/** Longest wait for a stamp to be written before the swap goes ahead anyway. */
-const WRITE_TIMEOUT_MS = 2000;
+/** Longest wait for a stamp to be written before the swap is given up. */
+const WRITE_TIMEOUT_MS = 10_000;
 
-/** Resolves once the annotation is in the document; commit() can return sooner. */
+/**
+ * Resolves true once the annotation is in the document, which can be after
+ * commit() returns, or false if it is removed first or never written.
+ */
 function whenWritten(
   annotationApi: AnnotationCapability,
   id: string,
-): Promise<void> {
+): Promise<boolean> {
   return new Promise((resolve) => {
-    const finish = () => {
+    const finish = (written: boolean) => {
       clearTimeout(timer);
       unsubscribe();
-      resolve();
+      resolve(written);
     };
-    const timer = setTimeout(finish, WRITE_TIMEOUT_MS);
+    const timer = setTimeout(() => finish(false), WRITE_TIMEOUT_MS);
     const unsubscribe = annotationApi.onAnnotationEvent((event) => {
-      if (
-        event.type === "create" &&
-        event.committed &&
-        event.annotation.id === id
-      ) {
-        finish();
-      }
+      if (event.type === "loaded" || event.annotation.id !== id) return;
+      if (event.type === "delete") finish(false);
+      else if (event.type === "create" && event.committed) finish(true);
     });
   });
 }
@@ -120,19 +121,30 @@ function replaceableStamp(
  * stamp. Undo treats the swaps as the original placement: it takes the text off
  * the page in one step. Text the user has rotated is left alone, because
  * EmbedPDF draws a stamp created with a rotation squashed.
+ *
+ * Only text placed during the current `placedTextSessionRef` session is redrawn.
+ * `settlePlacedText` resolves when no swap is under way; export before then can
+ * miss the latest settings or hold both stamps.
  */
-export function usePlacedTextUpdate(): (config: SignParameters) => void {
+export function usePlacedTextUpdate(): {
+  updatePlacedText: (config: SignParameters) => void;
+  settlePlacedText: () => Promise<void>;
+} {
   const { provides: annotationApi } = useAnnotationCapability();
   const { provides: historyApi } = useHistoryCapability();
   const { registry } = useRegistry();
   const documentReady = useDocumentReady();
-  const { signatureConfig, storeImageData, setSignaturesApplied } =
-    useSignature();
+  const {
+    signatureConfig,
+    storeImageData,
+    setSignaturesApplied,
+    placedTextSessionRef,
+  } = useSignature();
   const configRef = useRef(signatureConfig);
   configRef.current = signatureConfig;
   const placedRef = useRef<PlacedText | null>(null);
   const wantedRef = useRef<SignParameters | null>(null);
-  const runningRef = useRef(false);
+  const runningRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     placedRef.current = null;
@@ -141,15 +153,17 @@ export function usePlacedTextUpdate(): (config: SignParameters) => void {
       if (event.type !== "create" || event.committed) return;
       const { annotation } = event;
       const config = configRef.current;
+      const session = placedTextSessionRef.current;
       if (
+        session &&
         config?.signatureType === "text" &&
         annotation.type === PdfAnnotationSubtype.STAMP &&
         annotation.subject === textStampSubject(config.signerName)
       ) {
-        placedRef.current = { id: annotation.id, config };
+        placedRef.current = { id: annotation.id, session, config };
       }
     });
-  }, [annotationApi, documentReady]);
+  }, [annotationApi, documentReady, placedTextSessionRef]);
 
   const redraw = useCallback(
     async (config: SignParameters) => {
@@ -157,6 +171,7 @@ export function usePlacedTextUpdate(): (config: SignParameters) => void {
       if (
         !annotationApi ||
         !placed ||
+        placed.session !== placedTextSessionRef.current ||
         hasSameSignatureAppearance(placed.config, config)
       )
         return;
@@ -236,12 +251,26 @@ export function usePlacedTextUpdate(): (config: SignParameters) => void {
       annotationApi.createAnnotation(pageIndex, next, { data });
       placedRef.current = {
         id: next.id,
+        session: placed.session,
         config,
         shrunk:
           scale < fullScale ? { lineHeight: height, fullScale } : undefined,
       };
       // The old stamp stays until then, so the text does not blink.
-      await written;
+      const dropHistory = (id: string) =>
+        historyApi?.purgeByMetadata<{ annotationIds?: string[] }>((metadata) =>
+          Boolean(metadata?.annotationIds?.includes(id)),
+        );
+      if (!(await written)) {
+        // Undone or not written: the old stamp is still there, so keep that one.
+        if (annotationApi.getAnnotationById(next.id)) {
+          replacedStampIds.add(next.id);
+          annotationApi.deleteAnnotation(pageIndex, next.id);
+        }
+        dropHistory(next.id);
+        if (placedRef.current?.id === next.id) placedRef.current = placed;
+        return;
+      }
       // Deleting clears the selection, whichever annotation it was on.
       const selected = annotationApi.getSelectedAnnotation()?.object;
       replacedStampIds.add(placed.id);
@@ -252,19 +281,23 @@ export function usePlacedTextUpdate(): (config: SignParameters) => void {
           selected.id === placed.id ? next.id : selected.id,
         );
       }
-      historyApi?.purgeByMetadata<{ annotationIds?: string[] }>((metadata) =>
-        Boolean(metadata?.annotationIds?.includes(placed.id)),
-      );
+      dropHistory(placed.id);
       setSignaturesApplied(false);
     },
-    [annotationApi, historyApi, registry, storeImageData, setSignaturesApplied],
+    [
+      annotationApi,
+      historyApi,
+      registry,
+      storeImageData,
+      setSignaturesApplied,
+      placedTextSessionRef,
+    ],
   );
 
-  return useCallback(
+  const updatePlacedText = useCallback(
     (config: SignParameters) => {
       wantedRef.current = config;
       if (runningRef.current) return;
-      runningRef.current = true;
       // One swap at a time; settings that change meanwhile fold into the next.
       const run = async () => {
         try {
@@ -276,11 +309,17 @@ export function usePlacedTextUpdate(): (config: SignParameters) => void {
         } catch (error) {
           console.error("Could not update the placed text:", error);
         } finally {
-          runningRef.current = false;
+          runningRef.current = null;
         }
       };
-      void run();
+      runningRef.current = Promise.resolve().then(run);
     },
     [redraw],
   );
+
+  const settlePlacedText = useCallback(async () => {
+    await runningRef.current;
+  }, []);
+
+  return { updatePlacedText, settlePlacedText };
 }

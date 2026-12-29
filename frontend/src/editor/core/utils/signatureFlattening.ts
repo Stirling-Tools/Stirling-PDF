@@ -100,6 +100,7 @@ export async function flattenSignatures(
     }> = [];
 
     if (signatureApiRef?.current) {
+      await signatureApiRef.current.settlePlacedText();
       const scrollState = getScrollState();
       const totalPages = scrollState.totalPages;
 

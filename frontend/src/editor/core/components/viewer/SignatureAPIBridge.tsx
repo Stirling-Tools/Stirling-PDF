@@ -117,7 +117,7 @@ export const SignatureAPIBridge = forwardRef<
     isApplyingSignatures,
   } = useSignature();
   const documentReady = useDocumentReady();
-  const updatePlacedText = usePlacedTextUpdate();
+  const { updatePlacedText, settlePlacedText } = usePlacedTextUpdate();
   const lastStampImageRef = useRef<string | null>(null);
   // A pasted image goes where the document was last pressed.
   const lastPageClickRef = useLastPageClick();
@@ -387,6 +387,7 @@ export const SignatureAPIBridge = forwardRef<
       },
 
       updatePlacedText,
+      settlePlacedText,
 
       activateDrawMode: () => {
         if (!annotationApi) return;
@@ -545,6 +546,7 @@ export const SignatureAPIBridge = forwardRef<
       configureStampDefaults,
       registry,
       updatePlacedText,
+      settlePlacedText,
     ],
   );
 

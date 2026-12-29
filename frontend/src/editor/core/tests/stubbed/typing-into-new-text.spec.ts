@@ -2,7 +2,12 @@ import path from "node:path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { Locator, Page } from "@playwright/test";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
-import { FIXTURES, viewerPage } from "@editor/tests/helpers/viewer";
+import { PDFName, PDFNumber, PDFRawStream } from "@cantoo/pdf-lib";
+import {
+  downloadViewerPdf,
+  FIXTURES,
+  viewerPage,
+} from "@editor/tests/helpers/viewer";
 import {
   chooseAnnotationTool,
   dragOnPage,
@@ -47,8 +52,9 @@ test("Annotate: typing straight after drawing a text box replaces its placeholde
 });
 
 test.describe("Add Text: the side panel redraws the text just placed", () => {
+  // The page's own images are blobs too; only annotations sit in this wrapper.
   const stamps = (page: Page) =>
-    viewerPage(page, 0).locator('img[src^="blob:"]');
+    viewerPage(page, 0).locator('[data-no-interaction] img[src^="blob:"]');
   const field = (page: Page) =>
     page.getByRole("textbox", { name: "Text content" });
 
@@ -114,6 +120,29 @@ test.describe("Add Text: the side panel redraws the text just placed", () => {
     await expect
       .poll(async () => Math.abs((await height()) - placed.height))
       .toBeLessThan(1);
+  });
+
+  test("Apply straight after typing saves only the latest text", async ({
+    page,
+  }, testInfo) => {
+    await placeText(page, "Hi");
+    await field(page).click();
+    await field(page).fill("Hi there, everyone");
+    await page.getByRole("button", { name: "Apply Text" }).click();
+    await expect(stamps(page)).toHaveCount(0, { timeout: 30_000 });
+
+    const saved = await downloadViewerPdf(page, testInfo);
+    const images = saved.context
+      .enumerateIndirectObjects()
+      .flatMap(([, object]) =>
+        object instanceof PDFRawStream &&
+        object.dict.get(PDFName.of("Subtype")) === PDFName.of("Image")
+          ? [object.dict.lookup(PDFName.of("Width"), PDFNumber).asNumber()]
+          : [],
+      );
+    // A transparency mask is an image too, as wide as the text it belongs to.
+    expect(images).not.toHaveLength(0);
+    expect(Math.min(...images)).toBeGreaterThan(200); // "Hi" is under 100
   });
 
   test("a second click places a second text, and only that one changes", async ({

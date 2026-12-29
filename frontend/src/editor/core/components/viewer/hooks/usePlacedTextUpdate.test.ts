@@ -1,5 +1,122 @@
-import { describe, expect, test } from "vitest";
-import { resizeFromTextStart } from "@editor/components/viewer/hooks/usePlacedTextUpdate";
+// @vitest-environment jsdom
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { PdfAnnotationSubtype } from "@embedpdf/models";
+import {
+  resizeFromTextStart,
+  usePlacedTextUpdate,
+} from "@editor/components/viewer/hooks/usePlacedTextUpdate";
+import {
+  DEFAULT_PARAMETERS,
+  type SignParameters,
+} from "@editor/hooks/tools/sign/useSignParameters";
+
+interface FakeStamp {
+  id: string;
+  type: number;
+  subject: string;
+  pageIndex: number;
+  rect: {
+    origin: { x: number; y: number };
+    size: { width: number; height: number };
+  };
+}
+interface FakeEvent {
+  type: string;
+  committed: boolean;
+  annotation: FakeStamp;
+}
+
+const fake = vi.hoisted(() => {
+  const listeners = new Set<(event: FakeEvent) => void>();
+  const onPage = new Map<string, FakeStamp>();
+  const purged: string[] = [];
+  const emit = (event: FakeEvent) =>
+    [...listeners].forEach((listener) => listener(event));
+  return {
+    listeners,
+    onPage,
+    purged,
+    emit,
+    signature: {
+      signatureConfig: undefined as SignParameters | undefined,
+      storeImageData: () => {},
+      setSignaturesApplied: () => {},
+      placedTextSessionRef: { current: null as symbol | null },
+    },
+    annotationApi: {
+      onAnnotationEvent: (listener: (event: FakeEvent) => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      getSelectedAnnotations: () => [],
+      getSelectedAnnotation: () => null,
+      selectAnnotation: () => {},
+      getAnnotationById: (id: string) => {
+        const object = onPage.get(id);
+        return object ? { object, commitState: "synced" } : null;
+      },
+      createAnnotation: (_page: number, annotation: FakeStamp) => {
+        onPage.set(annotation.id, annotation);
+        emit({ type: "create", committed: false, annotation });
+      },
+      deleteAnnotation: (_page: number, id: string) => {
+        const annotation = onPage.get(id)!;
+        onPage.delete(id);
+        emit({ type: "delete", committed: false, annotation });
+      },
+    },
+    historyApi: {
+      purgeByMetadata: (
+        matches: (metadata: { annotationIds: string[] }) => boolean,
+      ) => {
+        for (const id of ["placed", ...onPage.keys()]) {
+          if (matches({ annotationIds: [id] })) purged.push(id);
+        }
+      },
+    },
+    registry: {
+      getStore: () => ({
+        getState: () => ({
+          core: {
+            activeDocumentId: "doc",
+            documents: {
+              doc: {
+                document: {
+                  pages: [{ rotation: 0, size: { width: 600, height: 800 } }],
+                },
+              },
+            },
+          },
+        }),
+      }),
+    },
+  };
+});
+
+vi.mock("@embedpdf/core/react", () => ({
+  useRegistry: () => ({ registry: fake.registry }),
+}));
+vi.mock("@embedpdf/plugin-annotation/react", () => ({
+  useAnnotationCapability: () => ({ provides: fake.annotationApi }),
+}));
+vi.mock("@embedpdf/plugin-history/react", () => ({
+  useHistoryCapability: () => ({ provides: fake.historyApi }),
+}));
+vi.mock("@editor/components/viewer/hooks/useDocumentReady", () => ({
+  useDocumentReady: () => true,
+}));
+vi.mock("@editor/contexts/SignatureContext", async (original) => ({
+  ...(await original<typeof import("@editor/contexts/SignatureContext")>()),
+  useSignature: () => fake.signature,
+}));
+vi.mock("@editor/components/viewer/textStampImage", () => ({
+  createTextStampImage: ({ signerName = "" }: { signerName?: string }) => ({
+    dataUrl: "data:image/png;base64,AA==",
+    displayWidth: 10 * signerName.length,
+    displayHeight: 20,
+  }),
+}));
 
 const PAGE = { width: 600, height: 800 };
 const RECT = { origin: { x: 100, y: 200 }, size: { width: 50, height: 20 } };
@@ -24,5 +141,98 @@ describe("resizeFromTextStart", () => {
       x: 50,
       y: 200,
     });
+  });
+});
+
+describe("usePlacedTextUpdate", () => {
+  const text = (signerName: string) => ({
+    ...DEFAULT_PARAMETERS,
+    signatureType: "text" as const,
+    signerName,
+  });
+  const texts = () => [...fake.onPage.values()].map((stamp) => stamp.subject);
+
+  function placeText() {
+    fake.signature.signatureConfig = text("Hi");
+    const hook = renderHook(() => usePlacedTextUpdate());
+    fake.annotationApi.createAnnotation(0, {
+      id: "placed",
+      type: PdfAnnotationSubtype.STAMP,
+      subject: "Text Signature - Hi",
+      pageIndex: 0,
+      rect: { origin: { x: 100, y: 200 }, size: { width: 20, height: 20 } },
+    });
+    return hook.result.current;
+  }
+
+  /** Starts a redraw and waits for the new stamp to join the old one. */
+  async function startRedraw(update: ReturnType<typeof placeText>) {
+    act(() => update.updatePlacedText(text("Hi there")));
+    await vi.waitFor(() => expect(fake.onPage.size).toBe(2));
+    return [...fake.onPage.values()][1];
+  }
+
+  beforeEach(() => {
+    fake.listeners.clear();
+    fake.onPage.clear();
+    fake.purged.length = 0;
+    fake.signature.placedTextSessionRef.current = Symbol("session");
+  });
+
+  test("settles only once the redrawn stamp is the only one", async () => {
+    const update = placeText();
+    const redrawn = await startRedraw(update);
+    let settled = false;
+    const settling = update.settlePlacedText().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    fake.emit({ type: "create", committed: true, annotation: redrawn });
+    await settling;
+    expect(texts()).toEqual(["Text Signature - Hi there"]);
+    expect(fake.purged).toContain("placed");
+  });
+
+  test("keeps the old stamp and its history when undo removes the new one", async () => {
+    const update = placeText();
+    const redrawn = await startRedraw(update);
+    fake.annotationApi.deleteAnnotation(0, redrawn.id);
+    await update.settlePlacedText();
+    expect(texts()).toEqual(["Text Signature - Hi"]);
+    expect(fake.purged).not.toContain("placed");
+  });
+
+  test("keeps the old stamp when the new one is never written", async () => {
+    const update = placeText();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      act(() => update.updatePlacedText(text("Hi there")));
+      while (fake.onPage.size < 2) await new Promise(setImmediate);
+      await vi.runAllTimersAsync();
+      await update.settlePlacedText();
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(texts()).toEqual(["Text Signature - Hi"]);
+    expect(fake.purged).not.toContain("placed");
+  });
+
+  test("leaves text placed outside the current session alone", async () => {
+    fake.signature.placedTextSessionRef.current = null;
+    const bySign = placeText();
+    fake.signature.placedTextSessionRef.current = Symbol("add text");
+    bySign.updatePlacedText(text("Hi there"));
+    await bySign.settlePlacedText();
+    expect(texts()).toEqual(["Text Signature - Hi"]);
+  });
+
+  test("leaves text from an earlier session alone", async () => {
+    const update = placeText();
+    fake.signature.placedTextSessionRef.current = Symbol("reopened");
+    update.updatePlacedText(text("Hi there"));
+    await update.settlePlacedText();
+    expect(texts()).toEqual(["Text Signature - Hi"]);
   });
 });

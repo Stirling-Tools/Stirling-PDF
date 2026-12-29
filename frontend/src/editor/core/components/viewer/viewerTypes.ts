@@ -60,6 +60,8 @@ export interface SignatureAPI {
   placeImage: (dataUrl: string, at: PressedPagePoint) => Promise<boolean>;
   /** Redraws the last placed text from these settings, unless another annotation is selected. */
   updatePlacedText: (config: SignParameters) => void;
+  /** Resolves when no redraw is under way. Await it before exporting. */
+  settlePlacedText: () => Promise<void>;
   activateDrawMode: () => void;
   activateSignaturePlacementMode: () => void;
   activateDeleteMode: () => void;

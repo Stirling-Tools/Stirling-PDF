@@ -63,6 +63,7 @@ describe("signatureFlattening", () => {
       addImageSignature: vi.fn(),
       placeImage: vi.fn(async () => true),
       updatePlacedText: vi.fn(),
+      settlePlacedText: vi.fn(async () => {}),
       getPressedPagePoint: vi.fn(() => null),
       activateDrawMode: vi.fn(),
       activateSignaturePlacementMode: vi.fn(),
@@ -92,6 +93,37 @@ describe("signatureFlattening", () => {
     });
     expect(result).toBeNull();
     expect(deleteAnnotation).not.toHaveBeenCalled();
+  });
+
+  test("waits for placed text to be redrawn before reading or exporting", async () => {
+    let finishRedraw = () => {};
+    const redraw = new Promise<void>((resolve) => {
+      finishRedraw = resolve;
+    });
+    const getPageAnnotations = vi.fn(async () => []);
+    const saveAsCopy = vi.fn(async () => null);
+    const api: Partial<SignatureAPI> = {
+      settlePlacedText: () => redraw,
+      getPageAnnotations,
+    };
+    const flattening = flattenSignatures({
+      signatureApiRef: { current: api as SignatureAPI },
+      getImageData: () => undefined,
+      exportActions: { saveAsCopy },
+      selectors: {
+        getAllFileIds: () => [],
+        getStirlingFileStub: () => undefined,
+        getFile: () => undefined,
+      },
+      getScrollState: () => ({ currentPage: 1, totalPages: 1 }),
+    });
+    await new Promise(setImmediate);
+    expect(getPageAnnotations).not.toHaveBeenCalled();
+    expect(saveAsCopy).not.toHaveBeenCalled();
+
+    finishRedraw();
+    await flattening;
+    expect(saveAsCopy).toHaveBeenCalledOnce();
   });
 
   test("adds a PDFium stamp without regenerating page content", async () => {

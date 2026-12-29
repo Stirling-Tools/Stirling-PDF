@@ -83,6 +83,7 @@ export const createStampTool = (config: StampToolConfig) => {
       redo,
       applySignaturesRef,
       signatureApiRef,
+      placedTextSessionRef,
       getImageData,
       signaturesApplied,
       setSignaturesApplied,
@@ -163,6 +164,14 @@ export const createStampTool = (config: StampToolConfig) => {
         hasOpenedViewer.current = true;
       }
     }, [selectedFiles.length, setWorkbench]);
+
+    useEffect(() => {
+      if (!updatesPlacedText) return;
+      placedTextSessionRef.current = Symbol("placed text session");
+      return () => {
+        placedTextSessionRef.current = null;
+      };
+    }, [placedTextSessionRef]);
 
     useEffect(() => {
       setSignatureConfig(base.params.parameters);
@@ -305,7 +314,7 @@ export const createStampTool = (config: StampToolConfig) => {
         <SignSettings
           parameters={base.params.parameters}
           onParameterChange={base.params.updateParameter}
-          disabled={base.endpointLoading}
+          disabled={base.endpointLoading || isApplying}
           onActivateDrawMode={handleActivateDrawMode}
           onActivateSignaturePlacement={handleActivateSignaturePlacement}
           onDeactivateSignature={handleDeactivateSignature}

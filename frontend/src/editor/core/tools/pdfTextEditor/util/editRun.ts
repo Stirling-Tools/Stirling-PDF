@@ -38,17 +38,33 @@ export function editRunWhenMounted(
 }
 
 /**
- * Focuses the run, then selects `range` in it. Focus repaints the run's text,
- * which drops any range already in it, so the range goes in after that frame.
+ * Focuses the run with `range` of its text selected. Focus repaints the run's
+ * text, which drops the range, so it goes in again after that frame unless the
+ * user has already typed or moved the caret.
  */
 function editRange(el: HTMLElement, range: TextRange): void {
-  el.focus({ preventScroll: true });
-  requestAnimationFrame(() => {
+  const select = () => {
     if (document.activeElement !== el) return;
     const dom = plainDomRange(el, range);
     const selection = window.getSelection();
     if (!dom || !selection) return;
     selection.removeAllRanges();
     selection.addRange(dom);
+  };
+  el.focus({ preventScroll: true });
+  select();
+  // React repaints in a microtask, ahead of any key the user can press.
+  queueMicrotask(select);
+  const userActed = new AbortController();
+  for (const type of ["keydown", "beforeinput", "pointerdown"]) {
+    el.addEventListener(type, () => userActed.abort(), {
+      once: true,
+      signal: userActed.signal,
+    });
+  }
+  requestAnimationFrame(() => {
+    if (userActed.signal.aborted) return;
+    userActed.abort();
+    select();
   });
 }
