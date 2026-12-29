@@ -31,6 +31,8 @@ const fake = vi.hoisted(() => {
   const listeners = new Set<(event: FakeEvent) => void>();
   const onPage = new Map<string, FakeStamp>();
   const purged: string[] = [];
+  const stateListeners = new Set<() => void>();
+  const state = { hasPendingChanges: false };
   const emit = (event: FakeEvent) =>
     [...listeners].forEach((listener) => listener(event));
   return {
@@ -38,6 +40,10 @@ const fake = vi.hoisted(() => {
     onPage,
     purged,
     emit,
+    setPending: (pending: boolean) => {
+      state.hasPendingChanges = pending;
+      [...stateListeners].forEach((listener) => listener());
+    },
     signature: {
       signatureConfig: undefined as SignParameters | undefined,
       storeImageData: () => {},
@@ -48,6 +54,11 @@ const fake = vi.hoisted(() => {
       onAnnotationEvent: (listener: (event: FakeEvent) => void) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
+      },
+      getState: () => state,
+      onStateChange: (listener: () => void) => {
+        stateListeners.add(listener);
+        return () => stateListeners.delete(listener);
       },
       getSelectedAnnotations: () => [],
       getSelectedAnnotation: () => null,
@@ -176,6 +187,7 @@ describe("usePlacedTextUpdate", () => {
     fake.listeners.clear();
     fake.onPage.clear();
     fake.purged.length = 0;
+    fake.setPending(false);
     fake.signature.placedTextSessionRef.current = Symbol("session");
   });
 
@@ -193,6 +205,17 @@ describe("usePlacedTextUpdate", () => {
     await settling;
     expect(texts()).toEqual(["Text Signature - Hi there"]);
     expect(fake.purged).toContain("placed");
+  });
+
+  test("creates the redrawn stamp only once earlier writes are done", async () => {
+    const update = placeText();
+    fake.setPending(true);
+    act(() => update.updatePlacedText(text("Hi there")));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(texts()).toEqual(["Text Signature - Hi"]);
+
+    fake.setPending(false);
+    await vi.waitFor(() => expect(fake.onPage.size).toBe(2));
   });
 
   test("keeps the old stamp and its history when undo removes the new one", async () => {

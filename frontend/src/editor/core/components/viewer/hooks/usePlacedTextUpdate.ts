@@ -73,8 +73,28 @@ export function resizeFromTextStart(
   };
 }
 
-/** Longest wait for a stamp to be written before the swap is given up. */
+/** Longest wait for EmbedPDF to write a change before the swap is given up. */
 const WRITE_TIMEOUT_MS = 10_000;
+
+/**
+ * Resolves true once every annotation change is in the document, or false if
+ * that takes too long.
+ */
+function whenIdle(annotationApi: AnnotationCapability): Promise<boolean> {
+  const isIdle = () => !annotationApi.getState().hasPendingChanges;
+  if (isIdle()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const finish = (idle: boolean) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(idle);
+    };
+    const timer = setTimeout(() => finish(false), WRITE_TIMEOUT_MS);
+    const unsubscribe = annotationApi.onStateChange(() => {
+      if (isIdle()) finish(true);
+    });
+  });
+}
 
 /**
  * Resolves true once the annotation is in the document, which can be after
@@ -217,7 +237,10 @@ export function usePlacedTextUpdate(): {
         if (!turned) return;
         ({ dataUrl, buffer: data } = turned);
       }
-      // Drawing is async, and the calls below act on the active document.
+      // EmbedPDF asks for a stamp's picture once, as it is created. Behind a
+      // write under way that is before the stamp exists, and it stays invisible.
+      if (!(await whenIdle(annotationApi))) return;
+      // The waits above are async, and the calls below act on the active document.
       if (
         registry?.getStore().getState().core.activeDocumentId !== documentId ||
         !replaceableStamp(annotationApi, placed.id)
@@ -283,6 +306,7 @@ export function usePlacedTextUpdate(): {
       }
       dropHistory(placed.id);
       setSignaturesApplied(false);
+      await whenIdle(annotationApi);
     },
     [
       annotationApi,

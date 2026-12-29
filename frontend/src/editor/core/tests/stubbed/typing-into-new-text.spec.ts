@@ -105,6 +105,29 @@ test.describe("Add Text: the side panel redraws the text just placed", () => {
     await expect(stamps(page)).toHaveCount(count - 1);
   });
 
+  test("the redrawn text stays visible when the PDF engine is slow", async ({
+    page,
+  }) => {
+    await page.addInitScript((delay) => {
+      const send = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (
+        this: Worker,
+        ...args: unknown[]
+      ) {
+        setTimeout(() => Reflect.apply(send, this, args), delay);
+      } as typeof send;
+    }, 80);
+    const short = (await (await placeText(page, "Hi")).boundingBox())!;
+
+    await field(page).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" there, everyone", { delay: 40 });
+    await expect
+      .poll(() => widthOf(stamps(page).last()))
+      .toBeGreaterThan(short.width * 3);
+    await expect(stamps(page)).toHaveCount(1);
+  });
+
   test("text that shrank to fit the page grows back once it is shorter", async ({
     page,
   }) => {
