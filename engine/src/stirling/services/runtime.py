@@ -14,7 +14,7 @@ from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, infer_model
 from pydantic_ai.models.anthropic import AnthropicModel
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -152,7 +152,15 @@ class AppRuntime:
 
     @property
     def fast_model_settings(self) -> ModelSettings:
-        return build_model_settings(self.settings.fast_model_max_tokens, thinking=self.settings.model_thinking)
+        settings: OpenAIChatModelSettings = {
+            **build_model_settings(self.settings.fast_model_max_tokens, thinking=self.settings.model_thinking)
+        }
+        if self.settings.chat_provider == "ollama" and not self.settings.model_thinking:
+            # Ollama thinks unless told not to, and pydantic-ai drops ``thinking`` for models it has no profile for.
+            # On this tier that spends most of the token limit. The smart tier is left thinking: without it, small
+            # models get invoice totals and edit plans wrong.
+            settings["openai_reasoning_effort"] = "none"
+        return settings
 
     @property
     def smart_model_settings(self) -> ModelSettings:

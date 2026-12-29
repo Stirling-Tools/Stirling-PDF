@@ -17,6 +17,7 @@ from pydantic_ai.messages import (
     TextPart,
     ToolCallPart,
     ToolReturnPart,
+    UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.output import NativeOutput, ToolOutput
@@ -27,11 +28,19 @@ from stirling.agents.document_classifier import DocumentClassifierAgent
 from stirling.agents.ledger import MathAuditorAgent
 from stirling.agents.ledger.agent import FigureExtractionResult
 from stirling.agents.math_presentation import MathIntentClassifier
+from stirling.agents.orchestrator import OrchestratorAgent
 from stirling.agents.pdf_comment import PdfCommentAgent
 from stirling.agents.pdf_create import PdfCreateAgent
+from stirling.agents.pdf_questions import answer_model_settings
 from stirling.agents.pdf_review import PdfReviewAgent
 from stirling.agents.user_spec import UserSpecAgent
-from stirling.contracts import AiFile, PdfQuestionAnswerResponse, PdfQuestionRequest
+from stirling.contracts import (
+    AiFile,
+    ConversationMessage,
+    OrchestratorRequest,
+    PdfQuestionAnswerResponse,
+    PdfQuestionRequest,
+)
 from stirling.contracts.ledger import Requisition
 from stirling.contracts.pdf_comments import PdfCommentRequest, TextChunk
 from stirling.documents import DocumentService
@@ -213,3 +222,63 @@ async def test_local_models_are_shown_the_schema() -> None:
         await Agent(model, output_type=NativeOutput(Requisition)).run("Which pages?")
 
     assert "0-indexed page numbers" in "".join(message["content"] for message in sent[0]["messages"])
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("provider", "thinking", "sent_effort"),
+    [("ollama", False, "none"), ("ollama", True, None), ("custom", False, None)],
+)
+async def test_only_ollamas_fast_tier_is_told_not_to_think(
+    runtime: AppRuntime, provider: str, thinking: bool, sent_effort: str | None
+) -> None:
+    sent: list[dict[str, object]] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        return httpx2.Response(
+            200,
+            json={
+                "id": "chatcmpl-test",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "any-model",
+                "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "ok"}}],
+            },
+        )
+
+    settings = runtime.settings.model_copy(update={"chat_provider": provider, "model_thinking": thinking})
+    runtime = replace(runtime, settings=settings)
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(respond))
+    with patch("stirling.services.runtime._openai_compat_http_client", return_value=client):
+        model = _build_model("any-model", provider=provider, base_url="http://ollama.test/v1")
+    async with client:
+        await Agent(model, model_settings=runtime.fast_model_settings).run("hi")
+        await Agent(model, model_settings=runtime.smart_model_settings).run("hi")
+        await Agent(model, model_settings=answer_model_settings(runtime)).run("hi")
+
+    assert [body.get("reasoning_effort") for body in sent] == [sent_effort, None, None]
+
+
+@pytest.mark.anyio
+async def test_router_sees_the_request_last_and_no_assistant_replies(runtime: AppRuntime) -> None:
+    prompts: list[str] = []
+
+    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        prompts.extend(str(part.content) for part in messages[-1].parts if isinstance(part, UserPromptPart))
+        return ModelResponse(parts=[TextPart(json.dumps({"capability": "unsupported", "message": "no"}))])
+
+    request = OrchestratorRequest(
+        user_message="Comment on calculation errors",
+        files=[AiFile(id=FileId("f1"), name="a.pdf")],
+        conversation_history=[
+            ConversationMessage(role="user", content="Rotate the pages"),
+            ConversationMessage(role="assistant", content="Rotated using ROTATE_PDF"),
+        ],
+    )
+
+    await OrchestratorAgent(_runtime_with(runtime, FunctionModel(respond))).handle(request)
+
+    assert "Rotate the pages" in prompts[0]
+    assert "ROTATE_PDF" not in prompts[0]
+    assert prompts[0].rindex("Comment on calculation errors") > prompts[0].index("Files: a.pdf")

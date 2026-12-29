@@ -301,7 +301,7 @@ async def test_orchestrate_returns_plan_step(agent: PdfCreateAgent) -> None:
 
 @pytest.mark.anyio
 async def test_orchestrate_cannot_do_from_planner(agent: PdfCreateAgent) -> None:
-    cannot_do_meta = DocumentMeta(cannot_do_reason="This is not a document creation request.")
+    cannot_do_meta = DocumentMeta(title="", cannot_do_reason="This is not a document creation request.")
 
     with agent._meta_planner.override(
         model=TestModel(profile=_NATIVE_PROFILE, custom_output_text=cannot_do_meta.model_dump_json())

@@ -140,7 +140,8 @@ class DocumentMeta(ApiModel):
     """
 
     cannot_do_reason: str | None = None
-    title: str = ""
+    # No default, so the schema marks it required: small models leave out optional fields.
+    title: str
     subtitle: str | None = None
     reference_number: str | None = None
     tone_brief: str = ""
