@@ -6,6 +6,7 @@ import java.awt.image.RenderedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -24,6 +25,7 @@ import javax.imageio.stream.ImageOutputStream;
 
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -112,6 +114,36 @@ public class PdfUtils {
         Set<COSDictionary> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         for (PDPage page : document.getPages()) {
             requireImagesFit(page.getResources(), visited);
+        }
+    }
+
+    private void requireSafeDpi(int DPI) {
+        // Validate and limit DPI to prevent excessive memory usage
+        int maxSafeDpi = 500; // Default maximum safe DPI
+        ApplicationProperties properties =
+                ApplicationContextProvider.getBean(ApplicationProperties.class);
+        if (properties != null && properties.getSystem() != null) {
+            maxSafeDpi = properties.getSystem().getMaxDPI();
+        }
+        if (DPI > maxSafeDpi) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.dpiExceedsLimit",
+                    "DPI value {0} exceeds maximum safe limit of {1}. High DPI values can cause"
+                            + " memory issues and crashes. Please use a lower DPI value.",
+                    DPI,
+                    maxSafeDpi);
+        }
+    }
+
+    /** Applies the limits {@link #convertFromPdf} does, for pages another program will draw. */
+    public void requirePagesFit(CustomPDFDocumentFactory pdfDocumentFactory, byte[] pdf, int dpi)
+            throws IOException {
+        requireSafeDpi(dpi);
+        try (PDDocument document = pdfDocumentFactory.load(pdf, true)) {
+            requireEmbeddedImagesFit(document);
+            for (int i = 0; i < document.getNumberOfPages(); i++) {
+                ImageMemoryLimit.requirePageFits(document.getPage(i), i + 1, dpi / 72f);
+            }
         }
     }
 
@@ -211,25 +243,34 @@ public class PdfUtils {
             String filename,
             boolean includeAnnotations)
             throws IOException, Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        convertFromPdf(
+                pdfDocumentFactory,
+                inputStream,
+                imageType,
+                colorType,
+                singleImage,
+                DPI,
+                filename,
+                includeAnnotations,
+                out);
+        return out.toByteArray();
+    }
 
-        // Validate and limit DPI to prevent excessive memory usage
-        int maxSafeDpi = 500; // Default maximum safe DPI
-        ApplicationProperties properties =
-                ApplicationContextProvider.getBean(ApplicationProperties.class);
-        if (properties != null && properties.getSystem() != null) {
-            maxSafeDpi = properties.getSystem().getMaxDPI();
-        }
-        if (DPI > maxSafeDpi) {
-            throw ExceptionUtils.createIllegalArgumentException(
-                    "error.dpiExceedsLimit",
-                    "DPI value {0} exceeds maximum safe limit of {1}. High DPI values can cause"
-                            + " memory issues and crashes. Please use a lower DPI value.",
-                    DPI,
-                    maxSafeDpi);
-        }
+    public void convertFromPdf(
+            CustomPDFDocumentFactory pdfDocumentFactory,
+            byte[] inputStream,
+            String imageType,
+            ImageType colorType,
+            boolean singleImage,
+            int DPI,
+            String filename,
+            boolean includeAnnotations,
+            OutputStream out)
+            throws IOException, Exception {
 
-        try (PDDocument document = pdfDocumentFactory.load(inputStream);
-                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+        requireSafeDpi(DPI);
+        try (PDDocument document = pdfDocumentFactory.load(inputStream)) {
             requireEmbeddedImagesFit(document);
             PDFRenderer pdfRenderer = new LimitedPDFRenderer(document);
             pdfRenderer.setSubsamplingAllowed(true);
@@ -248,7 +289,7 @@ public class PdfUtils {
                     param.setCompressionType("ZLib");
                     param.setCompressionQuality(1.0f);
 
-                    try (ImageOutputStream ios = ImageIO.createImageOutputStream(baos)) {
+                    try (ImageOutputStream ios = ImageIO.createImageOutputStream(out)) {
                         writer.setOutput(ios);
                         writer.prepareWriteSequence(null);
 
@@ -361,14 +402,14 @@ public class PdfUtils {
                     }
 
                     // Write the image to the output stream
-                    ImageIO.write(combined, imageType, baos);
+                    ImageIO.write(combined, imageType, out);
                 }
 
                 // Log that the image was successfully written to the byte array
                 log.info("Image successfully written to byte array");
             } else {
                 // Zip the images and return as byte array
-                try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+                try (ZipOutputStream zos = new ZipOutputStream(out)) {
                     for (int i = 0; i < pageCount; ++i) {
                         final int pageIndex = i;
                         BufferedImage image;
@@ -410,7 +451,6 @@ public class PdfUtils {
                     log.info("Images successfully written to byte array as a zip");
                 }
             }
-            return baos.toByteArray();
         } catch (IOException e) {
             // Log an error message if there is an issue converting the PDF to an image
             log.error("Error converting PDF to image", e);
@@ -426,7 +466,9 @@ public class PdfUtils {
      * @throws IOException if conversion fails
      */
     public PDDocument convertPdfToPdfImage(PDDocument document) throws IOException {
-        PDDocument imageDocument = new PDDocument();
+        // Page images go to disk past 50 MB, or a long document fills the heap
+        PDDocument imageDocument =
+                new PDDocument(MemoryUsageSetting.setupMixed(50L * 1024 * 1024).streamCache);
         try {
             PDFRenderer pdfRenderer = new LimitedPDFRenderer(document);
             pdfRenderer.setSubsamplingAllowed(true);
