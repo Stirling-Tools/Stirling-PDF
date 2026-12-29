@@ -90,7 +90,6 @@ public class SplitPdfBySizeController {
 
                 try (PdfDocument sourceDocument = PdfDocument.open(sourceTempFile.getPath())) {
                     List<int[]> ranges = computeRanges(request, sourceDocument);
-                    boolean preserveBookmarks = !sourceDocument.bookmarks().isEmpty();
 
                     int fileIndex = 1;
                     for (int[] range : ranges) {
@@ -104,8 +103,7 @@ public class SplitPdfBySizeController {
                                 zipOut,
                                 filename,
                                 fileIndex++,
-                                hasForm,
-                                preserveBookmarks);
+                                hasForm);
                     }
                 }
             }
@@ -135,10 +133,7 @@ public class SplitPdfBySizeController {
         int type = request.getSplitType();
         String value = request.getSplitValue();
         if (type == 0) {
-            return computeSizeRanges(
-                    sourceDoc,
-                    GeneralUtils.convertSizeToBytes(value),
-                    !sourceDoc.bookmarks().isEmpty());
+            return computeSizeRanges(sourceDoc, GeneralUtils.convertSizeToBytes(value));
         } else if (type == 1) {
             return computePageCountRanges(sourceDoc, requirePositiveCount(value));
         } else if (type == 2) {
@@ -155,8 +150,7 @@ public class SplitPdfBySizeController {
             ZipOutputStream zipOut,
             String baseFilename,
             int fileIndex,
-            boolean hasForm,
-            boolean preserveBookmarks)
+            boolean hasForm)
             throws IOException {
         if (hasForm) {
             // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary, breaking form
@@ -165,7 +159,7 @@ public class SplitPdfBySizeController {
             writeRangeViaPdfBox(sourceFile, range, zipOut, baseFilename, fileIndex);
         } else {
             try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-                extractRangeToFile(sourceDoc, range, splitTemp.getPath(), preserveBookmarks);
+                extractRangeToFile(sourceDoc, range, splitTemp.getPath());
                 writeEntry(zipOut, baseFilename, fileIndex, splitTemp.getPath());
             }
         }
@@ -195,12 +189,11 @@ public class SplitPdfBySizeController {
         }
     }
 
-    private void extractRangeToFile(
-            PdfDocument sourceDoc, int[] range, Path outputPath, boolean preserveBookmarks)
+    private void extractRangeToFile(PdfDocument sourceDoc, int[] range, Path outputPath)
             throws IOException {
         int from = range[0];
         int to = range[range.length - 1];
-        PageRangeExtractor.extractToFile(sourceDoc, from, to, outputPath, preserveBookmarks);
+        PageRangeExtractor.extractToFile(sourceDoc, from, to, outputPath);
     }
 
     private void writeEntry(
@@ -212,8 +205,7 @@ public class SplitPdfBySizeController {
     }
 
     /** Returns contiguous page-index ranges fitting within {@code maxBytes}. */
-    private List<int[]> computeSizeRanges(
-            PdfDocument sourceDoc, long maxBytes, boolean preserveBookmarks) throws IOException {
+    private List<int[]> computeSizeRanges(PdfDocument sourceDoc, long maxBytes) throws IOException {
         List<int[]> ranges = new ArrayList<>();
         int totalPages = sourceDoc.pageCount();
         int baseCheckFrequency = 5;
@@ -231,8 +223,7 @@ public class SplitPdfBySizeController {
                 if (!shouldCheckSize) {
                     continue;
                 }
-                long actualSize =
-                        saveRange(sourceDoc, rangeStart, rangeEnd, probeFile, preserveBookmarks);
+                long actualSize = saveRange(sourceDoc, rangeStart, rangeEnd, probeFile);
 
                 if (actualSize > maxBytes) {
                     if (pageAdded > 1) {
@@ -250,8 +241,7 @@ public class SplitPdfBySizeController {
                                     pageIndex,
                                     maxBytes,
                                     totalPages,
-                                    probeFile,
-                                    preserveBookmarks);
+                                    probeFile);
                     pageIndex += extra;
                     rangeEnd = pageIndex;
                 }
@@ -263,10 +253,9 @@ public class SplitPdfBySizeController {
         return ranges;
     }
 
-    private long saveRange(
-            PdfDocument sourceDoc, int from, int to, File output, boolean preserveBookmarks)
+    private long saveRange(PdfDocument sourceDoc, int from, int to, File output)
             throws IOException {
-        extractRangeToFile(sourceDoc, buildRange(from, to), output.toPath(), preserveBookmarks);
+        extractRangeToFile(sourceDoc, buildRange(from, to), output.toPath());
         return output.length();
     }
 
@@ -276,14 +265,13 @@ public class SplitPdfBySizeController {
             int currentEnd,
             long maxBytes,
             int totalPages,
-            File probeFile,
-            boolean preserveBookmarks)
+            File probeFile)
             throws IOException {
         int pagesToLookAhead = Math.min(5, totalPages - currentEnd - 1);
         int extra = 0;
         for (int i = 0; i < pagesToLookAhead; i++) {
             int trialEnd = currentEnd + 1 + i;
-            long size = saveRange(sourceDoc, rangeStart, trialEnd, probeFile, preserveBookmarks);
+            long size = saveRange(sourceDoc, rangeStart, trialEnd, probeFile);
             if (size > maxBytes) {
                 break;
             }

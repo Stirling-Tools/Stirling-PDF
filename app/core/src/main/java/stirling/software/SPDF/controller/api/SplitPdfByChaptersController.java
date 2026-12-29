@@ -248,7 +248,7 @@ public class SplitPdfByChaptersController {
         int from = range[0];
         int to = range[1];
         try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-            PageRangeExtractor.extractToFile(sourceDocument, from, to, splitTemp.getPath(), true);
+            PageRangeExtractor.extractToFile(sourceDocument, from, to, splitTemp.getPath());
             Path finalPath = splitTemp.getPath();
             TempFile metaTemp = null;
             try {

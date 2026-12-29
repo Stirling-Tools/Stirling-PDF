@@ -124,17 +124,12 @@ public class SplitPDFController {
             File source, List<Integer> pageNumbers, String baseFilename, ZipOutputStream zipOut)
             throws IOException {
         try (PdfDocument sourceDoc = PdfDocument.open(source.toPath())) {
-            boolean preserveBookmarks = !sourceDoc.bookmarks().isEmpty();
             int previousPageNumber = 0;
             for (int splitIndex = 0; splitIndex < pageNumbers.size(); splitIndex++) {
                 int splitPoint = pageNumbers.get(splitIndex);
                 try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
                     PageRangeExtractor.extractToFile(
-                            sourceDoc,
-                            previousPageNumber,
-                            splitPoint,
-                            splitTemp.getPath(),
-                            preserveBookmarks);
+                            sourceDoc, previousPageNumber, splitPoint, splitTemp.getPath());
                     writeEntry(zipOut, baseFilename, splitIndex + 1, splitTemp.getPath());
                 }
                 previousPageNumber = splitPoint + 1;
