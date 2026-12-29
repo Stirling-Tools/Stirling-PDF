@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -24,9 +26,11 @@ class TeamChargeLimiterTest {
     void busyTeamWaitsWhileOthersCarryOnAndFailuresGiveTheSlotBack() throws Exception {
         CompletableFuture<Void> release = new CompletableFuture<>();
         AtomicInteger started = new AtomicInteger();
+        CountDownLatch busy = new CountDownLatch(TeamChargeLimiter.CHARGES_PER_TEAM);
         TeamChargeLimiter.Charge failing =
                 () -> {
                     started.incrementAndGet();
+                    busy.countDown();
                     release.join();
                     throw new IOException("test");
                 };
@@ -36,6 +40,7 @@ class TeamChargeLimiterTest {
                 threads.submit(() -> limiter.run(1L, failing));
             }
             try {
+                assertThat(busy.await(10, TimeUnit.SECONDS)).isTrue();
                 for (Long other : new Long[] {2L, null}) {
                     assertThat(threads.submit(() -> limiter.run(other, () -> OUTCOME)))
                             .succeedsWithin(Duration.ofSeconds(10));
