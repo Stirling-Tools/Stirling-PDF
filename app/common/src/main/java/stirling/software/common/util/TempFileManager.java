@@ -110,17 +110,22 @@ public class TempFileManager {
      * @return true if the file was deleted successfully, false otherwise
      */
     public boolean deleteTempFile(File file) {
-        if (file != null && file.exists()) {
-            boolean deleted = file.delete();
-            if (deleted) {
-                registry.unregister(file);
-                log.debug("Deleted temp file: {}", file.getAbsolutePath());
-            } else {
-                log.warn("Failed to delete temp file: {}", file.getAbsolutePath());
-            }
-            return deleted;
+        if (file == null) {
+            return false;
         }
-        return false;
+        if (!file.exists()) {
+            registry.unregister(file);
+            log.debug("Temp file already gone, unregistered: {}", file.getAbsolutePath());
+            return false;
+        }
+        boolean deleted = file.delete();
+        if (deleted) {
+            registry.unregister(file);
+            log.debug("Deleted temp file: {}", file.getAbsolutePath());
+        } else {
+            log.warn("Failed to delete temp file: {}", file.getAbsolutePath());
+        }
+        return deleted;
     }
 
     /**
@@ -130,21 +135,23 @@ public class TempFileManager {
      * @return true if the file was deleted successfully, false otherwise
      */
     public boolean deleteTempFile(Path path) {
-        if (path != null) {
-            try {
-                boolean deleted = Files.deleteIfExists(path);
-                if (deleted) {
-                    registry.unregister(path);
-                    log.debug("Deleted temp file: {}", path.toString());
-                } else {
-                    log.debug("Temp file already deleted or does not exist: {}", path.toString());
-                }
-                return deleted;
-            } catch (IOException e) {
-                log.warn("Failed to delete temp file: {}", path.toString(), e);
-            }
+        if (path == null) {
+            return false;
         }
-        return false;
+        try {
+            boolean deleted = Files.deleteIfExists(path);
+            if (deleted) {
+                registry.unregister(path);
+                log.debug("Deleted temp file: {}", path.toString());
+            } else {
+                registry.unregister(path);
+                log.debug("Temp file already gone, unregistered: {}", path.toString());
+            }
+            return deleted;
+        } catch (IOException e) {
+            log.warn("Failed to delete temp file: {}", path.toString(), e);
+            return false;
+        }
     }
 
     /**
@@ -153,14 +160,22 @@ public class TempFileManager {
      * @param directory The directory to delete
      */
     public void deleteTempDirectory(Path directory) {
-        if (directory != null && Files.isDirectory(directory)) {
-            try {
-                GeneralUtils.deleteDirectory(directory);
-                registry.unregisterDirectory(directory);
-                log.debug("Deleted temp directory: {}", directory.toString());
-            } catch (IOException e) {
-                log.warn("Failed to delete temp directory: {}", directory.toString(), e);
-            }
+        if (directory == null) {
+            return;
+        }
+        if (!Files.exists(directory)) {
+            registry.unregisterDirectory(directory);
+            return;
+        }
+        if (!Files.isDirectory(directory)) {
+            return;
+        }
+        try {
+            GeneralUtils.deleteDirectory(directory);
+            registry.unregisterDirectory(directory);
+            log.debug("Deleted temp directory: {}", directory.toString());
+        } catch (IOException e) {
+            log.warn("Failed to delete temp directory: {}", directory.toString(), e);
         }
     }
 
@@ -185,6 +200,15 @@ public class TempFileManager {
      */
     public int cleanupOldTempFiles(long maxAgeMillis) {
         int deletedCount = 0;
+
+        // A managed file can disappear without passing through deleteTempFile (for example a
+        // caller moves qpdf output into place). Drop stale entries on every sweep, regardless of
+        // age, before selecting old files for deletion.
+        for (Path registered : Set.copyOf(registry.getAllRegisteredFiles())) {
+            if (!Files.exists(registered)) {
+                registry.unregister(registered);
+            }
+        }
 
         // Get files older than max age
         Set<Path> oldFiles = registry.getFilesOlderThan(maxAgeMillis);

@@ -223,17 +223,19 @@ class TempFileCleanupServiceMoreTest {
         }
 
         @Test
-        @DisplayName("skips a registered directory that no longer exists")
+        @DisplayName("unregisters a registered directory that no longer exists")
         void skipsMissingRegisteredDirectory() {
             when(tempFileManager.cleanupOldTempFiles(anyLong())).thenReturn(0);
+            Path ghostDir = tempDir.resolve("ghostDir");
             Set<Path> dirs = new HashSet<>();
-            dirs.add(tempDir.resolve("ghostDir"));
+            dirs.add(ghostDir);
             when(registry.getTempDirectories()).thenReturn(dirs);
             lenient().when(registry.contains(any(File.class))).thenReturn(false);
 
             // No exception even though the directory does not exist.
             withIsolatedUserHome(cleanupService::scheduledCleanup);
             verify(registry).getTempDirectories();
+            verify(registry).unregisterDirectory(ghostDir);
         }
     }
 
