@@ -34,6 +34,7 @@ def limited(find_dpi, max_dpi):
         limit = max_dpi(page)
         return Resolution(min(found.x, limit), min(found.y, limit))
 
+    dpi.is_limited = True
     return dpi
 
 
@@ -41,5 +42,7 @@ for name, max_dpi in {
     "get_canvas_square_dpi": max_canvas_dpi,
     "get_page_square_dpi": max_page_dpi,
 }.items():
-    if hasattr(_pipeline, name):
-        setattr(_pipeline, name, limited(getattr(_pipeline, name), max_dpi))
+    find_dpi = getattr(_pipeline, name, None)
+    # A worker process loads this file again for every page
+    if find_dpi and not hasattr(find_dpi, "is_limited"):
+        setattr(_pipeline, name, limited(find_dpi, max_dpi))
