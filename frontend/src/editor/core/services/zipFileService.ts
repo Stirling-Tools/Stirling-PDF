@@ -80,6 +80,36 @@ export class ZipFileService {
   // ZIP file validation constants
   private static readonly VALID_ZIP_EXTENSIONS = [".zip"];
 
+  private static readonly PRECOMPRESSED_ZIP_EXTENSIONS = new Set([
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".zip",
+    ".gz",
+    ".bz2",
+    ".xz",
+    ".7z",
+    ".mp4",
+    ".mp3",
+    ".cbz",
+    ".cbr",
+    ".woff",
+    ".woff2",
+  ]);
+
+  private static isPrecompressedEntry(name: string): boolean {
+    const dot = name.lastIndexOf(".");
+    return (
+      dot >= 0 &&
+      ZipFileService.PRECOMPRESSED_ZIP_EXTENSIONS.has(
+        name.slice(dot).toLowerCase(),
+      )
+    );
+  }
+
   /**
    * ZIP is a container format, not a promise that the file is an archive.
    * DOCX, ODT, EPUB and CBZ are ZIPs internally too, and extracting their
@@ -126,7 +156,9 @@ export class ZipFileService {
       // Load and validate ZIP contents
       const JSZip = await loadJSZip();
       const zip = new JSZip();
-      const zipContents = await zip.loadAsync(file);
+      const zipContents = await zip.loadAsync(
+        JSZip.support.blob ? file : await file.arrayBuffer(),
+      );
 
       let totalSize = 0;
       let fileCount = 0;
@@ -184,7 +216,8 @@ export class ZipFileService {
   }
 
   /**
-   * Create a ZIP file from an array of files
+   * Create a ZIP file from an array of files. Already-compressed formats are stored without
+   * redundant main-thread DEFLATE work; compressible formats deflate at level 1.
    */
   async createZipFromFiles(
     files: File[],
@@ -196,15 +229,20 @@ export class ZipFileService {
 
       const usedNames = new Set<string>();
       for (const file of files) {
+        const entryName = uniqueEntryName(file.name, usedNames);
+        const precompressed = ZipFileService.isPrecompressedEntry(entryName);
         const content = await file.arrayBuffer();
-        zip.file(uniqueEntryName(file.name, usedNames), content);
+        zip.file(
+          entryName,
+          content,
+          precompressed
+            ? { compression: "STORE" }
+            : { compression: "DEFLATE", compressionOptions: { level: 1 } },
+        );
       }
 
-      // Generate ZIP blob
       const zipBlob = await zip.generateAsync({
         type: "blob",
-        compression: "DEFLATE",
-        compressionOptions: { level: 6 },
       });
 
       const zipFile = new File([zipBlob], zipFilename, {
@@ -247,9 +285,7 @@ export class ZipFileService {
       }
 
       // Load ZIP contents
-      const JSZip = await loadJSZip();
-      const zip = new JSZip();
-      const zipContents = await zip.loadAsync(file);
+      const zipContents = await this.loadZip(file);
 
       // Get all PDF files
       const pdfFiles = Object.entries(zipContents.files).filter(
@@ -392,7 +428,9 @@ export class ZipFileService {
     try {
       const JSZip = await loadJSZip();
       const zip = new JSZip();
-      const zipContents = await zip.loadAsync(file);
+      const zipContents = await zip.loadAsync(
+        JSZip.support.blob ? file : await file.arrayBuffer(),
+      );
 
       // Check if any file is an HTML file
       for (const [filename, zipEntry] of Object.entries(zipContents.files)) {
@@ -475,9 +513,7 @@ export class ZipFileService {
     try {
       // Automation always extracts - but still need to count files for warning
       if (skipAutoUnzip) {
-        const JSZip = await loadJSZip();
-        const zip = new JSZip();
-        const zipContents = await zip.loadAsync(zipBlob);
+        const zipContents = await this.loadZip(zipBlob);
         let fileCount = 0;
         for (const key in zipContents.files) {
           if (!zipContents.files[key].dir) fileCount++;
@@ -491,9 +527,7 @@ export class ZipFileService {
       }
 
       // Load ZIP and count files (single parse)
-      const JSZip = await loadJSZip();
-      const zip = new JSZip();
-      const zipContents = await zip.loadAsync(zipBlob);
+      const zipContents = await this.loadZip(zipBlob);
 
       // Count non-directory entries
       let fileCount = 0;
@@ -513,15 +547,8 @@ export class ZipFileService {
     }
   }
   /**
-   * Extract files from ZIP with HTML detection and preference checking
-   * 1. Check for HTML files → keep zipped if present
-   * 2. Check user preferences → respect autoUnzipFileLimit
-   * 3. Show warning for large ZIPs (>20 files) if callback provided
-   * 4. Extract files if appropriate
-   *
-   * @param zipBlob - The ZIP blob to process
-   * @param options - Extraction options
-   * @returns Array of files (either extracted or the ZIP itself)
+   * Extract files from ZIP in a single archive parse: keeps HTML archives zipped, respects
+   * auto-unzip preferences and limits, and prompts on large archives when a callback is provided.
    */
   async extractWithPreferences(
     zipBlob: Blob,
@@ -535,32 +562,31 @@ export class ZipFileService {
       ) => Promise<boolean>;
     },
   ): Promise<File[]> {
-    try {
-      // Create File object if not already
-      const zipFile =
-        zipBlob instanceof File
-          ? zipBlob
-          : new File([zipBlob], "result.zip", { type: "application/zip" });
+    const zipFile =
+      zipBlob instanceof File
+        ? zipBlob
+        : new File([zipBlob], "result.zip", { type: "application/zip" });
 
-      // Check if ZIP contains HTML files - if so, keep as ZIP
-      const containsHtml = await this.containsHtmlFiles(zipFile);
-      if (containsHtml) {
+    try {
+      if (!options.skipAutoUnzip && !options.autoUnzip) {
         return [zipFile];
       }
 
-      // Check if we should extract based on preferences (returns both decision and count)
-      const { shouldExtract, fileCount } = await this.shouldUnzip(
-        zipBlob,
-        options.autoUnzip,
-        options.autoUnzipFileLimit,
-        options.skipAutoUnzip || false,
+      const zipContents = await this.loadZip(zipBlob);
+
+      const entries = Object.entries(zipContents.files).filter(
+        ([, zipEntry]) => !zipEntry.dir,
       );
 
-      if (!shouldExtract) {
+      if (entries.some(([filename]) => this.isHtmlFile(filename))) {
         return [zipFile];
       }
 
-      // Warn user if ZIP is large (fileCount already obtained from shouldUnzip)
+      const fileCount = entries.length;
+      if (!options.skipAutoUnzip && fileCount > options.autoUnzipFileLimit) {
+        return [zipFile];
+      }
+
       if (
         fileCount > ZipFileService.ZIP_WARNING_THRESHOLD &&
         options.confirmLargeExtraction
@@ -570,22 +596,16 @@ export class ZipFileService {
           zipFile.name,
         );
         if (!userConfirmed) {
-          return [zipFile]; // User cancelled, keep ZIP as-is
+          return [zipFile];
         }
       }
 
-      // Extract all files
-      const extractionResult = await this.extractAllFiles(zipFile);
+      const extractionResult = await this.extractEntries(entries);
       return extractionResult.success
         ? extractionResult.extractedFiles
         : [zipFile];
     } catch (error) {
       console.error("Error in extractWithPreferences:", error);
-      // On error, return ZIP as-is
-      const zipFile =
-        zipBlob instanceof File
-          ? zipBlob
-          : new File([zipBlob], "result.zip", { type: "application/zip" });
       return [zipFile];
     }
   }
@@ -597,79 +617,89 @@ export class ZipFileService {
     file: File | Blob,
     onProgress?: (progress: ZipExtractionProgress) => void,
   ): Promise<ZipExtractionResult> {
-    const result: ZipExtractionResult = {
-      success: false,
-      extractedFiles: [],
-      errors: [],
-      totalFiles: 0,
-      extractedCount: 0,
-    };
-
     try {
-      // Load ZIP contents
-      const JSZip = await loadJSZip();
-      const zip = new JSZip();
-      const zipContents = await zip.loadAsync(file);
+      const zipContents = await this.loadZip(file);
 
-      // Get all files (not directories)
       const allFiles = Object.entries(zipContents.files).filter(
         ([, zipEntry]) => !zipEntry.dir,
       );
 
-      result.totalFiles = allFiles.length;
-
-      // Extract each file
-      for (let i = 0; i < allFiles.length; i++) {
-        const [filename, zipEntry] = allFiles[i];
-
-        try {
-          // Report progress
-          if (onProgress) {
-            onProgress({
-              currentFile: filename,
-              extractedCount: i,
-              totalFiles: allFiles.length,
-              progress: (i / allFiles.length) * 100,
-            });
-          }
-
-          // Extract file content
-          const content = await zipEntry.async("blob");
-
-          // Create File object with appropriate MIME type
-          const mimeType = this.getMimeTypeFromExtension(filename);
-          const extractedFile = new File([content], filename, {
-            type: mimeType,
-          });
-
-          result.extractedFiles.push(extractedFile);
-          result.extractedCount++;
-        } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : "Unknown error";
-          result.errors.push(
-            `Failed to extract "${filename}": ${errorMessage}`,
-          );
-        }
-      }
-
-      // Final progress report
-      if (onProgress) {
-        onProgress({
-          currentFile: "",
-          extractedCount: result.extractedCount,
-          totalFiles: result.totalFiles,
-          progress: 100,
-        });
-      }
-
-      result.success = result.extractedFiles.length > 0;
+      return await this.extractEntries(allFiles, onProgress);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
-      result.errors.push(`Failed to process ZIP file: ${errorMessage}`);
+      return {
+        success: false,
+        extractedFiles: [],
+        errors: [`Failed to process ZIP file: ${errorMessage}`],
+        totalFiles: 0,
+        extractedCount: 0,
+      };
+    }
+  }
+
+  // JSZip's Blob reader requires FileReader, which is absent in non-DOM runtimes (Workers, Node)
+  // even when global Blob exists and JSZip.support.blob is true.
+  private async loadZip(input: Blob | File): Promise<JSZipClass> {
+    const JSZip = await loadJSZip();
+    const zip = new JSZip();
+    return zip.loadAsync(
+      JSZip.support.blob && typeof FileReader !== "undefined"
+        ? input
+        : await input.arrayBuffer(),
+    );
+  }
+
+  private async extractEntries(
+    allFiles: Array<[string, JSZipObject]>,
+    onProgress?: (progress: ZipExtractionProgress) => void,
+  ): Promise<ZipExtractionResult> {
+    const result: ZipExtractionResult = {
+      success: false,
+      extractedFiles: [],
+      errors: [],
+      totalFiles: allFiles.length,
+      extractedCount: 0,
+    };
+
+    for (let i = 0; i < allFiles.length; i++) {
+      const [filename, zipEntry] = allFiles[i];
+
+      try {
+        if (onProgress) {
+          onProgress({
+            currentFile: filename,
+            extractedCount: i,
+            totalFiles: allFiles.length,
+            progress: (i / allFiles.length) * 100,
+          });
+        }
+
+        const content = (await zipEntry.async(
+          "uint8array",
+        )) as Uint8Array<ArrayBuffer>;
+        const mimeType = this.getMimeTypeFromExtension(filename);
+        result.extractedFiles.push(
+          new File([content], filename, { type: mimeType }),
+        );
+        result.extractedCount++;
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
+        result.errors.push(`Failed to extract "${filename}": ${errorMessage}`);
+      }
     }
 
+    if (onProgress) {
+      onProgress({
+        currentFile: "",
+        extractedCount: result.extractedCount,
+        totalFiles: result.totalFiles,
+        progress: 100,
+      });
+    }
+
+    result.success = result.extractedFiles.length > 0;
     return result;
   }
 

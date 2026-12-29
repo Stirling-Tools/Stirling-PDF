@@ -6,6 +6,7 @@ import {
   processResponse,
   ResponseHandler,
 } from "@editor/utils/toolResponseProcessor";
+import { zipFileService } from "@editor/services/zipFileService";
 import { isEmptyOutput, serverErrorReason } from "@editor/services/errorUtils";
 import type { ProcessingProgress } from "@editor/hooks/tools/shared/useToolState";
 import type { StirlingFile, FileId } from "@editor/types/fileContext";
@@ -58,9 +59,11 @@ export const useToolApiCalls = <TParams = void>() => {
       successSourceIds: FileId[];
       failedInputs: FailedInput[];
       unprocessedSourceIds: FileId[];
+      originalZipBlob?: Blob;
     }> => {
       const processedFiles: File[] = [];
       const successSourceIds: FileId[] = [];
+      let originalZipBlob: Blob | undefined;
       // Kept with their errors: a batch where only some inputs fail still owes the caller a
       // report for each one, and it cannot derive the kind without the error.
       const failedInputs: FailedInput[] = [];
@@ -237,6 +240,21 @@ export const useToolApiCalls = <TParams = void>() => {
           );
           cancellation.token.throwIfRequested();
           sourceLifetime.throwIfAborted();
+          if (
+            validFiles.length === 1 &&
+            response.data instanceof Blob &&
+            protectedFiles.length > 1 &&
+            protectedFiles.length === responseFiles.length &&
+            protectedFiles.every((out, idx) => out === responseFiles[idx]) &&
+            (await zipFileService.isZipResponse(
+              response.data,
+              typeof response.headers?.["content-type"] === "string"
+                ? response.headers["content-type"]
+                : undefined,
+            ))
+          ) {
+            originalZipBlob = response.data;
+          }
           processedFiles.push(...protectedFiles);
           outputsBySource.set(file.fileId, protectedFiles);
           // record source id as successful
@@ -326,6 +344,7 @@ export const useToolApiCalls = <TParams = void>() => {
         successSourceIds,
         failedInputs,
         unprocessedSourceIds,
+        originalZipBlob,
       };
     },
     [],

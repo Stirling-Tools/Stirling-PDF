@@ -46,6 +46,8 @@ import { refreshNotificationsNow } from "@editor/hooks/useNotifications";
 import { useResolutionContinuation } from "@editor/hooks/tools/shared/useResolutionContinuation";
 import { useNotificationsAvailable } from "@editor/components/notifications/useNotificationsAvailable";
 import { zipFileService } from "@editor/services/zipFileService";
+import { generateThumbnailForFile } from "@editor/utils/thumbnailUtils";
+import { mapWithConcurrency } from "@editor/utils/concurrency";
 import { getFilenameWithoutExtension } from "@editor/utils/fileUtils";
 import {
   createChildStub,
@@ -130,12 +132,8 @@ export const useToolOperation = <TParams>(
   // Aborted by cancelOperation and by the next run, never by unmount: a tool
   // that unmounts mid-run still applies its results, as it always has.
   const runCancellation = useRef<AbortController | null>(null);
-  const {
-    generateThumbnails,
-    createDownloadInfo,
-    cleanupBlobUrls,
-    extractZipFiles,
-  } = useToolResources();
+  const { createDownloadInfo, cleanupBlobUrls, extractZipFiles } =
+    useToolResources();
 
   // Determine endpoint for cloud usage check and credit routing.
   // For function endpoints, use defaultParameters to get a representative static value.
@@ -398,6 +396,7 @@ export const useToolOperation = <TParams>(
         let processedFiles: File[];
         let successSourceIds: FileId[] = [];
         let unprocessedSourceIds: FileId[] = [];
+        let originalZipBlob: Blob | undefined;
 
         // Use original files directly (no PDF metadata injection - history stored in IndexedDB)
         const filesForAPI: File[] = [];
@@ -440,6 +439,7 @@ export const useToolOperation = <TParams>(
             processedFiles = result.outputFiles;
             successSourceIds = result.successSourceIds;
             unprocessedSourceIds = result.unprocessedSourceIds;
+            originalZipBlob = result.originalZipBlob;
             // Reported here, not in the catch: this loop only throws when EVERY input failed,
             // so a batch that lost one file to a bad PDF reaches the success path.
             for (const failed of result.failedInputs) {
@@ -492,6 +492,9 @@ export const useToolOperation = <TParams>(
               )
             ) {
               processedFiles = await extractZipFiles(responseBlob);
+              if (processedFiles.length > 1) {
+                originalZipBlob = responseBlob;
+              }
             } else {
               const filename = `${config.filePrefix}${filesForAPI[0]?.name || "document.pdf"}`;
               processedFiles = [
@@ -573,11 +576,19 @@ export const useToolOperation = <TParams>(
             }
             processedFiles = protectedFiles;
           } else {
+            const beforeProtect = processedFiles;
             processedFiles = await protectUnlockedResults(
               processedFiles,
               validFiles,
               runtimeEndpoint,
             );
+            if (
+              originalZipBlob &&
+              (processedFiles.length !== beforeProtect.length ||
+                processedFiles.some((f, idx) => f !== beforeProtect[idx]))
+            ) {
+              originalZipBlob = undefined;
+            }
           }
         }
 
@@ -636,12 +647,35 @@ export const useToolOperation = <TParams>(
           );
           actions.setFiles(processedFiles);
 
-          // Generate thumbnails and download URL concurrently
+          // One PDFium pass per PDF produces both page metadata and the rotated thumbnail;
+          // non-PDF outputs fall back to generateThumbnailForFile with bounded concurrency.
           actions.setGeneratingThumbnails(true);
-          const [thumbnails, downloadInfo] = await Promise.all([
-            generateThumbnails(processedFiles),
-            createDownloadInfo(processedFiles, config.operationType),
+          actions.setStatus("Generating metadata for processed files...");
+          const [metadataEntries, downloadInfo] = await Promise.all([
+            mapWithConcurrency(processedFiles, 4, async (file) => {
+              if (file.type.startsWith("application/pdf")) {
+                const metadata = await generateProcessedFileMetadata(file);
+                return { metadata, thumbnail: metadata?.thumbnailUrl ?? "" };
+              }
+              try {
+                return {
+                  metadata: undefined,
+                  thumbnail: await generateThumbnailForFile(file),
+                };
+              } catch {
+                return { metadata: undefined, thumbnail: "" };
+              }
+            }),
+            createDownloadInfo(
+              processedFiles,
+              config.operationType,
+              originalZipBlob,
+            ),
           ]);
+          const processedFileMetadataArray = metadataEntries.map(
+            (entry) => entry.metadata,
+          );
+          const thumbnails = metadataEntries.map((entry) => entry.thumbnail);
           actions.setGeneratingThumbnails(false);
           if (dropIfCancelled()) return;
 
@@ -665,12 +699,6 @@ export const useToolOperation = <TParams>(
                 ?.toLowerCase();
               return inExt != null && inExt === outExt;
             });
-
-          actions.setStatus("Generating metadata for processed files...");
-          const processedFileMetadataArray = await Promise.all(
-            processedFiles.map((file) => generateProcessedFileMetadata(file)),
-          );
-          if (dropIfCancelled()) return;
 
           const { inputFileIds, inputStirlingFileStubs } = buildInputTracking(
             validFiles,
@@ -926,7 +954,6 @@ export const useToolOperation = <TParams>(
       consumeFiles,
       navActions,
       processFiles,
-      generateThumbnails,
       createDownloadInfo,
       cleanupBlobUrls,
       extractZipFiles,

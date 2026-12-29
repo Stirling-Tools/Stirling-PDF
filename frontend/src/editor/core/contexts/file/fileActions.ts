@@ -363,24 +363,11 @@ export async function addFiles(
     const confirmLargeExtraction = options.confirmLargeExtraction;
 
     for (const file of files) {
-      // Check if file is a ZIP
       if (zipFileService.isZipFile(file)) {
         try {
           if (DEBUG)
             console.log(`📄 addFiles: Detected ZIP file: ${file.name}`);
 
-          // Check if ZIP contains HTML files - if so, keep as ZIP
-          const containsHtml = await zipFileService.containsHtmlFiles(file);
-          if (containsHtml) {
-            if (DEBUG)
-              console.log(
-                `📄 addFiles: ZIP contains HTML, keeping as ZIP: ${file.name}`,
-              );
-            filesToProcess.push(file);
-            continue;
-          }
-
-          // Apply extraction with preferences
           const extractedFiles = await zipFileService.extractWithPreferences(
             file,
             {

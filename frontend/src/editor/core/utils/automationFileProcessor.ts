@@ -35,34 +35,15 @@ export class AutomationFileProcessor {
         "application/zip",
       );
 
-      // Check if ZIP contains HTML files - if so, keep as ZIP
-      const containsHtml = await zipFileService.containsHtmlFiles(zipFile);
-      if (containsHtml) {
-        // HTML files should stay zipped - return ZIP as-is
-        return {
-          success: true,
-          files: [zipFile],
-          errors: [],
-        };
-      }
-
-      // Extract all files (not just PDFs) - handles images from scanner-image-split, etc.
-      const result = await zipFileService.extractAllFiles(zipFile);
-
-      if (!result.success || result.extractedFiles.length === 0) {
-        // Fallback: keep as ZIP file (might be valid ZIP with extraction issues)
-        return {
-          success: true,
-          files: [zipFile],
-          errors: [
-            `ZIP extraction failed, kept as ZIP: ${result.errors?.join(", ") || "Unknown error"}`,
-          ],
-        };
-      }
+      const extracted = await zipFileService.extractWithPreferences(zipFile, {
+        autoUnzip: true,
+        autoUnzipFileLimit: Number.POSITIVE_INFINITY,
+        skipAutoUnzip: true,
+      });
 
       return {
         success: true,
-        files: result.extractedFiles,
+        files: extracted,
         errors: [],
       };
     } catch (error) {

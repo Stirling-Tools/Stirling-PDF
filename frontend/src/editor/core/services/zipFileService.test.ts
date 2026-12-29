@@ -202,4 +202,67 @@ describe("zipFileService.createZipFromFiles", () => {
       "report (1) (1).pdf": "three",
     });
   });
+
+  test("stores already-compressed entries without deflate while deflating text", async () => {
+    const { zipFile } = await zipFileService.createZipFromFiles(
+      [
+        new File(["%PDF-1.7 body".repeat(100)], "doc.pdf", {
+          type: "application/pdf",
+        }),
+        new File(["hello world ".repeat(500)], "notes.txt", {
+          type: "text/plain",
+        }),
+      ],
+      "mixed.zip",
+    );
+
+    const zip = await JSZip.loadAsync(await zipFile.arrayBuffer());
+    const pdfEntry = zip.files["doc.pdf"] as unknown as {
+      _data: { compression: { magic: string } };
+    };
+    const txtEntry = zip.files["notes.txt"] as unknown as {
+      _data: { compression: { magic: string } };
+    };
+    expect(pdfEntry._data.compression.magic).toBe("\x00\x00");
+    expect(txtEntry._data.compression.magic).toBe("\x08\x00");
+  });
+});
+
+describe("zipFileService.extractWithPreferences", () => {
+  test("extracts regular archives and keeps HTML archives zipped in a single pass", async () => {
+    const regularZip = new JSZip();
+    regularZip.file("a.pdf", "%PDF-1.7 a");
+    regularZip.file("b.pdf", "%PDF-1.7 b");
+    const regularBlob = new Blob(
+      [
+        (await regularZip.generateAsync({
+          type: "uint8array",
+        })) as Uint8Array<ArrayBuffer>,
+      ],
+      { type: "application/zip" },
+    );
+
+    const extracted = await zipFileService.extractWithPreferences(regularBlob, {
+      autoUnzip: true,
+      autoUnzipFileLimit: 4,
+    });
+    expect(extracted.map((f) => f.name)).toEqual(["a.pdf", "b.pdf"]);
+
+    const htmlZip = new JSZip();
+    htmlZip.file("index.html", "<html></html>");
+    const htmlBlob = new Blob(
+      [
+        (await htmlZip.generateAsync({
+          type: "uint8array",
+        })) as Uint8Array<ArrayBuffer>,
+      ],
+      { type: "application/zip" },
+    );
+    const kept = await zipFileService.extractWithPreferences(htmlBlob, {
+      autoUnzip: true,
+      autoUnzipFileLimit: 4,
+    });
+    expect(kept).toHaveLength(1);
+    expect(kept[0].name).toBe("result.zip");
+  });
 });

@@ -4,8 +4,11 @@ import {
   generateThumbnailWithMetadata,
   ThumbnailWithMetadata,
 } from "@editor/utils/thumbnailUtils";
+import { mapWithConcurrency } from "@editor/utils/concurrency";
 import { zipFileService } from "@editor/services/zipFileService";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
+
+const THUMBNAIL_CONCURRENCY = 4;
 
 export const useToolResources = () => {
   const { preferences } = usePreferences();
@@ -26,9 +29,8 @@ export const useToolResources = () => {
       });
       return [];
     });
-  }, []); // No dependencies - use functional update pattern
+  }, []);
 
-  // Cleanup on unmount - use ref to avoid dependency on blobUrls state
   const blobUrlsRef = useRef<string[]>([]);
 
   useEffect(() => {
@@ -45,68 +47,34 @@ export const useToolResources = () => {
         }
       });
     };
-  }, []); // No dependencies - use ref to access current URLs
+  }, []);
 
   const generateThumbnails = useCallback(
-    async (files: File[]): Promise<string[]> => {
-      console.log(
-        `🖼️ useToolResources.generateThumbnails: Starting for ${files.length} files`,
-      );
-      const thumbnails: string[] = [];
-
-      for (const file of files) {
+    async (files: File[]): Promise<string[]> =>
+      mapWithConcurrency(files, THUMBNAIL_CONCURRENCY, async (file) => {
         try {
-          console.log(
-            `🖼️ Generating thumbnail for: ${file.name} (${file.type}, ${file.size} bytes)`,
-          );
-          const thumbnail = await generateThumbnailForFile(file);
-          console.log(`🖼️ Generated thumbnail for ${file.name}: SUCCESS`);
-          thumbnails.push(thumbnail);
+          return await generateThumbnailForFile(file);
         } catch (error) {
-          console.warn(
-            `🖼️ Failed to generate thumbnail for ${file.name}:`,
-            error,
-          );
-          thumbnails.push("");
+          console.warn(`Failed to generate thumbnail for ${file.name}:`, error);
+          return "";
         }
-      }
-
-      return thumbnails;
-    },
+      }),
     [],
   );
 
   const generateThumbnailsWithMetadata = useCallback(
-    async (files: File[]): Promise<ThumbnailWithMetadata[]> => {
-      console.log(
-        `🖼️ useToolResources.generateThumbnailsWithMetadata: Starting for ${files.length} files`,
-      );
-      const results: ThumbnailWithMetadata[] = [];
-
-      for (const file of files) {
+    async (files: File[]): Promise<ThumbnailWithMetadata[]> =>
+      mapWithConcurrency(files, THUMBNAIL_CONCURRENCY, async (file) => {
         try {
-          console.log(
-            `🖼️ Generating thumbnail with metadata for: ${file.name} (${file.type}, ${file.size} bytes)`,
-          );
-          const result = await generateThumbnailWithMetadata(file);
-          console.log(
-            `🖼️ Generated thumbnail with metadata for ${file.name}: SUCCESS, ${result.pageCount} pages`,
-          );
-          results.push(result);
+          return await generateThumbnailWithMetadata(file);
         } catch (error) {
           console.warn(
-            `🖼️ Failed to generate thumbnail with metadata for ${file.name}:`,
+            `Failed to generate thumbnail with metadata for ${file.name}:`,
             error,
           );
-          results.push({ thumbnail: "", pageCount: 1 });
+          return { thumbnail: "", pageCount: 1 };
         }
-      }
-
-      console.log(
-        `🖼️ useToolResources.generateThumbnailsWithMetadata: Complete. Generated ${results.length}/${files.length} thumbnails with metadata`,
-      );
-      return results;
-    },
+      }),
     [],
   );
 
@@ -138,6 +106,7 @@ export const useToolResources = () => {
     async (
       files: File[],
       operationType: string,
+      existingZipBlob?: Blob | null,
     ): Promise<{ url: string; filename: string }> => {
       if (files.length === 1) {
         const url = URL.createObjectURL(files[0]);
@@ -145,7 +114,12 @@ export const useToolResources = () => {
         return { url, filename: files[0].name };
       }
 
-      // Multiple files - create zip using shared service
+      if (existingZipBlob) {
+        const url = URL.createObjectURL(existingZipBlob);
+        addBlobUrl(url);
+        return { url, filename: `${operationType}_results.zip` };
+      }
+
       const { zipFile } = await zipFileService.createZipFromFiles(
         files,
         `${operationType}_results.zip`,
