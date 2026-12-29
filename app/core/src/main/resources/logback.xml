@@ -84,6 +84,12 @@
         <appender-ref ref="AUDITCONSOLE"/>
     </logger>
 
+    <!-- PDFBox warns once per glyph when a font has no Unicode mapping. Keep those
+         classes at ERROR so a font without ToUnicode does not write a WARN line for
+         every character it draws. -->
+    <logger name="org.apache.pdfbox.pdmodel.font.PDSimpleFont" level="ERROR"/>
+    <logger name="org.apache.pdfbox.pdmodel.font.PDType0Font" level="ERROR"/>
+
     <!-- Root Logger -->
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
