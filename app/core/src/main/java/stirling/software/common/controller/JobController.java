@@ -455,7 +455,10 @@ public class JobController {
                         ex.getMessage());
                 return Optional.empty();
             }
-            ownershipCache.put(jobId, entry);
+            // A shared result can be large, and this cache keeps what it holds
+            if (entry.map(JobStoreEntry::shared).isEmpty()) {
+                ownershipCache.put(jobId, entry);
+            }
         }
         if (entry.isEmpty()) {
             return Optional.empty();
