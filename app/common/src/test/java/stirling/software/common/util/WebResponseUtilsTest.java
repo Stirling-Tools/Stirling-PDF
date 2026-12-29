@@ -9,15 +9,19 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
 
 import stirling.software.common.model.ApplicationProperties;
 
@@ -195,5 +199,107 @@ class WebResponseUtilsTest {
         assertTrue(
                 closed.get(),
                 "tempFile.close() must run when super.getInputStream() fails on open");
+    }
+
+    @Test
+    void streamingFileToWebResponse_transfersMultiChunkPayloadAndRunsCleanupOnce()
+            throws Exception {
+        byte[] payload = new byte[700 * 1024];
+        for (int i = 0; i < payload.length; i++) {
+            payload[i] = (byte) (i * 31);
+        }
+        AtomicBoolean cleanedUp = new AtomicBoolean(false);
+        ResponseEntity<Resource> response =
+                WebResponseUtils.streamingFileToWebResponse(
+                        "stream.bin",
+                        MediaType.APPLICATION_OCTET_STREAM,
+                        out -> {
+                            out.write(payload, 0, 300 * 1024);
+                            out.write(payload, 300 * 1024, payload.length - 300 * 1024);
+                        },
+                        () -> cleanedUp.set(true));
+
+        Resource body = response.getBody();
+        assertNotNull(body);
+        ByteArrayOutputStream received = new ByteArrayOutputStream();
+        try (InputStream in = body.getInputStream()) {
+            long transferred = in.transferTo(received);
+            assertEquals(payload.length, transferred);
+        }
+        assertArrayEquals(payload, received.toByteArray());
+        assertTrue(cleanedUp.get(), "cleanup must run before EOF");
+        assertThrows(IOException.class, body::getInputStream);
+    }
+
+    @Test
+    void streamingFileToWebResponse_propagatesWriterFailureAndCleansUp() {
+        AtomicBoolean cleanedUp = new AtomicBoolean(false);
+        ResponseEntity<Resource> response =
+                WebResponseUtils.streamingFileToWebResponse(
+                        "fail.bin",
+                        MediaType.APPLICATION_OCTET_STREAM,
+                        out -> {
+                            out.write("partial".getBytes(StandardCharsets.UTF_8));
+                            throw new IOException("boom");
+                        },
+                        () -> cleanedUp.set(true));
+
+        Resource body = response.getBody();
+        assertNotNull(body);
+        IOException ex =
+                assertThrows(
+                        IOException.class,
+                        () -> {
+                            try (InputStream in = body.getInputStream()) {
+                                in.readAllBytes();
+                            }
+                        });
+        assertTrue(ex.getMessage().contains("boom"));
+        assertTrue(cleanedUp.get(), "cleanup must run when writer throws");
+    }
+
+    @Test
+    void streamingFileToWebResponse_clientCloseUnblocksProducerAndRunsCleanup() throws Exception {
+        CountDownLatch cleanupDone = new CountDownLatch(1);
+        byte[] chunk = new byte[256 * 1024];
+        ResponseEntity<Resource> response =
+                WebResponseUtils.streamingFileToWebResponse(
+                        "abort.bin",
+                        MediaType.APPLICATION_OCTET_STREAM,
+                        out -> {
+                            for (int i = 0; i < 64; i++) {
+                                out.write(chunk);
+                            }
+                        },
+                        cleanupDone::countDown);
+
+        Resource body = response.getBody();
+        assertNotNull(body);
+        try (InputStream in = body.getInputStream()) {
+            assertTrue(in.read() >= 0);
+        }
+        assertTrue(
+                cleanupDone.await(5, TimeUnit.SECONDS),
+                "closing reader early must unblock producer and run cleanup");
+    }
+
+    @Test
+    void multiPartFileToResourceResponse_streamsFileBackedUploadWithoutCopyingToHeap()
+            throws Exception {
+        byte[] content = "%PDF-1.7\nhello\n".getBytes(StandardCharsets.US_ASCII);
+        MockMultipartFile raw =
+                new MockMultipartFile(
+                        "fileInput", "report.pdf", MediaType.APPLICATION_PDF_VALUE, content);
+
+        try (FileBackedMultipartFile upload =
+                FileBackedMultipartFile.spool(raw, ".pdf", tempFileManager)) {
+            ResponseEntity<Resource> response =
+                    WebResponseUtils.multiPartFileToResourceResponse(upload);
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            assertEquals(content.length, response.getHeaders().getContentLength());
+            assertEquals(MediaType.APPLICATION_PDF, response.getHeaders().getContentType());
+            assertNotNull(response.getBody());
+            assertArrayEquals(content, response.getBody().getContentAsByteArray());
+        }
     }
 }

@@ -6,6 +6,7 @@ import java.awt.image.RenderedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -15,6 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -368,7 +370,9 @@ public class PdfUtils {
                 log.info("Image successfully written to byte array");
             } else {
                 // Zip the images and return as byte array
+                boolean precompressed = StreamingZipWriter.isPrecompressed("." + imageType);
                 try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+                    zos.setLevel(precompressed ? Deflater.NO_COMPRESSION : Deflater.BEST_SPEED);
                     for (int i = 0; i < pageCount; ++i) {
                         final int pageIndex = i;
                         BufferedImage image;
@@ -392,10 +396,7 @@ public class PdfUtils {
                             }
                             throw e;
                         }
-                        try (ByteArrayOutputStream baosImage = new ByteArrayOutputStream()) {
-                            ImageIO.write(image, imageType, baosImage);
-
-                            // Add the image to the zip file
+                        try {
                             zos.putNextEntry(
                                     new ZipEntry(
                                             String.format(
@@ -403,7 +404,10 @@ public class PdfUtils {
                                                     filename + "_%d.%s",
                                                     i + 1,
                                                     imageType.toLowerCase(Locale.ROOT))));
-                            zos.write(baosImage.toByteArray());
+                            ImageIO.write(image, imageType, zos);
+                            zos.closeEntry();
+                        } finally {
+                            image.flush();
                         }
                     }
                     // Log that the images were successfully written to the byte array
@@ -415,6 +419,85 @@ public class PdfUtils {
             // Log an error message if there is an issue converting the PDF to an image
             log.error("Error converting PDF to image", e);
             throw e;
+        }
+    }
+
+    /**
+     * Validates DPI and embedded image limits up front, then streams rendered pages straight into a
+     * ZIP {@link java.io.OutputStream} without holding the entire PDF or ZIP archive on the heap.
+     */
+    public void validateConvertFromPdf(PDDocument document, int dpi) throws IOException {
+        int maxSafeDpi = 500;
+        ApplicationProperties properties =
+                ApplicationContextProvider.getBean(ApplicationProperties.class);
+        if (properties != null && properties.getSystem() != null) {
+            maxSafeDpi = properties.getSystem().getMaxDPI();
+        }
+        if (dpi > maxSafeDpi) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.dpiExceedsLimit",
+                    "DPI value {0} exceeds maximum safe limit of {1}. High DPI values can cause"
+                            + " memory issues and crashes. Please use a lower DPI value.",
+                    dpi,
+                    maxSafeDpi);
+        }
+        requireEmbeddedImagesFit(document);
+    }
+
+    /**
+     * Renders the requested pages in {@code pageOrder} directly into {@code out} as a ZIP archive
+     * without holding the entire PDF or ZIP on the heap.
+     */
+    public void streamImagesToZip(
+            PDDocument document,
+            List<Integer> pageOrder,
+            String imageType,
+            ImageType colorType,
+            int dpi,
+            String filename,
+            boolean includeAnnotations,
+            OutputStream out)
+            throws IOException {
+        PDFRenderer pdfRenderer = new LimitedPDFRenderer(document);
+        pdfRenderer.setSubsamplingAllowed(true);
+        if (!includeAnnotations) {
+            pdfRenderer.setAnnotationsFilter(annotation -> false);
+        }
+        String ext = imageType.toLowerCase(Locale.ROOT);
+        try (StreamingZipWriter zipOut = new StreamingZipWriter(out)) {
+            for (int outIdx = 0; outIdx < pageOrder.size(); outIdx++) {
+                final int pageIndex = pageOrder.get(outIdx);
+                final int displayPage = outIdx + 1;
+                BufferedImage image;
+                try {
+                    image =
+                            ExceptionUtils.handleOomRendering(
+                                    displayPage,
+                                    dpi,
+                                    () ->
+                                            pdfRenderer.renderImageWithDPI(
+                                                    pageIndex, dpi, colorType));
+                } catch (IllegalArgumentException e) {
+                    if (e.getMessage() != null
+                            && e.getMessage().contains("Maximum size of image exceeded")) {
+                        throw ExceptionUtils.createIllegalArgumentException(
+                                "error.pageTooBigForDpi",
+                                "PDF page {0} is too large to render at {1} DPI. Please try a"
+                                        + " lower DPI value (recommended: 150 or less).",
+                                displayPage,
+                                dpi);
+                    }
+                    throw e;
+                }
+                final BufferedImage rendered = image;
+                try {
+                    zipOut.writeEntry(
+                            filename + "_" + displayPage + "." + ext,
+                            entryOut -> ImageIO.write(rendered, imageType, entryOut));
+                } finally {
+                    rendered.flush();
+                }
+            }
         }
     }
 

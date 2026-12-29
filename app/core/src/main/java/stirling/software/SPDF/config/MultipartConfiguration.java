@@ -5,12 +5,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.util.unit.DataSize;
+import org.springframework.web.multipart.MultipartResolver;
 
 import jakarta.servlet.MultipartConfigElement;
 
 import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.SPDF.controller.web.UploadLimitService;
+import stirling.software.common.util.TempFileManager;
 
 /**
  * Configuration for Spring multipart file upload settings. Synchronizes multipart limits with
@@ -25,6 +27,12 @@ public class MultipartConfiguration {
 
     public MultipartConfiguration(UploadLimitService uploadLimitService) {
         this.uploadLimitService = uploadLimitService;
+    }
+
+    /** Wraps every uploaded file in a spooled, reusable temp-file-backed MultipartFile. */
+    @Bean
+    public MultipartResolver multipartResolver(TempFileManager tempFileManager) {
+        return new SpoolingMultipartResolver(tempFileManager);
     }
 
     /**

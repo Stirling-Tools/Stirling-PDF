@@ -1,6 +1,7 @@
 package stirling.software.SPDF.service;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -198,11 +199,24 @@ public class VeraPDFService {
 
     public List<PDFVerificationResult> validatePDF(InputStream pdfStream)
             throws IOException, ValidationException, ModelParsingException, EncryptedPdfException {
+        return validate(new ByteArrayPdfSource(pdfStream.readAllBytes()));
+    }
 
-        byte[] pdfBytes = pdfStream.readAllBytes();
+    /**
+     * Validates a PDF already stored on disk without first reading its bytes into the heap. veraPDF
+     * parses the file in place, so large uploads no longer need a full in-memory copy.
+     */
+    public List<PDFVerificationResult> validatePDF(File pdfFile)
+            throws IOException, ValidationException, ModelParsingException, EncryptedPdfException {
+        return validate(new FilePdfSource(pdfFile));
+    }
+
+    private List<PDFVerificationResult> validate(PdfSource source)
+            throws IOException, ValidationException, ModelParsingException, EncryptedPdfException {
+
         List<PDFVerificationResult> results = new ArrayList<>();
 
-        if (hasOversizedXmp(pdfBytes)) {
+        if (source.hasOversizedXmp()) {
             log.warn("Skipping standards validation: an XMP packet exceeds the size limit");
             results.add(
                     buildErrorResult(
@@ -217,8 +231,7 @@ public class VeraPDFService {
         PDFAFlavour declaredFlavour;
         List<PDFAFlavour> detectedFlavours;
 
-        try (PDFAParser detectionParser =
-                Foundries.defaultInstance().createParser(new ByteArrayInputStream(pdfBytes))) {
+        try (PDFAParser detectionParser = source.createParser()) {
             detectedFlavours = detectedFlavours(detectionParser);
             declaredFlavour = firstFlavour(detectedFlavours);
         }
@@ -229,9 +242,7 @@ public class VeraPDFService {
         // schema
         boolean hasValidPdfaMetadata = false;
         if (isPdfaFlavour(declaredFlavour)) {
-            try (PDFAParser quickParser =
-                    Foundries.defaultInstance()
-                            .createParser(new ByteArrayInputStream(pdfBytes), declaredFlavour)) {
+            try (PDFAParser quickParser = source.createParser(declaredFlavour)) {
                 PDFAValidator quickValidator =
                         Foundries.defaultInstance().createValidator(declaredFlavour, false);
                 ValidationResult quickResult = quickValidator.validate(quickParser);
@@ -316,9 +327,7 @@ public class VeraPDFService {
         }
 
         for (PDFAFlavour flavour : flavoursToValidate) {
-            try (PDFAParser parser =
-                    Foundries.defaultInstance()
-                            .createParser(new ByteArrayInputStream(pdfBytes), flavour)) {
+            try (PDFAParser parser = source.createParser(flavour)) {
 
                 PDFAFlavour parserDeclared = firstFlavour(detectedFlavours(parser));
                 PDFAValidator validator =
@@ -342,6 +351,52 @@ public class VeraPDFService {
         return results;
     }
 
+    private interface PdfSource {
+        PDFAParser createParser() throws ModelParsingException, EncryptedPdfException;
+
+        PDFAParser createParser(PDFAFlavour flavour)
+                throws ModelParsingException, EncryptedPdfException;
+
+        boolean hasOversizedXmp();
+    }
+
+    private record ByteArrayPdfSource(byte[] pdfBytes) implements PdfSource {
+        @Override
+        public PDFAParser createParser() throws ModelParsingException, EncryptedPdfException {
+            return Foundries.defaultInstance().createParser(new ByteArrayInputStream(pdfBytes));
+        }
+
+        @Override
+        public PDFAParser createParser(PDFAFlavour flavour)
+                throws ModelParsingException, EncryptedPdfException {
+            return Foundries.defaultInstance()
+                    .createParser(new ByteArrayInputStream(pdfBytes), flavour);
+        }
+
+        @Override
+        public boolean hasOversizedXmp() {
+            return VeraPDFService.hasOversizedXmp(pdfBytes);
+        }
+    }
+
+    private record FilePdfSource(File pdfFile) implements PdfSource {
+        @Override
+        public PDFAParser createParser() throws ModelParsingException, EncryptedPdfException {
+            return Foundries.defaultInstance().createParser(pdfFile);
+        }
+
+        @Override
+        public PDFAParser createParser(PDFAFlavour flavour)
+                throws ModelParsingException, EncryptedPdfException {
+            return Foundries.defaultInstance().createParser(pdfFile, flavour);
+        }
+
+        @Override
+        public boolean hasOversizedXmp() {
+            return VeraPDFService.hasOversizedXmp(pdfFile);
+        }
+    }
+
     /**
      * veraPDF parses every XMP packet it validates with no size limit, in time that grows with the
      * square of an array's length. It reads the catalog's packet and each stream typed /Metadata
@@ -349,23 +404,35 @@ public class VeraPDFService {
      */
     static boolean hasOversizedXmp(byte[] pdfBytes) {
         try (PDDocument document = Loader.loadPDF(pdfBytes)) {
-            if (document.getDocumentCatalog().getCOSObject().getDictionaryObject(COSName.METADATA)
-                            instanceof COSStream catalogPacket
-                    && isOversized(catalogPacket)) {
-                return true;
-            }
-            for (COSObject object : document.getDocument().getObjectsByType(COSName.METADATA)) {
-                if (object.getObject() instanceof COSStream packet
-                        && XML.equals(packet.getCOSName(COSName.SUBTYPE))
-                        && isOversized(packet)) {
-                    return true;
-                }
-            }
-            return false;
+            return hasOversizedXmp(document);
         } catch (IOException e) {
             // veraPDF reports documents that PDFBox cannot open
             return false;
         }
+    }
+
+    static boolean hasOversizedXmp(File pdfFile) {
+        try (PDDocument document = Loader.loadPDF(pdfFile)) {
+            return hasOversizedXmp(document);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static boolean hasOversizedXmp(PDDocument document) throws IOException {
+        if (document.getDocumentCatalog().getCOSObject().getDictionaryObject(COSName.METADATA)
+                        instanceof COSStream catalogPacket
+                && isOversized(catalogPacket)) {
+            return true;
+        }
+        for (COSObject object : document.getDocument().getObjectsByType(COSName.METADATA)) {
+            if (object.getObject() instanceof COSStream packet
+                    && XML.equals(packet.getCOSName(COSName.SUBTYPE))
+                    && isOversized(packet)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isOversized(COSStream packet) {

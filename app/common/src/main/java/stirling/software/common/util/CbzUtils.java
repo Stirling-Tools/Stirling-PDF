@@ -114,7 +114,7 @@ public class CbzUtils {
                 // Write to TempFile (not BAOS)
                 TempFile pdfTempFile = new TempFile(tempFileManager, ".pdf");
                 try {
-                    document.save(pdfTempFile.getFile());
+                    PdfIOUtils.save(document, pdfTempFile.getFile());
 
                     if (optimizeForEbook) {
                         try {

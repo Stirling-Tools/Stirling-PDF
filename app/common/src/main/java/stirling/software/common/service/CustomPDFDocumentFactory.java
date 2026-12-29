@@ -42,6 +42,8 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.util.DeletingRandomAccessFile;
 import stirling.software.common.util.ExceptionUtils;
+import stirling.software.common.util.FileBackedMultipartFile;
+import stirling.software.common.util.PdfIOUtils;
 import stirling.software.common.util.TempFileManager;
 
 @Component
@@ -131,16 +133,31 @@ public class CustomPDFDocumentFactory {
      * open file handle to the original file until {@link PDDocument#close()} is called.
      */
     public PDDocument load(File file, boolean readOnly) throws IOException {
+        return load(file, null, readOnly);
+    }
+
+    /**
+     * Loads a PDF from a caller-owned file with an optional password. Like {@link #load(File,
+     * boolean)}, the caller's file is never modified or deleted.
+     */
+    public PDDocument load(File file, String password, boolean readOnly) throws IOException {
         if (file == null) throw ExceptionUtils.createNullArgumentException("File");
         long size = file.length();
         log.debug("Loading PDF from file: {} MB", size >> 20);
         if (size < SMALL_FILE_THRESHOLD) {
-            return load(Files.readAllBytes(file.toPath()), readOnly);
+            PDDocument doc = loadAdaptively(Files.readAllBytes(file.toPath()), size, password);
+            try {
+                return maybePostProcess(doc, readOnly);
+            } catch (IOException | RuntimeException ex) {
+                doc.close();
+                throw ex;
+            }
         }
         MemorySnapshot mem = MemorySnapshot.capture();
         // Use the overridable method so that test spies (SpyPDFDocumentFactory) can intercept.
         StreamCacheCreateFunction cache = getStreamCacheFunction(size, mem);
-        return loadInPlace(file, cache, size > LARGE_FILE_THRESHOLD || mem.isLow(), readOnly);
+        return loadInPlace(
+                file, cache, size > LARGE_FILE_THRESHOLD || mem.isLow(), readOnly, password);
     }
 
     /**
@@ -161,10 +178,20 @@ public class CustomPDFDocumentFactory {
     private PDDocument loadInPlace(
             File file, StreamCacheCreateFunction cache, boolean noResourceCache, boolean readOnly)
             throws IOException {
+        return loadInPlace(file, cache, noResourceCache, readOnly, null);
+    }
+
+    private PDDocument loadInPlace(
+            File file,
+            StreamCacheCreateFunction cache,
+            boolean noResourceCache,
+            boolean readOnly,
+            String password)
+            throws IOException {
         RandomAccessReadBufferedFile raf = new RandomAccessReadBufferedFile(file);
         PDDocument doc;
         try {
-            doc = Loader.loadPDF(raf, "", null, null, cache);
+            doc = Loader.loadPDF(raf, password == null ? "" : password, null, null, cache);
         } catch (IOException e) {
             try {
                 raf.close();
@@ -257,6 +284,9 @@ public class CustomPDFDocumentFactory {
      * disk write + read cycle on the hot path.
      */
     public PDDocument load(MultipartFile pdfFile, boolean readOnly) throws IOException {
+        if (pdfFile instanceof FileBackedMultipartFile backed) {
+            return load(backed.getPath().toFile(), readOnly);
+        }
         long size = pdfFile.getSize();
         if (size > 0 && size <= SMALL_FILE_THRESHOLD) {
             return load(pdfFile.getBytes(), readOnly);
@@ -270,6 +300,9 @@ public class CustomPDFDocumentFactory {
 
     public PDDocument load(MultipartFile fileInput, String password, boolean readOnly)
             throws IOException {
+        if (fileInput instanceof FileBackedMultipartFile backed) {
+            return load(backed.getPath().toFile(), password, readOnly);
+        }
         return streamToTemp(fileInput, true, password, readOnly);
     }
 
@@ -320,7 +353,7 @@ public class CustomPDFDocumentFactory {
     public byte[] saveToBytes(PDDocument document) throws IOException {
         Path temp = createTempFilePath("pdf-save-");
         try {
-            document.save(temp.toFile());
+            PdfIOUtils.save(document, temp);
             return Files.readAllBytes(temp);
         } finally {
             try {
