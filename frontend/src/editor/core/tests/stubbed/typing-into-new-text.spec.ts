@@ -155,7 +155,10 @@ test.describe("Add Text: the side panel redraws the text just placed", () => {
     await field(page).click();
     await field(page).fill("Hi there, everyone");
     await page.getByRole("button", { name: "Apply Text" }).click();
-    await expect(stamps(page)).toHaveCount(0, { timeout: 30_000 });
+    // The settings are disabled while Apply runs. Counting stamps cannot tell
+    // when it is done: the applied text stays, as a locked annotation.
+    await expect(field(page)).toBeEnabled({ timeout: 30_000 });
+    await expect(page.getByText("Could not apply")).toHaveCount(0);
 
     const saved = await downloadViewerPdf(page, testInfo);
     const images = saved.context

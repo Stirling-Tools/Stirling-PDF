@@ -34,12 +34,16 @@ const fake = vi.hoisted(() => {
   const purged: string[] = [];
   const stateListeners = new Set<() => void>();
   const state = { hasPendingChanges: false };
+  const selected: string[] = [];
+  const drawing = { fails: false };
   const emit = (event: FakeEvent) =>
     [...listeners].forEach((listener) => listener(event));
   return {
     listeners,
     onPage,
     purged,
+    selected,
+    drawing,
     emit,
     setPending: (pending: boolean) => {
       state.hasPendingChanges = pending;
@@ -61,9 +65,10 @@ const fake = vi.hoisted(() => {
         stateListeners.add(listener);
         return () => stateListeners.delete(listener);
       },
-      getSelectedAnnotations: () => [],
-      getSelectedAnnotation: () => null,
-      selectAnnotation: () => {},
+      getSelectedAnnotations: () => selected.map((id) => ({ object: { id } })),
+      setSelection: (ids: string[]) => {
+        selected.splice(0, selected.length, ...ids);
+      },
       getAnnotationById: (id: string) => {
         const object = onPage.get(id);
         return object ? { object, commitState: "synced" } : null;
@@ -75,6 +80,7 @@ const fake = vi.hoisted(() => {
       deleteAnnotation: (_page: number, id: string) => {
         const annotation = onPage.get(id)!;
         onPage.delete(id);
+        selected.length = 0;
         emit({ type: "delete", committed: false, annotation });
       },
     },
@@ -123,11 +129,14 @@ vi.mock("@editor/contexts/SignatureContext", async (original) => ({
   useSignature: () => fake.signature,
 }));
 vi.mock("@editor/components/viewer/textStampImage", () => ({
-  createTextStampImage: ({ signerName = "" }: { signerName?: string }) => ({
-    dataUrl: "data:image/png;base64,AA==",
-    displayWidth: 10 * signerName.length,
-    displayHeight: 20,
-  }),
+  createTextStampImage: ({ signerName = "" }: { signerName?: string }) =>
+    fake.drawing.fails
+      ? null
+      : {
+          dataUrl: "data:image/png;base64,AA==",
+          displayWidth: 10 * signerName.length,
+          displayHeight: 20,
+        },
 }));
 
 const PAGE = { width: 600, height: 800 };
@@ -188,6 +197,8 @@ describe("usePlacedTextUpdate", () => {
     fake.listeners.clear();
     fake.onPage.clear();
     fake.purged.length = 0;
+    fake.selected.length = 0;
+    fake.drawing.fails = false;
     fake.setPending(false);
     fake.signature.placedTextSessionRef.current = Symbol("session");
   });
@@ -314,6 +325,59 @@ describe("usePlacedTextUpdate", () => {
       vi.useRealTimers();
     }
     expect(texts()).toEqual(["Text Signature - Hi there"]);
+  });
+
+  test("retries a failed redraw even with another annotation selected", async () => {
+    expectConsole.error(/Could not update the placed text/);
+    const update = placeText();
+    fake.drawing.fails = true;
+    act(() => update.updatePlacedText(text("Hi there")));
+    await expect(update.settlePlacedText()).rejects.toThrow();
+    expect(texts()).toEqual(["Text Signature - Hi"]);
+
+    fake.drawing.fails = false;
+    fake.selected.push("other");
+    const settling = update.settlePlacedText();
+    await vi.waitFor(() => expect(fake.onPage.size).toBe(2));
+    const redrawn = [...fake.onPage.values()][1];
+    fake.emit({ type: "create", committed: true, annotation: redrawn });
+    await settling;
+    expect(texts()).toEqual(["Text Signature - Hi there"]);
+    expect(fake.selected).toEqual(["other"]);
+  });
+
+  test("ignores settings changed while another annotation is selected", async () => {
+    const update = placeText();
+    fake.selected.push("other");
+    update.updatePlacedText(text("Hi there"));
+    await update.settlePlacedText();
+    expect(texts()).toEqual(["Text Signature - Hi"]);
+  });
+
+  test("fails the settle until the old stamp is really gone", async () => {
+    expectConsole.error(/Could not update the placed text/);
+    const update = placeText();
+    const redrawn = await startRedraw(update);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fake.setPending(true);
+      fake.emit({ type: "create", committed: true, annotation: redrawn });
+      const failing = expect(update.settlePlacedText()).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(15_000);
+      await failing;
+    } finally {
+      vi.useRealTimers();
+    }
+    fake.setPending(false);
+    await update.settlePlacedText();
+    expect([...fake.onPage.values()]).toEqual([redrawn]);
+  });
+
+  test("clearing the text keeps the last one and does not fail the settle", async () => {
+    const update = placeText();
+    update.updatePlacedText(text("  "));
+    await update.settlePlacedText();
+    expect(texts()).toEqual(["Text Signature - Hi"]);
   });
 
   test("leaves text placed outside the current session alone", async () => {

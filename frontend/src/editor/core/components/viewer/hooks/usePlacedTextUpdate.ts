@@ -98,6 +98,8 @@ function whenIdle(annotationApi: AnnotationCapability): Promise<boolean> {
   });
 }
 
+const NOT_DRAWN = "The placed text could not be drawn";
+
 type WriteResult = "written" | "removed" | "timedOut";
 
 /**
@@ -134,8 +136,6 @@ function replaceableStamp(
   annotationApi: AnnotationCapability,
   id: string,
 ): PdfStampAnnoObject | null {
-  const selected = annotationApi.getSelectedAnnotations();
-  if (selected.some(({ object }) => object.id !== id)) return null;
   const tracked = annotationApi.getAnnotationById(id);
   if (!tracked || tracked.commitState === "deleted") return null;
   const { object } = tracked;
@@ -146,7 +146,8 @@ function replaceableStamp(
 
 /**
  * Redraws the last placed text from new settings, unless another annotation is
- * selected. It need not be selected itself: clicking a settings field deselects it.
+ * selected when they change. It need not be selected itself: clicking a settings
+ * field deselects it. Empty text is not drawn, so the last text stays.
  * A stamp's image is fixed when it is created, so each change swaps in a new
  * stamp. Undo treats the swaps as the original placement: it takes the text off
  * the page in one step. Text the user has rotated is left alone, because
@@ -180,6 +181,7 @@ export function usePlacedTextUpdate(): {
 
   useEffect(() => {
     placedRef.current = null;
+    failedRef.current = null;
     if (!annotationApi || !documentReady) return;
     return annotationApi.onAnnotationEvent((event) => {
       if (event.type !== "create" || event.committed) return;
@@ -193,6 +195,8 @@ export function usePlacedTextUpdate(): {
         annotation.subject === textStampSubject(config.signerName)
       ) {
         placedRef.current = { id: annotation.id, session, config };
+        // A failed redraw belongs to the text placed before this one.
+        failedRef.current = null;
       }
     });
   }, [annotationApi, documentReady, placedTextSessionRef]);
@@ -204,7 +208,7 @@ export function usePlacedTextUpdate(): {
         !annotationApi ||
         !placed ||
         placed.session !== placedTextSessionRef.current ||
-        hasSameSignatureAppearance(placed.config, config)
+        !config.signerName?.trim()
       )
         return;
       const retry = () => {
@@ -216,6 +220,7 @@ export function usePlacedTextUpdate(): {
       const current = replaceableStamp(annotationApi, placed.id);
       if (!current) return;
       if (!idle) return retry();
+      if (hasSameSignatureAppearance(placed.config, config)) return;
       const { pageIndex } = current;
       const core = registry?.getStore().getState().core;
       const documentId = core?.activeDocumentId;
@@ -224,7 +229,8 @@ export function usePlacedTextUpdate(): {
         : undefined;
       const before = createTextStampImage(placed.config);
       const natural = createTextStampImage(config);
-      if (!page || !before || !natural) return;
+      if (!page) return;
+      if (!before || !natural) throw new Error(NOT_DRAWN);
 
       const turns = uprightTurns(page.rotation);
       const sideways = turns % 2 === 1;
@@ -248,12 +254,12 @@ export function usePlacedTextUpdate(): {
       const width = natural.displayWidth * scale;
       const height = natural.displayHeight * scale;
       const drawn = createTextStampImage(config, { width, height });
-      if (!drawn) return;
+      if (!drawn) throw new Error(NOT_DRAWN);
       let dataUrl = drawn.dataUrl;
       let data = await (await fetch(dataUrl)).arrayBuffer();
       if (turns !== 0) {
         const turned = await turnImage(data, turns);
-        if (!turned) return;
+        if (!turned) throw new Error(NOT_DRAWN);
         ({ dataUrl, buffer: data } = turned);
       }
       // Drawing is async, and the calls below act on the active document.
@@ -319,18 +325,16 @@ export function usePlacedTextUpdate(): {
         return;
       }
       // Deleting clears the selection, whichever annotation it was on.
-      const selected = annotationApi.getSelectedAnnotation()?.object;
+      const selected = annotationApi
+        .getSelectedAnnotations()
+        .map(({ object }) => (object.id === placed.id ? next.id : object.id));
       replacedStampIds.add(placed.id);
       annotationApi.deleteAnnotation(pageIndex, placed.id);
-      if (selected) {
-        annotationApi.selectAnnotation(
-          selected.pageIndex,
-          selected.id === placed.id ? next.id : selected.id,
-        );
-      }
+      if (selected.length > 0) annotationApi.setSelection(selected);
       dropHistory(placed.id);
       setSignaturesApplied(false);
-      await whenIdle(annotationApi);
+      if (!(await whenIdle(annotationApi)))
+        throw new Error("The text it replaces was not removed in time");
     },
     [
       annotationApi,
@@ -342,7 +346,7 @@ export function usePlacedTextUpdate(): {
     ],
   );
 
-  const updatePlacedText = useCallback(
+  const startRedraw = useCallback(
     (config: SignParameters) => {
       wantedRef.current = config;
       if (runningRef.current) return;
@@ -366,9 +370,19 @@ export function usePlacedTextUpdate(): {
     [redraw],
   );
 
+  const updatePlacedText = useCallback(
+    (config: SignParameters) => {
+      const placedId = placedRef.current?.id;
+      const selected = annotationApi?.getSelectedAnnotations() ?? [];
+      if (selected.some(({ object }) => object.id !== placedId)) return;
+      startRedraw(config);
+    },
+    [annotationApi, startRedraw],
+  );
+
   const settlePlacedText = useCallback(async () => {
     if (!runningRef.current && failedRef.current) {
-      updatePlacedText(failedRef.current);
+      startRedraw(failedRef.current);
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tooLong = new Promise<never>((_resolve, reject) => {
@@ -385,7 +399,7 @@ export function usePlacedTextUpdate(): {
     if (failedRef.current) {
       throw new Error("The placed text could not be updated");
     }
-  }, [updatePlacedText]);
+  }, [startRedraw]);
 
   return { updatePlacedText, settlePlacedText };
 }
