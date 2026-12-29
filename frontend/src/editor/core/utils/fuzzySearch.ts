@@ -56,11 +56,15 @@ export function scoreMatch(queryRaw: string, targetRaw: string): number {
   const queryWords = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (queryWords.length > 1) {
     const wordScores = queryWords.map((word) => scoreMatch(word, targetRaw));
-    return wordScores.every(
-      (score, index) => score >= minScoreForQuery(queryWords[index]),
-    )
-      ? Math.min(...wordScores)
-      : 0;
+    if (
+      wordScores.every(
+        (score, index) => score >= minScoreForQuery(queryWords[index]),
+      )
+    ) {
+      return Math.min(...wordScores);
+    }
+    // Otherwise fall through: a multi-word query with a typo in one word
+    // ("add pgae numbers") can still match via the whole-query typo check.
   }
 
   // Token-aware: check each word token too, but require better similarity

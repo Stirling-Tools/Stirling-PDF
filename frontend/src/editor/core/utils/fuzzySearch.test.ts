@@ -25,6 +25,8 @@ describe("scoreMatch", () => {
     expect(isFuzzyMatch("numbers page", "Add Page Numbers")).toBe(true);
     expect(isFuzzyMatch("add numbers", "Add Page Numbers")).toBe(true);
     expect(isFuzzyMatch("watermrk add", "Add Watermark")).toBe(true);
+    // A typo in one word still matches via the whole-query typo check.
+    expect(isFuzzyMatch("add pgae numbers", "Add Page Numbers")).toBe(true);
     // Every word must match: one unmatched word sinks the query.
     expect(isFuzzyMatch("page rotate", "Add Page Numbers")).toBe(false);
     expect(isFuzzyMatch("rotate update", "Rotate")).toBe(false);
