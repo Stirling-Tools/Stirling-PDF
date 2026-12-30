@@ -34,7 +34,6 @@ public class ProcessExecutor {
     private static final Pattern CONTROL_CHARACTERS = Pattern.compile("[\\p{Cntrl}&&[^\\t]]");
 
     private static final Map<Processes, ProcessExecutor> instances = new ConcurrentHashMap<>();
-    private static ApplicationProperties applicationProperties = new ApplicationProperties();
 
     private final Semaphore semaphore;
     private final boolean liveUpdates;
@@ -57,86 +56,47 @@ public class ProcessExecutor {
         return instances.computeIfAbsent(
                 processType,
                 key -> {
-                    int semaphoreLimit =
-                            switch (key) {
-                                case PYTHON_OPENCV ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getSessionLimit()
-                                                .getPythonOpenCvSessionLimit();
-                                case INSTALL_APP ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getSessionLimit()
-                                                .getInstallAppSessionLimit();
-                                case TESSERACT ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getSessionLimit()
-                                                .getTesseractSessionLimit();
-                                case QPDF ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getSessionLimit()
-                                                .getQpdfSessionLimit();
-                                case GHOSTSCRIPT ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getSessionLimit()
-                                                .getGhostscriptSessionLimit();
-                                case OCR_MY_PDF ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getSessionLimit()
-                                                .getOcrMyPdfSessionLimit();
-                                case FFMPEG ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getSessionLimit()
-                                                .getFfmpegSessionLimit();
-                            };
-
-                    long timeoutMinutes =
-                            switch (key) {
-                                case PYTHON_OPENCV ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getTimeoutMinutes()
-                                                .getPythonOpenCvTimeoutMinutes();
-                                case INSTALL_APP ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getTimeoutMinutes()
-                                                .getInstallAppTimeoutMinutes();
-                                case TESSERACT ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getTimeoutMinutes()
-                                                .getTesseractTimeoutMinutes();
-                                case QPDF ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getTimeoutMinutes()
-                                                .getQpdfTimeoutMinutes();
-                                case GHOSTSCRIPT ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getTimeoutMinutes()
-                                                .getGhostscriptTimeoutMinutes();
-                                case OCR_MY_PDF ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getTimeoutMinutes()
-                                                .getOcrMyPdfTimeoutMinutes();
-                                case FFMPEG ->
-                                        applicationProperties
-                                                .getProcessExecutor()
-                                                .getTimeoutMinutes()
-                                                .getFfmpegTimeoutMinutes();
-                            };
+                    ApplicationProperties.ProcessExecutor settings = configuredSettings();
                     return new ProcessExecutor(
-                            processType, semaphoreLimit, liveUpdates, timeoutMinutes);
+                            key,
+                            sessionLimit(key, settings.getSessionLimit()),
+                            liveUpdates,
+                            timeoutMinutes(key, settings.getTimeoutMinutes()));
                 });
+    }
+
+    private static ApplicationProperties.ProcessExecutor configuredSettings() {
+        ApplicationProperties configured =
+                ApplicationContextProvider.getBean(ApplicationProperties.class);
+        return configured != null
+                ? configured.getProcessExecutor()
+                : new ApplicationProperties.ProcessExecutor();
+    }
+
+    private static int sessionLimit(
+            Processes processType, ApplicationProperties.ProcessExecutor.SessionLimit limits) {
+        return switch (processType) {
+            case PYTHON_OPENCV -> limits.getPythonOpenCvSessionLimit();
+            case INSTALL_APP -> limits.getInstallAppSessionLimit();
+            case TESSERACT -> limits.getTesseractSessionLimit();
+            case QPDF -> limits.getQpdfSessionLimit();
+            case GHOSTSCRIPT -> limits.getGhostscriptSessionLimit();
+            case OCR_MY_PDF -> limits.getOcrMyPdfSessionLimit();
+            case FFMPEG -> limits.getFfmpegSessionLimit();
+        };
+    }
+
+    private static long timeoutMinutes(
+            Processes processType, ApplicationProperties.ProcessExecutor.TimeoutMinutes timeouts) {
+        return switch (processType) {
+            case PYTHON_OPENCV -> timeouts.getPythonOpenCvTimeoutMinutes();
+            case INSTALL_APP -> timeouts.getInstallAppTimeoutMinutes();
+            case TESSERACT -> timeouts.getTesseractTimeoutMinutes();
+            case QPDF -> timeouts.getQpdfTimeoutMinutes();
+            case GHOSTSCRIPT -> timeouts.getGhostscriptTimeoutMinutes();
+            case OCR_MY_PDF -> timeouts.getOcrMyPdfTimeoutMinutes();
+            case FFMPEG -> timeouts.getFfmpegTimeoutMinutes();
+        };
     }
 
     public ProcessExecutorResult runCommandWithOutputHandling(List<String> command)
