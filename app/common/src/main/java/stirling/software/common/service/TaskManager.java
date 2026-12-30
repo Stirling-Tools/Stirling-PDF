@@ -253,6 +253,14 @@ public class TaskManager {
         return true;
     }
 
+    /** Deletes a finished job's uploads now rather than when the job expires. */
+    public void deleteInputFiles(String jobId) {
+        JobResult jobResult = jobResults.get(jobId);
+        if (jobResult != null) {
+            jobResult.getInputFileIds().forEach(fileId -> deleteJobFile(fileId, jobId));
+        }
+    }
+
     /** Attach metadata to a job and write it through to the shared store for cluster peers. */
     public boolean putMetadata(String jobId, String key, String value) {
         JobResult jobResult = jobResults.get(jobId);

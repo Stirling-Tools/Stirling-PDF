@@ -265,56 +265,46 @@ public class AutoJobAspect {
             return originalArgs;
         }
 
-        // Process all arguments in-place
         for (int i = 0; i < originalArgs.length; i++) {
             Object arg = originalArgs[i];
-
             if (arg instanceof PDFFile pdfFile) {
-                // Case 1: fileId is provided but no fileInput
-                if (pdfFile.getFileInput() == null && pdfFile.getFileId() != null) {
-                    try {
-                        log.debug("Using fileId {} to get file content", pdfFile.getFileId());
-                        MultipartFile file = fileStorage.retrieveFile(pdfFile.getFileId());
-                        if (async) {
-                            // The stored file is read lazily, and the source may expire or be
-                            // deleted while the job is queued, so the job gets its own copy.
-                            String copyId = fileStorage.storeFile(file);
-                            inputCopies.add(copyId);
-                            recordPendingInputFile(copyId);
-                            file = fileStorage.retrieveFile(copyId);
-                        }
-                        pdfFile.setFileInput(file);
-                    } catch (Exception e) {
-                        throw new RuntimeException(
-                                "Failed to resolve file by ID: " + pdfFile.getFileId(), e);
-                    }
-                }
-                // Case 2: For async requests, we need to make a copy of the MultipartFile
-                else if (async && pdfFile.getFileInput() != null) {
-                    try {
-                        log.debug("Making persistent copy of uploaded file for async processing");
-                        MultipartFile originalFile = pdfFile.getFileInput();
-                        String fileId = fileStorage.storeFile(originalFile);
-                        inputCopies.add(fileId);
-
-                        // Store the fileId for later reference
-                        pdfFile.setFileId(fileId);
-                        recordPendingInputFile(fileId);
-
-                        // Replace the original MultipartFile with our persistent copy
-                        MultipartFile persistentFile = fileStorage.retrieveFile(fileId);
-                        pdfFile.setFileInput(persistentFile);
-
-                        log.debug("Created persistent file copy with fileId: {}", fileId);
-                    } catch (IOException e) {
-                        throw new RuntimeException(
-                                "Failed to create persistent copy of uploaded file", e);
-                    }
-                }
+                resolveFileId(pdfFile);
+            }
+            // The server deletes uploads once the request returns, so a background job needs copies
+            if (!async || arg == null) {
+                continue;
+            }
+            if (arg instanceof MultipartFile upload) {
+                originalArgs[i] = copyForJob(upload, inputCopies);
+            } else {
+                UploadFields.replaceAll(arg, upload -> copyForJob(upload, inputCopies));
             }
         }
 
         return originalArgs;
+    }
+
+    private void resolveFileId(PDFFile pdfFile) {
+        if (pdfFile.getFileInput() != null || pdfFile.getFileId() == null) {
+            return;
+        }
+        try {
+            log.debug("Using fileId {} to get file content", pdfFile.getFileId());
+            pdfFile.setFileInput(fileStorage.retrieveFile(pdfFile.getFileId()));
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to resolve file by ID: " + pdfFile.getFileId(), e);
+        }
+    }
+
+    private MultipartFile copyForJob(MultipartFile upload, List<String> inputCopies) {
+        try {
+            String copyId = fileStorage.storeFile(upload);
+            inputCopies.add(copyId);
+            recordPendingInputFile(copyId);
+            return fileStorage.retrieveCopy(copyId, upload);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to create persistent copy of uploaded file", e);
+        }
     }
 
     private void discardInputCopies(List<String> inputCopies) {

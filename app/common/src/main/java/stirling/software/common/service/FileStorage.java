@@ -80,6 +80,11 @@ public class FileStorage {
                 fileId, fileStore.size(fileId), () -> fileStore.retrieve(fileId));
     }
 
+    /** The stored copy of an upload, keeping the name and type tools choose their handling by. */
+    public MultipartFile retrieveCopy(String fileId, MultipartFile original) throws IOException {
+        return new UploadCopy(retrieveFile(fileId), original);
+    }
+
     public byte[] retrieveBytes(String fileId) throws IOException {
         enforceOwnership(fileId);
         return fileStore.retrieveBytes(fileId);
