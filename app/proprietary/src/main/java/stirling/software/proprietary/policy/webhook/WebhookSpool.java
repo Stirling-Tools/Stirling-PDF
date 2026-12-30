@@ -20,8 +20,9 @@ public class WebhookSpool {
 
     private final Path spoolRoot;
 
+    // The config folder is writable and kept on every install; the app folder may be neither
     public WebhookSpool() {
-        this(Path.of(InstallationPathConfig.getPath(), SPOOL_DIR));
+        this(Path.of(InstallationPathConfig.getConfigPath(), SPOOL_DIR));
     }
 
     public WebhookSpool(Path spoolRoot) {
