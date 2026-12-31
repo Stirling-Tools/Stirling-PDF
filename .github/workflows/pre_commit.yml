@@ -45,6 +45,14 @@ jobs:
       - name: Run pre-commit checks
         run: task pre-commit
 
+      - name: Check GitHub Actions workflows
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          GOBIN: ${{ runner.temp }}/actionlint-bin
+        run: |
+          go install "github.com/rhysd/actionlint/cmd/actionlint@v${ACTIONLINT_VERSION}"
+          "${GOBIN}/actionlint" -color -shellcheck="" -pyflakes=""
+
       # The fixture corpus checks the comment rules themselves, so it runs here
       # rather than on every local commit.
       - name: Check the comment-lint fixture corpus
