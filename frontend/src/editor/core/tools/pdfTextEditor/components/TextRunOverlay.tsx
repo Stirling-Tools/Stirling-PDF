@@ -1257,6 +1257,15 @@ export function TextRunOverlay({
     setFitWidthPx(Math.ceil(caretX - contentLeft) + 1);
   }
 
+  // During an IME composition nothing is committed, so the box still has the
+  // width of the text from before it started. Follow the live DOM text so the
+  // pre-edit tail and the caret stay inside the box, which clips.
+  function fitComposingText(el: HTMLDivElement): void {
+    const needed =
+      Math.ceil(measureMaxLineWidth(readOverlayText(el), font)) + fontSizePx;
+    if (needed > width) setFitWidthPx(needed);
+  }
+
   // Which dictionary the browser should load. "auto" falls back to the
   // page's own language, which is what the element would inherit anyway.
   // The reflow lays text out along the page axis, so a turned run has no
@@ -1608,7 +1617,10 @@ export function TextRunOverlay({
         setEditTick((n) => n + 1);
         editedAtRevisionRef.current = pageRevision ?? -1;
         // Skip intermediate IME steps; compositionend commits the result.
-        if (composingRef.current || e.nativeEvent.isComposing) return;
+        if (composingRef.current || e.nativeEvent.isComposing) {
+          fitComposingText(e.currentTarget);
+          return;
+        }
         const el = e.currentTarget;
         // Always read hard breaks only - never synthesise newlines from browser
         // soft-wraps.

@@ -160,6 +160,15 @@ describe("IME composition in the run overlay", () => {
     expect(showsNoGlyphs(box)).toBe(true);
   });
 
+  it("widens the box so the overflowing pre-edit text stays visible", () => {
+    const box = renderRun(TEXT);
+    const before = parseFloat(box.style.width);
+    startComposition(box);
+    input(box, "Hello universe");
+    expect(parseFloat(box.style.width)).toBeGreaterThan(before);
+    expect(editedTexts).toEqual([]);
+  });
+
   it("hands the glyphs back when the run blurs mid-composition", () => {
     const box = renderRun(TEXT);
     startComposition(box);
