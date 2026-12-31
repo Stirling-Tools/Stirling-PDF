@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const { invokeMock, fetchMock, connectionState } = vi.hoisted(() => {
   const connectionState: {
@@ -20,8 +20,10 @@ vi.mock("@editor/services/connectionModeService", () => ({
   },
 }));
 
+import { enforceDocumentPrivacy } from "@editor/services/documentPrivacyService";
 import { create } from "@editor/services/tauriHttpClient";
-import { shouldUseFastLocalTransport } from "@editor/services/tauriLocalProxy";
+import { fetchViaLocalProxy, resetFastTransportForTests, shouldUseFastLocalTransport } from "@editor/services/tauriLocalProxy";
+import { allowConsole } from "@editor/tests/failOnConsole";
 
 function encodeProxyResponse(
   status: number,
@@ -122,5 +124,158 @@ describe("tauriLocalProxy — self-hosted binary transport", () => {
     connectionState.serverUrl = "https://cloud.example.com";
     expect(shouldUseFastLocalTransport("https://cloud.example.com/api/v1/misc/compress-pdf", "blob", form)).toBe(false);
     expect(shouldUseFastLocalTransport("http://127.0.0.1:8080/api/v1/misc/compress-pdf", "blob", form)).toBe(true);
+  });
+});
+
+describe("tauriLocalProxy — redirects, aborts, and error classification", () => {
+  beforeEach(() => {
+    invokeMock.mockReset();
+    fetchMock.mockReset();
+    vi.mocked(enforceDocumentPrivacy).mockReset();
+    vi.mocked(enforceDocumentPrivacy).mockResolvedValue(false);
+    resetFastTransportForTests();
+    connectionState.mode = "selfhosted";
+    connectionState.serverUrl = "http://192.168.1.10:8080";
+    allowConsole.error(/\[TauriHttpClient\]/);
+  });
+
+  afterEach(() => {
+    resetFastTransportForTests();
+  });
+
+  function makePdfForm(): FormData {
+    const form = new FormData();
+    form.append("fileInput", new File(["%PDF-1.7 payload"], "doc.pdf", { type: "application/pdf" }));
+    return form;
+  }
+
+  function pdfResponse(text: string): Response {
+    return new Response(text, {
+      status: 200,
+      headers: { "content-type": "application/pdf" },
+    });
+  }
+
+  test("retries self-hosted redirects through plugin-http without disabling the fast path", async () => {
+    invokeMock
+      .mockResolvedValueOnce(
+        encodeProxyResponse(307, new Uint8Array(), [["location", "https://192.168.1.10:8443/api/v1/misc/compress-pdf"]]),
+      )
+      .mockResolvedValueOnce(encodeProxyResponse(200, new TextEncoder().encode("%PDF-second")));
+    fetchMock.mockResolvedValueOnce(pdfResponse("%PDF-redirected"));
+
+    const client = create({ baseURL: "http://192.168.1.10:8080" });
+    const first = await client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), { responseType: "blob" });
+
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await first.data.text()).toBe("%PDF-redirected");
+
+    const second = await client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), { responseType: "blob" });
+
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await second.data.text()).toBe("%PDF-second");
+  });
+
+  test("preserves no-redirect behaviour for local-processing-only installs", async () => {
+    vi.mocked(enforceDocumentPrivacy).mockResolvedValueOnce(true);
+    invokeMock.mockResolvedValueOnce(
+      encodeProxyResponse(302, new Uint8Array(), [["location", "https://other.example.com/upload"]]),
+    );
+
+    const client = create({ baseURL: "http://127.0.0.1:8080" });
+    await expect(
+      client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), {
+        responseType: "blob",
+      }),
+    ).rejects.toMatchObject({ response: { status: 302 } });
+
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(shouldUseFastLocalTransport("http://127.0.0.1:8080/api/v1/misc/compress-pdf", "blob", makePdfForm())).toBe(true);
+  });
+
+  test("rejects without invoking Rust if aborted during body serialization", async () => {
+    const controller = new AbortController();
+    const arrayBufferSpy = vi.spyOn(Request.prototype, "arrayBuffer").mockImplementation(async () => {
+      controller.abort();
+      return new Uint8Array([1, 2, 3]).buffer;
+    });
+    invokeMock.mockResolvedValueOnce(encodeProxyResponse(200, new TextEncoder().encode("%PDF-ok")));
+
+    try {
+      await expect(
+        fetchViaLocalProxy("http://192.168.1.10:8080/api/v1/misc/compress-pdf", "POST", {}, makePdfForm(), controller.signal),
+      ).rejects.toMatchObject({ name: "AbortError" });
+      expect(invokeMock).not.toHaveBeenCalled();
+    } finally {
+      arrayBufferSpy.mockRestore();
+    }
+  });
+
+  test("rethrows proxied network errors without retrying plugin-http or disabling the fast path", async () => {
+    invokeMock
+      .mockRejectedValueOnce(
+        "proxy_local_pdf_request: network: error sending request for url (http://192.168.1.10:8080/api/v1/misc/compress-pdf): connection refused",
+      )
+      .mockResolvedValueOnce(encodeProxyResponse(200, new TextEncoder().encode("%PDF-recovered")));
+
+    const client = create({ baseURL: "http://192.168.1.10:8080" });
+    await expect(
+      client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), {
+        responseType: "blob",
+      }),
+    ).rejects.toMatchObject({ code: "ERR_CONNECTION_REFUSED" });
+
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const recovered = await client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), { responseType: "blob" });
+
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await recovered.data.text()).toBe("%PDF-recovered");
+  });
+
+  test("trips the circuit breaker and falls back to plugin-http on missing IPC command", async () => {
+    invokeMock.mockRejectedValueOnce("Command proxy_local_pdf_request not found");
+    fetchMock.mockResolvedValueOnce(pdfResponse("%PDF-fallback-1")).mockResolvedValueOnce(pdfResponse("%PDF-fallback-2"));
+
+    const originalWarn = console.warn;
+    console.warn = vi.fn();
+    try {
+      const client = create({ baseURL: "http://192.168.1.10:8080" });
+      const first = await client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), { responseType: "blob" });
+      const second = await client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), { responseType: "blob" });
+
+      expect(invokeMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(await first.data.text()).toBe("%PDF-fallback-1");
+      expect(await second.data.text()).toBe("%PDF-fallback-2");
+    } finally {
+      console.warn = originalWarn;
+    }
+  });
+
+  test("trips the circuit breaker and falls back to plugin-http on a malformed response frame", async () => {
+    invokeMock.mockResolvedValueOnce(new ArrayBuffer(2));
+    fetchMock.mockResolvedValueOnce(pdfResponse("%PDF-fallback"));
+
+    const originalWarn = console.warn;
+    console.warn = vi.fn();
+    try {
+      const client = create({ baseURL: "http://192.168.1.10:8080" });
+      const response = await client.post<Blob>("/api/v1/misc/compress-pdf", makePdfForm(), { responseType: "blob" });
+
+      expect(invokeMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await response.data.text()).toBe("%PDF-fallback");
+      expect(shouldUseFastLocalTransport("http://192.168.1.10:8080/api/v1/misc/compress-pdf", "blob", makePdfForm())).toBe(
+        false,
+      );
+    } finally {
+      console.warn = originalWarn;
+    }
   });
 });

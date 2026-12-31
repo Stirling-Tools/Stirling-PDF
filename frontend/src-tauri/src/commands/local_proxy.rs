@@ -106,6 +106,42 @@ fn is_allowed_target(url: &Url, configured_server_url: Option<&str>) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
+const TRANSPORT_ERROR_PREFIX: &str = "proxy_local_pdf_request: transport: ";
+const NETWORK_ERROR_PREFIX: &str = "proxy_local_pdf_request: network: ";
+
+fn transport_error(detail: impl std::fmt::Display) -> String {
+    format!("{TRANSPORT_ERROR_PREFIX}{detail}")
+}
+
+fn network_error(err: &dyn std::error::Error) -> String {
+    let mut message = format!("{NETWORK_ERROR_PREFIX}{err}");
+    let mut source = err.source();
+    while let Some(cause) = source {
+        message.push_str(": ");
+        message.push_str(&cause.to_string());
+        source = cause.source();
+    }
+    message
+}
+
+fn parse_request_frame(frame: &[u8]) -> Result<(ProxyRequestMeta, Vec<u8>), String> {
+    if frame.len() < 4 {
+        return Err(transport_error("frame too short"));
+    }
+    let meta_len = u32::from_be_bytes([frame[0], frame[1], frame[2], frame[3]]) as usize;
+    let meta_end = 4usize
+        .checked_add(meta_len)
+        .ok_or_else(|| transport_error("meta length overflow"))?;
+    if frame.len() < meta_end {
+        return Err(transport_error("frame truncated"));
+    }
+
+    let meta: ProxyRequestMeta =
+        serde_json::from_slice(&frame[4..meta_end]).map_err(transport_error)?;
+    let body = frame[meta_end..].to_vec();
+    Ok((meta, body))
+}
+
 /// Proxy a single request to the bundled localhost backend or configured
 /// self-hosted server, moving the body as raw bytes instead of the plugin-http
 /// number-array. See the module docs for the frame layout.
@@ -117,34 +153,21 @@ pub async fn proxy_local_pdf_request(
     let frame = match request.body() {
         InvokeBody::Raw(bytes) => bytes,
         InvokeBody::Json(_) => {
-            return Err("proxy_local_pdf_request: expected a raw body".into());
+            return Err(transport_error("expected a raw body"));
         }
     };
 
-    if frame.len() < 4 {
-        return Err("proxy_local_pdf_request: frame too short".into());
-    }
-    let meta_len = u32::from_be_bytes([frame[0], frame[1], frame[2], frame[3]]) as usize;
-    let meta_end = 4usize
-        .checked_add(meta_len)
-        .ok_or("proxy_local_pdf_request: meta length overflow")?;
-    if frame.len() < meta_end {
-        return Err("proxy_local_pdf_request: frame truncated".into());
-    }
+    let (meta, body) = parse_request_frame(frame)?;
 
-    let meta: ProxyRequestMeta =
-        serde_json::from_slice(&frame[4..meta_end]).map_err(|e| e.to_string())?;
-    let body = frame[meta_end..].to_vec();
-
-    let url = Url::parse(&meta.url).map_err(|e| e.to_string())?;
+    let url = Url::parse(&meta.url).map_err(transport_error)?;
     let configured_server_url = configured_self_hosted_url(&state);
     if !is_allowed_target(&url, configured_server_url.as_deref()) {
-        return Err(format!(
-            "proxy_local_pdf_request: refusing disallowed url: {}",
+        return Err(transport_error(format!(
+            "refusing disallowed url: {}",
             meta.url
-        ));
+        )));
     }
-    let method = Method::from_bytes(meta.method.as_bytes()).map_err(|e| e.to_string())?;
+    let method = Method::from_bytes(meta.method.as_bytes()).map_err(transport_error)?;
 
     let mut builder = http_client().request(method, url);
     for (name, value) in &meta.headers {
@@ -161,7 +184,7 @@ pub async fn proxy_local_pdf_request(
         builder = builder.body(body);
     }
 
-    let response = builder.send().await.map_err(|e| e.to_string())?;
+    let response = builder.send().await.map_err(|e| network_error(&e))?;
     let status = response.status();
     let status_text = status.canonical_reason().unwrap_or("").to_string();
     let headers: Vec<(String, String)> = response
@@ -174,14 +197,14 @@ pub async fn proxy_local_pdf_request(
                 .map(|v| (name.as_str().to_string(), v.to_string()))
         })
         .collect();
-    let body_bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    let body_bytes = response.bytes().await.map_err(|e| network_error(&e))?;
 
     let meta_out = ProxyResponseMeta {
         status: status.as_u16(),
         status_text,
         headers,
     };
-    let meta_json = serde_json::to_vec(&meta_out).map_err(|e| e.to_string())?;
+    let meta_json = serde_json::to_vec(&meta_out).map_err(transport_error)?;
 
     let mut out = Vec::with_capacity(4 + meta_json.len() + body_bytes.len());
     out.extend_from_slice(&(meta_json.len() as u32).to_be_bytes());
@@ -299,5 +322,24 @@ mod tests {
             lock_connection_mode: false,
         }));
         assert_eq!(configured_self_hosted_url(&local), None);
+    }
+
+    #[test]
+    fn distinguishes_transport_and_network_errors() {
+        let short_err = parse_request_frame(&[0, 1]).err().unwrap();
+        assert!(short_err.starts_with(TRANSPORT_ERROR_PREFIX));
+
+        let truncated_err = parse_request_frame(&[0, 0, 0, 10, b'{']).err().unwrap();
+        assert!(truncated_err.starts_with(TRANSPORT_ERROR_PREFIX));
+
+        let bad_json_err = parse_request_frame(&[0, 0, 0, 1, b'{']).err().unwrap();
+        assert!(bad_json_err.starts_with(TRANSPORT_ERROR_PREFIX));
+
+        let io_err =
+            std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "connection refused");
+        let net_err = network_error(&io_err);
+        assert!(net_err.starts_with(NETWORK_ERROR_PREFIX));
+        assert!(!net_err.starts_with(TRANSPORT_ERROR_PREFIX));
+        assert!(net_err.contains("connection refused"));
     }
 }
