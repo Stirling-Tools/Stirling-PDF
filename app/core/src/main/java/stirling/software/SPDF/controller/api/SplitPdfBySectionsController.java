@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.awt.geom.AffineTransform;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
@@ -328,15 +329,8 @@ public class SplitPdfBySectionsController {
             PDDocument sourceDoc, PDDocument targetDoc, LayerUtility layerUtility)
             throws IOException {
         for (BookletSlot slot : getBookletScanSlots(sourceDoc.getNumberOfPages())) {
-            addSingleSectionToTarget(
-                    sourceDoc,
-                    slot.pageIndex(),
-                    targetDoc,
-                    layerUtility,
-                    slot.columnIndex(),
-                    0,
-                    BOOKLET_COLUMNS,
-                    1);
+            addBookletScanHalfToTarget(
+                    sourceDoc, slot.pageIndex(), targetDoc, layerUtility, slot.columnIndex());
         }
     }
 
@@ -346,18 +340,94 @@ public class SplitPdfBySectionsController {
         for (BookletSlot slot : getBookletScanSlots(sourceDoc.getNumberOfPages())) {
             try (PDDocument subDoc = pdfDocumentFactory.createNewDocument()) {
                 LayerUtility subLayerUtility = new LayerUtility(subDoc);
-                addSingleSectionToTarget(
-                        sourceDoc,
-                        slot.pageIndex(),
-                        subDoc,
-                        subLayerUtility,
-                        slot.columnIndex(),
-                        0,
-                        BOOKLET_COLUMNS,
-                        1);
+                addBookletScanHalfToTarget(
+                        sourceDoc, slot.pageIndex(), subDoc, subLayerUtility, slot.columnIndex());
                 saveDocToZip(subDoc, zipOut, filename + "_" + outputPageNumber + ".pdf");
             }
             outputPageNumber++;
+        }
+    }
+
+    private void addBookletScanHalfToTarget(
+            PDDocument sourceDoc,
+            int pageIndex,
+            PDDocument targetDoc,
+            LayerUtility layerUtility,
+            int columnIndex)
+            throws IOException {
+        PDPage sourcePage = sourceDoc.getPage(pageIndex);
+        PDRectangle cropBox = sourcePage.getCropBox();
+        float x0 = cropBox.getLowerLeftX();
+        float y0 = cropBox.getLowerLeftY();
+        float width = cropBox.getWidth();
+        float height = cropBox.getHeight();
+        int rotation = Math.floorMod(sourcePage.getRotation(), 360);
+        boolean quarterTurn = rotation == 90 || rotation == 270;
+        float displayedWidth = quarterTurn ? height : width;
+        float displayedHeight = quarterTurn ? width : height;
+        float halfWidth = displayedWidth / BOOKLET_COLUMNS;
+
+        PDPage subPage = new PDPage(new PDRectangle(halfWidth, displayedHeight));
+        targetDoc.addPage(subPage);
+
+        PDFormXObject form = layerUtility.importPageAsForm(sourceDoc, pageIndex);
+        // importPageAsForm fits rotated pages into the unrotated view box, so use the raw
+        // page content with its own matrix and place the visible CropBox upright below.
+        form.setMatrix(new AffineTransform());
+        form.setBBox(new PDRectangle(x0, y0, width, height));
+
+        float a;
+        float b;
+        float c;
+        float d;
+        float tx;
+        float ty;
+        switch (rotation) {
+            case 90 -> {
+                a = 0;
+                b = -1;
+                c = 1;
+                d = 0;
+                tx = -y0;
+                ty = width + x0;
+            }
+            case 180 -> {
+                a = -1;
+                b = 0;
+                c = 0;
+                d = -1;
+                tx = width + x0;
+                ty = height + y0;
+            }
+            case 270 -> {
+                a = 0;
+                b = 1;
+                c = -1;
+                d = 0;
+                tx = height + y0;
+                ty = -x0;
+            }
+            default -> {
+                a = 1;
+                b = 0;
+                c = 0;
+                d = 1;
+                tx = -x0;
+                ty = -y0;
+            }
+        }
+
+        try (PDPageContentStream contentStream =
+                new PDPageContentStream(targetDoc, subPage, AppendMode.APPEND, true, true)) {
+            contentStream.saveGraphicsState();
+            contentStream.addRect(0, 0, halfWidth, displayedHeight);
+            contentStream.clip();
+            contentStream.transform(new Matrix(a, b, c, d, tx - halfWidth * columnIndex, ty));
+            contentStream.drawForm(form);
+            contentStream.restoreGraphicsState();
+        } catch (IOException ex) {
+            log.error("Error adding booklet scan half for page {}", pageIndex, ex);
+            throw ex;
         }
     }
 

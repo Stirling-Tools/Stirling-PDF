@@ -123,9 +123,26 @@ class SplitPdfBySectionsControllerTest {
 
     private void fillHalf(PDPageContentStream contentStream, float x, int label)
             throws IOException {
+        fillRect(contentStream, x, 0, 421, 595, label);
+    }
+
+    private void fillRect(
+            PDPageContentStream contentStream,
+            float x,
+            float y,
+            float width,
+            float height,
+            int label)
+            throws IOException {
         contentStream.setNonStrokingColor(new Color(label * LABEL_COLOR_STEP, 0, 0));
-        contentStream.addRect(x, 0, 421, 595);
+        contentStream.addRect(x, y, width, height);
         contentStream.fill();
+    }
+
+    private int labelAt(BufferedImage image, float xFraction, float yFraction) {
+        int x = Math.min(image.getWidth() - 1, Math.round(image.getWidth() * xFraction));
+        int y = Math.min(image.getHeight() - 1, Math.round(image.getHeight() * yFraction));
+        return Math.round(new Color(image.getRGB(x, y)).getRed() / (float) LABEL_COLOR_STEP);
     }
 
     private byte[] readResource(Resource resource) throws IOException {
@@ -230,6 +247,104 @@ class SplitPdfBySectionsControllerTest {
         var response = controller.splitPdf(request);
 
         assertThat(pageLabels(readResource(response.getBody()))).containsExactly(1, 2, 3, 4, 5, 6);
+    }
+
+    @Test
+    @DisplayName("Should split rotated booklet spreads using the displayed page geometry")
+    void shouldUseDisplayedGeometryForRotatedBookletScan() throws Exception {
+        byte[] pdfBytes;
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(new PDRectangle(842f, 595f));
+            page.setRotation(90);
+            doc.addPage(page);
+            try (PDPageContentStream contentStream = new PDPageContentStream(doc, page)) {
+                fillRect(contentStream, 0, 0, 842, 297.5f, 2);
+                fillRect(contentStream, 0, 297.5f, 842, 297.5f, 1);
+                fillRect(contentStream, 0, 0, 40, 40, 3);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            pdfBytes = out.toByteArray();
+        }
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
+        request.setFileInput(file);
+        request.setMerge(true);
+        request.setSplitMode("BOOKLET_SCAN");
+
+        setupFactory();
+
+        byte[] result = readResource(controller.splitPdf(request).getBody());
+
+        try (PDDocument out = Loader.loadPDF(result)) {
+            assertThat(out.getNumberOfPages()).isEqualTo(2);
+            for (int i = 0; i < out.getNumberOfPages(); i++) {
+                PDPage page = out.getPage(i);
+                assertThat(Math.abs(page.getMediaBox().getWidth() - 297.5f)).isLessThan(0.01f);
+                assertThat(Math.abs(page.getMediaBox().getHeight() - 842f)).isLessThan(0.01f);
+            }
+            PDFRenderer renderer = new PDFRenderer(out);
+            BufferedImage rightHalf = renderer.renderImageWithDPI(0, 72);
+            BufferedImage leftHalf = renderer.renderImageWithDPI(1, 72);
+            assertThat(labelAt(rightHalf, 0.5f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.5f, 0.5f)).isEqualTo(2);
+            assertThat(labelAt(leftHalf, 0.02f, 0.02f)).isEqualTo(3);
+            assertThat(labelAt(rightHalf, 0.02f, 0.9f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.98f, 0.9f)).isEqualTo(2);
+        }
+    }
+
+    @Test
+    @DisplayName("Should cut only the visible CropBox when splitting booklet spreads")
+    void shouldUseVisibleCropBoxForBookletScan() throws Exception {
+        byte[] pdfBytes;
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(new PDRectangle(842f, 595f));
+            page.setCropBox(new PDRectangle(71f, 0f, 700f, 595f));
+            doc.addPage(page);
+            try (PDPageContentStream contentStream = new PDPageContentStream(doc, page)) {
+                fillRect(contentStream, 0, 0, 71, 595, 9);
+                fillRect(contentStream, 71, 0, 350, 595, 2);
+                fillRect(contentStream, 421, 0, 350, 595, 1);
+                fillRect(contentStream, 771, 0, 71, 595, 9);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            pdfBytes = out.toByteArray();
+        }
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
+        request.setFileInput(file);
+        request.setMerge(true);
+        request.setSplitMode("BOOKLET_SCAN");
+
+        setupFactory();
+
+        byte[] result = readResource(controller.splitPdf(request).getBody());
+
+        try (PDDocument out = Loader.loadPDF(result)) {
+            assertThat(out.getNumberOfPages()).isEqualTo(2);
+            for (int i = 0; i < out.getNumberOfPages(); i++) {
+                PDPage page = out.getPage(i);
+                assertThat(Math.abs(page.getMediaBox().getWidth() - 350f)).isLessThan(0.01f);
+                assertThat(Math.abs(page.getMediaBox().getHeight() - 595f)).isLessThan(0.01f);
+            }
+            PDFRenderer renderer = new PDFRenderer(out);
+            BufferedImage rightHalf = renderer.renderImageWithDPI(0, 72);
+            BufferedImage leftHalf = renderer.renderImageWithDPI(1, 72);
+            assertThat(labelAt(rightHalf, 0.5f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.5f, 0.5f)).isEqualTo(2);
+            assertThat(labelAt(rightHalf, 0.03f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(rightHalf, 0.97f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.03f, 0.5f)).isEqualTo(2);
+            assertThat(labelAt(leftHalf, 0.97f, 0.5f)).isEqualTo(2);
+        }
     }
 
     @Test

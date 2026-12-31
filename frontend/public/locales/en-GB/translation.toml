@@ -12300,7 +12300,6 @@ title = "Split for Poster Print"
 bullet1 = "Horizontal: Number of rows to create"
 bullet2 = "Vertical: Number of columns to create"
 bullet3 = "Merge: Combine all sections into one PDF"
-bullet4 = "Booklet scan: Split each scanned spread into two pages and re-order them into reading order"
 text = "Divide each page into a grid of sections. Useful for splitting documents with multiple columns or extracting specific areas."
 title = "Split by Grid Sections"
 
@@ -12337,8 +12336,6 @@ label = "Horizontal Divisions"
 placeholder = "Enter number of horizontal divisions"
 
 [split-by-sections.splitMode]
-bookletScan = "Booklet scan (re-order pages)"
-bookletScanHint = "Splits each scanned spread into its left and right halves, then re-orders them into reading order. Divisions are ignored; keep 'Merge sections into one PDF' checked for a single PDF."
 custom = "Custom pages"
 description = "Choose how to split the pages"
 label = "Split Mode"
