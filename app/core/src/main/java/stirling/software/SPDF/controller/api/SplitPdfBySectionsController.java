@@ -52,6 +52,10 @@ public class SplitPdfBySectionsController {
     // A merged result keeps every section page in memory until it is saved
     private static final int MAX_OUTPUT_PAGES = 100_000;
 
+    private static final int BOOKLET_COLUMNS = 2;
+    private static final int LEFT_COLUMN = 0;
+    private static final int RIGHT_COLUMN = 1;
+
     private final CustomPDFDocumentFactory pdfDocumentFactory;
     private final TempFileManager tempFileManager;
 
@@ -66,7 +70,9 @@ public class SplitPdfBySectionsController {
             description =
                     "Split each page of a PDF into smaller sections based on the user's choice"
                             + " which page to split, and how to split ( halves, thirds, quarters, etc.), both"
-                            + " vertically and horizontally.")
+                            + " vertically and horizontally. BOOKLET_SCAN reverses a scanned booklet by"
+                            + " splitting every page into its left and right halves and re-ordering them"
+                            + " into reading order.")
     public ResponseEntity<Resource> splitPdf(
             @Valid @ModelAttribute SplitPdfBySectionsRequest request) throws Exception {
         MultipartFile file = request.getFileInput();
@@ -81,8 +87,9 @@ public class SplitPdfBySectionsController {
                     getPagesToSplit(pageNumbers, splitMode, sourceDocument.getNumberOfPages());
 
             // Process the PDF based on split parameters
-            int horiz = request.getHorizontalDivisions() + 1;
-            int verti = request.getVerticalDivisions() + 1;
+            boolean bookletScan = splitMode == SplitTypes.BOOKLET_SCAN;
+            int horiz = bookletScan ? BOOKLET_COLUMNS : request.getHorizontalDivisions() + 1;
+            int verti = bookletScan ? 1 : request.getVerticalDivisions() + 1;
             if ((long) pagesToSplit.size() * horiz * verti > MAX_OUTPUT_PAGES) {
                 throw ExceptionUtils.createIllegalArgumentException(
                         "error.invalidArgument",
@@ -91,6 +98,10 @@ public class SplitPdfBySectionsController {
             }
             boolean merge = Boolean.TRUE.equals(request.getMerge());
             String filename = GeneralUtils.generateFilename(file.getOriginalFilename(), "");
+
+            if (bookletScan) {
+                return splitBookletScan(sourceDocument, merge, filename);
+            }
 
             if (merge) {
                 try (PDDocument mergedDoc =
@@ -184,6 +195,30 @@ public class SplitPdfBySectionsController {
         } catch (Exception e) {
             log.error("Error splitting PDF file: {}", file.getOriginalFilename(), e);
             throw e;
+        }
+    }
+
+    private ResponseEntity<Resource> splitBookletScan(
+            PDDocument sourceDocument, boolean merge, String filename) throws IOException {
+        if (merge) {
+            try (PDDocument mergedDoc =
+                    pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDocument)) {
+                LayerUtility layerUtility = new LayerUtility(mergedDoc);
+                addBookletScanPagesToTarget(sourceDocument, mergedDoc, layerUtility);
+                return WebResponseUtils.pdfDocToWebResponse(
+                        mergedDoc, filename + ".pdf", tempFileManager);
+            }
+        }
+        TempFile zipTempFile = tempFileManager.createManagedTempFile(".zip");
+        try {
+            try (ZipOutputStream zipOut =
+                    new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                addBookletScanPagesToZip(sourceDocument, zipOut, filename);
+            }
+            return WebResponseUtils.zipFileToWebResponse(zipTempFile, filename + "_split.zip");
+        } catch (Exception ex) {
+            zipTempFile.close();
+            throw ex;
         }
     }
 
@@ -289,6 +324,59 @@ public class SplitPdfBySectionsController {
         }
     }
 
+    private void addBookletScanPagesToTarget(
+            PDDocument sourceDoc, PDDocument targetDoc, LayerUtility layerUtility)
+            throws IOException {
+        for (BookletSlot slot : getBookletScanSlots(sourceDoc.getNumberOfPages())) {
+            addSingleSectionToTarget(
+                    sourceDoc,
+                    slot.pageIndex(),
+                    targetDoc,
+                    layerUtility,
+                    slot.columnIndex(),
+                    0,
+                    BOOKLET_COLUMNS,
+                    1);
+        }
+    }
+
+    private void addBookletScanPagesToZip(
+            PDDocument sourceDoc, ZipOutputStream zipOut, String filename) throws IOException {
+        int outputPageNumber = 1;
+        for (BookletSlot slot : getBookletScanSlots(sourceDoc.getNumberOfPages())) {
+            try (PDDocument subDoc = pdfDocumentFactory.createNewDocument()) {
+                LayerUtility subLayerUtility = new LayerUtility(subDoc);
+                addSingleSectionToTarget(
+                        sourceDoc,
+                        slot.pageIndex(),
+                        subDoc,
+                        subLayerUtility,
+                        slot.columnIndex(),
+                        0,
+                        BOOKLET_COLUMNS,
+                        1);
+                saveDocToZip(subDoc, zipOut, filename + "_" + outputPageNumber + ".pdf");
+            }
+            outputPageNumber++;
+        }
+    }
+
+    List<BookletSlot> getBookletScanSlots(int pageCount) {
+        List<BookletSlot> slots = new ArrayList<>(pageCount * 2);
+        // Front spreads (even input pages) keep their low page on the right and back spreads
+        // (odd input pages) keep it on the left, so the low half alternates right/left and the
+        // high half repeats that order walking the spreads backwards.
+        for (int pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+            slots.add(new BookletSlot(pageIndex, pageIndex % 2 == 0 ? RIGHT_COLUMN : LEFT_COLUMN));
+        }
+        for (int pageIndex = pageCount - 1; pageIndex >= 0; pageIndex--) {
+            slots.add(new BookletSlot(pageIndex, pageIndex % 2 == 0 ? LEFT_COLUMN : RIGHT_COLUMN));
+        }
+        return slots;
+    }
+
+    record BookletSlot(int pageIndex, int columnIndex) {}
+
     private void saveDocToZip(PDDocument doc, ZipOutputStream zipOut, String entryName)
             throws IOException {
         ZipEntry entry = new ZipEntry(entryName);
@@ -318,6 +406,7 @@ public class SplitPdfBySectionsController {
                 break;
 
             case SPLIT_ALL:
+            case BOOKLET_SCAN:
                 pagesToSplit.addAll(IntStream.range(0, totalPages).boxed().toList());
                 break;
 

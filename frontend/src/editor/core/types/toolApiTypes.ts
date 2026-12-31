@@ -1568,14 +1568,15 @@ export interface SplitPdfBySectionsRequest {
    */
   pageNumbers?: string;
   /**
-   * Which pages to split (default SPLIT_ALL). SPLIT_ALL splits every page; SPLIT_ALL_EXCEPT_FIRST, SPLIT_ALL_EXCEPT_LAST and SPLIT_ALL_EXCEPT_FIRST_AND_LAST keep those pages whole; CUSTOM splits only pageNumbers.
+   * Which pages to split (default SPLIT_ALL). SPLIT_ALL splits every page; SPLIT_ALL_EXCEPT_FIRST, SPLIT_ALL_EXCEPT_LAST and SPLIT_ALL_EXCEPT_FIRST_AND_LAST keep those pages whole; CUSTOM splits only pageNumbers; BOOKLET_SCAN treats every page as a scanned booklet spread, splits it into its left and right halves and orders the halves into reading order (division and pageNumbers inputs are ignored).
    */
   splitMode?:
     | "CUSTOM"
     | "SPLIT_ALL_EXCEPT_FIRST_AND_LAST"
     | "SPLIT_ALL_EXCEPT_FIRST"
     | "SPLIT_ALL_EXCEPT_LAST"
-    | "SPLIT_ALL";
+    | "SPLIT_ALL"
+    | "BOOKLET_SCAN";
   /**
    * Number of vertical divisions for each PDF page
    */
