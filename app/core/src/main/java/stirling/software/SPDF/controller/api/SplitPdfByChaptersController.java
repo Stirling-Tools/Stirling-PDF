@@ -327,11 +327,14 @@ public class SplitPdfByChaptersController {
      */
     private static String chapterEntryName(String fileNumberFormatter, int index, String title) {
         String prefix = String.format(Locale.ROOT, fileNumberFormatter, index);
-        String simpleTitle = Filenames.toSimpleFileName(title == null ? "" : title);
+        // Replace separators before the library call: Filenames.toSimpleFileName drops them
+        // rather than replacing them, so "Input\Output" would lose the separator instead of
+        // becoming "Input_Output".
+        String simpleTitle = (title == null ? "" : title).replace('/', '_').replace('\\', '_');
+        simpleTitle = Filenames.toSimpleFileName(simpleTitle);
         if (simpleTitle == null || simpleTitle.isBlank()) {
             simpleTitle = "chapter";
         }
-        simpleTitle = simpleTitle.replace('/', '_').replace('\\', '_');
         while (simpleTitle.startsWith(".")) {
             simpleTitle = "_" + simpleTitle.substring(1);
         }

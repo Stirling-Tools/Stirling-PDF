@@ -41,11 +41,9 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
 /**
- * Chapter titles are taken from the PDF's own outline, so they are attacker-controlled document
- * content. Precondition: a PDF whose outline has a chapter title that is a traversal path, split
- * with the form-preserving (PDFBox) path. Before the fix the returned archive carried an entry such
- * as {@code 01 ..\..\..\..\tmp\sp-zipslip.pdf}, which escapes the folder it is extracted into on
- * Windows and in any extractor that treats backslash as a separator.
+ * Chapter titles are taken from the PDF's own outline, so they are document content: they can hold
+ * path characters and they decide the name of an entry in the returned archive. Precondition: a PDF
+ * whose outline has one chapter, split through the form-preserving (PDFBox) writer.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -72,8 +70,8 @@ class SplitPdfByChaptersZipSlipTest {
                 .thenAnswer(inv -> Loader.loadPDF((File) inv.getArgument(0)));
     }
 
-    /** A four-page PDF whose only outline entry is titled with a traversal path. */
-    private File createPdfWithTraversalBookmark(String title) throws IOException {
+    /** A four-page PDF whose only outline entry carries {@code title}. */
+    private File createPdfWithBookmark(String title) throws IOException {
         try (PDDocument doc = new PDDocument()) {
             for (int i = 0; i < 4; i++) {
                 doc.addPage(new PDPage(PDRectangle.A4));
@@ -87,10 +85,23 @@ class SplitPdfByChaptersZipSlipTest {
             item.setDestination(dest);
             outline.addLast(item);
 
-            Path pdfPath = tempDir.resolve("traversal.pdf");
+            Path pdfPath = tempDir.resolve("bookmark.pdf");
             doc.save(pdfPath.toFile());
             return pdfPath.toFile();
         }
+    }
+
+    private TempFile writeZip(File source, List<Bookmark> chapters) throws Exception {
+        Method createZipFile =
+                SplitPdfByChaptersController.class.getDeclaredMethod(
+                        "createZipFile",
+                        File.class,
+                        List.class,
+                        stirling.software.common.model.PdfMetadata.class,
+                        int.class,
+                        boolean.class);
+        createZipFile.setAccessible(true);
+        return (TempFile) createZipFile.invoke(controller, source, chapters, null, 4, true);
     }
 
     private List<String> entryNames(TempFile zip) throws IOException {
@@ -107,26 +118,24 @@ class SplitPdfByChaptersZipSlipTest {
     }
 
     @Test
+    @DisplayName("A separator in a chapter title becomes an underscore, not a dropped character")
+    void chapterTitleSeparatorsBecomeUnderscores() throws Exception {
+        File source = createPdfWithBookmark("Input\\Output");
+
+        TempFile zip = writeZip(source, List.of(new Bookmark("Input\\Output", 0, 4)));
+
+        assertThat(entryNames(zip)).containsExactly("0 Input_Output.pdf");
+    }
+
+    @Test
     @DisplayName("A chapter title cannot steer a ZIP entry outside the extraction folder")
     void chapterTitleCannotEscapeTheArchive() throws Exception {
-        File source = createPdfWithTraversalBookmark(TRAVERSAL_TITLE);
-        // The form-preserving branch keeps the outline title verbatim; it writes through PDFBox.
-        List<Bookmark> chapters = List.of(new Bookmark(TRAVERSAL_TITLE, 0, 4));
-
-        Method createZipFile =
-                SplitPdfByChaptersController.class.getDeclaredMethod(
-                        "createZipFile",
-                        File.class,
-                        List.class,
-                        stirling.software.common.model.PdfMetadata.class,
-                        int.class,
-                        boolean.class);
-        createZipFile.setAccessible(true);
-        TempFile zip = (TempFile) createZipFile.invoke(controller, source, chapters, null, 4, true);
+        File source = createPdfWithBookmark(TRAVERSAL_TITLE);
+        TempFile zip = writeZip(source, List.of(new Bookmark(TRAVERSAL_TITLE, 0, 4)));
 
         List<String> names = entryNames(zip);
         assertThat(names).isNotEmpty();
-        java.nio.file.Path extractionFolder = tempDir.resolve("extract");
+        Path extractionFolder = tempDir.resolve("extract");
         assertThat(names)
                 .allSatisfy(
                         name -> {
