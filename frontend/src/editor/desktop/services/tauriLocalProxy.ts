@@ -1,7 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
+import { connectionModeService } from "@editor/services/connectionModeService";
 
-// Fast path for localhost binary traffic: moves raw bytes via a Rust command
-// instead of plugin-http's per-byte number-array IPC (~3.5x size bloat).
+// Fast path for binary traffic to the bundled backend or configured self-hosted
+// server: moves raw bytes via a Rust command instead of plugin-http's per-byte
+// number-array IPC (~3.5x size bloat, which overflows V8 arrays on large files).
 // See src-tauri/src/commands/local_proxy.rs.
 //
 // A single runtime failure trips a session-wide circuit breaker and all
@@ -15,38 +17,57 @@ export function markFastTransportUnavailable(): void {
 
 function isLoopbackUrl(url: string): boolean {
   try {
-    let host = new URL(url).hostname.toLowerCase();
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return false;
+    }
+    let host = parsed.hostname.toLowerCase();
     // URL.hostname wraps IPv6 literals in brackets; strip them to compare.
     if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
     return (
-      host === "localhost" ||
-      host === "::1" ||
-      /^127(?:\.\d{1,3}){3}$/.test(host) // 127.0.0.0/8 loopback range
+      host === "localhost" || host === "::1" || /^127(?:\.\d{1,3}){3}$/.test(host) // 127.0.0.0/8 loopback range
     );
   } catch {
     return false;
   }
 }
 
+function isWithinConfiguredServer(url: string, serverUrl: string | null | undefined): boolean {
+  if (!serverUrl) return false;
+  try {
+    const target = new URL(url);
+    const base = new URL(serverUrl.trim());
+    if ((target.protocol !== "http:" && target.protocol !== "https:") || target.origin !== base.origin) {
+      return false;
+    }
+    const prefix = base.pathname.replace(/\/+$/, "");
+    return prefix === "" || target.pathname === prefix || target.pathname.startsWith(`${prefix}/`);
+  } catch {
+    return false;
+  }
+}
+
+function configuredSelfHostedServerUrl(): string | null {
+  if (connectionModeService.getCachedMode?.() !== "selfhosted") return null;
+  return connectionModeService.getCachedServerConfig?.()?.url ?? null;
+}
+
 /**
- * Whether a request should use the raw-bytes localhost fast path.
+ * Whether a request should use the raw-bytes Rust proxy fast path.
  *
- * Only localhost requests that actually move a PDF qualify: a binary upload
+ * Only requests to the bundled loopback backend or configured self-hosted
+ * server that actually move a binary payload qualify: a binary upload
  * (FormData) or a binary download (blob/arraybuffer response). Everything else
- * — remote/cloud/self-hosted requests, JSON/GET calls, anything with no PDF
- * body — returns false and stays on the normal plugin-http path untouched.
+ * — cloud/other remote requests, JSON/GET calls, anything with no binary
+ * payload — returns false and stays on the normal plugin-http path untouched.
  */
-export function shouldUseFastLocalTransport(
-  url: string,
-  responseType: string | undefined,
-  data: unknown,
-): boolean {
+export function shouldUseFastLocalTransport(url: string, responseType: string | undefined, data: unknown): boolean {
   if (fastTransportUnavailable) return false;
-  if (!isLoopbackUrl(url)) return false;
-  const hasBinaryUpload =
-    typeof FormData !== "undefined" && data instanceof FormData;
-  const wantsBinaryDownload =
-    responseType === "blob" || responseType === "arraybuffer";
+  if (!isLoopbackUrl(url) && !isWithinConfiguredServer(url, configuredSelfHostedServerUrl())) {
+    return false;
+  }
+  const hasBinaryUpload = typeof FormData !== "undefined" && data instanceof FormData;
+  const wantsBinaryDownload = responseType === "blob" || responseType === "arraybuffer";
   return hasBinaryUpload || wantsBinaryDownload;
 }
 
@@ -63,11 +84,7 @@ const NULL_BODY_STATUSES = new Set([204, 205, 304]);
 // Headers describing the ORIGINAL transfer encoding/length. They're meaningless
 // (and can mismatch) once the bytes are handed to a fresh Response, which
 // recomputes them — so strip them when reconstructing.
-const STRIP_RESPONSE_HEADERS = new Set([
-  "content-length",
-  "content-encoding",
-  "transfer-encoding",
-]);
+const STRIP_RESPONSE_HEADERS = new Set(["content-length", "content-encoding", "transfer-encoding"]);
 
 function abortError(): DOMException {
   return new DOMException("The operation was aborted.", "AbortError");
@@ -102,18 +119,14 @@ export async function fetchViaLocalProxy(
     // captures the multipart boundary for FormData (executeRequest deletes the
     // header for FormData) without clobbering an explicit type such as
     // application/json that the caller already set on a JSON body.
-    const hasContentType = Object.keys(outHeaders).some(
-      (h) => h.toLowerCase() === "content-type",
-    );
+    const hasContentType = Object.keys(outHeaders).some((h) => h.toLowerCase() === "content-type");
     const contentType = probe.headers.get("content-type");
     if (contentType && !hasContentType) {
       outHeaders["Content-Type"] = contentType;
     }
   }
 
-  const metaBytes = new TextEncoder().encode(
-    JSON.stringify({ method, url, headers: Object.entries(outHeaders) }),
-  );
+  const metaBytes = new TextEncoder().encode(JSON.stringify({ method, url, headers: Object.entries(outHeaders) }));
 
   const frame = new Uint8Array(4 + metaBytes.length + bodyBytes.length);
   new DataView(frame.buffer).setUint32(0, metaBytes.length, false);
@@ -142,21 +155,14 @@ export async function fetchViaLocalProxy(
 
   const respBytes = new Uint8Array(respBuf);
   const metaLen = new DataView(respBuf).getUint32(0, false);
-  const respMeta: ProxyResponseMeta = JSON.parse(
-    new TextDecoder().decode(respBytes.subarray(4, 4 + metaLen)),
-  );
+  const respMeta: ProxyResponseMeta = JSON.parse(new TextDecoder().decode(respBytes.subarray(4, 4 + metaLen)));
   const respBody = respBytes.subarray(4 + metaLen);
 
-  const responseHeaders = respMeta.headers.filter(
-    ([name]) => !STRIP_RESPONSE_HEADERS.has(name.toLowerCase()),
-  );
+  const responseHeaders = respMeta.headers.filter(([name]) => !STRIP_RESPONSE_HEADERS.has(name.toLowerCase()));
 
-  return new Response(
-    NULL_BODY_STATUSES.has(respMeta.status) ? null : respBody,
-    {
-      status: respMeta.status,
-      statusText: respMeta.statusText,
-      headers: responseHeaders,
-    },
-  );
+  return new Response(NULL_BODY_STATUSES.has(respMeta.status) ? null : respBody, {
+    status: respMeta.status,
+    statusText: respMeta.statusText,
+    headers: responseHeaders,
+  });
 }
