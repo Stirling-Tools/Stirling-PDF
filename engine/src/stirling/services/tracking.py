@@ -70,7 +70,7 @@ def _parse_json_attr(attrs: Mapping[str, Any], key: str) -> Any | None:
         return None
     try:
         return json.loads(str(raw))
-    except (json.JSONDecodeError, TypeError):
+    except json.JSONDecodeError, TypeError:
         return None
 
 

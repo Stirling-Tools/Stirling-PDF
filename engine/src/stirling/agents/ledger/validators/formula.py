@@ -356,7 +356,7 @@ class FormulaEvaluator:
                     result -= values[j + 1]
 
             return result
-        except (InvalidOperation, IndexError, ValueError):
+        except InvalidOperation, IndexError, ValueError:
             return None
 
     # ------------------------------------------------------------------

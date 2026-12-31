@@ -773,7 +773,7 @@ elif [ -x "$STIRLING_ENGINE_HOME/.venv/bin/python" ]; then
     --workers "${STIRLING_ENGINE_WORKERS:-2}"
     --app-dir "$STIRLING_ENGINE_HOME/src"
   )
-  # init.sh exports PYTHONPATH for the 3.12 tool venv; inheriting it breaks the 3.13 engine.
+  # The tool venv's PYTHONPATH can load extensions built for a different Python version.
   if [ "$CURRENT_USER" = "$RUNTIME_USER" ]; then
     env -u PYTHONPATH "${ENGINE_CMD[@]}" &
   elif [ "$CURRENT_UID" -eq 0 ] && command_exists setpriv; then

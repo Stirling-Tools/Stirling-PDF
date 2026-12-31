@@ -306,7 +306,7 @@ class MathAuditorAgent:
             for fig, page in result:
                 try:
                     decimal_value = Decimal(fig.value.replace(",", "").strip())
-                except (InvalidOperation, ValueError):
+                except InvalidOperation, ValueError:
                     logger.warning(
                         "[math-auditor-agent] skipping figure %r on page %d: non-numeric value %r",
                         fig.label,

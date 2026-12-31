@@ -1,7 +1,7 @@
 """
 Generate test PDFs for the Ledger Auditor math validation agent.
 
-Run:  uv run python testing/ledger/generate_test_pdfs.py
+Run:  uv run --project engine --locked --group tools python testing/ledger/generate_test_pdfs.py
 Outputs PDFs into testing/ledger/
 """
 

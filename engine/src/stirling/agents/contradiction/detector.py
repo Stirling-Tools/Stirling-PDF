@@ -494,7 +494,7 @@ class ContradictionDetector:
                     self._subject_canonicaliser.run(prompt),
                     timeout=self._settings.chunked_reasoner_worker_timeout_seconds,
                 )
-            except (AgentRunError, TimeoutError):
+            except AgentRunError, TimeoutError:
                 logger.warning(
                     "[contradiction] subject canonicalisation batch failed; subjects fall back to lexical keys",
                     exc_info=True,
@@ -567,7 +567,7 @@ class ContradictionDetector:
         for chunk_start, window in _windows(deduped, size, overlap):
             try:
                 pairs = await self._run_detector_chunk(canonical_subject, window)
-            except (AgentRunError, TimeoutError):
+            except AgentRunError, TimeoutError:
                 logger.warning(
                     "[contradiction] detector failed for subject %r at chunk_start=%d",
                     canonical_subject,
@@ -685,7 +685,7 @@ class ContradictionDetector:
                 timeout=self._settings.chunked_reasoner_worker_timeout_seconds,
             )
             return result.output
-        except (AgentRunError, TimeoutError):
+        except AgentRunError, TimeoutError:
             logger.warning(
                 "[contradiction] summary generation failed (provider error or timeout); using fallback",
                 exc_info=True,
