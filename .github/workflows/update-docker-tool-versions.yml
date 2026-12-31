@@ -16,6 +16,8 @@ on:
     - cron: "17 4 * * 1"
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   update:
     permissions:
@@ -23,6 +25,7 @@ jobs:
       pull-requests: write
     name: Update ${{ matrix.name }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     strategy:
@@ -48,6 +51,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Find latest release
         id: latest
