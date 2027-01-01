@@ -118,6 +118,8 @@ export const DetectionResults: Story = {
       total: 9,
       byType: { text: 4, checkbox: 2, radio: 2, signature: 1 },
       pagesWithFields: 2,
+      occupied: 0,
+      unchecked: 0,
     }),
   ),
   play: detectsUntil("Across 2 pages."),
@@ -129,6 +131,8 @@ export const DetectionResultsOnePage: Story = {
       total: 3,
       byType: { text: 3 },
       pagesWithFields: 1,
+      occupied: 0,
+      unchecked: 0,
     }),
   ),
   play: detectsUntil("3 fillable fields added"),
@@ -136,9 +140,41 @@ export const DetectionResultsOnePage: Story = {
 
 export const NoFieldsDetected: Story = {
   parameters: toolPanelServer(
-    detectionResponse({ total: 0, byType: {}, pagesWithFields: 0 }),
+    detectionResponse({
+      total: 0,
+      byType: {},
+      pagesWithFields: 0,
+      occupied: 0,
+      unchecked: 0,
+    }),
   ),
   play: detectsUntil("No form fields found"),
+};
+
+export const AllFieldsAlreadyFilled: Story = {
+  parameters: toolPanelServer(
+    detectionResponse({
+      total: 0,
+      byType: {},
+      pagesWithFields: 0,
+      occupied: 17,
+      unchecked: 0,
+    }),
+  ),
+  play: detectsUntil("No new fields added"),
+};
+
+export const SomePagesUnchecked: Story = {
+  parameters: toolPanelServer(
+    detectionResponse({
+      total: 3,
+      byType: { text: 3 },
+      pagesWithFields: 1,
+      occupied: 0,
+      unchecked: 4,
+    }),
+  ),
+  play: detectsUntil("Some pages were skipped"),
 };
 
 export const ResultsWithoutSummary: Story = {

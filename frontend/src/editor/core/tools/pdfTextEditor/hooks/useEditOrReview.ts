@@ -4,7 +4,10 @@ import {
   useNavigationState,
 } from "@editor/contexts/NavigationContext";
 import { useIsMobile } from "@editor/hooks/useIsMobile";
-import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
+import {
+  useToolWorkflow,
+  useToolWorkflowActions,
+} from "@editor/contexts/ToolWorkflowContext";
 import {
   reviewMode,
   type ReviewModeState,
@@ -55,6 +58,19 @@ export function useEditOrReview() {
 /** Whether the review can run here: the card has room beside the pages. */
 export function useReviewAvailable(): boolean {
   return !useIsMobile();
+}
+
+/**
+ * Whether to offer the review from outside the accessibility tool. Selecting an
+ * unavailable tool does nothing, so a review asked for then would never open.
+ */
+export function useCanOpenReview(): boolean {
+  const { toolRegistry, toolAvailability } = useToolWorkflow();
+  return (
+    useReviewAvailable() &&
+    !!toolRegistry.checkAccessibility &&
+    toolAvailability.checkAccessibility?.available !== false
+  );
 }
 
 /** Ends the review whenever another tool than the accessibility one is picked. Mount once. */

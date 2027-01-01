@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockFilterChain;
@@ -116,6 +118,20 @@ class SupabaseAuthenticationFilterTest {
                 .isInstanceOf(ApiKeyAuthenticationToken.class);
         assertThat(ctx.getAuthentication().isAuthenticated()).isTrue();
         verify(userService).trackApiKeyFirstUse(user);
+    }
+
+    @Test
+    void mixedCredentialsCannotInstallADifferentBearerIdentity() throws Exception {
+        request.setRequestURI("/api/v1/something");
+        request.setMethod("POST");
+        request.addHeader("X-API-KEY", "api-key-123");
+        request.addHeader("Authorization", "bEaReR token");
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(401);
+        verify(apiKeyAuthenticationService, never()).authenticate(any());
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 
     @Test
@@ -340,7 +356,56 @@ class SupabaseAuthenticationFilterTest {
         verify(jwtDecoder, never()).decode(any());
     }
 
-    // -------- helpers --------
+    @Test
+    void companyCeremonyNeverProvisionsAPersonalTeam() throws Exception {
+        request.setRequestURI("/api/v1/company-sso/complete");
+        request.setMethod("POST");
+        request.addHeader("Authorization", "Bearer company-token");
+        filter.doFilter(request, response, chain);
+        verify(jwtDecoder, never()).decode(any());
+        org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService);
+        assertThat(chain.getRequest()).isSameAs(request);
+    }
+
+    @Test
+    void admittedCompanyIdentityUsesTheOriginalAccountWithoutProvisioning() throws Exception {
+        var policy = org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        Jwt jwt = jwtFor(UUID.randomUUID(), "company@example.com", false, "sso:provider");
+        User original = newUser("original@example.com");
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+        when(policy.resolve(jwt)).thenReturn(Optional.of(original));
+        request.setRequestURI("/api/v1/team/my");
+        request.setMethod("GET");
+        request.addHeader("Authorization", "Bearer token");
+        filter.doFilter(request, response, chain);
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .isSameAs(original);
+        verify(policy).assertAccess(original, jwt);
+        org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService, supabaseUserService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Bearer", "bearer", "bEaReR"})
+    void unadmittedCompanyIdentityIsRedirectedBeforeAnyUserCreation(String scheme)
+            throws Exception {
+        var policy = org.mockito.Mockito.mock(stirling.software.saas.sso.CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        Jwt jwt = jwtFor(UUID.randomUUID(), "company@example.com", false, "sso:provider");
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+        when(policy.resolve(jwt))
+                .thenThrow(
+                        new stirling.software.saas.sso.CompanySsoException(
+                                "COMPANY_SSO_REQUIRED", "Sign in"));
+        request.setRequestURI("/api/v1/team/my");
+        request.setMethod("GET");
+        request.addHeader("Authorization", scheme + " token");
+        filter.doFilter(request, response, chain);
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentAsString()).contains("COMPANY_SSO_REQUIRED");
+        assertThat(chain.getRequest()).isNull();
+        org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService, supabaseUserService);
+    }
 
     private User newUser(String username) {
         User u = new User();

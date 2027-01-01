@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -17,6 +18,8 @@ import org.springframework.core.io.WritableResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
+
+import stirling.software.proprietary.serverregistration.ServerRegistrationProtocol;
 
 /**
  * Unit tests for {@link SecretMasker}.
@@ -35,6 +38,27 @@ class SecretMaskerTest {
         assertEquals(
                 Map.of(1, Map.of("sourcePassword", SecretMasker.REDACTED)),
                 SecretMasker.maskValue("request", input));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void masksLicenseProofInRegistrationRequest() {
+        var request =
+                new ServerRegistrationProtocol.RegistrationRequest(
+                        UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                        "raw-premium-key",
+                        "fingerprint",
+                        "a".repeat(43),
+                        new ServerRegistrationProtocol.Report(1L, 5L, "3.0.0", 1));
+
+        var masked = (Map<String, Object>) SecretMasker.maskValue("request", request);
+
+        assertEquals(SecretMasker.REDACTED, masked.get("licenseProof"));
+        assertEquals(SecretMasker.REDACTED, masked.get("registrationSecret"));
+        assertEquals("fingerprint", masked.get("machineFingerprint"));
+        assertEquals(
+                "00000000-0000-0000-0000-000000000001",
+                String.valueOf(masked.get("installationId")));
     }
 
     @ParameterizedTest

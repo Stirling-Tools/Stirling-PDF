@@ -91,3 +91,41 @@ describe("pasting an image", () => {
     hook.unmount();
   });
 });
+
+describe("copying out of a document whose rights forbid it", () => {
+  function press(key: string): Event {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(event);
+    return event;
+  }
+
+  test.each([
+    ["c", false],
+    ["x", false],
+    ["c", true],
+  ])("Ctrl+%s with copying allowed %s", (key, allowed) => {
+    const getSelectedText = vi.fn(() => "secret");
+    const deleteSelection = vi.fn();
+    const hook = renderHook(() =>
+      useEditorClipboard({
+        enabled: true,
+        hasSelection: () => true,
+        getSelectedText,
+        canCopy: () => allowed,
+        deleteSelection,
+        insertPastedText: vi.fn(),
+        insertPastedImage: vi.fn(),
+      }),
+    );
+    const event = press(key);
+    expect(event.defaultPrevented).toBe(!allowed);
+    expect(getSelectedText).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    expect(deleteSelection).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+});

@@ -17,6 +17,10 @@ export const TABLE_DETECTION_LEVELS = [
 ] as const;
 export type TableDetection = (typeof TABLE_DETECTION_LEVELS)[number];
 
+/** Sheet layouts the PDF to Excel endpoint accepts for sheetLayout. */
+export const SHEET_LAYOUTS = ["TABLE", "PAGE", "SINGLE"] as const;
+export type SheetLayout = (typeof SHEET_LAYOUTS)[number];
+
 export const FIT_OPTIONS = {
   FIT_PAGE: "fitDocumentToPage",
   MAINTAIN_ASPECT: "maintainAspectRatio",

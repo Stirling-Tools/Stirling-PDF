@@ -73,6 +73,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import stirling.software.SPDF.model.api.security.CertificateInfoRequest;
+import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
 import stirling.software.common.service.CustomPDFDocumentFactory;
@@ -507,6 +509,53 @@ class CertSignControllerTest {
 
         assertNotNull(response.getBody());
         assertTrue(drainBody(response).length > 0);
+    }
+
+    @Test
+    void certificateInfoNamesThePemHolderEvenBesideTheCountry() throws Exception {
+        CertificateInfoRequest request = new CertificateInfoRequest();
+        request.setCertType("PEM");
+        request.setCertFile(
+                new MockMultipartFile(
+                        "certFile",
+                        "cert.pem",
+                        "text/plain",
+                        unencryptedPemPair("CN=Bilogic+C=SG, O=ACME")[1]));
+
+        HardwareCertificateInfo info = certSignController.describeCertificate(request);
+
+        assertEquals("Bilogic", info.subjectCommonName());
+    }
+
+    @Test
+    void certificateInfoReadsTheKeystoreSigningWouldUse() throws Exception {
+        CertificateInfoRequest request = new CertificateInfoRequest();
+        request.setCertType("PKCS12");
+        request.setP12File(
+                new MockMultipartFile(
+                        "p12File", "test-cert.p12", "application/x-pkcs12", p12Bytes));
+        request.setPassword("password");
+
+        HardwareCertificateInfo info = certSignController.describeCertificate(request);
+
+        assertNotNull(info.subjectCommonName());
+        assertNotNull(info.sha256());
+    }
+
+    @Test
+    void certificateInfoWithTheWrongPasswordSaysSo() {
+        CertificateInfoRequest request = new CertificateInfoRequest();
+        request.setCertType("JKS");
+        request.setJksFile(
+                new MockMultipartFile(
+                        "jksFile", "test-cert.jks", "application/octet-stream", jksBytes));
+        request.setPassword("wrong");
+
+        IllegalArgumentException error =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> certSignController.describeCertificate(request));
+        assertTrue(error.getMessage().contains("password"), error.getMessage());
     }
 
     /** An openssl-style unencrypted PKCS#8 key and a self-signed certificate, as PEM text. */

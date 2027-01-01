@@ -22,6 +22,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
+const onCompanySso = vi.fn();
 function show(error: string | null = null) {
   render(
     <MantineProvider>
@@ -29,6 +30,7 @@ function show(error: string | null = null) {
         serverUrl="https://auth.example"
         onLogin={vi.fn()}
         onOAuthSuccess={vi.fn()}
+        onCompanySsoClick={onCompanySso}
         onSwitchToSignup={vi.fn()}
         loading={false}
         error={error}
@@ -39,6 +41,14 @@ function show(error: string | null = null) {
 
 const forgotPassword = () =>
   screen.getByRole("button", { name: "Forgot your password?" });
+
+it("offers company SSO beside the other cloud sign-ins", () => {
+  show();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Continue with company SSO" }),
+  );
+  expect(onCompanySso).toHaveBeenCalledOnce();
+});
 
 it("opens the web reset page under the configured web path", async () => {
   vi.mocked(openExternal).mockResolvedValue(undefined);

@@ -355,6 +355,7 @@ public class CustomPDFDocumentFactory {
         try {
             pdfMetadataService.setMetadataToPdf(
                     document, pdfMetadataService.extractMetadataFromPdf(oldDocument), true);
+            PdfMetadataService.copyCustomInfo(oldDocument, document);
             return document;
         } catch (RuntimeException ex) {
             document.close();
