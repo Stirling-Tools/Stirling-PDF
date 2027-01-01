@@ -401,8 +401,8 @@ const StampSetupSettings = ({
                   {parameters.customFont.name}
                 </Text>
                 <Button
-                  variant="subtle"
-                  size="xs"
+                  variant="tertiary"
+                  size="sm"
                   disabled={disabled}
                   onClick={() => {
                     if (customFontInputRef.current) {
