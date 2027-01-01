@@ -96,7 +96,7 @@ async function test(planFile: string, index: number, out: string) {
       checked: list(object({ what: text, result: pick("works", "broken", "could_not_check") })),
       findings: list(object(finding)),
     }),
-    data: `${appInfo([mission.role])}\n\n${mission.screen === "mobile" ? "Your browser is an emulated phone. Clicks are real finger taps. Do not resize it, and avoid the mouse tools.\n\n" : ""}<requirements>\n${requirements()}\n</requirements>\n\n<mission>\n${JSON.stringify(mission, null, 2)}\n</mission>`,
+    data: `${appInfo([mission.role])}\n\n${mission.screen === "mobile" ? "Your browser is an emulated phone. Clicks are real finger taps. Do not resize it. Of the mouse tools use only the wheel, to scroll.\n\n" : ""}<requirements>\n${requirements()}\n</requirements>\n\n<mission>\n${JSON.stringify(mission, null, 2)}\n</mission>`,
   });
   writeJson(path.join(cwd, "result.json"), { ...answer, mission, unlicensed: Boolean(process.env.PREMIUM_KEY) && !roles.includes("leader"), appErrors: appErrors(NEW_PORT), measured: measured(cwd) });
 }

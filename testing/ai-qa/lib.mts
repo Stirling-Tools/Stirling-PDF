@@ -257,11 +257,21 @@ const SAMPLES = {
   "locked.pdf": ["encrypted-restricted.pdf", "opens with open-pass, owner password owner-pass"],
   "damaged.pdf": ["damaged-header.pdf", "broken file header"],
 };
-export const sampleList = Object.entries(SAMPLES).map(([name, [, what]]) => `- samples/${name}: ${what}`).join("\n");
+export const sampleList = [...Object.entries(SAMPLES), ["big.csv", ["", "20,000 rows, 30 columns"]] as const]
+  .map(([name, [, what]]) => `- samples/${name}: ${what}`).join("\n");
 
-/** A clean folder for one agent, holding only the sample PDFs it may upload. */
+/** Too long for an agent to write by hand. */
+function bigCsv() {
+  const columns = Array.from({ length: 30 }, (_, c) => c);
+  const cell = (row: number, c: number) => (c % 3 === 0 ? `Item ${row}-${c}` : c % 3 === 1 ? (row * 7919 * c) % 100_003 : ((row * c) % 997) / 10);
+  const rows = Array.from({ length: 20_000 }, (_, row) => columns.map((c) => cell(row + 1, c)).join(","));
+  return [columns.map((c) => `Column ${c + 1}`).join(","), ...rows].join("\n");
+}
+
+/** A clean folder for one agent, holding only the sample files it may upload. */
 export function workspace(dir: string) {
   mkdirSync(path.join(dir, "shots"), { recursive: true });
   for (const [name, [file]] of Object.entries(SAMPLES)) cpSync(path.join(FIXTURES, file), path.join(dir, "samples", name));
+  writeFileSync(path.join(dir, "samples", "big.csv"), bigCsv());
   return path.resolve(dir);
 }
