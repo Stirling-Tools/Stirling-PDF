@@ -659,7 +659,7 @@ class StampControllerMoreTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"font.txt", "malware.exe", "font.woff2", "noextension"})
+        @ValueSource(strings = {"font.txt", "malware.exe", "font.otf", "font.woff2", "noextension"})
         @DisplayName("rejects unsupported font file extensions")
         void rejectsInvalidExtension(String filename) throws Exception {
             AddStampRequest req = baseRequest(pdfFile(1));

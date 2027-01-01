@@ -298,11 +298,11 @@ public class StampController {
                     fontName);
         }
         String lowerName = fontName.toLowerCase(Locale.ROOT);
-        if (!lowerName.endsWith(".ttf") && !lowerName.endsWith(".otf")) {
+        if (!lowerName.endsWith(".ttf")) {
             throw ExceptionUtils.createIllegalArgumentException(
                     "error.invalidFormat",
                     "Invalid {0} format: {1}",
-                    "custom font file (expected .ttf or .otf)",
+                    "custom font file (expected .ttf)",
                     fontName);
         }
         if (customFont.getSize() > MAX_CUSTOM_FONT_BYTES) {

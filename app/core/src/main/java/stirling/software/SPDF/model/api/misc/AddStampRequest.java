@@ -66,7 +66,7 @@ public class AddStampRequest extends PDFWithPageNums {
 
     @Schema(
             description =
-                    "Optional custom TrueType/OpenType (.ttf, .otf) font file for text stamps."
+                    "Optional custom TrueType (.ttf) font file for text stamps."
                             + " Overrides alphabet when provided.")
     private MultipartFile customFont;
 

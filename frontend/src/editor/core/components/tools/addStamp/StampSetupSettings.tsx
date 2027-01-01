@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   Stack,
@@ -187,6 +187,7 @@ const StampSetupSettings = ({
   const { t } = useTranslation();
   const stampTextCaret = useRef<{ start: number; end: number } | null>(null);
   const customFontInputRef = useRef<HTMLInputElement | null>(null);
+  const [customFontError, setCustomFontError] = useState<string | null>(null);
   const stampImageWithUrl = useFileWithUrl(
     parameters.stampType === "image" ? (parameters.stampImage ?? null) : null,
   );
@@ -350,15 +351,29 @@ const StampSetupSettings = ({
 
           <Stack gap="xs">
             <Text size="sm" fw={500}>
-              {t("AddStampRequest.customFont", "Custom Font (.ttf, .otf)")}
+              {t("AddStampRequest.customFont", "Custom Font (.ttf)")}
             </Text>
             <input
               ref={customFontInputRef}
               type="file"
-              accept=".ttf,.otf"
+              accept=".ttf"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) onParameterChange("customFont", file);
+                if (!file) return;
+                if (file.size === 0) {
+                  if (customFontInputRef.current) {
+                    customFontInputRef.current.value = "";
+                  }
+                  setCustomFontError(
+                    t(
+                      "AddStampRequest.emptyCustomFontError",
+                      "Selected font file is empty. Please choose a valid .ttf font file.",
+                    ),
+                  );
+                  return;
+                }
+                setCustomFontError(null);
+                onParameterChange("customFont", file);
               }}
               disabled={disabled}
               style={{ display: "none" }}
@@ -372,6 +387,11 @@ const StampSetupSettings = ({
             >
               {t("AddStampRequest.chooseCustomFont", "Choose Font File")}
             </Button>
+            {customFontError && (
+              <Text size="xs" c="red" role="alert">
+                {customFontError}
+              </Text>
+            )}
             {parameters.customFont && (
               <Group
                 justify="space-between"
@@ -389,6 +409,7 @@ const StampSetupSettings = ({
                     if (customFontInputRef.current) {
                       customFontInputRef.current.value = "";
                     }
+                    setCustomFontError(null);
                     onParameterChange("customFont", undefined);
                   }}
                 >

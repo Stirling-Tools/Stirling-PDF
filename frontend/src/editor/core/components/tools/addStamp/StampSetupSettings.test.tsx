@@ -97,10 +97,35 @@ describe("StampSetupSettings custom font", () => {
       "#stamp-custom-font-input",
     ) as HTMLInputElement;
     expect(input).not.toBeNull();
-    expect(input.accept).toBe(".ttf,.otf");
+    expect(input.accept).toBe(".ttf");
 
     fireEvent.change(input, { target: { files: [customFont] } });
     expect(onParameterChange).toHaveBeenCalledWith("customFont", customFont);
+  });
+
+  it("rejects empty (0-byte) font files and preserves existing selection", () => {
+    const emptyFont = new File([], "empty.ttf", { type: "font/ttf" });
+    const { container, getByRole, getByText } = render(
+      <MantineProvider>
+        <StampSetupSettings
+          parameters={{
+            ...defaultParameters,
+            stampType: "text",
+            customFont,
+          }}
+          onParameterChange={onParameterChange}
+        />
+      </MantineProvider>,
+    );
+
+    const input = container.querySelector(
+      "#stamp-custom-font-input",
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [emptyFont] } });
+
+    expect(onParameterChange).not.toHaveBeenCalled();
+    expect(getByRole("alert").textContent).toContain("empty");
+    expect(getByText("MyBrandFont.ttf")).toBeTruthy();
   });
 
   it("disables Alphabet selector and allows clearing when customFont is set", () => {
