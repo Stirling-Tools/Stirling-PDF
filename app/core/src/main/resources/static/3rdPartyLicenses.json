@@ -233,7 +233,7 @@
         {
             "moduleName": "com.github.mwiede:jsch",
             "moduleUrl": "https://github.com/mwiede/jsch",
-            "moduleVersion": "2.28.8",
+            "moduleVersion": "2.28.9",
             "moduleLicense": "Revised BSD AND ISC",
             "moduleLicenseUrl": "https://github.com/mwiede/jsch/blob/master/LICENSE.txt"
         },
