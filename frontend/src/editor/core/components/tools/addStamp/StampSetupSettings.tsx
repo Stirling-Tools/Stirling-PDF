@@ -381,8 +381,7 @@ const StampSetupSettings = ({
             />
             <Button
               variant="secondary"
-              as="label"
-              htmlFor="stamp-custom-font-input"
+              onClick={() => customFontInputRef.current?.click()}
               disabled={disabled}
             >
               {t("AddStampRequest.chooseCustomFont", "Choose Font File")}

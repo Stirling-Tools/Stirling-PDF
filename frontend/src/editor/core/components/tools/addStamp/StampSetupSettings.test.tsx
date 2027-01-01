@@ -81,7 +81,7 @@ describe("StampSetupSettings custom font", () => {
   });
 
   it("calls onParameterChange when a custom font file is selected", () => {
-    const { container } = render(
+    const { container, getByRole } = render(
       <MantineProvider>
         <StampSetupSettings
           parameters={{
@@ -98,6 +98,10 @@ describe("StampSetupSettings custom font", () => {
     ) as HTMLInputElement;
     expect(input).not.toBeNull();
     expect(input.accept).toBe(".ttf");
+
+    const clickSpy = vi.spyOn(input, "click");
+    fireEvent.click(getByRole("button", { name: "Choose Font File" }));
+    expect(clickSpy).toHaveBeenCalledTimes(1);
 
     fireEvent.change(input, { target: { files: [customFont] } });
     expect(onParameterChange).toHaveBeenCalledWith("customFont", customFont);

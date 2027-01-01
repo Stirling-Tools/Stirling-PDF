@@ -663,15 +663,11 @@ class StampControllerMoreTest {
         @DisplayName("rejects unsupported font file extensions")
         void rejectsInvalidExtension(String filename) throws Exception {
             AddStampRequest req = baseRequest(pdfFile(1));
-            req.setCustomFont(
-                    new MockMultipartFile(
-                            "customFont",
-                            filename,
-                            MediaType.APPLICATION_OCTET_STREAM_VALUE,
-                            new byte[] {1, 2, 3}));
+            req.setCustomFont(bundledFont(filename));
 
             assertThatThrownBy(() -> stampController.addStamp(req))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("expected .ttf");
         }
 
         @ParameterizedTest
