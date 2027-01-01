@@ -1,0 +1,78 @@
+[
+  {
+    "title": "Complete beginner",
+    "role": "member",
+    "screen": "desktop",
+    "data": "fresh",
+    "goal": "You are not good with computers and have never used this app. Someone told you it can now do what the requirements describe, and nobody has shown you where anything is. Work out what to click only from what you can see. You do not know technical words or file formats. Click the wrong thing sometimes, go back, and lose your place. Try to finish one ordinary everyday task with the new feature and end up with a file you could email. Report each place where you got stuck, guessed wrong, did not understand a word or an icon, were not sure anything had happened, or could not get back.",
+    "checks": [
+      "You can find the feature without help",
+      "You can tell what each button does before pressing it",
+      "You can finish the task and find the result",
+      "The result contains what you put in, with nothing changed or missing",
+      "Every message makes sense to someone who is not technical",
+      "After a wrong turn you can get back to your file"
+    ]
+  },
+  {
+    "title": "Expert in a hurry",
+    "role": "admin",
+    "screen": "desktop",
+    "data": "fresh",
+    "goal": "You use this app all day and never wait for it. Do the new task in the requirements many times, fast, with several files open at once. Use keyboard shortcuts, double-click things, press the button again before the first job finishes, switch file or tool halfway, cancel, undo, refresh, and use the browser's back button. Use big files and files with odd names. Report anything that gets stuck, runs twice, loses work, mixes up two files, shows old results, or makes you wait with no sign of progress.",
+    "checks": [
+      "Pressing a button twice does not run the job twice or break it",
+      "Switching file or tool halfway leaves nothing behind from the last one",
+      "Undo, cancel, refresh and back do what you expect and lose no work without a warning",
+      "Several files at once each get the right result",
+      "Big files and odd file names work",
+      "Shortcuts act on what you are looking at"
+    ]
+  },
+  {
+    "title": "Phone user on the move",
+    "role": "member",
+    "screen": "mobile",
+    "data": "fresh",
+    "goal": "You only have a phone, one free thumb and little patience. Someone is waiting for a file. Do the task in the requirements from start to finish by touch, without knowing the desktop version. Scroll, tap small things, open and close every panel and menu on the way, and come back to your file. Report anything you cannot reach, that is cut off, covered or too small to tap, that opens where you cannot see it, or that looks as if nothing happened.",
+    "checks": [
+      "Every control you need can be reached and tapped",
+      "Nothing is cut off, covered or hidden with no sign that it is there",
+      "After each tap you can see that something happened",
+      "Panels and menus open where you are looking and close again",
+      "You can finish the task and get the file",
+      "Text is readable without zooming"
+    ]
+  },
+  {
+    "title": "Keyboard only, weak eyesight",
+    "role": "member",
+    "screen": "desktop",
+    "data": "fresh",
+    "goal": "You cannot use a mouse and you see poorly. Do the whole task in the requirements with the keyboard: Tab, Shift+Tab, Enter, Space, Escape and the arrow keys. Use the mouse only to get past something you are stuck on, and report that. Do part of it in dark mode, and part with the window resized to 720 by 450, which is what a large zoom leaves you. Report any place where you cannot see what is selected, cannot reach or leave something, rely on colour alone, or meet a button with no name.",
+    "checks": [
+      "You can reach and use every control with the keyboard",
+      "You can always see where you are",
+      "Escape closes what you opened and returns you to where you were",
+      "You never get trapped",
+      "At the small size nothing overlaps or disappears",
+      "Meaning never depends on colour alone",
+      "Dark mode is as readable as light"
+    ]
+  },
+  {
+    "title": "Regular user after an update",
+    "role": "member",
+    "screen": "desktop",
+    "data": "upgraded",
+    "goal": "You have used the last release for a year and the app was updated overnight. You did not read any release notes. First do your usual work around the area in the requirements on the last release, then do exactly the same on the new build. Then look for what is new. Report anything you relied on that moved, changed name, got slower, takes more steps, gives a different result or is gone, and anything new that gets in the way.",
+    "checks": [
+      "Everything you could do around this area before still works",
+      "The same file gives the same result, or a better one",
+      "It takes no more steps or time than before",
+      "Your settings, files and account are as you left them",
+      "Related tools nearby still work",
+      "You can find the new feature and tell what it is for"
+    ]
+  }
+]

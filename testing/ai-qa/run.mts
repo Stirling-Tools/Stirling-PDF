@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
-import { OLD_PORT, NEW_PORT, ROLES, appErrors, appLog, ask, base, dropVolume, login, readJson, removeLeaks, sampleList, seed, startApp, stopApp, workspace, writeJson } from "./lib.mts";
+import { OLD_PORT, NEW_PORT, ROLES, appErrors, appLog, ask, base, dropVolume, here, login, readJson, removeLeaks, sampleList, seed, startApp, stopApp, workspace, writeJson } from "./lib.mts";
 import type { Role } from "./lib.mts";
 import { group, keyboard, measure } from "./measure.ts";
 import type { Problem } from "./measure.ts";
@@ -54,7 +54,8 @@ async function plan(repo: string, diffFile: string, testers: number, out: string
     data: `Number of missions: ${testers}\nLicensed (teams and the leader role exist): ${Boolean(process.env.PREMIUM_KEY)}\n\n<requirements>\n${requirements()}\n</requirements>\n\n<diff>\n${readFileSync(diffFile, "utf8").slice(0, 200_000)}\n</diff>`,
   });
   if (!answer.output?.missions.length) throw new Error(`no plan: ${answer.error}`);
-  answer.output.missions = answer.output.missions.slice(0, testers);
+  const profiles: Mission[] = process.env.PROFILES === "true" ? readJson(path.join(here, "profiles.json")) : [];
+  answer.output.missions = [...answer.output.missions.slice(0, testers), ...profiles];
   writeJson(path.join(out, "plan.json"), answer);
 }
 
@@ -120,7 +121,7 @@ async function confirm(results: string, out: string) {
   if (!findings.length && !measured.length) return writeJson(path.join(cwd, "confirm.json"), { stage: "confirm", complete: true, cost: 0, minutes: 0, output: { issues: [] } });
   const roles = await bothApps(findings.length > 0 && findings.every((f) => f.data === "upgraded"));
   const answer = await ask<{ issues: Issue[] }>({
-    stage: "confirm", prompt: "confirm.md", model: SMART, share: 0.18, cwd, ...MAKE_FILES, browser: { mobile: false },
+    stage: "confirm", prompt: "confirm.md", model: FAST, share: 0.18, cwd, ...MAKE_FILES, browser: { mobile: false },
     schema: object({ issues: list(object({
       id: text, ...finding, verdict: pick("confirmed", "not_reproduced", "intended"), reason: text, found_by: list(text),
     })) }),
@@ -137,7 +138,7 @@ async function fix(confirmFile: string, repo: string, out: string) {
   const cwd = path.resolve(repo);
   const answer = issues.length
     ? await ask<{ fixes: Fix[] }>({
-        stage: "fix", prompt: "fix.md", model: SMART, share: 0.25, cwd,
+        stage: "fix", prompt: "fix.md", model: FAST, share: 0.25, cwd,
         tools: ["Read", "Grep", "Glob", "Edit", "Write"],
         allow: FIXABLE.map((d) => `Edit(./${d}/**)`),
         schema: object({ fixes: list(object({ id: text, status: pick("fixed", "skipped"), explanation: text })) }),

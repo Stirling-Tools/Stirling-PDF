@@ -15,8 +15,8 @@ The run page shows the summary. The `ai-qa-report` download has screenshots, ste
 ## What happens
 
 1. **Build** the branch's image, or reuse its PR preview image.
-2. **Plan** one mission per tester from the requirements and the diff.
-3. **Test** in parallel. Each tester gets their own machine with the new build and the last release, one role, and a desktop or phone screen. They move, hover, drag and tap like a person, and every session is recorded as a video.
+2. **Plan** missions from the requirements and the diff, three by default.
+3. **Test** in parallel. The planned testers are joined by the five ready-made users in `profiles.json`: a beginner, an expert in a hurry, someone on a phone, someone using only the keyboard, and a regular user after an update. Turn them off with `-f profiles=false`. Each tester gets their own machine with the new build and the last release, one role, and a desktop or phone screen. They move, hover, drag and tap like a person, and every session is recorded as a video.
 4. **Measure**, with scripts and no AI:
    - **Upgrade**: accounts, teams and settings survive the move from the last release, and going back still works.
    - **Speed**: page load, tools, 20 jobs at once, memory, start-up and image size against the last release.
@@ -27,6 +27,8 @@ The run page shows the summary. The `ai-qa-report` download has screenshots, ste
 8. **Report**, including anything that was not finished.
 
 Roles: admin, member, team leader, web-only, rate-limited, signed out.
+
+Planning uses Opus. Testing, confirming, fixing and retesting use Sonnet.
 
 ## Limits
 

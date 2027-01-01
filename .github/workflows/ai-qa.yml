@@ -16,10 +16,14 @@ on:
         description: "What it should do, and anything that needs extra attention"
         required: true
       testers:
-        description: "How many testers"
+        description: "How many testers with a mission written for this change"
         type: choice
         options: ["3", "6", "9", "12"]
-        default: "6"
+        default: "3"
+      profiles:
+        description: "Add the five ready-made users: beginner, expert, phone, keyboard only, after an update"
+        type: boolean
+        default: true
       budget:
         description: "Most it may spend on AI, in dollars"
         default: "70"
@@ -128,6 +132,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
           TESTERS: ${{ inputs.testers }}
+          PROFILES: ${{ inputs.profiles }}
         run: |
           mkdir -p out
           {
