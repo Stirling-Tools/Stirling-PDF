@@ -981,13 +981,7 @@ public class FormUtils {
                         "Unable to ensure default font resources before refresh: {}",
                         fontPrep.getMessage());
             }
-            if (onlyFields != null) {
-                if (!onlyFields.isEmpty()) {
-                    acroForm.refreshAppearances(onlyFields);
-                }
-            } else {
-                acroForm.refreshAppearances();
-            }
+            refreshAppearancesWithBidi(acroForm, onlyFields);
         } catch (IOException e) {
             log.warn("Failed to refresh form appearances: {}", e.getMessage(), e);
             return; // Don't set NeedAppearances to false if refresh failed
@@ -1005,6 +999,42 @@ public class FormUtils {
         } catch (Exception ignored) {
             // Fallback to direct COS manipulation if the setter fails
             acroForm.getCOSObject().setBoolean(COSName.NEED_APPEARANCES, false);
+        }
+    }
+
+    private void refreshAppearancesWithBidi(PDAcroForm acroForm, List<PDField> onlyFields)
+            throws IOException {
+        if (onlyFields != null && onlyFields.isEmpty()) {
+            return;
+        }
+        Iterable<PDField> fieldsToRefresh =
+                onlyFields != null ? onlyFields : acroForm.getFieldTree();
+        Map<COSDictionary, COSBase> bidiOriginals = new IdentityHashMap<>();
+        for (PDField field : fieldsToRefresh) {
+            if (field instanceof PDTextField textField) {
+                COSDictionary fieldDict = textField.getCOSObject();
+                if (!bidiOriginals.containsKey(fieldDict)) {
+                    String logical = textField.getValue();
+                    if (logical != null && !logical.isEmpty()) {
+                        String visual = BidiTextUtils.visualOrderLines(logical);
+                        if (!visual.equals(logical)) {
+                            bidiOriginals.put(fieldDict, fieldDict.getDictionaryObject(COSName.V));
+                            fieldDict.setString(COSName.V, visual);
+                        }
+                    }
+                }
+            }
+        }
+        try {
+            if (onlyFields != null) {
+                acroForm.refreshAppearances(onlyFields);
+            } else {
+                acroForm.refreshAppearances();
+            }
+        } finally {
+            for (Map.Entry<COSDictionary, COSBase> entry : bidiOriginals.entrySet()) {
+                restoreFieldValue(entry.getKey(), entry.getValue());
+            }
         }
     }
 
@@ -1183,7 +1213,7 @@ public class FormUtils {
 
     void setTextValue(PDTextField textField, String value, UnicodeFonts fonts) throws IOException {
         try {
-            textField.setValue(value != null ? value : "");
+            setTextValueWithBidiAppearance(textField, value);
             return;
         } catch (IOException | RuntimeException initial) {
             log.debug(
@@ -1198,7 +1228,7 @@ public class FormUtils {
                         : fonts.covering(printable(value));
         if (unicodeFont.isPresent()) {
             useFieldFont(textField, unicodeFont.get(), fonts);
-            textField.setValue(value);
+            setTextValueWithBidiAppearance(textField, value);
             return;
         }
 
@@ -1246,7 +1276,34 @@ public class FormUtils {
                     e.getMessage());
         }
 
-        textField.setValue(value != null ? value : "");
+        setTextValueWithBidiAppearance(textField, value);
+    }
+
+    private void setTextValueWithBidiAppearance(PDTextField textField, String value)
+            throws IOException {
+        String logical = value != null ? value : "";
+        String visual = BidiTextUtils.visualOrderLines(logical);
+        if (visual.equals(logical)) {
+            textField.setValue(logical);
+            return;
+        }
+        COSDictionary fieldDict = textField.getCOSObject();
+        COSBase previousValue = fieldDict.getDictionaryObject(COSName.V);
+        try {
+            textField.setValue(visual);
+        } catch (IOException | RuntimeException e) {
+            restoreFieldValue(fieldDict, previousValue);
+            throw e;
+        }
+        fieldDict.setString(COSName.V, logical);
+    }
+
+    private void restoreFieldValue(COSDictionary fieldDict, COSBase originalValue) {
+        if (originalValue != null) {
+            fieldDict.setItem(COSName.V, originalValue);
+        } else {
+            fieldDict.removeItem(COSName.V);
+        }
     }
 
     private boolean helveticaEncodes(String text) {
