@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Optional;
@@ -13,6 +14,7 @@ import java.util.regex.Pattern;
 
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -173,9 +175,17 @@ public class S3StorageProvider implements StorageProvider, AutoCloseable {
         if (stripped.isBlank()) {
             return null;
         }
+        String type = inline ? "inline" : "attachment";
+        // Non-ASCII names need the RFC 6266 filename* form; Spring adds an ASCII fallback.
+        if (!StandardCharsets.US_ASCII.newEncoder().canEncode(stripped)) {
+            return ContentDisposition.builder(type)
+                    .filename(stripped, StandardCharsets.UTF_8)
+                    .build()
+                    .toString();
+        }
         // Escape per RFC 6266 quoted-string rules.
         String escaped = stripped.replace("\\", "\\\\").replace("\"", "\\\"");
-        return (inline ? "inline" : "attachment") + "; filename=\"" + escaped + "\"";
+        return type + "; filename=\"" + escaped + "\"";
     }
 
     @Override

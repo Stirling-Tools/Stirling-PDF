@@ -46,21 +46,32 @@ export function readResponseHeader(headers: unknown, name: string): string {
   );
 }
 
+// Consumes quoted values whole, so text inside them is never read as a parameter.
+const DISPOSITION_PARAM =
+  /(?:^|;)\s*([^\s;="]+)\s*=\s*("(?:[^"\\]|\\.)*"|[^;]*)/g;
+
 export function parseContentDispositionFilename(
   disposition?: string,
 ): string | null {
   if (!disposition) return null;
-  const filenameMatch = /filename="([^"]+)"/i.exec(disposition);
-  if (filenameMatch?.[1]) return filenameMatch[1];
-  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
-  if (utf8Match?.[1]) {
-    try {
-      return decodeURIComponent(utf8Match[1]);
-    } catch {
-      return utf8Match[1];
+  let quoted: string | undefined;
+  let extended: string | undefined;
+  for (const [, name, value] of disposition.matchAll(DISPOSITION_PARAM)) {
+    const key = name.toLowerCase();
+    if (key === "filename*") {
+      extended ??= /^UTF-8''(.+)/i.exec(value.trim())?.[1];
+    } else if (key === "filename") {
+      quoted ??= /^"(.+)"/.exec(value)?.[1].replace(/\\(.)/g, "$1");
     }
   }
-  return null;
+  if (extended) {
+    try {
+      return decodeURIComponent(extended);
+    } catch {
+      return quoted ?? extended;
+    }
+  }
+  return quoted ?? null;
 }
 
 export function isZipBundle(contentType: string, filename: string): boolean {
