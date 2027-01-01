@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -8,10 +9,12 @@ import static org.mockito.Mockito.when;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -315,6 +318,43 @@ class GetInfoOnPDFMoreTest {
             doc.addPage(new PDPage(PDRectangle.A4));
             JsonNode json = run(doc);
             assertThat(json.isObject()).isTrue();
+        }
+
+        @Test
+        @DisplayName("cyclic /Next and /First outlines terminate without hanging")
+        void cyclicOutlinesTerminate() throws Exception {
+            PDDocument doc = new PDDocument();
+            doc.addPage(new PDPage(PDRectangle.A4));
+            PDDocumentOutline outline = new PDDocumentOutline();
+            PDOutlineItem first = new PDOutlineItem();
+            first.setTitle("Chapter 1");
+            PDOutlineItem second = new PDOutlineItem();
+            second.setTitle("Chapter 2");
+            outline.addLast(first);
+            outline.addLast(second);
+            second.getCOSObject().setItem(COSName.NEXT, first.getCOSObject());
+            first.getCOSObject().setItem(COSName.FIRST, first.getCOSObject());
+            doc.getDocumentCatalog().setDocumentOutline(outline);
+
+            MockMultipartFile mf =
+                    new MockMultipartFile(
+                            "fileInput", "cyclic.pdf", "application/pdf", new byte[1]);
+            PDFFile request = new PDFFile();
+            request.setFileInput(mf);
+            when(pdfDocumentFactory.load(any(MultipartFile.class), eq(true))).thenReturn(doc);
+
+            try {
+                ResponseEntity<byte[]> resp =
+                        assertTimeoutPreemptively(
+                                Duration.ofSeconds(2), () -> getInfoOnPDF.getPdfInfo(request));
+                JsonNode json = om.readTree(resp.getBody());
+                JsonNode bookmarks = json.path("Other").path("Bookmarks/Outline/TOC");
+                assertThat(bookmarks.size()).isEqualTo(2);
+                assertThat(bookmarks.get(0).path("Title").asText()).isEqualTo("Chapter 1");
+                assertThat(bookmarks.get(1).path("Title").asText()).isEqualTo("Chapter 2");
+            } finally {
+                doc.close();
+            }
         }
     }
 }

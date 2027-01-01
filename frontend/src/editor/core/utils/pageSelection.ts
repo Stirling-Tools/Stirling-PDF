@@ -40,10 +40,9 @@ export function resolvePageSelection(
   const pages = new Set<number>();
   const seenTokens = new Set<string>();
   let addedAll = false;
-  const clampedPages = Math.min(totalPages, MAX_N_FUNCTION_PAGES);
   let remainingExpansionBudget = Math.max(
     MAX_N_FUNCTION_PAGES,
-    clampedPages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT,
+    totalPages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT,
   );
   const addIfInDocument = (page: number) => {
     if (page >= 1 && page <= totalPages) pages.add(page);
@@ -80,7 +79,9 @@ export function resolvePageSelection(
       }
     }
     if (token.includes("-")) {
-      const [startText, endText = ""] = token.split("-");
+      const rangeParts = token.split("-");
+      if (rangeParts.length !== 2) continue;
+      const [startText, endText] = rangeParts;
       const start = parseJavaInt(startText.trim());
       const end = endText.trim() ? parseJavaInt(endText.trim()) : totalPages;
       if (Number.isNaN(start) || Number.isNaN(end)) continue;
@@ -129,7 +130,7 @@ function parseNFunctionTemplate(token: string): string | null {
   }
   let template = compact
     .replace(/([0-9n)])\(/g, "$1*(")
-    .replace(/\)([0-9n)])/g, ")*$1")
+    .replace(/\)([0-9n])/g, ")*$1")
     .replace(/(\d)(?=n)/g, "$1*");
   while (template.includes("nn")) {
     template = template.replace(/nn/g, "n*n");

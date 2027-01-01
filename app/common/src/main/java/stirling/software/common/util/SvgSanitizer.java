@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -165,10 +166,13 @@ public class SvgSanitizer {
 
         for (int i = 0; i < attributes.getLength(); i++) {
             Node attr = attributes.item(i);
-            String attrName = attr.getNodeName().toLowerCase();
+            String attrName = attr.getNodeName().toLowerCase(Locale.ROOT);
+            String localAttrName =
+                    (attr.getLocalName() != null ? attr.getLocalName() : attr.getNodeName())
+                            .toLowerCase(Locale.ROOT);
             String attrValue = attr.getNodeValue();
 
-            if (isEventHandler(attrName)) {
+            if (isEventHandler(attrName) || isEventHandler(localAttrName)) {
                 log.warn("Removing event handler attribute: {}", attrName);
                 attributesToRemove.add(attr.getNodeName());
                 continue;
@@ -200,7 +204,7 @@ public class SvgSanitizer {
     }
 
     private boolean isDangerousElement(String localName) {
-        return DANGEROUS_ELEMENTS.contains(localName.toLowerCase());
+        return DANGEROUS_ELEMENTS.contains(localName.toLowerCase(Locale.ROOT));
     }
 
     private boolean isEventHandler(String attrName) {
@@ -208,8 +212,8 @@ public class SvgSanitizer {
     }
 
     private boolean isUrlAttribute(String attrName) {
-        return URL_ATTRIBUTES.contains(attrName.toLowerCase())
-                || attrName.toLowerCase().endsWith(":href");
+        String lower = attrName.toLowerCase(Locale.ROOT);
+        return URL_ATTRIBUTES.contains(lower) || lower.endsWith(":href");
     }
 
     private boolean isDangerousUrl(String url) {
@@ -252,7 +256,7 @@ public class SvgSanitizer {
             }
         }
 
-        return result.toLowerCase();
+        return result.toLowerCase(Locale.ROOT);
     }
 
     private boolean isExternalUrl(String url) {

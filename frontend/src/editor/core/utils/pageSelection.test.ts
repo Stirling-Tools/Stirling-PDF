@@ -27,10 +27,19 @@ describe("resolvePageSelection", () => {
     expect(resolvePageSelection("n(n+1)/2", 10)).toEqual([1, 3, 6, 10]);
     expect(resolvePageSelection("nn", 9)).toEqual([1, 4, 9]);
     expect(resolvePageSelection("(n)(2)", 4)).toEqual([2, 4]);
+    expect(resolvePageSelection("((n+1))", 5)).toEqual([2, 3, 4, 5]);
+    expect(resolvePageSelection("(2*(n+1))", 8)).toEqual([4, 6, 8]);
   });
 
   test("drops tokens the backend drops", () => {
-    expect(resolvePageSelection("n+,5-3,abc,-2,7", 10)).toEqual([7]);
+    expect(resolvePageSelection("n+,5-3,abc,-2,1--3,1-5-9,7", 10)).toEqual([7]);
+  });
+
+  test("allows full-document ranges on documents over 10,000 pages", () => {
+    const pages = resolvePageSelection("1-", 12_000);
+    expect(pages).toHaveLength(12_000);
+    expect(pages[0]).toBe(1);
+    expect(pages[11_999]).toBe(12_000);
   });
 
   test("bounds the work by the page count, not by the expression", () => {

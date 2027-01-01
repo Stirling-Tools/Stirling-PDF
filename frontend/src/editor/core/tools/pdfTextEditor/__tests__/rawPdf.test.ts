@@ -111,6 +111,26 @@ describe("RawPdf.parse", () => {
     expect(pdf?.highestObjectNumber).toBe(4);
   });
 
+  it("ignores headers with out-of-range generation numbers and unsafe /Info references", async () => {
+    const decoy = "99 70000 obj\n<< /Fake true >>\nendobj";
+    const base = toLatin1(
+      buildClassicPdf(
+        [
+          { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+          { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+          { num: 3, body: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>" },
+          { num: 4, body: streamBody("", decoy) },
+        ],
+        1,
+        " /Info 99999999999999999999 0 R",
+      ),
+    );
+    const pdf = await RawPdf.parse(fromLatin1(base));
+    expect(pdf).not.toBeNull();
+    expect(pdf?.hasObject(99)).toBe(false);
+    expect(pdf?.infoNum).toBeNull();
+  });
+
   it("ignores unsafe /Size values instead of creating an unsafe high-water mark", async () => {
     const base = toLatin1(singleContentPdf());
     const bytes = fromLatin1(

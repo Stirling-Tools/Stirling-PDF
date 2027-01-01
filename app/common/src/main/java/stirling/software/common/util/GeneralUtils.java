@@ -64,7 +64,7 @@ public class GeneralUtils {
     private final Set<String> VALID_SIZE_UNITS = Set.of("B", "KB", "MB", "GB", "TB");
 
     private final Pattern N_FUNCTION_OPEN_PAREN = Pattern.compile("([0-9n)])\\(");
-    private final Pattern N_FUNCTION_CLOSE_PAREN = Pattern.compile("\\)([0-9n)])");
+    private final Pattern N_FUNCTION_CLOSE_PAREN = Pattern.compile("\\)([0-9n])");
 
     private static final int MAX_N_FUNCTION_LENGTH = 32;
     private static final int MAX_N_FUNCTION_OCCURRENCES = 8;
@@ -918,13 +918,13 @@ public class GeneralUtils {
     }
 
     private static final class SelectionBudget {
-        private int remaining;
+        private long remaining;
 
-        SelectionBudget(int limit) {
+        SelectionBudget(long limit) {
             this.remaining = limit;
         }
 
-        void reserve(int cost) {
+        void reserve(long cost) {
             if (cost > remaining) {
                 throw new IllegalArgumentException("Page selection is too complex");
             }
@@ -934,9 +934,9 @@ public class GeneralUtils {
 
     /** Bounds the total n-function evaluations and range page visits for one selection. */
     private SelectionBudget selectionBudget(int totalPages) {
-        int clampedPages = Math.min(Math.max(totalPages, 0), MAX_N_FUNCTION_PAGES);
+        long pages = Math.max(totalPages, 0);
         return new SelectionBudget(
-                Math.max(MAX_N_FUNCTION_PAGES, clampedPages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT));
+                Math.max(MAX_N_FUNCTION_PAGES, pages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT));
     }
 
     private NFunctionCheck checkNFunction(
@@ -1004,12 +1004,11 @@ public class GeneralUtils {
         }
         try {
             String[] range = token.split("-", -1);
-            int start = Math.max(1, Integer.parseInt(range[0].trim()));
+            int first = Math.max(1, Integer.parseInt(range[0].trim()));
             int end =
                     range[1].isBlank()
-                            ? Math.max(start, totalPages)
+                            ? Math.max(first, totalPages)
                             : Integer.parseInt(range[1].trim());
-            int first = Math.max(start, 1);
             int last = Math.min(end, totalPages);
             return first <= last ? last - first + 1 : 0;
         } catch (NumberFormatException e) {
@@ -1060,23 +1059,25 @@ public class GeneralUtils {
             // Process ranges only if it's not n-syntax
             // Limit -1 keeps empty parts, so a bare "-" is an invalid range, not an empty array.
             String[] rangeParts = trimmedPart.split("-", -1);
-            try {
-                int start = Integer.parseInt(rangeParts[0].trim());
-                int end =
-                        (rangeParts.length > 1 && !rangeParts[1].trim().isEmpty())
-                                ? Integer.parseInt(rangeParts[1].trim())
-                                : totalPages;
-                int first = Math.max(start, 1);
-                int last = Math.min(end, totalPages);
-                if (first <= last) {
-                    int count = last - first + 1;
-                    expansionBudget.reserve(count);
-                    for (int i = 0; i < count; i++) {
-                        result.add(first + i - 1 + offset);
+            if (rangeParts.length == 2) {
+                try {
+                    int start = Integer.parseInt(rangeParts[0].trim());
+                    int end =
+                            !rangeParts[1].trim().isEmpty()
+                                    ? Integer.parseInt(rangeParts[1].trim())
+                                    : totalPages;
+                    int first = Math.max(start, 1);
+                    int last = Math.min(end, totalPages);
+                    if (first <= last) {
+                        int count = last - first + 1;
+                        expansionBudget.reserve(count);
+                        for (int i = 0; i < count; i++) {
+                            result.add(first + i - 1 + offset);
+                        }
                     }
+                } catch (NumberFormatException e) {
+                    log.debug("Invalid range: {}", trimmedPart);
                 }
-            } catch (NumberFormatException e) {
-                log.debug("Invalid range: {}", trimmedPart);
             }
         } else {
             // This is a single page number

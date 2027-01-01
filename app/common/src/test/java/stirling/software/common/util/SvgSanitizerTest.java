@@ -57,6 +57,16 @@ class SvgSanitizerTest {
     }
 
     @Test
+    void testSanitize_removesNamespacedEventHandler() throws IOException {
+        String svg =
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:s=\"http://www.w3.org/2000/svg\">"
+                        + "<circle r=\"10\" s:onload=\"alert('xss')\"/></svg>";
+        byte[] result = sanitizer.sanitize(svg.getBytes(StandardCharsets.UTF_8));
+        String output = new String(result, StandardCharsets.UTF_8);
+        assertFalse(output.contains("onload"));
+    }
+
+    @Test
     void testSanitize_removesJavascriptUrl() throws IOException {
         String svg =
                 "<svg xmlns=\"http://www.w3.org/2000/svg\"><a href=\"javascript:alert('xss')\"><circle r=\"10\"/></a></svg>";

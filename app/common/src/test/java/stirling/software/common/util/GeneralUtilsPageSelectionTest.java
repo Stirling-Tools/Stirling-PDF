@@ -65,6 +65,38 @@ class GeneralUtilsPageSelectionTest {
     }
 
     @Test
+    void acceptsNestedParenthesesInNFunctions() {
+        assertDoesNotThrow(() -> GeneralUtils.requireValidPageSelection("((n+1))", 5));
+        assertEquals(List.of(2, 3, 4, 5), GeneralUtils.parsePageList("((n+1))", 5, true));
+        assertDoesNotThrow(() -> GeneralUtils.requireValidPageSelection("(2*(n+1))", 8));
+        assertEquals(List.of(4, 6, 8), GeneralUtils.parsePageList("(2*(n+1))", 8, true));
+    }
+
+    @Test
+    void rejectsMultiHyphenTokensAsMalformedInsteadOfExpandingToOpenRanges() {
+        for (String malformed : List.of("1--3", "1-5-9")) {
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> GeneralUtils.requireValidPageSelection(malformed, 10),
+                    malformed);
+            assertEquals(List.of(), GeneralUtils.parsePageList(malformed, 10, true), malformed);
+        }
+    }
+
+    @Test
+    void allowsFullDocumentRangeOnDocumentsOverTenThousandPages() {
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertDoesNotThrow(() -> GeneralUtils.requireValidPageSelection("1-", 100_000));
+                    List<Integer> pages = GeneralUtils.parsePageList("1-", 100_000, true);
+                    assertEquals(100_000, pages.size());
+                    assertEquals(1, pages.get(0));
+                    assertEquals(100_000, pages.get(99_999));
+                });
+    }
+
+    @Test
     void clampsHugeRangesWithoutScanningPastTheDocumentOrOverflowing() {
         assertTimeoutPreemptively(
                 Duration.ofSeconds(2),

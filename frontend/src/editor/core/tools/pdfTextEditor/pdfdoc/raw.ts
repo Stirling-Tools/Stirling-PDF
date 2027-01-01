@@ -130,7 +130,7 @@ function parseObjectHeader(
   const num = parseInt(src.slice(numStart, numEnd), 10);
   if (num <= 0 || !Number.isSafeInteger(num)) return null;
   const gen = parseInt(src.slice(genStart, genEnd), 10);
-  if (!Number.isSafeInteger(gen)) return null;
+  if (!Number.isSafeInteger(gen) || gen < 0 || gen > 65535) return null;
   return { num, gen, end };
 }
 
@@ -796,7 +796,9 @@ function newestInfo(src: string, startXref: number): number | null {
     if (info !== undefined) return info;
     const prev = /\/Prev\s+(\d+)/.exec(dict);
     if (!prev) return null;
-    at = parseInt(prev[1], 10);
+    const nextAt = parseInt(prev[1], 10);
+    if (!Number.isSafeInteger(nextAt) || nextAt < 0) break;
+    at = nextAt;
   }
   return scannedInfo(src);
 }
@@ -826,14 +828,18 @@ function sectionDictionary(src: string, at: number): string | null {
 function infoEntry(dict: string): number | null | undefined {
   const m = /\/Info\s+(?:(\d+)\s+\d+\s+R|null\b)/.exec(dict);
   if (!m) return undefined;
-  return m[1] === undefined ? null : parseInt(m[1], 10);
+  if (m[1] === undefined) return null;
+  const num = parseInt(m[1], 10);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
 function scannedInfo(src: string): number | null {
   let at = src.lastIndexOf("trailer");
   if (at < 0) {
     const last = [...src.matchAll(/\/Info\s+(\d+)\s+\d+\s+R/g)].at(-1);
-    return last ? parseInt(last[1], 10) : null;
+    if (!last) return null;
+    const num = parseInt(last[1], 10);
+    return Number.isSafeInteger(num) && num > 0 ? num : null;
   }
   for (; at >= 0; at = at > 0 ? src.lastIndexOf("trailer", at - 1) : -1) {
     const span = src.slice(at, at + 2048);
