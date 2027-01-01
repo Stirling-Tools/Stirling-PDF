@@ -3318,8 +3318,10 @@ test.describe("PDF text editor - lazy page loading", () => {
     page,
   }) => {
     // The 80-page big-sample fixture is the largest input in the suite and had
-    // zero coverage.
-    test.setTimeout(120_000);
+    // zero coverage. Reloading it after a save can stall WebKit's main thread
+    // past Playwright's 10s action timeout on CI.
+    test.setTimeout(180_000);
+    page.setDefaultTimeout(30_000);
     await gotoEditor(page);
     await openInTextEditor(page, BIG_SAMPLE_PDF, { zoomPercent: null });
 
