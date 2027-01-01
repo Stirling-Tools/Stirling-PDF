@@ -3,7 +3,10 @@ package stirling.software.common.util;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -59,6 +62,118 @@ class GeneralUtilsPageSelectionTest {
     void acceptsNFunctionsThatActuallyMatch() {
         GeneralUtils.requireValidPageSelection("2n+1", 5);
         assertEquals(List.of(3, 5), GeneralUtils.parsePageList("2n+1", 5, true));
+    }
+
+    @Test
+    void clampsHugeRangesWithoutScanningPastTheDocumentOrOverflowing() {
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertEquals(
+                            List.of(1, 2, 3, 4, 5),
+                            GeneralUtils.parsePageList("1-2147483647", 5, true));
+                    assertEquals(List.of(4, 5), GeneralUtils.parsePageList("4-773730333", 5, true));
+                    assertEquals(
+                            List.of(0, 1, 2), GeneralUtils.parsePageList("1-2147483647", 3, false));
+                });
+    }
+
+    @Test
+    void validatesRepeatedNFunctionsWithoutExpandingEveryTokenForEveryN() {
+        String selection = String.join(",", Collections.nCopies(100, "n"));
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () ->
+                        assertDoesNotThrow(
+                                () -> GeneralUtils.requireValidPageSelection(selection, 10000)));
+        List<Integer> pages =
+                assertTimeoutPreemptively(
+                        Duration.ofSeconds(2),
+                        () -> GeneralUtils.parsePageList(selection, 10000, true));
+        assertEquals(10000, pages.size());
+        assertEquals(1, pages.get(0));
+        assertEquals(10000, pages.get(9999));
+    }
+
+    @Test
+    void rejectsOverComplexNFunctionsWithoutEvaluatingEveryN() {
+        String huge = "n".repeat(1500) + "2-2" + "n".repeat(500);
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.requireValidPageSelection(huge, 6652));
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.requireWellFormedPageSelection(huge, 6652));
+                    assertEquals(List.of(), GeneralUtils.parsePageList(huge, 6652, true));
+                });
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () ->
+                        assertThrows(
+                                IllegalArgumentException.class,
+                                () -> GeneralUtils.evaluateNFunc(huge, 6652)));
+        assertThrows(
+                IllegalArgumentException.class, () -> GeneralUtils.evaluateNFunc("n".repeat(9), 5));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GeneralUtils.evaluateNFunc("n+1".repeat(11), 5));
+    }
+
+    @Test
+    void boundsWorkAcrossManyDistinctNFunctions() {
+        String selection =
+                java.util.stream.IntStream.range(0, 100)
+                        .mapToObj(i -> "n+" + (20000 + i))
+                        .collect(java.util.stream.Collectors.joining(","));
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.requireValidPageSelection(selection, 10000));
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.parsePageList(selection, 10000, true));
+                });
+    }
+
+    @Test
+    void boundsRetainedPagesForManyDistinctExpressions() {
+        String selection =
+                java.util.stream.IntStream.rangeClosed(1, 1000)
+                        .mapToObj(i -> "n+" + i)
+                        .collect(java.util.stream.Collectors.joining(","));
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.requireValidPageSelection(selection, 10000));
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.parsePageList(selection, 10000, true));
+                });
+    }
+
+    @Test
+    void acceptsRepeatedAndMultipleDistinctNFunctionsOnLargeDocuments() {
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertDoesNotThrow(
+                            () -> GeneralUtils.requireValidPageSelection("n,2n,2n", 10000));
+                    List<Integer> repeated = GeneralUtils.parsePageList("n,2n,2n", 10000, true);
+                    assertEquals(10000, repeated.size());
+
+                    assertDoesNotThrow(
+                            () -> GeneralUtils.requireValidPageSelection("3n-2,3n-1,3n", 10000));
+                    List<Integer> interleaved =
+                            GeneralUtils.parsePageList("3n-2,3n-1,3n", 10000, true);
+                    assertEquals(10000, interleaved.size());
+                });
     }
 
     @ParameterizedTest

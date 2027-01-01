@@ -46,7 +46,7 @@ public class VerifyPDFController {
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             resourceWeight = ResourceWeight.SMALL_WEIGHT)
     public ResponseEntity<List<PDFVerificationResult>> verifyPDF(
-            @ModelAttribute PDFVerificationRequest request) {
+            @ModelAttribute PDFVerificationRequest request) throws IOException {
 
         MultipartFile file = request.getFileInput();
 
@@ -72,12 +72,10 @@ public class VerifyPDFController {
 
         } catch (ValidationException e) {
             log.error("Validation exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.validationFailed", "PDF validation failed: {0}", e, e.getMessage());
+            throw ExceptionUtils.createPdfCorruptedException("during PDF verification", e);
         } catch (ModelParsingException e) {
             log.error("Model parsing exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.modelParsingFailed", "PDF model parsing failed: {0}", e, e.getMessage());
+            throw ExceptionUtils.createPdfCorruptedException("during PDF verification", e);
         } catch (EncryptedPdfException e) {
             log.error("Encrypted PDF exception for file: {}", file.getOriginalFilename(), e);
             throw ExceptionUtils.createRuntimeException(

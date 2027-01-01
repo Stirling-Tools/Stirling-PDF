@@ -5,13 +5,16 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -189,6 +192,81 @@ class EditTableOfContentsControllerTest {
         assertEquals(2, childBookmark.get("pageNumber"));
 
         verify(mockDocument).close();
+    }
+
+    @Test
+    void testExtractBookmarks_KeepsItemWhenDestinationIsMalformed() throws Exception {
+        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDocument);
+        when(mockDocument.getDocumentCatalog()).thenReturn(mockCatalog);
+        when(mockCatalog.getDocumentOutline()).thenReturn(mockOutline);
+        when(mockOutline.children()).thenReturn(List.of(mockOutlineItem));
+        when(mockOutlineItem.getCOSObject()).thenReturn(new COSDictionary());
+        when(mockOutlineItem.getTitle()).thenReturn("Chapter 1");
+        when(mockOutlineItem.findDestinationPage(mockDocument))
+                .thenThrow(new IOException("bad destination array"));
+        when(mockOutlineItem.children()).thenReturn(List.of());
+
+        ResponseEntity<List<Map<String, Object>>> response =
+                editTableOfContentsController.extractBookmarks(mockFile);
+
+        assertNotNull(response.getBody());
+        assertEquals(1, response.getBody().size());
+        assertEquals("Chapter 1", response.getBody().get(0).get("title"));
+        assertEquals(1, response.getBody().get(0).get("pageNumber"));
+    }
+
+    @Test
+    void testExtractBookmarks_TerminatesOnCyclicNextAndFirstLinks() throws Exception {
+        try (PDDocument realDoc = new PDDocument()) {
+            PDPage page = new PDPage();
+            realDoc.addPage(page);
+
+            PDDocumentOutline outline = new PDDocumentOutline();
+            PDOutlineItem first = new PDOutlineItem();
+            first.setTitle("Chapter 1");
+            first.setDestination(page);
+            PDOutlineItem second = new PDOutlineItem();
+            second.setTitle("Chapter 2");
+            second.setDestination(page);
+            outline.addLast(first);
+            outline.addLast(second);
+            second.getCOSObject().setItem(COSName.NEXT, first.getCOSObject());
+            first.getCOSObject().setItem(COSName.FIRST, first.getCOSObject());
+            realDoc.getDocumentCatalog().setDocumentOutline(outline);
+
+            when(pdfDocumentFactory.load(mockFile)).thenReturn(realDoc);
+
+            ResponseEntity<List<Map<String, Object>>> response =
+                    assertTimeoutPreemptively(
+                            Duration.ofSeconds(2),
+                            () -> editTableOfContentsController.extractBookmarks(mockFile));
+
+            assertNotNull(response.getBody());
+            assertEquals(2, response.getBody().size());
+            assertEquals("Chapter 1", response.getBody().get(0).get("title"));
+            assertEquals("Chapter 2", response.getBody().get(1).get("title"));
+        }
+    }
+
+    @Test
+    void testExtractBookmarks_OrphanDestinationPage_UsesPageOne() throws Exception {
+        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDocument);
+        when(mockDocument.getDocumentCatalog()).thenReturn(mockCatalog);
+        when(mockCatalog.getDocumentOutline()).thenReturn(mockOutline);
+        when(mockOutline.children()).thenReturn(List.of(mockOutlineItem));
+        when(mockOutlineItem.getCOSObject()).thenReturn(new COSDictionary());
+        when(mockOutlineItem.getTitle()).thenReturn("Orphan");
+        when(mockOutlineItem.findDestinationPage(mockDocument)).thenReturn(mockPage1);
+        when(mockDocument.getPages()).thenReturn(mockPages);
+        when(mockPages.indexOf(mockPage1)).thenReturn(-1);
+        when(mockOutlineItem.children()).thenReturn(List.of());
+
+        ResponseEntity<List<Map<String, Object>>> response =
+                editTableOfContentsController.extractBookmarks(mockFile);
+
+        assertNotNull(response.getBody());
+        assertEquals(1, response.getBody().size());
+        assertEquals(1, response.getBody().get(0).get("pageNumber"));
     }
 
     @Test

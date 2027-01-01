@@ -35,7 +35,15 @@ export function resolvePageSelection(
   selection: string,
   totalPages: number,
 ): number[] {
+  if (totalPages <= 0) return [];
   const pages = new Set<number>();
+  const seenTokens = new Set<string>();
+  let addedAll = false;
+  const clampedPages = Math.min(totalPages, MAX_N_FUNCTION_PAGES);
+  let remainingNFunctionBudget = Math.max(
+    MAX_N_FUNCTION_PAGES,
+    clampedPages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT,
+  );
   const addIfInDocument = (page: number) => {
     if (page >= 1 && page <= totalPages) pages.add(page);
   };
@@ -44,13 +52,33 @@ export function resolvePageSelection(
     const token = rawToken.trim();
     if (!token) continue;
     if (token.toLowerCase() === "all") {
-      for (let page = 1; page <= totalPages; page++) pages.add(page);
-    } else if (token.includes("n") && isNFunction(token)) {
-      for (let n = 1; n <= totalPages; n++) {
-        const value = evaluateNFunction(token, n);
-        if (Number.isFinite(value)) addIfInDocument(Math.trunc(value));
+      if (!addedAll) {
+        addedAll = true;
+        for (let page = 1; page <= totalPages; page++) pages.add(page);
       }
-    } else if (token.includes("-")) {
+      continue;
+    }
+    if (seenTokens.has(token)) continue;
+    seenTokens.add(token);
+
+    if (token.includes("n")) {
+      const template = parseNFunctionTemplate(token);
+      if (template !== null) {
+        if (
+          totalPages > MAX_N_FUNCTION_PAGES ||
+          totalPages > remainingNFunctionBudget
+        ) {
+          return [];
+        }
+        remainingNFunctionBudget -= totalPages;
+        for (let n = 1; n <= totalPages; n++) {
+          const value = evaluateArithmetic(template.replace(/n/g, String(n)));
+          if (Number.isFinite(value)) addIfInDocument(Math.trunc(value));
+        }
+        continue;
+      }
+    }
+    if (token.includes("-")) {
       const [startText, endText = ""] = token.split("-");
       const start = parseJavaInt(startText.trim());
       const end = endText.trim() ? parseJavaInt(endText.trim()) : totalPages;
@@ -71,6 +99,13 @@ export function resolvePageSelection(
 
 const JAVA_INT_MAX = 2147483647;
 
+// Mirrors GeneralUtils n-function complexity and page caps so previews stay bounded
+// and drop over-complex expressions the same way the backend rejects them.
+const MAX_N_FUNCTION_LENGTH = 32;
+const MAX_N_FUNCTION_OCCURRENCES = 8;
+const MAX_N_FUNCTION_PAGES = 10_000;
+const MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT = 8;
+
 /** `Integer.parseInt`, with NaN where it throws. */
 function parseJavaInt(text: string): number {
   if (!/^[+-]?\d+$/.test(text)) return NaN;
@@ -78,27 +113,29 @@ function parseJavaInt(text: string): number {
   return value >= -JAVA_INT_MAX - 1 && value <= JAVA_INT_MAX ? value : NaN;
 }
 
-function isNFunction(token: string): boolean {
-  if (!/^[0-9n+\-*/() ]+$/.test(token)) return false;
-  try {
-    evaluateNFunction(token, 1);
-    return true;
-  } catch {
-    return false;
+function parseNFunctionTemplate(token: string): string | null {
+  if (!/^[0-9n+\-*/() ]+$/.test(token)) return null;
+  const compact = token.replace(/ /g, "");
+  if (compact.length > MAX_N_FUNCTION_LENGTH) return null;
+  let occurrences = 0;
+  for (const character of compact) {
+    if (character === "n" && ++occurrences > MAX_N_FUNCTION_OCCURRENCES) {
+      return null;
+    }
   }
-}
-
-/** The backend's `sanitizeNFunction` rewrite, then arithmetic. Throws on bad syntax. */
-function evaluateNFunction(token: string, n: number): number {
-  let expression = token
-    .replace(/ /g, "")
+  let template = compact
     .replace(/([0-9n)])\(/g, "$1*(")
     .replace(/\)([0-9n)])/g, ")*$1")
     .replace(/(\d)(?=n)/g, "$1*");
-  while (expression.includes("nn")) {
-    expression = expression.replace(/nn/g, "n*n");
+  while (template.includes("nn")) {
+    template = template.replace(/nn/g, "n*n");
   }
-  return evaluateArithmetic(expression.replace(/n/g, String(n)));
+  try {
+    evaluateArithmetic(template.replace(/n/g, "1"));
+    return template;
+  } catch {
+    return null;
+  }
 }
 
 /** `+ - * /`, parentheses and unary minus over decimal integers, as doubles. */

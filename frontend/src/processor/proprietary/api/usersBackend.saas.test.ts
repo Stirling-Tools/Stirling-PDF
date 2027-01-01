@@ -15,6 +15,7 @@ import {
   teamSaasHandlers,
   resetTeamSaasStore,
 } from "@processor/mocks/handlers/teamSaas";
+import { apiClient } from "@processor/api/http";
 
 // apiClient.local attaches a stored bearer + (transitively) touches the Supabase
 // client at import; stub both so the local transport stays hermetic. MSW
@@ -172,6 +173,29 @@ describe("saas usersBackend — fetchUsers mapping", () => {
     const res = await usersBackend.fetchUsers("pro");
     expect(res.invitations).toHaveLength(0);
     expect(res.summary.pendingInvites).toBe(0);
+  });
+
+  it("marks expired mock invitations EXPIRED and drops them from seats", async () => {
+    const realNow = Date.now();
+    const now = vi
+      .spyOn(Date, "now")
+      .mockReturnValue(realNow + 8 * 24 * 60 * 60 * 1000);
+    try {
+      const invitations = await apiClient.local.json<
+        Array<{ invitationId: number; status: string }>
+      >("/api/v1/team/1/invitations");
+      expect(invitations[0].status).toBe("EXPIRED");
+      const teams =
+        await apiClient.local.json<Array<{ seatsUsed: number }>>(
+          "/api/v1/team/my",
+        );
+      expect(teams[0].seatsUsed).toBe(3);
+      const res = await usersBackend.fetchUsers("pro");
+      expect(res.invitations).toHaveLength(0);
+      expect(res.summary.pendingInvites).toBe(0);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it("drops PENDING invitations whose expiry has already passed", async () => {

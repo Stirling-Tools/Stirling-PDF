@@ -24,6 +24,7 @@ public class XmpUtils {
      * Parses the XMP packet of {@code metadata} with a {@link #MAX_XMP_BYTES}-byte limit.
      *
      * @throws IOException if the packet is larger than {@link #MAX_XMP_BYTES} or cannot be read
+     * @throws XmpParsingException if the packet is not well-formed XMP
      */
     public XMPMetadata parse(PDMetadata metadata, boolean strict)
             throws IOException, XmpParsingException {
@@ -36,6 +37,13 @@ public class XmpUtils {
         }
         DomXmpParser parser = new DomXmpParser();
         parser.setStrictParsing(strict);
-        return parser.parse(new ByteArrayInputStream(packet));
+        try {
+            return parser.parse(new ByteArrayInputStream(packet));
+        } catch (RuntimeException e) {
+            // XmpBox lets malformed structures escape as unchecked exceptions; keep the
+            // parser contract checked so callers' malformed-XMP fallbacks still run.
+            throw new XmpParsingException(
+                    XmpParsingException.ErrorType.Format, "Malformed XMP metadata", e);
+        }
     }
 }

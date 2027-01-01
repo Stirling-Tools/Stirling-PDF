@@ -41,6 +41,11 @@ interface InvitationDTO {
 
 const TEAM_ID = 1;
 const TEAM_NAME = "Acme";
+const INVITATION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+
+function invitationExpiry(): string {
+  return new Date(Date.now() + INVITATION_EXPIRY_MS).toISOString();
+}
 
 interface Store {
   teamName: string;
@@ -89,7 +94,7 @@ function seed(): Store {
         inviteeEmail: "sam.lee@acme.com",
         invitationToken: "tok-sam",
         status: "PENDING",
-        expiresAt: "2026-12-31T00:00:00Z",
+        expiresAt: invitationExpiry(),
       },
     ],
     nextInvitationId: 102,
@@ -104,7 +109,20 @@ export function resetTeamSaasStore(): void {
   store = seed();
 }
 
+function expireInvitations(): void {
+  const now = Date.now();
+  for (const invitation of store.invitations) {
+    if (
+      invitation.status === "PENDING" &&
+      Date.parse(invitation.expiresAt) <= now
+    ) {
+      invitation.status = "EXPIRED";
+    }
+  }
+}
+
 function pendingCount(): number {
+  expireInvitations();
   return store.invitations.filter((i) => i.status === "PENDING").length;
 }
 
@@ -130,9 +148,10 @@ export const teamSaasHandlers = [
   http.get("/api/v1/team/:teamId/members", () =>
     HttpResponse.json(store.members),
   ),
-  http.get("/api/v1/team/:teamId/invitations", () =>
-    HttpResponse.json(store.invitations),
-  ),
+  http.get("/api/v1/team/:teamId/invitations", () => {
+    expireInvitations();
+    return HttpResponse.json(store.invitations);
+  }),
   http.post("/api/v1/team/invite", async ({ request }) => {
     const body = (await request.json()) as { teamId: number; email: string };
     const invitation: InvitationDTO = {
@@ -142,7 +161,7 @@ export const teamSaasHandlers = [
       inviteeEmail: body.email,
       invitationToken: `tok-${body.email}`,
       status: "PENDING",
-      expiresAt: "2026-12-31T00:00:00Z",
+      expiresAt: invitationExpiry(),
     };
     store.invitations.push(invitation);
     return HttpResponse.json(invitation);

@@ -268,6 +268,29 @@ class GetInfoOnPDFMoreTest {
     class Errors {
 
         @Test
+        @DisplayName("malformed XMP that crashes the parser is returned raw")
+        void malformedXmpReturnedRaw() throws Exception {
+            byte[] packet;
+            try (var in =
+                    getClass()
+                            .getResourceAsStream(
+                                    "/stirling/software/SPDF/controller/api/security/xmp-malformed-end.xmp")) {
+                assertThat(in).isNotNull();
+                packet = in.readAllBytes();
+            }
+            PDDocument doc = new PDDocument();
+            doc.addPage(new PDPage(PDRectangle.A4));
+            PDMetadata metadata = new PDMetadata(doc);
+            metadata.importXMPMetadata(packet);
+            doc.getDocumentCatalog().setMetadata(metadata);
+
+            JsonNode json = run(doc);
+
+            String xmp = json.path("Other").path("XMPMetadata").asText();
+            assertThat(xmp).isEqualTo(new String(packet, StandardCharsets.UTF_8));
+        }
+
+        @Test
         @DisplayName("an XMP packet over the parse limit is returned raw")
         void oversizedXmpReturnedRaw() throws Exception {
             PDDocument doc = new PDDocument();

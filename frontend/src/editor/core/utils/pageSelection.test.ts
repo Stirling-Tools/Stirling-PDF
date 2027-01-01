@@ -37,4 +37,23 @@ describe("resolvePageSelection", () => {
     expect(resolvePageSelection("1,1n-1000000000000", 3)).toEqual([1]);
     expect(resolvePageSelection("1-2000000000", 3)).toEqual([1, 2, 3]);
   });
+
+  test("drops over-complex n-functions like the backend", () => {
+    expect(
+      resolvePageSelection("n".repeat(1500) + "2-2" + "n".repeat(500), 6652),
+    ).toEqual([]);
+    expect(resolvePageSelection("n".repeat(9), 10)).toEqual([]);
+    expect(resolvePageSelection("n+1".repeat(11), 10)).toEqual([]);
+  });
+
+  test("deduplicates repeated n-functions and caps many distinct expressions", () => {
+    const repeated = Array.from({ length: 100 }, () => "n").join(",");
+    expect(resolvePageSelection(repeated, 10_000)).toHaveLength(10_000);
+
+    const manyDistinct = Array.from(
+      { length: 100 },
+      (_, i) => `n+${i + 1}`,
+    ).join(",");
+    expect(resolvePageSelection(manyDistinct, 10_000)).toEqual([]);
+  });
 });

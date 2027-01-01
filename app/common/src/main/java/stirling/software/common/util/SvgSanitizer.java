@@ -26,7 +26,9 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
+import org.xml.sax.ErrorHandler;
 import org.xml.sax.SAXException;
+import org.xml.sax.SAXParseException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -67,6 +69,15 @@ public class SvgSanitizer {
             if (root == null) {
                 throw new IOException("SVG document has no root element");
             }
+            String rootName =
+                    root.getLocalName() != null ? root.getLocalName() : root.getNodeName();
+            String rootNamespace = root.getNamespaceURI();
+            if (!"svg".equals(rootName)
+                    || (rootNamespace != null
+                            && !rootNamespace.isEmpty()
+                            && !"http://www.w3.org/2000/svg".equals(rootNamespace))) {
+                throw new IOException("SVG document root must be <svg>");
+            }
 
             sanitizeNode(root);
 
@@ -96,6 +107,21 @@ public class SvgSanitizer {
         factory.setNamespaceAware(true);
 
         DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setErrorHandler(
+                new ErrorHandler() {
+                    @Override
+                    public void warning(SAXParseException e) {}
+
+                    @Override
+                    public void error(SAXParseException e) throws SAXException {
+                        throw e;
+                    }
+
+                    @Override
+                    public void fatalError(SAXParseException e) throws SAXException {
+                        throw e;
+                    }
+                });
         return builder.parse(new ByteArrayInputStream(svgBytes));
     }
 

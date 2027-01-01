@@ -33,6 +33,7 @@ import org.verapdf.core.ValidationException;
 import stirling.software.SPDF.model.api.security.PDFVerificationRequest;
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
 import stirling.software.SPDF.service.VeraPDFService;
+import stirling.software.common.util.ExceptionUtils;
 
 @DisplayName("VerifyPDFController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -147,7 +148,7 @@ class VerifyPDFControllerTest {
 
         @Test
         @DisplayName("Should throw for null file")
-        void testVerifyPDF_NullFile() {
+        void testVerifyPDF_NullFile() throws IOException {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(null);
 
@@ -156,7 +157,7 @@ class VerifyPDFControllerTest {
 
         @Test
         @DisplayName("Should throw for empty file")
-        void testVerifyPDF_EmptyFile() {
+        void testVerifyPDF_EmptyFile() throws IOException {
             MockMultipartFile emptyFile =
                     new MockMultipartFile(
                             "fileInput", "empty.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[0]);
@@ -188,7 +189,9 @@ class VerifyPDFControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenThrow(new ValidationException("Validation error"));
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(
+                    ExceptionUtils.PdfCorruptedException.class,
+                    () -> verifyPDFController.verifyPDF(request));
         }
 
         @Test
@@ -207,7 +210,9 @@ class VerifyPDFControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenThrow(new ModelParsingException("Parsing error"));
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(
+                    ExceptionUtils.PdfCorruptedException.class,
+                    () -> verifyPDFController.verifyPDF(request));
         }
 
         @Test

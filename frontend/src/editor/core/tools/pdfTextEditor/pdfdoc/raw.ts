@@ -84,6 +84,56 @@ interface ObjectSource {
   body?: string;
 }
 
+function isObjectHeaderWhitespace(c: string): boolean {
+  return c === " " || c === "\t" || c === "\r" || c === "\n" || c === "\f";
+}
+
+function isAsciiDigit(c: string): boolean {
+  return c >= "0" && c <= "9";
+}
+
+/**
+ * Read the `num gen obj` header ending at `objAt` by scanning backwards.
+ * A regex with `\d+` backtracks quadratically over long digit runs (a PDF
+ * metadata value can contain tens of thousands of zeros); this scan touches
+ * each digit once.
+ */
+function parseObjectHeader(
+  src: string,
+  objAt: number,
+): { num: number; gen: number; end: number } | null {
+  const end = objAt + 3;
+  if (end < src.length) {
+    const after = src[end];
+    if (
+      (after >= "0" && after <= "9") ||
+      (after >= "A" && after <= "Z") ||
+      (after >= "a" && after <= "z") ||
+      after === "_"
+    ) {
+      return null;
+    }
+  }
+  let i = objAt - 1;
+  if (i < 0 || !isObjectHeaderWhitespace(src[i])) return null;
+  while (i >= 0 && isObjectHeaderWhitespace(src[i])) i -= 1;
+  const genEnd = i + 1;
+  while (i >= 0 && isAsciiDigit(src[i])) i -= 1;
+  const genStart = i + 1;
+  if (genStart === genEnd) return null;
+  if (i < 0 || !isObjectHeaderWhitespace(src[i])) return null;
+  while (i >= 0 && isObjectHeaderWhitespace(src[i])) i -= 1;
+  const numEnd = i + 1;
+  while (i >= 0 && isAsciiDigit(src[i])) i -= 1;
+  const numStart = i + 1;
+  if (numStart === numEnd) return null;
+  const num = parseInt(src.slice(numStart, numEnd), 10);
+  if (num <= 0 || !Number.isSafeInteger(num)) return null;
+  const gen = parseInt(src.slice(genStart, genEnd), 10);
+  if (!Number.isSafeInteger(gen)) return null;
+  return { num, gen, end };
+}
+
 export class RawPdf {
   readonly bytes: Uint8Array;
   readonly src: string;
@@ -142,19 +192,19 @@ export class RawPdf {
     // freezes on a large book".
     const objects = new Map<number, ObjectSource>();
     let maxObjNum = 0;
-    const objRe = /(\d+)[\t\r\n\f ]+(\d+)[\t\r\n\f ]+obj\b/g;
-    for (let m = objRe.exec(src); m !== null; m = objRe.exec(src)) {
-      const before = m.index > 0 ? src[m.index - 1] : "\n";
-      // "12 0 obj" must not match inside "912 0 obj".
-      if (before >= "0" && before <= "9") continue;
-      const num = parseInt(m[1], 10);
-      if (!Number.isFinite(num)) continue;
+    let searchFrom = 0;
+    while (true) {
+      const objAt = src.indexOf("obj", searchFrom);
+      if (objAt < 0) break;
+      searchFrom = objAt + 3;
+      const header = parseObjectHeader(src, objAt);
+      if (!header) continue;
       // Later revisions shadow earlier ones, so the last definition wins.
-      objects.set(num, {
-        gen: parseInt(m[2], 10) || 0,
-        offset: m.index + m[0].length,
+      objects.set(header.num, {
+        gen: header.gen,
+        offset: header.end,
       });
-      if (num > maxObjNum) maxObjNum = num;
+      if (header.num > maxObjNum) maxObjNum = header.num;
     }
     if (objects.size === 0) return null;
 
