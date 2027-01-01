@@ -82,7 +82,7 @@ export function writeTable(
   pageNum: number,
   table: AddedTable,
   slots: string[],
-): void {
+): string | null {
   const page = indirectRef(pdf, pageNum);
   // Claimed before numbering its parts, which unusedObjectNumber skips.
   bodies.set(num, "<< >>");
@@ -94,11 +94,14 @@ export function writeTable(
     ).length;
   for (const row of [...started].sort((a, b) => a - b)) {
     const rowNum = unusedObjectNumber(pdf, bodies);
+    if (rowNum === null) return "no object numbers left";
     bodies.set(rowNum, "<< >>");
     rows.push(rowNum);
     const cells = table.cells.filter((cell) => cell.row === row);
-    const cellNums = cells.map((cell) => {
+    const cellNums: string[] = [];
+    for (const cell of cells) {
       const cellNum = unusedObjectNumber(pdf, bodies);
+      if (cellNum === null) return "no object numbers left";
       const content = cell.mcid === null ? "" : ` /K ${cell.mcid}`;
       const attributes = tableAttributeEntry({
         scope: cell.type === "TH" ? cell.scope : null,
@@ -113,8 +116,8 @@ export function writeTable(
         while (slots.length < cell.mcid) slots.push("null");
         slots[cell.mcid] = `${cellNum} 0 R`;
       }
-      return `${cellNum} 0 R`;
-    });
+      cellNums.push(`${cellNum} 0 R`);
+    }
     bodies.set(
       rowNum,
       `<< /Type /StructElem /S /TR /P ${num} 0 R /Pg ${page} /K [${cellNums.join(" ")}] >>`,
@@ -125,6 +128,7 @@ export function writeTable(
     `<< /Type /StructElem /S /Table /P ${indirectRef(pdf, parent)} /Pg ${page} ` +
       `/K [${rows.map((row) => `${row} 0 R`).join(" ")}] >>`,
   );
+  return null;
 }
 
 const ROW_PARTS: ReadonlySet<string> = new Set([

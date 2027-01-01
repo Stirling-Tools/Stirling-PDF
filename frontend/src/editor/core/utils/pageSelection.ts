@@ -29,7 +29,8 @@ export const validatePageNumbers = (pageNumbers: string): boolean => {
  *
  * Must stay in sync with `GeneralUtils.parsePageList` and `evaluateNFunc`: an n-function
  * is evaluated for n = 1..totalPages and truncated toward zero, and an open range
- * (`3-`) runs to the last page. Work is bounded by `totalPages`, whatever the input.
+ * (`3-`) runs to the last page. N-function and range work share one expansion budget;
+ * a selection that exceeds it is rejected as a whole, as the backend rejects it.
  */
 export function resolvePageSelection(
   selection: string,
@@ -40,7 +41,7 @@ export function resolvePageSelection(
   const seenTokens = new Set<string>();
   let addedAll = false;
   const clampedPages = Math.min(totalPages, MAX_N_FUNCTION_PAGES);
-  let remainingNFunctionBudget = Math.max(
+  let remainingExpansionBudget = Math.max(
     MAX_N_FUNCTION_PAGES,
     clampedPages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT,
   );
@@ -66,11 +67,11 @@ export function resolvePageSelection(
       if (template !== null) {
         if (
           totalPages > MAX_N_FUNCTION_PAGES ||
-          totalPages > remainingNFunctionBudget
+          totalPages > remainingExpansionBudget
         ) {
           return [];
         }
-        remainingNFunctionBudget -= totalPages;
+        remainingExpansionBudget -= totalPages;
         for (let n = 1; n <= totalPages; n++) {
           const value = evaluateArithmetic(template.replace(/n/g, String(n)));
           if (Number.isFinite(value)) addIfInDocument(Math.trunc(value));
@@ -83,12 +84,15 @@ export function resolvePageSelection(
       const start = parseJavaInt(startText.trim());
       const end = endText.trim() ? parseJavaInt(endText.trim()) : totalPages;
       if (Number.isNaN(start) || Number.isNaN(end)) continue;
-      for (
-        let page = Math.max(start, 1);
-        page <= Math.min(end, totalPages);
-        page++
-      ) {
-        pages.add(page);
+      const first = Math.max(start, 1);
+      const last = Math.min(end, totalPages);
+      if (first <= last) {
+        const count = last - first + 1;
+        if (count > remainingExpansionBudget) return [];
+        remainingExpansionBudget -= count;
+        for (let page = first; page <= last; page++) {
+          pages.add(page);
+        }
       }
     } else {
       addIfInDocument(parseJavaInt(token));
@@ -99,8 +103,8 @@ export function resolvePageSelection(
 
 const JAVA_INT_MAX = 2147483647;
 
-// Mirrors GeneralUtils n-function complexity and page caps so previews stay bounded
-// and drop over-complex expressions the same way the backend rejects them.
+// Mirrors GeneralUtils complexity caps and aggregate expansion budget so previews
+// stay bounded and reject over-complex selections the same way the backend does.
 const MAX_N_FUNCTION_LENGTH = 32;
 const MAX_N_FUNCTION_OCCURRENCES = 8;
 const MAX_N_FUNCTION_PAGES = 10_000;

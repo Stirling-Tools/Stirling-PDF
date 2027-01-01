@@ -38,6 +38,18 @@ describe("resolvePageSelection", () => {
     expect(resolvePageSelection("1-2000000000", 3)).toEqual([1, 2, 3]);
   });
 
+  test("keeps sorted first-seen output for overlapping ranges", () => {
+    expect(resolvePageSelection("3-5,1-3,4-6", 6)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  test("bounds overlapping range expansion", () => {
+    const selection = Array.from(
+      { length: 20 },
+      (_, i) => `${i + 1}-10000`,
+    ).join(",");
+    expect(resolvePageSelection(selection, 10000)).toEqual([]);
+  });
+
   test("drops over-complex n-functions like the backend", () => {
     expect(
       resolvePageSelection("n".repeat(1500) + "2-2" + "n".repeat(500), 6652),

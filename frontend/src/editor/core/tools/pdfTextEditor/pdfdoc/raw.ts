@@ -246,13 +246,15 @@ export class RawPdf {
       const idm = src.match(/\/ID\s*(\[[^\]]*\])/);
       if (idm) trailerId = idm[1];
     }
-    if (rootNum < 0) return null;
+    if (rootNum <= 0 || !Number.isSafeInteger(rootNum)) return null;
 
     // Appended objects must number past every revision the file has, not
     // just the newest one, so /Size takes the maximum found anywhere.
     for (const m of src.matchAll(/\/Size\s+(\d+)/g)) {
       const n = parseInt(m[1], 10);
-      if (Number.isFinite(n) && n - 1 > maxObjNum) maxObjNum = n - 1;
+      if (Number.isSafeInteger(n) && n > 0 && n - 1 > maxObjNum) {
+        maxObjNum = n - 1;
+      }
     }
 
     const pdf = new RawPdf({
@@ -298,7 +300,13 @@ export class RawPdf {
       for (let i = 0; i < n; i += 1) {
         const objNum = nums[i * 2];
         const off = nums[i * 2 + 1];
-        if (!Number.isFinite(objNum) || !Number.isFinite(off)) continue;
+        if (
+          !Number.isSafeInteger(objNum) ||
+          objNum <= 0 ||
+          !Number.isFinite(off)
+        ) {
+          continue;
+        }
         // A top-level definition usually comes from a later revision and
         // wins - unless the newest xref says this object lives in a stream,
         // in which case the top-level copy is the stale one.

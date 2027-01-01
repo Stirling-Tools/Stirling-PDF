@@ -12,8 +12,10 @@ import {
   spliceValue,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
+  MAX_OBJECT_NUMBER,
   appendRevision,
   plainObject,
+  unusedObjectNumber,
 } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import {
   buildClassicPdf,
@@ -107,6 +109,48 @@ describe("RawPdf.parse", () => {
     const pdf = await RawPdf.parse(bytes);
     expect(pdf).not.toBeNull();
     expect(pdf?.highestObjectNumber).toBe(4);
+  });
+
+  it("ignores unsafe /Size values instead of creating an unsafe high-water mark", async () => {
+    const base = toLatin1(singleContentPdf());
+    const bytes = fromLatin1(
+      base.replace("/Size 6", "/Size 99999999999999999999"),
+    );
+    const pdf = await RawPdf.parse(bytes);
+    expect(pdf?.highestObjectNumber).toBe(5);
+  });
+
+  it("refuses to allocate above a high-water mark at the safe-integer limit", async () => {
+    const high = Number.MAX_SAFE_INTEGER;
+    const base = toLatin1(singleContentPdf());
+    const bytes = fromLatin1(
+      `${base}\n${high} 0 obj\n<< /High true >>\nendobj\n`,
+    );
+    const pdf = await RawPdf.parse(bytes);
+    expect(pdf?.highestObjectNumber).toBe(high);
+    expect(unusedObjectNumber(pdf!, new Map())).toBeNull();
+    expect(
+      appendRevision(pdf!, [
+        { num: high, body: plainObject("<< /High true >>") },
+      ]),
+    ).toBeNull();
+  });
+
+  it("allocates one final safe number and refuses the next", async () => {
+    const high = MAX_OBJECT_NUMBER - 1;
+    const base = toLatin1(singleContentPdf());
+    const bytes = fromLatin1(
+      `${base}\n${high} 0 obj\n<< /High true >>\nendobj\n`,
+    );
+    const pdf = await RawPdf.parse(bytes);
+    const bodies = new Map<number, string>();
+    const first = unusedObjectNumber(pdf!, bodies);
+    expect(first).toBe(MAX_OBJECT_NUMBER);
+    bodies.set(first!, "<< >>");
+    expect(unusedObjectNumber(pdf!, bodies)).toBeNull();
+    expect(
+      appendRevision(pdf!, [{ num: first!, body: plainObject("<< >>") }]),
+    ).not.toBeNull();
   });
 });
 

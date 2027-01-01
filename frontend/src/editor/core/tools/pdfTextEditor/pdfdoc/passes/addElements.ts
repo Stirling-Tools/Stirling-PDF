@@ -108,6 +108,10 @@ export async function addElements(
     );
     const parent = body(place.parent);
     const num = unusedObjectNumber(pdf, bodies);
+    if (num === null) {
+      failed.set(index, "no object numbers left");
+      continue;
+    }
     const joined = parent ? withKid(pdf, parent, place, num) : null;
     if (!joined) {
       failed.set(index, "its parent element cannot be read");
@@ -115,7 +119,16 @@ export async function addElements(
     }
     bodies.set(place.parent, joined);
     if (element.table) {
-      writeTable(pdf, bodies, num, place.parent, pageNum, element.table, slots);
+      const reason = writeTable(
+        pdf,
+        bodies,
+        num,
+        place.parent,
+        pageNum,
+        element.table,
+        slots,
+      );
+      if (reason) failed.set(index, reason);
       continue;
     }
     const id = element.type === "Note" ? ` /ID ${noteId(num)}` : "";

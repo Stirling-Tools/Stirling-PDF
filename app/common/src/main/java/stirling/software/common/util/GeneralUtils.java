@@ -661,7 +661,7 @@ public class GeneralUtils {
         // Use LinkedHashSet to prevent duplicates from inflating size and triggering maxSize guard
         Set<Integer> result = new LinkedHashSet<>();
         Set<String> seenParts = new HashSet<>();
-        NFunctionBudget nFunctionBudget = selectionBudget(totalPages);
+        SelectionBudget expansionBudget = selectionBudget(totalPages);
         DoubleEvaluator evaluator = new DoubleEvaluator();
         boolean addedAll = false;
         int offset = oneBased ? 1 : 0;
@@ -685,7 +685,7 @@ public class GeneralUtils {
                             offset,
                             result,
                             seenParts,
-                            nFunctionBudget,
+                            expansionBudget,
                             evaluator);
                 }
             } else {
@@ -695,7 +695,7 @@ public class GeneralUtils {
                         offset,
                         result,
                         seenParts,
-                        nFunctionBudget,
+                        expansionBudget,
                         evaluator);
             }
             if (result.size() > maxSize) {
@@ -857,8 +857,8 @@ public class GeneralUtils {
         }
         List<String> malformed = new ArrayList<>();
         List<String> outOfRange = new ArrayList<>();
-        Map<String, NFunctionCheck> nFunctionChecks = new HashMap<>();
-        NFunctionBudget nFunctionBudget = selectionBudget(totalPages);
+        Set<String> seenTokens = new HashSet<>();
+        SelectionBudget expansionBudget = selectionBudget(totalPages);
         DoubleEvaluator evaluator = new DoubleEvaluator();
         boolean matchesAPage = false;
         boolean hasToken = false;
@@ -868,16 +868,16 @@ public class GeneralUtils {
                 continue;
             }
             hasToken = true;
+            if (!seenTokens.add(token)) {
+                continue;
+            }
             if ("all".equalsIgnoreCase(token)) {
                 matchesAPage = matchesAPage || totalPages > 0;
                 continue;
             }
             if (token.contains("n")) {
-                NFunctionCheck check = nFunctionChecks.get(token);
-                if (check == null) {
-                    check = checkNFunction(token, totalPages, nFunctionBudget, evaluator);
-                    nFunctionChecks.put(token, check);
-                }
+                NFunctionCheck check =
+                        checkNFunction(token, totalPages, expansionBudget, evaluator);
                 if (check != NFunctionCheck.INVALID) {
                     if (check == NFunctionCheck.MATCH) {
                         matchesAPage = true;
@@ -887,7 +887,11 @@ public class GeneralUtils {
                     continue;
                 }
             }
-            switch (classifyPageToken(token, totalPages)) {
+            PageToken kind = classifyPageToken(token, totalPages);
+            if (kind == PageToken.IN_RANGE) {
+                expansionBudget.reserve(rangeExpansionCost(token, totalPages));
+            }
+            switch (kind) {
                 case IN_RANGE -> matchesAPage = true;
                 case OUT_OF_RANGE -> outOfRange.add(token);
                 case MALFORMED -> malformed.add(token);
@@ -913,10 +917,10 @@ public class GeneralUtils {
         MATCH
     }
 
-    private static final class NFunctionBudget {
+    private static final class SelectionBudget {
         private int remaining;
 
-        NFunctionBudget(int limit) {
+        SelectionBudget(int limit) {
             this.remaining = limit;
         }
 
@@ -928,14 +932,15 @@ public class GeneralUtils {
         }
     }
 
-    private NFunctionBudget selectionBudget(int totalPages) {
+    /** Bounds the total n-function evaluations and range page visits for one selection. */
+    private SelectionBudget selectionBudget(int totalPages) {
         int clampedPages = Math.min(Math.max(totalPages, 0), MAX_N_FUNCTION_PAGES);
-        return new NFunctionBudget(
+        return new SelectionBudget(
                 Math.max(MAX_N_FUNCTION_PAGES, clampedPages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT));
     }
 
     private NFunctionCheck checkNFunction(
-            String token, int totalPages, NFunctionBudget budget, DoubleEvaluator evaluator) {
+            String token, int totalPages, SelectionBudget budget, DoubleEvaluator evaluator) {
         String template;
         try {
             template = parseNFunctionTemplate(token, evaluator);
@@ -993,13 +998,32 @@ public class GeneralUtils {
         return PageToken.MALFORMED;
     }
 
+    private static int rangeExpansionCost(String token, int totalPages) {
+        if (!token.matches("\\d+\\s*-\\s*\\d*")) {
+            return 0;
+        }
+        try {
+            String[] range = token.split("-", -1);
+            int start = Math.max(1, Integer.parseInt(range[0].trim()));
+            int end =
+                    range[1].isBlank()
+                            ? Math.max(start, totalPages)
+                            : Integer.parseInt(range[1].trim());
+            int first = Math.max(start, 1);
+            int last = Math.min(end, totalPages);
+            return first <= last ? last - first + 1 : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     private void handlePart(
             String part,
             int totalPages,
             int offset,
             Set<Integer> result,
             Set<String> seenParts,
-            NFunctionBudget nFunctionBudget,
+            SelectionBudget expansionBudget,
             DoubleEvaluator evaluator) {
         String trimmedPart = part == null ? "" : part.trim();
         if (trimmedPart.isEmpty() || !seenParts.add(trimmedPart)) {
@@ -1022,7 +1046,7 @@ public class GeneralUtils {
                     throw new IllegalArgumentException(
                             "maxValue must be between 1 and 10000 for safety");
                 }
-                nFunctionBudget.reserve(totalPages);
+                expansionBudget.reserve(totalPages);
                 for (int n = 1; n <= totalPages; n++) {
                     Integer value = evaluateNPage(template, evaluator, n, totalPages, trimmedPart);
                     if (value != null) {
@@ -1046,6 +1070,7 @@ public class GeneralUtils {
                 int last = Math.min(end, totalPages);
                 if (first <= last) {
                     int count = last - first + 1;
+                    expansionBudget.reserve(count);
                     for (int i = 0; i < count; i++) {
                         result.add(first + i - 1 + offset);
                     }

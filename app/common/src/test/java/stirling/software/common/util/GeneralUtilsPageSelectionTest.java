@@ -141,6 +141,29 @@ class GeneralUtilsPageSelectionTest {
     }
 
     @Test
+    void overlappingRangesKeepFirstSeenOrder() {
+        assertEquals(List.of(3, 4, 5, 1, 2, 6), GeneralUtils.parsePageList("3-5,1-3,4-6", 6, true));
+    }
+
+    @Test
+    void boundsOverlappingRangeExpansion() {
+        String selection =
+                java.util.stream.IntStream.range(1, 21)
+                        .mapToObj(i -> i + "-10000")
+                        .collect(java.util.stream.Collectors.joining(","));
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.requireValidPageSelection(selection, 10000));
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> GeneralUtils.parsePageList(selection, 10000, true));
+                });
+    }
+
+    @Test
     void boundsRetainedPagesForManyDistinctExpressions() {
         String selection =
                 java.util.stream.IntStream.rangeClosed(1, 1000)
