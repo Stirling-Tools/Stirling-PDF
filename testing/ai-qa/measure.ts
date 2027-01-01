@@ -7,12 +7,22 @@ export interface Problem { kind: string; where: string; detail: string; key: str
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const problem = (kind: string, where: string, detail: string): Problem => {
   const at = where.replace(/\s+/g, " ").trim().slice(0, 160);
-  // Generated ids and counts differ between builds and would make every problem look new.
-  return { kind, where: at, detail: detail.slice(0, 300), key: `${kind}|${at.replace(/\d+|:r\w+:|mantine-\w+/g, "#")}` };
+  // Generated ids and counts differ on every load and would make one problem look like many.
+  const stable = at.replace(/ (src|href|id|for|style|class|aria-[a-z]+by|aria-controls)="[^"]*"?/g, "").replace(/mantine-\w+|:r\w+:|\d+/g, "#");
+  return { kind, where: at, detail: detail.slice(0, 300), key: `${kind}|${stable}` };
 };
 
-/** Measures what is on screen now: accessibility rules, contrast, cut-off text, overlaps and overflow. */
+/** Measured twice, so something still fading or sliding into place is not reported. */
 export async function measure(page: Page): Promise<Problem[]> {
+  const first = await measureOnce(page);
+  if (!first.length) return first;
+  await page.waitForTimeout(700);
+  const still = new Set((await measureOnce(page)).map((p) => p.key));
+  return first.filter((p) => still.has(p.key));
+}
+
+/** Accessibility rules, contrast, cut-off text, overlaps and overflow on the screen now. */
+async function measureOnce(page: Page): Promise<Problem[]> {
   // Evaluated, not added as a script tag, so the app's content security policy cannot block it.
   await page.evaluate(`window.axe || (() => { ${axe} })()`);
   const rules = await page.evaluate(async () => {
@@ -60,8 +70,11 @@ function readLayout() {
       const under = clips(style.overflowY) && style.webkitLineClamp === "none" ? text.bottom - edge.bottom : 0;
       // Long names are shortened on purpose. A short label on a control never should be.
       const onPurpose = style.textOverflow === "ellipsis" && !(words.length < 25 && el.closest("button,a,label,[role=tab]"));
-      if (inView && !onPurpose && (over > 3 || under > 5)) found.push(["cut-off text", name(el), `${Math.round(Math.max(over, under))}px of "${words.slice(0, 60)}" is hidden`]);
-      break;
+      if (!inView || onPurpose) break;
+      if (over > 3 || under > 5) {
+        found.push(["cut-off text", name(el), `${Math.round(Math.max(over, under))}px of "${words.slice(0, 60)}" is hidden`]);
+        break;
+      }
     }
   }
 
@@ -79,6 +92,10 @@ function readLayout() {
     }
     const cover = document.elementFromPoint(x, y)?.closest("button,a[href],input,select,textarea,[role=button]");
     if (!cover || cover === el || cover.contains(el) || el.contains(cover) || cover.closest(floating) || cover.closest("label")?.contains(el)) continue;
+    // A list scrolling under a fixed bar is normal: the person can scroll it back out.
+    let scroller = el.parentElement;
+    while (scroller && !(scrolls(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) scroller = scroller.parentElement;
+    if (scroller && !scroller.contains(cover)) continue;
     found.push(["covered control", name(el), `${name(cover)} sits on top of it`]);
   }
 

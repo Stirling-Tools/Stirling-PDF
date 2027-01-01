@@ -77,8 +77,8 @@ async function bothApps(upgraded: boolean): Promise<Role[]> {
 const accounts = (roles: readonly Role[]) =>
   roles.map((r) => `- ${r}: ${ROLES[r] ? `${ROLES[r].username} / ${ROLES[r].password}` : "do not sign in"}`).join("\n");
 
-const appInfo = (roles: readonly Role[]) =>
-  `New build: ${base(NEW_PORT)}\nLast release: ${base(OLD_PORT)}\nAccounts (same on both):\n${accounts(roles)}\nSample files (make others with the app itself, such as merging or rotating):\n${sampleList}`;
+const appInfo = (roles: readonly Role[], other = "Last release") =>
+  `New build: ${base(NEW_PORT)}\n${other}: ${base(OLD_PORT)}\nAccounts (same on both):\n${accounts(roles)}\nSample files (make others with the app itself, such as merging or rotating):\n${sampleList}`;
 
 async function test(planFile: string, index: number, out: string) {
   const { missions }: { missions: Mission[] } = readJson(planFile).output;
@@ -93,9 +93,9 @@ async function test(planFile: string, index: number, out: string) {
       checked: list(object({ what: text, result: pick("works", "broken", "could_not_check") })),
       findings: list(object(finding)),
     }),
-    data: `${appInfo([mission.role])}\n\n<requirements>\n${requirements()}\n</requirements>\n\n<mission>\n${JSON.stringify(mission, null, 2)}\n</mission>`,
+    data: `${appInfo([mission.role])}\n\n${mission.screen === "mobile" ? "Your browser is an emulated phone. Clicks are real finger taps. Do not resize it, and avoid the mouse tools.\n\n" : ""}<requirements>\n${requirements()}\n</requirements>\n\n<mission>\n${JSON.stringify(mission, null, 2)}\n</mission>`,
   });
-  writeJson(path.join(cwd, "result.json"), { ...answer, mission, appErrors: appErrors(NEW_PORT), measured: measured(cwd) });
+  writeJson(path.join(cwd, "result.json"), { ...answer, mission, unlicensed: Boolean(process.env.PREMIUM_KEY) && !roles.includes("leader"), appErrors: appErrors(NEW_PORT), measured: measured(cwd) });
 }
 
 /** What was measured at each of the tester's screenshots. Nothing to compare with if they never opened the last release. */
@@ -147,7 +147,7 @@ async function fix(confirmFile: string, repo: string, out: string) {
   writeFileSync(path.join(out, "fix.patch"), git("diff", "--cached", "--binary"));
 }
 
-/** NEW_IMAGE is the fixed build here. */
+/** NEW_IMAGE is the fixed build here, and OLD_IMAGE the same branch before the fix. */
 async function retest(confirmFile: string, fixFile: string, out: string) {
   const fixed = new Set((readJson(fixFile).output?.fixes ?? []).filter((f: Fix) => f.status === "fixed").map((f: Fix) => f.id));
   const issues = (readJson(confirmFile).output?.issues ?? []).filter((i: Issue) => fixed.has(i.id));
@@ -156,7 +156,7 @@ async function retest(confirmFile: string, fixFile: string, out: string) {
   const answer = await ask<{ results: Retest[] }>({
     stage: "retest", prompt: "retest.md", model: FAST, share: 0.12, cwd, tools: ["Read"], browser: { mobile: false },
     schema: object({ results: list(object({ id: text, result: pick("fixed", "still_broken", "broke_something_else", "could_not_check"), note: text, screenshot: text })) }),
-    data: `${appInfo(roles)}\n\n<issues>\n${JSON.stringify(issues, null, 2)}\n</issues>`,
+    data: `${appInfo(roles, "The build before the fix")}\n\n<issues>\n${JSON.stringify(issues, null, 2)}\n</issues>`,
   });
   writeJson(path.join(cwd, "retest.json"), answer);
 }

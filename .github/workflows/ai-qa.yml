@@ -291,6 +291,7 @@ jobs:
     outputs:
       image: ${{ steps.name.outputs.image }}
       branch: ${{ steps.push.outputs.branch }}
+      tests: ${{ steps.tests.outcome }}
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -315,6 +316,11 @@ jobs:
         with: { version: 3.54.0 }
       - name: Typecheck the frontend
         run: git diff --cached --quiet -- frontend || task frontend:typecheck
+      # Reported, not blocking: a failing test should not hide the fix from the person deciding on it.
+      - name: Run the frontend tests the fixes affect
+        id: tests
+        continue-on-error: true
+        run: git diff --cached --quiet -- frontend || task frontend:test:changed BASE=HEAD
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -344,7 +350,7 @@ jobs:
           echo "branch=$fixes" >> "$GITHUB_OUTPUT"
 
   retest:
-    needs: fix-build
+    needs: [build, fix-build]
     if: ${{ !cancelled() && needs.fix-build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -366,6 +372,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
           NEW_IMAGE: ${{ needs.fix-build.outputs.image }}
+          OLD_IMAGE: ${{ needs.build.outputs.image }}
         run: node testing/ai-qa/run.mts retest in/confirm/confirm.json in/fix.json out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -400,6 +407,7 @@ jobs:
       - name: Write the report
         env:
           FIX_BRANCH: ${{ needs.fix-build.outputs.branch }}
+          FIX_TESTS: ${{ needs.fix-build.outputs.tests }}
         run: |
           node testing/ai-qa/run.mts report in out
           cat out/summary.md >> "$GITHUB_STEP_SUMMARY"

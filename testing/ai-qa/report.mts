@@ -12,7 +12,7 @@ export interface Fix { id: string; status: "fixed" | "skipped"; explanation: str
 export interface Retest { id: string; result: "fixed" | "still_broken" | "broke_something_else" | "could_not_check"; note: string; screenshot: string }
 export interface Check { name: string; ok: boolean; detail: string }
 type Measured = Problem & { screens: string[] };
-type Tested = Answer<TestResult> & { mission: Mission; measured?: Measured[] };
+type Tested = Answer<TestResult> & { mission: Mission; unlicensed?: boolean; measured?: Measured[] };
 interface Scan { pages: number; skipped: string[]; added: Measured[]; existing: Measured[] }
 
 const SEVERITY = { high: 0, medium: 1, low: 2 };
@@ -42,6 +42,7 @@ export function collect(dir: string) {
   const missing = (plan?.output?.missions.length ?? 0) - tests.length;
   if (missing > 0) gaps.push(`${missing} tester(s) never reported back.`);
   for (const t of tests.filter((t) => !t.complete)) gaps.push(`Tester "${t.mission.title}" stopped early (${t.error}).`);
+  if (tests.some((t) => t.unlicensed)) gaps.push("The app did not accept the licence key, so paid features, teams and the leader role were not tested.");
   if (!confirm?.complete) gaps.push(`Findings were not fully confirmed${confirm?.output ? "" : ", so they are listed in the report unchecked"}.`);
   if (!upgrade) gaps.push("The upgrade check did not finish.");
   if (!speed) gaps.push("The speed check did not finish.");
@@ -49,6 +50,7 @@ export function collect(dir: string) {
   if (scan?.skipped.length) gaps.push(`The screen scan could not open ${scan.skipped.length} page(s): ${scan.skipped.slice(0, 3).join("; ")}.`);
   const fixedIds = fix?.output?.fixes.filter((f) => f.status === "fixed") ?? [];
   if (fixedIds.length && !retest?.complete) gaps.push("Fixes were written but not fully retested.");
+  if (process.env.FIX_TESTS === "failure") gaps.push("Unit tests near the fixes fail. See the fix-build job.");
 
   return {
     tests, real, gaps, upgrade: upgrade ?? [], speed: speed ?? [], scan,

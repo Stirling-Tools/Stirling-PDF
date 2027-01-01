@@ -119,7 +119,12 @@ export async function seed(port: number): Promise<Role[]> {
     if (!res.ok) throw new Error(`could not create ${role}: ${res.status} ${await res.text()}`);
     if (role !== "leader") roles.push(role);
   }
-  if ((await post("team/create", { name: "Finance" })).ok) {
+  const created = await post("team/create", { name: "Finance" });
+  if (!created.ok && process.env.PREMIUM_KEY) {
+    console.log(`::warning::The app on port ${port} did not accept the licence key, so teams are off (HTTP ${created.status})`);
+    console.log(appLog(port).split("\n").filter((l) => /licen[sc]e/i.test(l)).slice(-8).join("\n"));
+  }
+  if (created.ok) {
     const get = (route: string) => fetch(`${base(port)}/api/v1/proprietary/ui-data/${route}`, { headers }).then((r) => r.json());
     const team = (await get("teams")).teamsWithCounts.find((t: { name: string }) => t.name === "Finance");
     const { users } = await get("admin-settings");
