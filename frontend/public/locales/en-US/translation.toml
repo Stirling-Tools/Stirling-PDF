@@ -15465,6 +15465,7 @@ htmlPreviewMobileHidden = "HTML pages are laid out for desktop widths, so the pr
 htmlPreviewNote = "Images, styles and fonts this page loads from the web may not show."
 htmlShowPreview = "Show preview anyway"
 invalidJson = "Invalid JSON - showing raw content"
+invalidJsonLine = "Invalid JSON on line {{line}} - showing raw content"
 invalidXml = "Invalid XML - showing raw content"
 jsonRoot = "Document"
 layout = "Layout"

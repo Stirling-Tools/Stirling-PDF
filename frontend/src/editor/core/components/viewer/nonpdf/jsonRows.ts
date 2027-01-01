@@ -28,14 +28,33 @@ const keepPrecision: Reviver = (_key, value, context) =>
     ? new PreciseNumber(context.source)
     : value;
 
+export class JsonLineError extends Error {
+  constructor(
+    message: string,
+    /** 1-based, counting blank lines. */
+    readonly line: number,
+  ) {
+    super(message);
+  }
+}
+
+/** Throws a JsonLineError for a bad line of JSON Lines, else a SyntaxError. */
 export function parseJson(text: string, isLines: boolean): unknown {
   const parse = (source: string): unknown => JSON.parse(source, keepPrecision);
-  return isLines
-    ? text
-        .split(/\r?\n/)
-        .filter((line) => line.trim() !== "")
-        .map(parse)
-    : parse(text);
+  if (!isLines) return parse(text);
+  const values: unknown[] = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    if (line.trim() === "") return;
+    try {
+      values.push(parse(line));
+    } catch (error) {
+      throw new JsonLineError(
+        error instanceof Error ? error.message : String(error),
+        index + 1,
+      );
+    }
+  });
+  return values;
 }
 
 export function childEntries(value: unknown): [string, unknown][] {

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { CsvViewer } from "@editor/components/viewer/nonpdf/CsvViewer";
 import { HtmlViewer } from "@editor/components/viewer/nonpdf/HtmlViewer";
@@ -14,6 +14,7 @@ import { XmlViewer } from "@editor/components/viewer/nonpdf/XmlViewer";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { CONVERSION_MATRIX } from "@editor/constants/convertConstants";
 import { CONVERT_SUPPORTED_FORMATS } from "@editor/constants/convertSupportedFornats";
+import { ShowToolPanelContext } from "@editor/contexts/ShowToolPanelContext";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import {
   detectFileExtension,
@@ -73,10 +74,11 @@ export function NonPdfViewer({ file }: { file: File }) {
     (extension in CONVERSION_MATRIX ||
       (detectNonPdfFileType(file) !== "unknown" &&
         CONVERT_SUPPORTED_FORMATS.includes(extension)));
-  const openConvert = useCallback(
-    () => handleToolSelect("convert"),
-    [handleToolSelect],
-  );
+  const showToolPanel = useContext(ShowToolPanelContext);
+  const openConvert = useCallback(() => {
+    handleToolSelect("convert");
+    showToolPanel();
+  }, [handleToolSelect, showToolPanel]);
 
   return (
     <div className={`nonpdf-view ${privateContentClassName}`}>

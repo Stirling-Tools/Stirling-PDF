@@ -5,6 +5,7 @@ import { toRows } from "@editor/components/viewer/nonpdf/CodeView";
 import {
   compareCells,
   detectDelimiter,
+  findDecimalCommaColumns,
   parseCsv,
 } from "@editor/components/viewer/nonpdf/csv";
 import { indentJson } from "@editor/components/viewer/nonpdf/formatJson";
@@ -72,6 +73,29 @@ describe("CSV", () => {
       "",
     ]);
   });
+
+  it("sorts decimal commas with thousands separators", () => {
+    const values = ["1,50", "12,25", "0,99", "1.234,50", "", "100,00"];
+    const rows = values.map((value) => [value, "1.234"]);
+    const [price, quantity] = findDecimalCommaColumns(rows, 2, ";");
+    expect([price, quantity]).toEqual([true, true]);
+    expect([...values].sort((a, b) => compareCells(a, b, true, price))).toEqual([
+      "0,99",
+      "1,50",
+      "12,25",
+      "100,00",
+      "1.234,50",
+      "",
+    ]);
+  });
+
+  it("keeps decimal points where the cells show them", () => {
+    const rows = [
+      ["1.50", "1,234"],
+      ["1,234.50", "950"],
+    ];
+    expect(findDecimalCommaColumns(rows, 2, ",")).toEqual([false, false]);
+  });
 });
 
 describe("JSON", () => {
@@ -97,6 +121,12 @@ describe("JSON", () => {
       { a: 2 },
     ]);
   });
+
+  it("names the bad line of JSON Lines", () => {
+    expect(() => parseJson('{"a":1}\n\nnot json here\n', true)).toThrow(
+      expect.objectContaining({ line: 3 }),
+    );
+  });
 });
 
 describe("indentXml", () => {
@@ -107,6 +137,12 @@ describe("indentXml", () => {
       ),
     ).toBe(
       '<?xml version="1.0"?>\n<r>\n  <a x="1&amp;2"/>\n  <p>Hi <b>you</b></p>\n</r>',
+    );
+  });
+
+  it("nests elements beside CDATA but not CDATA alone", () => {
+    expect(indentXml("<r><a><![CDATA[x]]></a><b/><![CDATA[1 < 2]]></r>")).toBe(
+      "<r>\n  <a><![CDATA[x]]></a>\n  <b/>\n  <![CDATA[1 < 2]]>\n</r>",
     );
   });
 

@@ -27,8 +27,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The width at which the bar's own labels drop to icons. */
-@container workbench-tool-row (max-width: 820px) {
+/* Narrower than where the bar's labels drop to icons (820px): that frees enough
+   room, and a 1440px window with both side panels open leaves about 808px. */
+@container workbench-tool-row (max-width: 760px) {
   .nonpdf-bar-info {
     display: none;
   }
@@ -59,6 +60,17 @@
 }
 .nonpdf-find .sui-input {
   width: 11rem;
+}
+/* On a phone, find has its own row: in the bar its buttons scroll out of view. */
+.nonpdf-view > .nonpdf-find {
+  flex-shrink: 0;
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--c-border-subtle);
+}
+.nonpdf-view > .nonpdf-find .sui-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
 }
 .nonpdf-find__count {
   padding-inline: 0.25rem;
@@ -286,7 +298,7 @@ button.nonpdf-grid__header {
   padding: 0.375rem 0.75rem;
   overflow: auto;
   font-size: 0.75rem;
-  border-bottom: 1px solid var(--c-border);
+  border-top: 1px solid var(--c-border);
 }
 .nonpdf-cellbar__ref {
   flex-shrink: 0;

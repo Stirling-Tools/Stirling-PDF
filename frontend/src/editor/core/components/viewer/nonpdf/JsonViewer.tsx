@@ -4,7 +4,10 @@ import { SegmentedControl } from "@editor/ui/SegmentedControl";
 import { CodeView } from "@editor/components/viewer/nonpdf/CodeView";
 import { indentJson } from "@editor/components/viewer/nonpdf/formatJson";
 import { JsonTree } from "@editor/components/viewer/nonpdf/JsonTree";
-import { parseJson } from "@editor/components/viewer/nonpdf/jsonRows";
+import {
+  JsonLineError,
+  parseJson,
+} from "@editor/components/viewer/nonpdf/jsonRows";
 import { readTextFile } from "@editor/components/viewer/nonpdf/readTextFile";
 import { useFileContent } from "@editor/components/viewer/nonpdf/useFileContent";
 import {
@@ -25,7 +28,10 @@ export function JsonViewer({ file }: { file: File }) {
     try {
       return { value: parseJson(text, isLines) };
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+      return {
+        error: error instanceof Error ? error.message : String(error),
+        line: error instanceof JsonLineError ? error.line : null,
+      };
     }
   }, [text, isLines]);
   const formatted = useMemo(() => {
@@ -50,10 +56,16 @@ export function JsonViewer({ file }: { file: File }) {
         notice={
           text !== "" && (
             <div className="nonpdf-notice" role="status">
-              {t(
-                "viewer.nonPdf.invalidJson",
-                "Invalid JSON - showing raw content",
-              )}{" "}
+              {parsed.line === null
+                ? t(
+                    "viewer.nonPdf.invalidJson",
+                    "Invalid JSON - showing raw content",
+                  )
+                : t(
+                    "viewer.nonPdf.invalidJsonLine",
+                    "Invalid JSON on line {{line}} - showing raw content",
+                    { line: parsed.line },
+                  )}{" "}
               ({parsed.error})
             </div>
           )

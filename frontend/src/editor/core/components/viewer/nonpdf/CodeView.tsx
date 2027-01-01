@@ -9,6 +9,7 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
 import { BarButton } from "@editor/components/viewer/ViewerBarControls";
+import { useIsPhone } from "@editor/hooks/useIsMobile";
 import { formatFileSize } from "@editor/utils/fileUtils";
 import { CopyTextButton } from "@editor/components/viewer/nonpdf/CopyTextButton";
 import { FindBar, useFind } from "@editor/components/viewer/nonpdf/FindBar";
@@ -103,6 +104,7 @@ export function CodeView({
   notice,
 }: CodeViewProps) {
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [wrap, setWrap] = useState(true);
   const [showLineNumbers, setShowLineNumbers] = useState(true);
@@ -156,7 +158,7 @@ export function CodeView({
         })}
       >
         {controls}
-        <FindBar find={find} />
+        {!isPhone && <FindBar find={find} />}
         <BarButton
           icon="text-wrap"
           label={t("viewer.nonPdf.wrapLines", "Wrap lines")}
@@ -171,6 +173,7 @@ export function CodeView({
         />
         <CopyTextButton text={text} />
       </ViewerToolbar>
+      {isPhone && <FindBar find={find} />}
       {notice}
       {text === "" ? (
         <ViewerMessage title={t("viewer.nonPdf.emptyFile", "Empty file")} />

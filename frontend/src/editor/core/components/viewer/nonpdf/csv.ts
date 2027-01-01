@@ -67,21 +67,60 @@ export function detectDelimiter(text: string): string {
   return best;
 }
 
-/** Null for text that is not a plain or thousands-separated number. */
-export function toNumber(value: string): number | null {
-  const trimmed = value.trim();
+/**
+ * Null for text that is not a plain or thousands-separated number. With
+ * `decimalComma`, "1.234,5" is read as 1234.5.
+ */
+export function toNumber(value: string, decimalComma = false): number | null {
+  let trimmed = value.trim();
+  if (decimalComma) {
+    trimmed = trimmed.replace(/[.,]/g, (mark) => (mark === "," ? "." : ","));
+  }
   if (!/^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?([eE][+-]?\d+)?%?$/.test(trimmed))
     return null;
   return Number(trimmed.replace(/[,%]/g, ""));
 }
 
+/**
+ * Which columns write decimals with a comma. "1.234" alone reads either way, so
+ * a column is judged by its unambiguous cells. In a semicolon file, a column
+ * with none follows the others, as the whole file comes from one locale.
+ */
+export function findDecimalCommaColumns(
+  rows: string[][],
+  columnCount: number,
+  delimiter: string,
+): boolean[] {
+  const comma = new Array<boolean>(columnCount).fill(false);
+  const point = new Array<boolean>(columnCount).fill(false);
+  for (const row of rows) {
+    row.forEach((value, column) => {
+      if (!/[.,]/.test(value)) return;
+      const readsAsComma = toNumber(value, true) !== null;
+      const readsAsPoint = toNumber(value) !== null;
+      if (readsAsComma && !readsAsPoint) comma[column] = true;
+      if (readsAsPoint && !readsAsComma) point[column] = true;
+    });
+  }
+  const fileUsesComma =
+    delimiter === ";" && comma.includes(true) && !point.includes(true);
+  return comma.map(
+    (found, column) => !point[column] && (found || fileUsesComma),
+  );
+}
+
 /** Numbers before text, blanks last whichever way the column is sorted. */
-export function compareCells(a: string, b: string, ascending: boolean): number {
+export function compareCells(
+  a: string,
+  b: string,
+  ascending: boolean,
+  decimalComma = false,
+): number {
   const blankA = a.trim() === "";
   const blankB = b.trim() === "";
   if (blankA || blankB) return Number(blankA) - Number(blankB);
-  const numA = toNumber(a);
-  const numB = toNumber(b);
+  const numA = toNumber(a, decimalComma);
+  const numB = toNumber(b, decimalComma);
   let order: number;
   if (numA !== null && numB !== null) order = numA - numB;
   else if (numA !== null) order = -1;

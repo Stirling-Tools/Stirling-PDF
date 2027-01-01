@@ -6,6 +6,7 @@ import { Icon } from "@editor/ui/Icon";
 import {
   compareCells,
   detectDelimiter,
+  findDecimalCommaColumns,
   parseCsv,
   toNumber,
 } from "@editor/components/viewer/nonpdf/csv";
@@ -36,23 +37,33 @@ export function CsvViewer({ file, isTsv }: CsvViewerProps) {
   const { t } = useTranslation();
   const content = useFileContent(file, readTextFile);
   const text = content.status === "ready" ? content.data : null;
-  const rows = useMemo(
-    () =>
-      text === null
-        ? null
-        : parseCsv(text, isTsv ? "\t" : detectDelimiter(text)),
-    [text, isTsv],
-  );
+  const parsed = useMemo(() => {
+    if (text === null) return null;
+    const delimiter = isTsv ? "\t" : detectDelimiter(text);
+    return { rows: parseCsv(text, delimiter), delimiter };
+  }, [text, isTsv]);
 
   if (content.status === "error") return <ViewerReadError />;
-  if (rows === null) return <ViewerLoading />;
-  if (rows.length === 0) {
+  if (parsed === null) return <ViewerLoading />;
+  if (parsed.rows.length === 0) {
     return <ViewerMessage title={t("viewer.nonPdf.emptyFile", "Empty file")} />;
   }
-  return <CsvTable rows={rows} fileSize={file.size} />;
+  return (
+    <CsvTable
+      rows={parsed.rows}
+      delimiter={parsed.delimiter}
+      fileSize={file.size}
+    />
+  );
 }
 
-function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
+interface CsvTableProps {
+  rows: string[][];
+  delimiter: string;
+  fileSize: number;
+}
+
+function CsvTable({ rows, delimiter, fileSize }: CsvTableProps) {
   const { t } = useTranslation();
   const [hasHeader, setHasHeader] = useState(true);
   const [sort, setSort] = useState<Sort | null>(null);
@@ -60,6 +71,10 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
   const columnCount = useMemo(
     () => rows.reduce((widest, row) => Math.max(widest, row.length), 0),
     [rows],
+  );
+  const decimalComma = useMemo(
+    () => findDecimalCommaColumns(rows, columnCount, delimiter),
+    [rows, columnCount, delimiter],
   );
 
   const source = useMemo<GridSource>(() => {
@@ -74,6 +89,7 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
           rows[a][sort.column] ?? "",
           rows[b][sort.column] ?? "",
           sort.ascending,
+          decimalComma[sort.column],
         ),
       );
     }
@@ -83,7 +99,8 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
       rowCount: order.length,
       columnCount,
       textAt,
-      isNumeric: (row, column) => toNumber(textAt(row, column)) !== null,
+      isNumeric: (row, column) =>
+        toNumber(textAt(row, column), decimalComma[column]) !== null,
       // The row's place in the file, so it still identifies it once sorted.
       rowLabel: (row) => String((order[row] ?? 0) + 1),
       columnLabel: (column) =>
@@ -92,7 +109,7 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
           index: column + 1,
         }),
     };
-  }, [rows, columnCount, hasHeader, sort, t]);
+  }, [rows, columnCount, decimalComma, hasHeader, sort, t]);
 
   const info = useGridStats(source.rowCount, columnCount, fileSize);
 

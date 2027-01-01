@@ -39,12 +39,12 @@ function inline(node: Node): string {
 function write(node: Node, depth: number, lines: string[]): void {
   const indent = "  ".repeat(depth);
   const children = Array.from(node.childNodes).filter((c) => !isBlankText(c));
+  const has = (type: number) => children.some((c) => c.nodeType === type);
   // Indenting around text would add whitespace that belongs to the content.
-  const keepInline = children.some(
-    (child) =>
-      child.nodeType === Node.TEXT_NODE ||
-      child.nodeType === Node.CDATA_SECTION_NODE,
-  );
+  // CDATA beside elements and no text is a block of its own, not mixed content.
+  const keepInline =
+    has(Node.TEXT_NODE) ||
+    (has(Node.CDATA_SECTION_NODE) && !has(Node.ELEMENT_NODE));
   if (node.nodeType !== Node.ELEMENT_NODE || keepInline || !children.length) {
     lines.push(indent + inline(node));
     return;

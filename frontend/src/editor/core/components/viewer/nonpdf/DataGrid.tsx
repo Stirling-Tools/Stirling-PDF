@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { CopyTextButton } from "@editor/components/viewer/nonpdf/CopyTextButton";
 import { FindBar, useFind } from "@editor/components/viewer/nonpdf/FindBar";
 import { ViewerToolbar } from "@editor/components/viewer/nonpdf/ViewerToolbar";
+import { useIsPhone } from "@editor/hooks/useIsMobile";
 
 const ROW_HEIGHT = 28;
 const MIN_COLUMN = 64;
@@ -86,6 +87,7 @@ export function DataGrid({
   headerIcon,
 }: DataGridProps) {
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<{
     row: number;
@@ -122,7 +124,10 @@ export function DataGrid({
     rowCount * columnCount,
     useCallback(
       (index: number) =>
-        source.textAt(Math.floor(index / columnCount), index % columnCount),
+        // Cells draw a line break as one space, so that is what gets searched.
+        source
+          .textAt(Math.floor(index / columnCount), index % columnCount)
+          .replace(/[ \t]*[\r\n]\s*/g, " "),
       [source, columnCount],
     ),
   );
@@ -233,21 +238,9 @@ export function DataGrid({
     <div className="nonpdf-view">
       <ViewerToolbar info={info}>
         {controls}
-        <FindBar find={find} />
+        {!isPhone && <FindBar find={find} />}
       </ViewerToolbar>
-      {selected && (
-        <div className="nonpdf-cellbar" data-testid="cell-bar">
-          <span className="nonpdf-cellbar__ref">
-            {source.columnLabel(selected.column)}
-            {centerHeaders ? "" : " · "}
-            {source.rowLabel(selected.row)}
-          </span>
-          <span className="nonpdf-cellbar__value">
-            {selectedFormula ? `=${selectedFormula}` : selectedText}
-          </span>
-          <CopyTextButton text={selectedText} iconOnly />
-        </div>
-      )}
+      {isPhone && <FindBar find={find} />}
       <div
         ref={scrollRef}
         className="nonpdf-grid"
@@ -393,6 +386,20 @@ export function DataGrid({
           ))}
         </div>
       </div>
+      {/* Below the grid: above it, opening would push the rows from under the pointer. */}
+      {selected && (
+        <div className="nonpdf-cellbar" data-testid="cell-bar">
+          <span className="nonpdf-cellbar__ref">
+            {source.columnLabel(selected.column)}
+            {centerHeaders ? "" : " · "}
+            {source.rowLabel(selected.row)}
+          </span>
+          <span className="nonpdf-cellbar__value">
+            {selectedFormula ? `=${selectedFormula}` : selectedText}
+          </span>
+          <CopyTextButton text={selectedText} iconOnly />
+        </div>
+      )}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import { Group } from "@mantine/core";
+import { ShowToolPanelContext } from "@editor/contexts/ShowToolPanelContext";
 import { useSidebarContext } from "@editor/contexts/SidebarContext";
 import { useDocumentMeta } from "@editor/hooks/useDocumentMeta";
 import { getToolOgImage } from "@editor/data/ogImage";
@@ -430,6 +431,7 @@ export default function HomePage() {
     },
     [dismissSwipeHint],
   );
+  const showToolPanel = useCallback(() => setActiveMobileView("tools"), []);
 
   // Mobile's bottom bar sets no view of its own, so leaving the library is the path
   // moving; the reconciliation effect takes the view with it.
@@ -773,7 +775,9 @@ export default function HomePage() {
                         className="flex-1 min-h-0 flex"
                         style={{ minWidth: 0 }}
                       >
-                        <Workbench />
+                        <ShowToolPanelContext.Provider value={showToolPanel}>
+                          <Workbench />
+                        </ShowToolPanelContext.Provider>
                       </div>
                     </div>
                   </div>
