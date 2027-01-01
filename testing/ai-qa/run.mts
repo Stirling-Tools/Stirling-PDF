@@ -77,8 +77,11 @@ async function bothApps(upgraded: boolean): Promise<Role[]> {
 const accounts = (roles: readonly Role[]) =>
   roles.map((r) => `- ${r}: ${ROLES[r] ? `${ROLES[r].username} / ${ROLES[r].password}` : "do not sign in"}`).join("\n");
 
+/** Lets an agent write files to upload, but only among its own samples. */
+const MAKE_FILES = { tools: ["Read", "Write"], allow: ["Edit(./samples/**)"] };
+
 const appInfo = (roles: readonly Role[], other = "Last release") =>
-  `New build: ${base(NEW_PORT)}\n${other}: ${base(OLD_PORT)}\nAccounts (same on both):\n${accounts(roles)}\nSample files (make others with the app itself, such as merging or rotating):\n${sampleList}`;
+  `New build: ${base(NEW_PORT)}\n${other}: ${base(OLD_PORT)}\nAccounts (same on both):\n${accounts(roles)}\nSample files (make other PDFs with the app itself, and text files such as CSV, HTML or JSON by writing them into samples/):\n${sampleList}`;
 
 async function test(planFile: string, index: number, out: string) {
   const { missions }: { missions: Mission[] } = readJson(planFile).output;
@@ -88,7 +91,7 @@ async function test(planFile: string, index: number, out: string) {
   const cwd = workspace(path.join(out, `test-${index}`));
   const answer = await ask<TestResult>({
     stage: `test-${index}`, prompt: "test.md", model: FAST, share: 0.4 / missions.length, cwd,
-    tools: ["Read"], browser: { mobile: mission.screen === "mobile" },
+    ...MAKE_FILES, browser: { mobile: mission.screen === "mobile" },
     schema: object({
       checked: list(object({ what: text, result: pick("works", "broken", "could_not_check") })),
       findings: list(object(finding)),
@@ -117,7 +120,7 @@ async function confirm(results: string, out: string) {
   if (!findings.length && !measured.length) return writeJson(path.join(cwd, "confirm.json"), { stage: "confirm", complete: true, cost: 0, minutes: 0, output: { issues: [] } });
   const roles = await bothApps(findings.length > 0 && findings.every((f) => f.data === "upgraded"));
   const answer = await ask<{ issues: Issue[] }>({
-    stage: "confirm", prompt: "confirm.md", model: SMART, share: 0.18, cwd, tools: ["Read"], browser: { mobile: false },
+    stage: "confirm", prompt: "confirm.md", model: SMART, share: 0.18, cwd, ...MAKE_FILES, browser: { mobile: false },
     schema: object({ issues: list(object({
       id: text, ...finding, verdict: pick("confirmed", "not_reproduced", "intended"), reason: text, found_by: list(text),
     })) }),
@@ -154,7 +157,7 @@ async function retest(confirmFile: string, fixFile: string, out: string) {
   const roles = await bothApps(false);
   const cwd = workspace(path.join(out, "retest"));
   const answer = await ask<{ results: Retest[] }>({
-    stage: "retest", prompt: "retest.md", model: FAST, share: 0.12, cwd, tools: ["Read"], browser: { mobile: false },
+    stage: "retest", prompt: "retest.md", model: FAST, share: 0.12, cwd, ...MAKE_FILES, browser: { mobile: false },
     schema: object({ results: list(object({ id: text, result: pick("fixed", "still_broken", "broke_something_else", "could_not_check"), note: text, screenshot: text })) }),
     data: `${appInfo(roles, "The build before the fix")}\n\n<issues>\n${JSON.stringify(issues, null, 2)}\n</issues>`,
   });
