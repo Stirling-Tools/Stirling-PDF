@@ -122,7 +122,9 @@ export async function seed(port: number): Promise<Role[]> {
   const created = await post("team/create", { name: "Finance" });
   if (!created.ok && process.env.PREMIUM_KEY) {
     console.log(`::warning::The app on port ${port} did not accept the licence key, so teams are off (HTTP ${created.status})`);
-    console.log(appLog(port).split("\n").filter((l) => /licen[sc]e/i.test(l)).slice(-8).join("\n"));
+    // Only the reason: the app also logs the licence server's whole reply, and this output is public.
+    const reason = /Validation code: (\w+)/g;
+    console.log([...appLog(port).matchAll(reason)].at(-1)?.[0] ?? "The app gave no reason");
   }
   if (created.ok) {
     const get = (route: string) => fetch(`${base(port)}/api/v1/proprietary/ui-data/${route}`, { headers }).then((r) => r.json());

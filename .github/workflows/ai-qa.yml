@@ -184,7 +184,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: { name: pr-preview, deployment: false }
+    # No AI here, so these use the enterprise test key rather than the one in pr-preview.
+    environment: { name: ci-unsigned, deployment: false }
     strategy:
       fail-fast: false
       matrix:
@@ -199,7 +200,7 @@ jobs:
       - uses: ./.github/actions/ai-qa
       - name: Compare with the last release
         env:
-          PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
+          PREMIUM_KEY: ${{ secrets.PREMIUM_KEY_ENTERPRISE }}
           NEW_IMAGE: ${{ needs.build.outputs.image }}
           CHECK: ${{ matrix.check }}
         run: node testing/ai-qa/run.mts "$CHECK" out
