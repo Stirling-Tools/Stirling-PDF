@@ -10,15 +10,26 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,6 +42,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -89,6 +101,265 @@ class SplitPdfBySectionsControllerTest {
         when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(any(PDDocument.class)))
                 .thenAnswer(inv -> new PDDocument());
         when(pdfDocumentFactory.createNewDocument()).thenAnswer(inv -> new PDDocument());
+    }
+
+    private static final int LABEL_COLOR_STEP = 25;
+
+    private byte[] createBookletScanPdf(int[][] spreads) throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            for (int[] spread : spreads) {
+                PDPage page = new PDPage(new PDRectangle(842f, 595f));
+                doc.addPage(page);
+                try (PDPageContentStream contentStream = new PDPageContentStream(doc, page)) {
+                    fillHalf(contentStream, 0, spread[0]);
+                    fillHalf(contentStream, 421, spread[1]);
+                }
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private void fillHalf(PDPageContentStream contentStream, float x, int label)
+            throws IOException {
+        fillRect(contentStream, x, 0, 421, 595, label);
+    }
+
+    private void fillRect(
+            PDPageContentStream contentStream,
+            float x,
+            float y,
+            float width,
+            float height,
+            int label)
+            throws IOException {
+        contentStream.setNonStrokingColor(new Color(label * LABEL_COLOR_STEP, 0, 0));
+        contentStream.addRect(x, y, width, height);
+        contentStream.fill();
+    }
+
+    private int labelAt(BufferedImage image, float xFraction, float yFraction) {
+        int x = Math.min(image.getWidth() - 1, Math.round(image.getWidth() * xFraction));
+        int y = Math.min(image.getHeight() - 1, Math.round(image.getHeight() * yFraction));
+        return Math.round(new Color(image.getRGB(x, y)).getRed() / (float) LABEL_COLOR_STEP);
+    }
+
+    private byte[] readResource(Resource resource) throws IOException {
+        try (var inputStream = resource.getInputStream()) {
+            return inputStream.readAllBytes();
+        }
+    }
+
+    private List<Integer> pageLabels(byte[] pdfBytes) throws IOException {
+        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+            PDFRenderer renderer = new PDFRenderer(doc);
+            List<Integer> labels = new ArrayList<>();
+            for (int page = 0; page < doc.getNumberOfPages(); page++) {
+                BufferedImage image = renderer.renderImageWithDPI(page, 72);
+                int rgb = image.getRGB(image.getWidth() / 2, image.getHeight() / 2);
+                labels.add(Math.round(new Color(rgb).getRed() / (float) LABEL_COLOR_STEP));
+            }
+            return labels;
+        }
+    }
+
+    private Map<String, byte[]> readZipEntries(Resource resource) throws IOException {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(resource.getInputStream())) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                entries.put(entry.getName(), zip.readAllBytes());
+            }
+        }
+        return entries;
+    }
+
+    @Test
+    @DisplayName(
+            "Should re-order the halves of a scanned 8-page booklet into one reading-order PDF")
+    void shouldReorderBookletScanMerged() throws Exception {
+        byte[] pdfBytes = createBookletScanPdf(new int[][] {{8, 1}, {2, 7}, {6, 3}, {4, 5}});
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
+        request.setFileInput(file);
+        request.setHorizontalDivisions(4);
+        request.setVerticalDivisions(3);
+        request.setMerge(true);
+        request.setSplitMode("BOOKLET_SCAN");
+        request.setPageNumbers("1-2");
+
+        setupFactory();
+
+        var response = controller.splitPdf(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(pageLabels(readResource(response.getBody())))
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+    }
+
+    @Test
+    @DisplayName("Should re-order the halves of a scanned booklet into numbered single-page PDFs")
+    void shouldReorderBookletScanIntoZip() throws Exception {
+        byte[] pdfBytes = createBookletScanPdf(new int[][] {{4, 1}, {2, 3}});
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
+        request.setFileInput(file);
+        request.setMerge(false);
+        request.setSplitMode("BOOKLET_SCAN");
+
+        setupFactory();
+
+        var response = controller.splitPdf(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map<String, byte[]> entries = readZipEntries(response.getBody());
+        assertThat(entries.keySet())
+                .containsExactly("input_1.pdf", "input_2.pdf", "input_3.pdf", "input_4.pdf");
+        List<Integer> labels = new ArrayList<>();
+        for (byte[] entryBytes : entries.values()) {
+            labels.addAll(pageLabels(entryBytes));
+        }
+        assertThat(labels).containsExactly(1, 2, 3, 4);
+    }
+
+    @Test
+    @DisplayName("Should re-order an odd number of scanned spreads into reading order")
+    void shouldReorderOddSpreadCountBookletScan() throws Exception {
+        byte[] pdfBytes = createBookletScanPdf(new int[][] {{6, 1}, {2, 5}, {4, 3}});
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
+        request.setFileInput(file);
+        request.setMerge(true);
+        request.setSplitMode("BOOKLET_SCAN");
+
+        setupFactory();
+
+        var response = controller.splitPdf(request);
+
+        assertThat(pageLabels(readResource(response.getBody()))).containsExactly(1, 2, 3, 4, 5, 6);
+    }
+
+    @Test
+    @DisplayName("Should split rotated booklet spreads using the displayed page geometry")
+    void shouldUseDisplayedGeometryForRotatedBookletScan() throws Exception {
+        byte[] pdfBytes;
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(new PDRectangle(842f, 595f));
+            page.setRotation(90);
+            doc.addPage(page);
+            try (PDPageContentStream contentStream = new PDPageContentStream(doc, page)) {
+                fillRect(contentStream, 0, 0, 842, 297.5f, 2);
+                fillRect(contentStream, 0, 297.5f, 842, 297.5f, 1);
+                fillRect(contentStream, 0, 0, 40, 40, 3);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            pdfBytes = out.toByteArray();
+        }
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
+        request.setFileInput(file);
+        request.setMerge(true);
+        request.setSplitMode("BOOKLET_SCAN");
+
+        setupFactory();
+
+        byte[] result = readResource(controller.splitPdf(request).getBody());
+
+        try (PDDocument out = Loader.loadPDF(result)) {
+            assertThat(out.getNumberOfPages()).isEqualTo(2);
+            for (int i = 0; i < out.getNumberOfPages(); i++) {
+                PDPage page = out.getPage(i);
+                assertThat(Math.abs(page.getMediaBox().getWidth() - 297.5f)).isLessThan(0.01f);
+                assertThat(Math.abs(page.getMediaBox().getHeight() - 842f)).isLessThan(0.01f);
+            }
+            PDFRenderer renderer = new PDFRenderer(out);
+            BufferedImage rightHalf = renderer.renderImageWithDPI(0, 72);
+            BufferedImage leftHalf = renderer.renderImageWithDPI(1, 72);
+            assertThat(labelAt(rightHalf, 0.5f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.5f, 0.5f)).isEqualTo(2);
+            assertThat(labelAt(leftHalf, 0.02f, 0.02f)).isEqualTo(3);
+            assertThat(labelAt(rightHalf, 0.02f, 0.9f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.98f, 0.9f)).isEqualTo(2);
+        }
+    }
+
+    @Test
+    @DisplayName("Should cut only the visible CropBox when splitting booklet spreads")
+    void shouldUseVisibleCropBoxForBookletScan() throws Exception {
+        byte[] pdfBytes;
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(new PDRectangle(842f, 595f));
+            page.setCropBox(new PDRectangle(71f, 0f, 700f, 595f));
+            doc.addPage(page);
+            try (PDPageContentStream contentStream = new PDPageContentStream(doc, page)) {
+                fillRect(contentStream, 0, 0, 71, 595, 9);
+                fillRect(contentStream, 71, 0, 350, 595, 2);
+                fillRect(contentStream, 421, 0, 350, 595, 1);
+                fillRect(contentStream, 771, 0, 71, 595, 9);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            pdfBytes = out.toByteArray();
+        }
+        MockMultipartFile file =
+                new MockMultipartFile(
+                        "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, pdfBytes);
+
+        SplitPdfBySectionsRequest request = new SplitPdfBySectionsRequest();
+        request.setFileInput(file);
+        request.setMerge(true);
+        request.setSplitMode("BOOKLET_SCAN");
+
+        setupFactory();
+
+        byte[] result = readResource(controller.splitPdf(request).getBody());
+
+        try (PDDocument out = Loader.loadPDF(result)) {
+            assertThat(out.getNumberOfPages()).isEqualTo(2);
+            for (int i = 0; i < out.getNumberOfPages(); i++) {
+                PDPage page = out.getPage(i);
+                assertThat(Math.abs(page.getMediaBox().getWidth() - 350f)).isLessThan(0.01f);
+                assertThat(Math.abs(page.getMediaBox().getHeight() - 595f)).isLessThan(0.01f);
+            }
+            PDFRenderer renderer = new PDFRenderer(out);
+            BufferedImage rightHalf = renderer.renderImageWithDPI(0, 72);
+            BufferedImage leftHalf = renderer.renderImageWithDPI(1, 72);
+            assertThat(labelAt(rightHalf, 0.5f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.5f, 0.5f)).isEqualTo(2);
+            assertThat(labelAt(rightHalf, 0.03f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(rightHalf, 0.97f, 0.5f)).isEqualTo(1);
+            assertThat(labelAt(leftHalf, 0.03f, 0.5f)).isEqualTo(2);
+            assertThat(labelAt(leftHalf, 0.97f, 0.5f)).isEqualTo(2);
+        }
+    }
+
+    @Test
+    @DisplayName("Should map booklet scan spreads to alternating halves in reading order")
+    void shouldMapBookletScanSlots() {
+        assertThat(controller.getBookletScanSlots(4))
+                .containsExactly(
+                        new SplitPdfBySectionsController.BookletSlot(0, 1),
+                        new SplitPdfBySectionsController.BookletSlot(1, 0),
+                        new SplitPdfBySectionsController.BookletSlot(2, 1),
+                        new SplitPdfBySectionsController.BookletSlot(3, 0),
+                        new SplitPdfBySectionsController.BookletSlot(3, 1),
+                        new SplitPdfBySectionsController.BookletSlot(2, 0),
+                        new SplitPdfBySectionsController.BookletSlot(1, 1),
+                        new SplitPdfBySectionsController.BookletSlot(0, 0));
     }
 
     @Test

@@ -57,6 +57,7 @@ export function validateSplitParameters(params: SplitParameters): boolean {
     case SPLIT_METHODS.BY_PAGES:
       return params.pages.trim() !== "";
     case SPLIT_METHODS.BY_SECTIONS:
+      if (params.splitMode === "BOOKLET_SCAN") return true;
       if (params.hDiv === "" || params.vDiv === "") return false;
       if (params.splitMode === "CUSTOM") {
         return (params.customPages || "").trim() !== "";

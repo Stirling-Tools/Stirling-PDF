@@ -1667,7 +1667,7 @@ class SplitPdfByChaptersParams(ApiModel):
 
 class SplitMode(StrEnum):
     """
-    Which pages to split (default SPLIT_ALL). SPLIT_ALL splits every page; SPLIT_ALL_EXCEPT_FIRST, SPLIT_ALL_EXCEPT_LAST and SPLIT_ALL_EXCEPT_FIRST_AND_LAST keep those pages whole; CUSTOM splits only pageNumbers.
+    Which pages to split (default SPLIT_ALL). SPLIT_ALL splits every page; SPLIT_ALL_EXCEPT_FIRST, SPLIT_ALL_EXCEPT_LAST and SPLIT_ALL_EXCEPT_FIRST_AND_LAST keep those pages whole; CUSTOM splits only pageNumbers; BOOKLET_SCAN treats every page as a scanned booklet spread, splits it into its left and right halves and orders the halves into reading order (division and pageNumbers inputs are ignored).
     """
 
     custom = "CUSTOM"
@@ -1675,11 +1675,12 @@ class SplitMode(StrEnum):
     split_all_except_first = "SPLIT_ALL_EXCEPT_FIRST"
     split_all_except_last = "SPLIT_ALL_EXCEPT_LAST"
     split_all = "SPLIT_ALL"
+    booklet_scan = "BOOKLET_SCAN"
 
 
 class SplitPdfBySectionsParams(ApiModel):
     """
-    Split each page of a PDF into smaller sections based on the user's choice which page to split, and how to split ( halves, thirds, quarters, etc.), both vertically and horizontally. Input:PDF Output:PDF Type:SIMO
+    Split each page of a PDF into smaller sections based on the user's choice which page to split, and how to split ( halves, thirds, quarters, etc.), both vertically and horizontally. BOOKLET_SCAN reverses a scanned booklet by splitting every page into its left and right halves and re-ordering them into reading order. Input:PDF Output:PDF Type:SIMO
     """
 
     horizontal_divisions: int = Field(0, description="Number of horizontal divisions for each PDF page", ge=0, le=50)
@@ -1691,7 +1692,7 @@ class SplitPdfBySectionsParams(ApiModel):
     )
     split_mode: SplitMode | None = Field(
         None,
-        description="Which pages to split (default SPLIT_ALL). SPLIT_ALL splits every page; SPLIT_ALL_EXCEPT_FIRST, SPLIT_ALL_EXCEPT_LAST and SPLIT_ALL_EXCEPT_FIRST_AND_LAST keep those pages whole; CUSTOM splits only pageNumbers.",
+        description="Which pages to split (default SPLIT_ALL). SPLIT_ALL splits every page; SPLIT_ALL_EXCEPT_FIRST, SPLIT_ALL_EXCEPT_LAST and SPLIT_ALL_EXCEPT_FIRST_AND_LAST keep those pages whole; CUSTOM splits only pageNumbers; BOOKLET_SCAN treats every page as a scanned booklet spread, splits it into its left and right halves and orders the halves into reading order (division and pageNumbers inputs are ignored).",
     )
     vertical_divisions: int = Field(1, description="Number of vertical divisions for each PDF page", ge=0, le=50)
 

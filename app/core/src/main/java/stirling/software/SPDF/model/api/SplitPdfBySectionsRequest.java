@@ -29,7 +29,9 @@ public class SplitPdfBySectionsRequest extends PDFFile {
                     "Which pages to split (default SPLIT_ALL). SPLIT_ALL splits every page;"
                             + " SPLIT_ALL_EXCEPT_FIRST, SPLIT_ALL_EXCEPT_LAST and"
                             + " SPLIT_ALL_EXCEPT_FIRST_AND_LAST keep those pages whole; CUSTOM"
-                            + " splits only pageNumbers.")
+                            + " splits only pageNumbers; BOOKLET_SCAN treats every page as a scanned"
+                            + " booklet spread, splits it into its left and right halves and orders the"
+                            + " halves into reading order (division and pageNumbers inputs are ignored).")
     private String splitMode;
 
     @Schema(

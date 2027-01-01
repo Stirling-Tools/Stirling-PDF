@@ -26,13 +26,14 @@ class SplitTypesTest {
                             "SPLIT_ALL_EXCEPT_FIRST_AND_LAST",
                             "SPLIT_ALL_EXCEPT_FIRST",
                             "SPLIT_ALL_EXCEPT_LAST",
-                            "SPLIT_ALL");
+                            "SPLIT_ALL",
+                            "BOOKLET_SCAN");
         }
 
         @Test
-        @DisplayName("has five constants")
-        void hasFive() {
-            assertThat(SplitTypes.values()).hasSize(5);
+        @DisplayName("has six constants")
+        void hasSix() {
+            assertThat(SplitTypes.values()).hasSize(6);
         }
     }
 

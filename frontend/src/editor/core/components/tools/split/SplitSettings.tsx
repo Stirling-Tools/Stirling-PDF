@@ -43,100 +43,131 @@ const SplitSettings = ({
     />
   );
 
-  const renderBySectionsForm = () => (
-    <Stack gap="sm">
-      <TextInput
-        label={t("split-by-sections.horizontal.label", "Horizontal Divisions")}
-        type="number"
-        min="0"
-        max="300"
-        value={parameters.hDiv}
-        onChange={(e) => onParameterChange("hDiv", e.target.value)}
-        placeholder={t(
-          "split-by-sections.horizontal.placeholder",
-          "Enter number of horizontal divisions",
+  const renderBySectionsForm = () => {
+    const bookletScan = parameters.splitMode === "BOOKLET_SCAN";
+    return (
+      <Stack gap="sm">
+        {!bookletScan && (
+          <>
+            <TextInput
+              label={t(
+                "split-by-sections.horizontal.label",
+                "Horizontal Divisions",
+              )}
+              type="number"
+              min="0"
+              max="300"
+              value={parameters.hDiv}
+              onChange={(e) => onParameterChange("hDiv", e.target.value)}
+              placeholder={t(
+                "split-by-sections.horizontal.placeholder",
+                "Enter number of horizontal divisions",
+              )}
+              disabled={disabled}
+            />
+            <TextInput
+              label={t(
+                "split-by-sections.vertical.label",
+                "Vertical Divisions",
+              )}
+              type="number"
+              min="0"
+              max="300"
+              value={parameters.vDiv}
+              onChange={(e) => onParameterChange("vDiv", e.target.value)}
+              placeholder={t(
+                "split-by-sections.vertical.placeholder",
+                "Enter number of vertical divisions",
+              )}
+              disabled={disabled}
+            />
+          </>
         )}
-        disabled={disabled}
-      />
-      <TextInput
-        label={t("split-by-sections.vertical.label", "Vertical Divisions")}
-        type="number"
-        min="0"
-        max="300"
-        value={parameters.vDiv}
-        onChange={(e) => onParameterChange("vDiv", e.target.value)}
-        placeholder={t(
-          "split-by-sections.vertical.placeholder",
-          "Enter number of vertical divisions",
+        <Select
+          label={t("split-by-sections.splitMode.label", "Split Mode")}
+          value={parameters.splitMode || "SPLIT_ALL"}
+          onChange={(value) =>
+            onParameterChange("splitMode", value || "SPLIT_ALL")
+          }
+          data={[
+            {
+              value: "SPLIT_ALL",
+              label: t(
+                "split-by-sections.splitMode.splitAll",
+                "Split all pages",
+              ),
+            },
+            {
+              value: "SPLIT_ALL_EXCEPT_FIRST",
+              label: t(
+                "split-by-sections.splitMode.splitAllExceptFirst",
+                "Split all except first",
+              ),
+            },
+            {
+              value: "SPLIT_ALL_EXCEPT_LAST",
+              label: t(
+                "split-by-sections.splitMode.splitAllExceptLast",
+                "Split all except last",
+              ),
+            },
+            {
+              value: "SPLIT_ALL_EXCEPT_FIRST_AND_LAST",
+              label: t(
+                "split-by-sections.splitMode.splitAllExceptFirstAndLast",
+                "Split all except first and last",
+              ),
+            },
+            {
+              value: "CUSTOM",
+              label: t("split-by-sections.splitMode.custom", "Custom pages"),
+            },
+            {
+              value: "BOOKLET_SCAN",
+              label: t(
+                "split-by-sections.splitMode.bookletScan",
+                "Booklet scan (re-order pages)",
+              ),
+            },
+          ]}
+          disabled={disabled}
+          comboboxProps={{
+            withinPortal: true,
+            zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
+          }}
+        />
+        {bookletScan && (
+          <Text size="xs" c="dimmed">
+            {t(
+              "split-by-sections.splitMode.bookletScanHint",
+              "Splits each scanned spread into its left and right halves, then re-orders them into reading order. Divisions are ignored; keep 'Merge sections into one PDF' checked for a single PDF.",
+            )}
+          </Text>
         )}
-        disabled={disabled}
-      />
-      <Select
-        label={t("split-by-sections.splitMode.label", "Split Mode")}
-        value={parameters.splitMode || "SPLIT_ALL"}
-        onChange={(value) =>
-          onParameterChange("splitMode", value || "SPLIT_ALL")
-        }
-        data={[
-          {
-            value: "SPLIT_ALL",
-            label: t("split-by-sections.splitMode.splitAll", "Split all pages"),
-          },
-          {
-            value: "SPLIT_ALL_EXCEPT_FIRST",
-            label: t(
-              "split-by-sections.splitMode.splitAllExceptFirst",
-              "Split all except first",
-            ),
-          },
-          {
-            value: "SPLIT_ALL_EXCEPT_LAST",
-            label: t(
-              "split-by-sections.splitMode.splitAllExceptLast",
-              "Split all except last",
-            ),
-          },
-          {
-            value: "SPLIT_ALL_EXCEPT_FIRST_AND_LAST",
-            label: t(
-              "split-by-sections.splitMode.splitAllExceptFirstAndLast",
-              "Split all except first and last",
-            ),
-          },
-          {
-            value: "CUSTOM",
-            label: t("split-by-sections.splitMode.custom", "Custom pages"),
-          },
-        ]}
-        disabled={disabled}
-        comboboxProps={{
-          withinPortal: true,
-          zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
-        }}
-      />
-      {parameters.splitMode === "CUSTOM" && (
-        <TextInput
-          label={t(
-            "split-by-sections.customPages.label",
-            "Custom Page Numbers",
-          )}
-          placeholder={t(
-            "split-by-sections.customPages.placeholder",
-            "e.g. 2,4,6",
-          )}
-          value={parameters.customPages || ""}
-          onChange={(e) => onParameterChange("customPages", e.target.value)}
+        {parameters.splitMode === "CUSTOM" && (
+          <TextInput
+            label={t(
+              "split-by-sections.customPages.label",
+              "Custom Page Numbers",
+            )}
+            placeholder={t(
+              "split-by-sections.customPages.placeholder",
+              "e.g. 2,4,6",
+            )}
+            value={parameters.customPages || ""}
+            onChange={(e) => onParameterChange("customPages", e.target.value)}
+            disabled={disabled}
+          />
+        )}
+        <Checkbox
+          label={t("split-by-sections.merge", "Merge sections into one PDF")}
+          checked={parameters.merge}
+          onChange={(e) => onParameterChange("merge", e.currentTarget.checked)}
           disabled={disabled}
         />
-      )}
-      <Checkbox
-        label={t("split-by-sections.merge", "Merge sections into one PDF")}
-        checked={parameters.merge}
-        onChange={(e) => onParameterChange("merge", e.currentTarget.checked)}
-        disabled={disabled}
-      />
-    </Stack>
-  );
+      </Stack>
+    );
+  };
 
   const renderSplitValueForm = () => {
     let label, placeholder;

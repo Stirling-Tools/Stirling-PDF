@@ -56,9 +56,10 @@ export const splitToApiParams = (
     case SPLIT_METHODS.BY_PAGES:
       return { pageNumbers: parameters.pages };
     case SPLIT_METHODS.BY_SECTIONS: {
+      const bookletScan = parameters.splitMode === "BOOKLET_SCAN";
       const sections: SectionsApiParams = {
-        horizontalDivisions: Number(parameters.hDiv || "2"),
-        verticalDivisions: Number(parameters.vDiv || "2"),
+        horizontalDivisions: bookletScan ? 2 : Number(parameters.hDiv || "2"),
+        verticalDivisions: bookletScan ? 1 : Number(parameters.vDiv || "2"),
         merge: parameters.merge ?? false,
         splitMode: (parameters.splitMode ||
           "SPLIT_ALL") as SectionsApiParams["splitMode"],

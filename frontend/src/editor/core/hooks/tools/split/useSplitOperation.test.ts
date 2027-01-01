@@ -57,6 +57,35 @@ describe("splitToApiParams", () => {
     ).toMatchObject({ splitMode: "CUSTOM", pageNumbers: "1,2" });
   });
 
+  test("bySections sends BOOKLET_SCAN split mode", () => {
+    expect(
+      splitToApiParams(
+        params({
+          method: SPLIT_METHODS.BY_SECTIONS,
+          splitMode: "BOOKLET_SCAN",
+          merge: true,
+        }),
+      ),
+    ).toMatchObject({ splitMode: "BOOKLET_SCAN", merge: true });
+  });
+
+  test("bySections sends fixed divisions for BOOKLET_SCAN regardless of stored values", () => {
+    expect(
+      splitToApiParams(
+        params({
+          method: SPLIT_METHODS.BY_SECTIONS,
+          splitMode: "BOOKLET_SCAN",
+          hDiv: "51",
+          vDiv: "",
+        }),
+      ),
+    ).toMatchObject({
+      horizontalDivisions: 2,
+      verticalDivisions: 1,
+      splitMode: "BOOKLET_SCAN",
+    });
+  });
+
   test.each([
     { method: SPLIT_METHODS.BY_SIZE, splitType: 0 },
     { method: SPLIT_METHODS.BY_PAGE_COUNT, splitType: 1 },
@@ -147,6 +176,11 @@ describe("split round-trip", () => {
       method: SPLIT_METHODS.BY_SECTIONS,
       splitMode: "CUSTOM",
       customPages: "1,2",
+    },
+    {
+      method: SPLIT_METHODS.BY_SECTIONS,
+      splitMode: "BOOKLET_SCAN",
+      merge: true,
     },
     { method: SPLIT_METHODS.BY_SIZE, splitValue: "10MB" },
     { method: SPLIT_METHODS.BY_PAGE_COUNT, splitValue: "5" },

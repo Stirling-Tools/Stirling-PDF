@@ -66,6 +66,10 @@ export const useSplitSettingsTips = (
               "split.tooltip.bySections.bullet3",
               "Merge: Combine all sections into one PDF",
             ),
+            t(
+              "split.tooltip.bySections.bullet4",
+              "Booklet scan: Split each scanned spread into two pages and re-order them into reading order",
+            ),
           ],
         },
       ],
