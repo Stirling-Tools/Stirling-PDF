@@ -51,8 +51,7 @@ public class VerifyPDFController {
         MultipartFile file = request.getFileInput();
 
         if (file == null || file.isEmpty()) {
-            throw ExceptionUtils.createRuntimeException(
-                    "error.pdfRequired", "PDF file is required", null);
+            throw ExceptionUtils.createPdfFileRequiredException();
         }
 
         try {
@@ -75,18 +74,7 @@ public class VerifyPDFController {
             throw ExceptionUtils.createPdfCorruptedException("during PDF verification", e);
         } catch (EncryptedPdfException e) {
             log.error("Encrypted PDF exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.encryptedPdf",
-                    "Cannot verify encrypted PDF. Please remove password first: {0}",
-                    e,
-                    e.getMessage());
-        } catch (IOException e) {
-            log.error("IO exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.ioException",
-                    "IO error during PDF verification: {0}",
-                    e,
-                    e.getMessage());
+            throw ExceptionUtils.createPdfEncryptionException(e);
         }
     }
 }

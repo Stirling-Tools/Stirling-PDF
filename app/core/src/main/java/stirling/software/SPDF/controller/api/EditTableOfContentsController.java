@@ -62,13 +62,13 @@ public class EditTableOfContentsController {
             summary = "Extract PDF Bookmarks",
             description = "Extracts bookmarks/table of contents from a PDF document as JSON.")
     public ResponseEntity<List<Map<String, Object>>> extractBookmarks(
-            @RequestParam("file") MultipartFile file) throws Exception {
+            @RequestParam("file") MultipartFile file) throws IOException {
         try (PDDocument document = pdfDocumentFactory.load(file)) {
             PDDocumentOutline outline = document.getDocumentCatalog().getDocumentOutline();
 
             if (outline == null) {
                 log.info("No outline/bookmarks found in PDF");
-                return ResponseEntity.ok(new ArrayList<>());
+                return ResponseEntity.ok(List.of());
             }
 
             List<Map<String, Object>> bookmarks = extractBookmarkItems(document, outline);
@@ -134,7 +134,7 @@ public class EditTableOfContentsController {
             summary = "Edit Table of Contents",
             description = "Add or edit bookmarks/table of contents in a PDF document.")
     public ResponseEntity<Resource> editTableOfContents(
-            @ModelAttribute EditTableOfContentsRequest request) throws Exception {
+            @ModelAttribute EditTableOfContentsRequest request) throws IOException {
         MultipartFile file = request.getFileInput();
 
         try (PDDocument document = pdfDocumentFactory.load(file)) {
