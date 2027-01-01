@@ -1,0 +1,407 @@
+name: AI QA
+
+# Independent AI testers use a branch in a real browser, then confirm, fix and retest what they find.
+# How it works and what it costs: testing/ai-qa/README.md
+#
+# Only people with write access can start it, and only for branches in this repository. The jobs that
+# hold the model key never run branch code outside a container and never hold a write token.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to test"
+        required: true
+      requirements:
+        description: "What it should do, and anything that needs extra attention"
+        required: true
+      testers:
+        description: "How many testers"
+        type: choice
+        options: ["3", "6", "9", "12"]
+        default: "6"
+      budget:
+        description: "Most it may spend on AI, in dollars"
+        default: "70"
+      fix:
+        description: "Write fixes to a separate branch and retest them"
+        type: boolean
+        default: true
+
+run-name: "AI QA: ${{ inputs.branch }}"
+
+concurrency:
+  group: ai-qa-${{ inputs.branch }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  REQUIREMENTS: ${{ inputs.requirements }}
+  BRANCH: ${{ inputs.branch }}
+  BUDGET: ${{ inputs.budget }}
+  OLD_IMAGE: stirlingtools/stirling-pdf:latest
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.ref.outputs.sha }}
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - name: Find the branch's commit
+        id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Assigned first so a mistyped branch fails here instead of testing the default branch.
+        run: |
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha)"
+          echo "sha=${sha:?}" >> "$GITHUB_OUTPUT"
+      - name: Checkout the branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.ref.outputs.sha }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Reuse the PR preview image if there is one
+        id: image
+        env:
+          SHA: ${{ steps.ref.outputs.sha }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/stirling-pdf-test"
+          for tag in "v2-${SHA:0:8}" "aiqa-${SHA:0:8}"; do
+            if docker manifest inspect "$repo:$tag" >/dev/null 2>&1; then
+              { echo "image=$repo:$tag"; echo "exists=true"; } >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "image=$repo:aiqa-${SHA:0:8}" >> "$GITHUB_OUTPUT"
+      - name: Build the image
+        if: steps.image.outputs.exists != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./docker/embedded/Dockerfile
+          push: true
+          cache-from: type=gha,scope=stirling-pdf-latest
+          tags: ${{ steps.image.outputs.image }}
+
+  plan:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: { name: pr-preview, deployment: false }
+    outputs:
+      missions: ${{ steps.plan.outputs.missions }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          path: branch
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/ai-qa
+      - name: Plan the missions
+        id: plan
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
+          TESTERS: ${{ inputs.testers }}
+        run: |
+          mkdir -p out
+          {
+            git -C branch diff origin/main...HEAD -- . ':!*package-lock.json' ':!*uv.lock' ':!frontend/public/locales'
+            git -C branch diff origin/main...HEAD -- frontend/public/locales/en-US
+          } > out/branch.diff
+          node testing/ai-qa/run.mts plan branch out/branch.diff "$TESTERS" out
+          echo "missions=$(jq -c '.output.missions | keys' out/plan.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: ai-qa-plan, path: out/plan.json, retention-days: 14 }
+
+  test:
+    name: test (${{ matrix.mission }})
+    needs: [build, plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: { name: pr-preview, deployment: false }
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        mission: ${{ fromJSON(needs.plan.outputs.missions) }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/ai-qa
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: ai-qa-plan, path: in }
+      - name: Test like a user
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
+          NEW_IMAGE: ${{ needs.build.outputs.image }}
+          MISSION: ${{ matrix.mission }}
+        run: node testing/ai-qa/run.mts test in/plan.json "$MISSION" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ai-qa-test-${{ matrix.mission }}
+          # Not everything in out: a file downloaded from the app could hold its settings.
+          path: |
+            out/**/*.json
+            out/**/*.png
+            out/**/*.jpeg
+            out/**/*.webm
+          retention-days: 14
+
+  measure:
+    name: ${{ matrix.check }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: { name: pr-preview, deployment: false }
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [upgrade, speed, screens]
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/ai-qa
+      - name: Compare with the last release
+        env:
+          PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
+          NEW_IMAGE: ${{ needs.build.outputs.image }}
+          CHECK: ${{ matrix.check }}
+        run: node testing/ai-qa/run.mts "$CHECK" out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "ai-qa-${{ matrix.check }}", path: out, retention-days: 14 }
+
+  confirm:
+    needs: [build, plan, test, measure]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: { name: pr-preview, deployment: false }
+    outputs:
+      to_fix: ${{ steps.confirm.outputs.to_fix }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/ai-qa
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: "ai-qa-{test-*,screens}", path: in }
+      - name: Reproduce each finding
+        id: confirm
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
+          NEW_IMAGE: ${{ needs.build.outputs.image }}
+        run: |
+          node testing/ai-qa/run.mts confirm in out
+          echo "to_fix=$(jq '[.output.issues[]? | select(.verdict == "confirmed" and .in_last_release != "yes")] | length' out/confirm/confirm.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ai-qa-confirm
+          # Not everything in out: a file downloaded from the app could hold its settings.
+          path: |
+            out/**/*.json
+            out/**/*.png
+            out/**/*.jpeg
+            out/**/*.webm
+          retention-days: 14
+
+  fix:
+    needs: [build, confirm]
+    if: ${{ !cancelled() && inputs.fix && needs.confirm.result == 'success' && needs.confirm.outputs.to_fix != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: { name: pr-preview, deployment: false }
+    outputs:
+      changed: ${{ steps.fix.outputs.changed }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          path: branch
+          persist-credentials: false
+      - uses: ./.github/actions/ai-qa
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: ai-qa-confirm, path: in }
+      - name: Write the fixes
+        id: fix
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          node testing/ai-qa/run.mts fix in/confirm/confirm.json branch out
+          [ -s out/fix.patch ] && echo "changed=true" >> "$GITHUB_OUTPUT" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: ai-qa-fix, path: out, retention-days: 14 }
+
+  # Runs the AI's code, so this job gets no model key. It can push, but only a new ai-fix/ branch.
+  fix-build:
+    needs: [build, fix]
+    if: ${{ !cancelled() && needs.fix.outputs.changed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+      branch: ${{ steps.push.outputs.branch }}
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: ai-qa-fix, path: "${{ runner.temp }}/fix" }
+      - name: Apply the fixes, app code only
+        run: |
+          git apply --index "$RUNNER_TEMP/fix/fix.patch"
+          if git diff --cached --name-only | grep -vE '^(app|frontend/src|frontend/public|engine/src)/'; then
+            echo "::error::The fix touches files it may not change"
+            exit 1
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: "24", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with: { version: 3.54.0 }
+      - name: Typecheck the frontend
+        run: git diff --cached --quiet -- frontend || task frontend:typecheck
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Name the image
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/stirling-pdf-test:aiqa-fix-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+      - name: Build the fixed image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./docker/embedded/Dockerfile
+          push: true
+          cache-from: type=gha,scope=stirling-pdf-latest
+          tags: ${{ steps.name.outputs.image }}
+      - name: Push the fixes to their own branch
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fixes="ai-fix/$BRANCH-$GITHUB_RUN_ID"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Fix issues found by AI QA"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$fixes"
+          echo "branch=$fixes" >> "$GITHUB_OUTPUT"
+
+  retest:
+    needs: fix-build
+    if: ${{ !cancelled() && needs.fix-build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: { name: pr-preview, deployment: false }
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/ai-qa
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: ai-qa-confirm, path: in }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: ai-qa-fix, path: in }
+      - name: Check each fix in the browser
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
+          NEW_IMAGE: ${{ needs.fix-build.outputs.image }}
+        run: node testing/ai-qa/run.mts retest in/confirm/confirm.json in/fix.json out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ai-qa-retest
+          # Not everything in out: a file downloaded from the app could hold its settings.
+          path: |
+            out/**/*.json
+            out/**/*.png
+            out/**/*.jpeg
+            out/**/*.webm
+          retention-days: 14
+
+  report:
+    needs: [build, plan, test, measure, confirm, fix, fix-build, retest]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: "24" }
+      - run: npm ci --no-fund --no-audit
+        working-directory: testing/ai-qa
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: ai-qa-*, path: in }
+      - name: Write the report
+        env:
+          FIX_BRANCH: ${{ needs.fix-build.outputs.branch }}
+        run: |
+          node testing/ai-qa/run.mts report in out
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: ai-qa-report, path: out, retention-days: 30 }

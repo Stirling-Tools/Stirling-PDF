@@ -1,0 +1,13 @@
+name: "AI QA setup"
+description: "Installs the AI QA runner and its browser"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: "24"
+        cache: "npm"
+        cache-dependency-path: testing/ai-qa/package-lock.json
+    - run: npm ci --no-fund --no-audit && npx playwright install --with-deps chromium
+      shell: bash
+      working-directory: testing/ai-qa
