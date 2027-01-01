@@ -23,6 +23,7 @@ import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructur
 import org.apache.pdfbox.pdmodel.documentinterchange.logicalstructure.PDStructureTreeRoot;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -40,6 +41,15 @@ import tools.jackson.databind.ObjectMapper;
 class SharedReferenceWalkTest {
 
     private static final Duration LIMIT = Duration.ofSeconds(10);
+
+    @BeforeAll
+    static void initializeJsonProcessing() throws Exception {
+        // Jackson's first-use initialization can exceed the traversal timeout on busy JVMs.
+        try (PDDocument document = new PDDocument()) {
+            document.addPage(new PDPage());
+            invokeGetInfo("extractOtherInfo", document);
+        }
+    }
 
     /** One page, one bookmark whose /Next points back at itself. */
     private static PDDocument selfLinkedOutline() {
