@@ -187,8 +187,9 @@ class PdfEditParameterSelector:
             model=runtime.smart_model,
             system_prompt=(
                 "Generate only the parameter object for the selected PDF operation. "
-                "Set every field the request gives a value for. Write null for a field the request "
-                "says nothing about, so it keeps its default. "
+                "Set every field the request gives a value for. When the request says nothing about a "
+                "field, write null if the field accepts null, so it keeps its default; otherwise "
+                "choose the value that best fits the request. "
                 "Only fill fields that belong to the selected operation's parameter model. "
                 "When extracted page text is provided, use it to compute precise parameters "
                 "(e.g. exact page ranges that match a described pattern)."
