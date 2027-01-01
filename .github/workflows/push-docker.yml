@@ -143,7 +143,7 @@ jobs:
           builder: ${{ steps.buildx.outputs.name }}
           context: .
           file: ./docker/embedded/Dockerfile
-          push: true
+          outputs: type=image,push=true,compression=zstd,compression-level=10,force-compression=true,oci-mediatypes=true
           cache-from: type=gha,scope=stirling-pdf-latest
           cache-to: type=gha,mode=max,scope=stirling-pdf-latest
           tags: ${{ steps.meta.outputs.tags }}
@@ -152,7 +152,7 @@ jobs:
           build-args: |
             VERSION_TAG=${{ steps.versionNumber.outputs.versionNumber }}
           platforms: linux/amd64,linux/arm64/v8
-          provenance: true
+          provenance: mode=min
           sbom: true
 
       - name: Sign regular images
@@ -191,14 +191,14 @@ jobs:
           builder: ${{ steps.buildx.outputs.name }}
           context: .
           file: ./docker/embedded/Dockerfile.fat
-          push: true
+          outputs: type=image,push=true,compression=zstd,compression-level=10,force-compression=true,oci-mediatypes=true
           cache-from: type=gha,scope=stirling-pdf-fat
           cache-to: type=gha,mode=max,scope=stirling-pdf-fat
           tags: ${{ steps.meta-fat.outputs.tags }}
           labels: ${{ steps.meta-fat.outputs.labels }}
           build-args: VERSION_TAG=${{ steps.versionNumber.outputs.versionNumber }}
           platforms: linux/amd64,linux/arm64/v8
-          provenance: true
+          provenance: mode=min
           sbom: true
 
       - name: Sign fat images
@@ -235,14 +235,14 @@ jobs:
           builder: ${{ steps.buildx.outputs.name }}
           context: .
           file: ./docker/embedded/Dockerfile.ultra-lite
-          push: true
+          outputs: type=image,push=true,compression=zstd,compression-level=10,force-compression=true,oci-mediatypes=true
           cache-from: type=gha,scope=stirling-pdf-ultra-lite
           cache-to: type=gha,mode=max,scope=stirling-pdf-ultra-lite
           tags: ${{ steps.meta-lite.outputs.tags }}
           labels: ${{ steps.meta-lite.outputs.labels }}
           build-args: VERSION_TAG=${{ steps.versionNumber.outputs.versionNumber }}
           platforms: linux/amd64,linux/arm64/v8
-          provenance: true
+          provenance: mode=min
           sbom: true
 
       - name: Sign ultra-lite images
@@ -346,7 +346,7 @@ jobs:
           builder: ${{ steps.buildx.outputs.name }}
           context: .
           file: ./docker/engine/Dockerfile
-          push: true
+          outputs: type=image,push=true,compression=zstd,compression-level=10,force-compression=true,oci-mediatypes=true
           cache-from: type=gha,scope=stirling-engine
           cache-to: type=gha,mode=max,scope=stirling-engine
           tags: ${{ steps.engineDecision.outputs.tags }}
@@ -354,7 +354,7 @@ jobs:
           annotations: |
             index:org.stirlingpdf.engine-source-hash=${{ steps.engineHash.outputs.hash }}
           platforms: linux/amd64,linux/arm64/v8
-          provenance: true
+          provenance: mode=min
           sbom: true
 
       - name: Sign engine image
