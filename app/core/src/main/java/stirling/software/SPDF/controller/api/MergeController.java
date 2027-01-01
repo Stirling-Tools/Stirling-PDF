@@ -309,7 +309,10 @@ public class MergeController {
 
             int tocOffset = 0;
             if (generateTocPage) {
-                File tocDocument = generateToc(toFileWithPageCount(files, inputPaths));
+                File tocDocument =
+                        generateToc(
+                                toFileWithPageCount(files, inputPaths),
+                                interleave && files.length > 1);
                 filesToDelete.add(tocDocument);
                 inputPaths.addFirst(tocDocument.toPath());
                 tocOffset = 1;
@@ -323,6 +326,8 @@ public class MergeController {
                                 files,
                                 generateBookmarks,
                                 tocOffset,
+                                interleave && files.length > 1,
+                                reverseEvenFiles,
                                 mt.getFile().toPath());
             } catch (IOException e) {
                 ExceptionUtils.logException("PDF merge", e);
@@ -526,26 +531,40 @@ public class MergeController {
         return result.toArray(MultipartFileWithPdfPageCount[]::new);
     }
 
-    private File generateToc(MultipartFileWithPdfPageCount[] files) throws IOException {
+    private File generateToc(MultipartFileWithPdfPageCount[] files, boolean interleave)
+            throws IOException {
         File tocPage = tempFileManager.createTempFile(".pdf");
 
         int tocFilesToGenerate = (files.length + 31) / ENTRIES_PER_TOC_PAGE;
-        int totalPages = tocFilesToGenerate + 1;
+        int[] startPages = new int[files.length];
+        if (interleave) {
+            int interleavedOffset = 0;
+            for (int i = 0; i < files.length; i++) {
+                startPages[i] = tocFilesToGenerate + 1 + interleavedOffset;
+                if (files[i].pageCount() > 0) {
+                    interleavedOffset++;
+                }
+            }
+        } else {
+            int cumulativePage = tocFilesToGenerate + 1;
+            for (int i = 0; i < files.length; i++) {
+                startPages[i] = cumulativePage;
+                cumulativePage += files[i].pageCount();
+            }
+        }
 
         try (PDDocument document = new PDDocument()) {
             TocFontResolver fonts = new TocFontResolver(document);
             for (int i = 0; i < tocFilesToGenerate; i++) {
-                totalPages +=
-                        addTocPage(
-                                Arrays.copyOfRange(
-                                        files,
-                                        i * ENTRIES_PER_TOC_PAGE,
-                                        Math.min((i + 1) * ENTRIES_PER_TOC_PAGE, files.length)),
-                                document,
-                                fonts,
-                                totalPages,
-                                i == 0,
-                                i * ENTRIES_PER_TOC_PAGE);
+                int from = i * ENTRIES_PER_TOC_PAGE;
+                int to = Math.min((i + 1) * ENTRIES_PER_TOC_PAGE, files.length);
+                addTocPage(
+                        Arrays.copyOfRange(files, from, to),
+                        Arrays.copyOfRange(startPages, from, to),
+                        document,
+                        fonts,
+                        i == 0,
+                        from);
             }
 
             try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
@@ -561,11 +580,11 @@ public class MergeController {
         return tocPage;
     }
 
-    private static int addTocPage(
+    private static void addTocPage(
             MultipartFileWithPdfPageCount[] files,
+            int[] entryStartPages,
             PDDocument document,
             TocFontResolver fonts,
-            int startPage,
             boolean generateTitle,
             int indexOffset)
             throws IOException {
@@ -576,7 +595,6 @@ public class MergeController {
         PDFont contentFont = fonts.primaryFont();
 
         int contentFontSize = 10;
-        int totalPages = 0;
 
         try (PDPageContentStream cs =
                 new PDPageContentStream(
@@ -599,7 +617,7 @@ public class MergeController {
                 cs.newLineAtOffset(tocContentPadding, tocContentStartHeight - (i * lineHeight));
 
                 float target = pageWidth - tocContentPadding;
-                int currentDocumentPageStart = startPage + totalPages;
+                int currentDocumentPageStart = entryStartPages[i];
                 float pageCountWidth =
                         contentFont.getStringWidth(String.valueOf(currentDocumentPageStart))
                                 / 1000
@@ -630,13 +648,10 @@ public class MergeController {
                 cs.newLineAtOffset(target - tocContentPadding - pageCountWidth, 0);
                 cs.showText(String.valueOf(currentDocumentPageStart));
                 cs.endText();
-
-                totalPages += files[i].pageCount();
             }
         }
 
         document.addPage(blankPage);
-        return totalPages;
     }
 
     private static void addTocTitle(PDPageContentStream cs, float pageWidth, float pageHeight)
@@ -712,6 +727,8 @@ public class MergeController {
             MultipartFile[] files,
             boolean generateToc,
             int tocOffset,
+            boolean interleave,
+            boolean reverseEvenFiles,
             Path outputPath)
             throws IOException {
         if (inputPaths.isEmpty()) {
@@ -741,7 +758,14 @@ public class MergeController {
 
             BookmarkTree combinedTree =
                     buildCombinedBookmarkTree(
-                            files, pageOffsets, tocOffset, sourceBookmarks, generateToc);
+                            files,
+                            pageOffsets,
+                            pageCounts,
+                            tocOffset,
+                            sourceBookmarks,
+                            generateToc,
+                            interleave,
+                            reverseEvenFiles);
 
             try (PdfDocument merged = PdfMerge.merge(docs)) {
                 if (combinedTree.entries().isEmpty()) {
@@ -766,28 +790,55 @@ public class MergeController {
     private BookmarkTree buildCombinedBookmarkTree(
             MultipartFile[] files,
             int[] pageOffsets,
+            int[] pageCounts,
             int tocOffset,
             List<List<Bookmark>> sourceBookmarks,
-            boolean generateToc) {
+            boolean generateToc,
+            boolean interleave,
+            boolean reverseEvenFiles) {
         BookmarkTree.Builder builder = BookmarkTree.builder();
 
+        int[] inverseOrder = null;
+        if (interleave) {
+            int[] interleaveOrder = computeInterleaveOrder(pageCounts, tocOffset, reverseEvenFiles);
+            inverseOrder = new int[interleaveOrder.length];
+            for (int newIdx = 0; newIdx < interleaveOrder.length; newIdx++) {
+                inverseOrder[interleaveOrder[newIdx]] = newIdx;
+            }
+        }
+
         if (generateToc) {
-            for (int i = 0; i < files.length; i++) {
-                builder.add(getTocTitle(files[i], i), pageOffsets[i + tocOffset]);
+            if (interleave) {
+                int tocPageCount = 0;
+                for (int i = 0; i < tocOffset && i < pageCounts.length; i++) {
+                    tocPageCount += pageCounts[i];
+                }
+                int interleavedOffset = 0;
+                for (int i = 0; i < files.length; i++) {
+                    builder.add(getTocTitle(files[i], i), tocPageCount + interleavedOffset);
+                    if (pageCounts[i + tocOffset] > 0) {
+                        interleavedOffset++;
+                    }
+                }
+            } else {
+                for (int i = 0; i < files.length; i++) {
+                    builder.add(getTocTitle(files[i], i), pageOffsets[i + tocOffset]);
+                }
             }
         }
 
         for (int i = 0; i < sourceBookmarks.size(); i++) {
             int offset = pageOffsets[i];
             for (Bookmark bm : sourceBookmarks.get(i)) {
-                addBookmarkFlat(builder, bm, offset);
+                addBookmarkFlat(builder, bm, offset, inverseOrder);
             }
         }
 
         return builder.build();
     }
 
-    private void addBookmarkFlat(BookmarkTree.Builder builder, Bookmark root, int offset) {
+    private void addBookmarkFlat(
+            BookmarkTree.Builder builder, Bookmark root, int offset, int[] inverseOrder) {
         final int maxNodes = 100_000;
         java.util.Deque<Bookmark> stack = new java.util.ArrayDeque<>();
         java.util.Set<Bookmark> visited =
@@ -801,7 +852,12 @@ public class MergeController {
             }
             processed++;
             if (bm.isInternal() && bm.title() != null) {
-                builder.add(bm.title(), offset + bm.pageIndex());
+                int oldIdx = offset + bm.pageIndex();
+                int targetIdx =
+                        (inverseOrder != null && oldIdx >= 0 && oldIdx < inverseOrder.length)
+                                ? inverseOrder[oldIdx]
+                                : oldIdx;
+                builder.add(bm.title(), targetIdx);
             }
             if (bm.hasChildren()) {
                 List<Bookmark> children = bm.children();

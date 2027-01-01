@@ -680,10 +680,10 @@ class MergeControllerMoreTest {
         }
 
         @Test
-        @DisplayName("keeps generated contents page first when interleaving")
+        @DisplayName("keeps generated contents page first and prints interleaved page numbers")
         void interleavePreservesTocPageAtFront() throws Exception {
             MockMultipartFile[] files = {
-                labeledPdf("a.pdf", "A1", "A2"), labeledPdf("b.pdf", "B2", "B1")
+                labeledPdf("file-1.pdf", "A1", "A2"), labeledPdf("file-2.pdf", "B2", "B1")
             };
             MergePdfsRequest req = request(files, "orderProvided", false, false, true);
             req.setInterleave(true);
@@ -693,7 +693,44 @@ class MergeControllerMoreTest {
                 List<String> pages = extractPageTexts(result);
                 assertThat(pages).hasSize(5);
                 assertThat(pages.get(0)).contains("Contents");
+                Matcher matcher = TOC_ENTRY.matcher(pages.get(0));
+                List<String> entries = new ArrayList<>();
+                while (matcher.find()) {
+                    entries.add(matcher.group(1) + ":" + matcher.group(2));
+                }
+                assertThat(entries).containsExactly("file-1:2", "file-2:3");
                 assertThat(pages.subList(1, 5)).containsExactly("A1", "B1", "A2", "B2");
+            }
+        }
+
+        @Test
+        @DisplayName("generated bookmarks target each file's first output page when reversed")
+        void interleaveReversedBookmarksTargetFirstOutputPage() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("fronts.pdf", "F1", "F2", "F3"),
+                labeledPdf("backs.pdf", "B3", "B2", "B1")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, true, false);
+            req.setInterleave(true);
+            req.setReverseEvenFiles(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                assertThat(extractPageTexts(result))
+                        .containsExactly("F1", "B1", "F2", "B2", "F3", "B3");
+
+                PDDocumentOutline outline = result.getDocumentCatalog().getDocumentOutline();
+                assertThat(outline).isNotNull();
+                PDOutlineItem first = outline.getFirstChild();
+                assertThat(first).isNotNull();
+                assertThat(first.getTitle()).isEqualTo("fronts");
+                assertThat(result.getPages().indexOf(first.findDestinationPage(result)))
+                        .isEqualTo(0);
+
+                PDOutlineItem second = first.getNextSibling();
+                assertThat(second).isNotNull();
+                assertThat(second.getTitle()).isEqualTo("backs");
+                assertThat(result.getPages().indexOf(second.findDestinationPage(result)))
+                        .isEqualTo(1);
             }
         }
     }
