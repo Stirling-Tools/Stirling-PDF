@@ -169,6 +169,20 @@ describe("IME composition in the run overlay", () => {
     expect(editedTexts).toEqual([]);
   });
 
+  it("drops the composition-only width when the composition ends", () => {
+    const box = renderRun(TEXT);
+    const before = parseFloat(box.style.width);
+    startComposition(box);
+    input(box, "Hello universe");
+    expect(parseFloat(box.style.width)).toBeGreaterThan(before);
+    act(() => {
+      // The user cancels the composition: the pre-edit text comes back.
+      box.textContent = TEXT;
+      fireEvent.compositionEnd(box);
+    });
+    expect(parseFloat(box.style.width)).toBe(before);
+  });
+
   it("hands the glyphs back when the run blurs mid-composition", () => {
     const box = renderRun(TEXT);
     startComposition(box);

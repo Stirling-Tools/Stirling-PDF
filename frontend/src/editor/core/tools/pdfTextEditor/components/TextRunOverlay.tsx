@@ -743,6 +743,12 @@ export function TextRunOverlay({
   // Content width the typed text needs beyond the laid-out box, in CSS px,
   // until the next wrap or focus change.
   const [fitWidthPx, setFitWidthPx] = useState<number | null>(null);
+  // Width growth that exists only while an IME composition is open: it follows
+  // the pre-edit DOM text and is dropped when the composition ends, so a
+  // cancelled composition cannot leave the box wider than the committed text.
+  const [compositionWidthPx, setCompositionWidthPx] = useState<number | null>(
+    null,
+  );
   const unwrappedLineRef = useRef<{ index: number; width: number } | null>(
     null,
   );
@@ -1106,8 +1112,11 @@ export function TextRunOverlay({
           : grownWidth,
         userWidthPx,
       );
-  const width =
-    fitWidthPx === null ? laidOutWidth : Math.max(laidOutWidth, fitWidthPx);
+  const width = Math.max(
+    laidOutWidth,
+    fitWidthPx ?? 0,
+    compositionWidthPx ?? 0,
+  );
   const height = exact ? exact.heightPx : flowHeight;
   // An exact layout is never wrapped - its lines are the PDF's own. Only the
   // plain-text fallback, where CSS flow genuinely owns the layout, may wrap.
@@ -1263,7 +1272,8 @@ export function TextRunOverlay({
   function fitComposingText(el: HTMLDivElement): void {
     const needed =
       Math.ceil(measureMaxLineWidth(readOverlayText(el), font)) + fontSizePx;
-    if (needed > width) setFitWidthPx(needed);
+    if (needed > Math.max(laidOutWidth, fitWidthPx ?? 0))
+      setCompositionWidthPx(needed);
   }
 
   // Which dictionary the browser should load. "auto" falls back to the
@@ -1530,6 +1540,7 @@ export function TextRunOverlay({
         focusTextRef.current = readOverlayText(el);
         setGrowBlocked(false);
         setFitWidthPx(null);
+        setCompositionWidthPx(null);
         unwrappedLineRef.current = null;
         focusWidestRef.current = Math.max(
           0,
@@ -1555,6 +1566,7 @@ export function TextRunOverlay({
         setComposing(false);
         setTouched(false);
         setFitWidthPx(null);
+        setCompositionWidthPx(null);
         setMaskColor(null);
         setFocused(false);
         // WebKit routes keystrokes to the SELECTION even when the element has
@@ -1608,6 +1620,9 @@ export function TextRunOverlay({
       onCompositionEnd={(e) => {
         composingRef.current = false;
         setComposing(false);
+        // Drop composition-only width growth, including a cancelled
+        // composition, before committing the final string.
+        setCompositionWidthPx(null);
         // Commit the composed string once, like onInput's non-IME path.
         const el = e.currentTarget;
         commitTypedText(el, readOverlayText(el));
