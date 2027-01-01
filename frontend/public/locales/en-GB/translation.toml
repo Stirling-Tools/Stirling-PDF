@@ -5854,12 +5854,20 @@ label = "Generate table of contents in the merged file?"
 description = "Automatically creates a clickable table of contents in the merged PDF based on the original file names and page numbers."
 title = "Generate Table of Contents"
 
+[merge.interleave]
+description = "Mix pages one by one from each file (e.g. Page 1 of File 1, Page 1 of File 2, ...)."
+label = "Alternate pages between files (interleave)"
+
 [merge.removeDigitalSignature]
 label = "Remove digital signature in the merged file?"
 
 [merge.removeDigitalSignature.tooltip]
 description = "Digital signatures will be invalidated when merging files. Check this to remove them from the final merged PDF."
 title = "Remove Digital Signature"
+
+[merge.reverseEvenFiles]
+description = "Reverse page order of the 2nd, 4th, ... files when interleaving single-sided duplex scans."
+label = "Reverse every second file (duplex scan)"
 
 [merge.settings]
 title = "Settings"

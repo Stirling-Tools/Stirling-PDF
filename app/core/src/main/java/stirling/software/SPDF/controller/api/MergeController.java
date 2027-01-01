@@ -252,6 +252,8 @@ public class MergeController {
         boolean generateBookmarks =
                 request.isGenerateBookmarks() || Boolean.TRUE.equals(request.getGenerateToc());
         boolean generateTocPage = request.isGenerateTocPage();
+        boolean interleave = request.isInterleave();
+        boolean reverseEvenFiles = request.isReverseEvenFiles();
 
         MultipartFile[] files = request.getFileInput();
         if (files == null) {
@@ -330,6 +332,11 @@ public class MergeController {
                 throw e;
             }
 
+            int[] interleaveOrder =
+                    interleave && files.length > 1
+                            ? computeInterleaveOrder(pageCounts, tocOffset, reverseEvenFiles)
+                            : null;
+
             boolean sigFlattenNeeded = false;
             if (removeCertSign) {
                 try (PdfDocument check = PdfDocument.open(mt.getFile().toPath())) {
@@ -348,11 +355,12 @@ public class MergeController {
                 }
             }
 
-            if (sigFlattenNeeded) {
-                outputTempFile = rewriteMerged(mt.getFile(), true, customInfo);
+            if (sigFlattenNeeded || interleaveOrder != null) {
+                outputTempFile =
+                        rewriteMerged(mt.getFile(), sigFlattenNeeded, customInfo, interleaveOrder);
             } else if (customInfoNeedsRewrite) {
                 try {
-                    outputTempFile = rewriteMerged(mt.getFile(), false, customInfo);
+                    outputTempFile = rewriteMerged(mt.getFile(), false, customInfo, null);
                 } catch (IOException | RuntimeException e) {
                     log.warn("Could not carry custom metadata into the merged PDF", e);
                 }
@@ -392,13 +400,82 @@ public class MergeController {
         return WebResponseUtils.pdfFileToWebResponse(outputTempFile, mergedFileName);
     }
 
+    static int[] computeInterleaveOrder(int[] pageCounts, int tocOffset, boolean reverseEvenFiles) {
+        int totalPages = 0;
+        for (int count : pageCounts) {
+            totalPages += count;
+        }
+        int[] order = new int[totalPages];
+        int pos = 0;
+
+        int runningOffset = 0;
+        for (int i = 0; i < tocOffset && i < pageCounts.length; i++) {
+            for (int p = 0; p < pageCounts[i]; p++) {
+                order[pos++] = runningOffset + p;
+            }
+            runningOffset += pageCounts[i];
+        }
+
+        int docCount = pageCounts.length - tocOffset;
+        if (docCount <= 0) {
+            return order;
+        }
+
+        int[] docOffsets = new int[docCount];
+        int[] docCounts = new int[docCount];
+        int maxPages = 0;
+        for (int d = 0; d < docCount; d++) {
+            docOffsets[d] = runningOffset;
+            docCounts[d] = pageCounts[tocOffset + d];
+            runningOffset += docCounts[d];
+            if (docCounts[d] > maxPages) {
+                maxPages = docCounts[d];
+            }
+        }
+
+        for (int p = 0; p < maxPages; p++) {
+            for (int d = 0; d < docCount; d++) {
+                if (p < docCounts[d]) {
+                    int pageInDoc = (reverseEvenFiles && (d % 2 == 1)) ? (docCounts[d] - 1 - p) : p;
+                    order[pos++] = docOffsets[d] + pageInDoc;
+                }
+            }
+        }
+        return order;
+    }
+
+    private static void reorderPagesInPlace(PDDocument document, int[] pageOrder) {
+        int totalPages = document.getNumberOfPages();
+        if (pageOrder.length != totalPages) {
+            return;
+        }
+        List<PDPage> reordered = new ArrayList<>(totalPages);
+        for (int idx : pageOrder) {
+            reordered.add(document.getPage(idx));
+        }
+        PDPageTree pages = document.getPages();
+        for (int i = totalPages - 1; i >= 0; i--) {
+            pages.remove(i);
+        }
+        for (PDPage page : reordered) {
+            pages.add(page);
+        }
+    }
+
     private TempFile rewriteMerged(
-            File merged, boolean flattenSignatures, Map<String, String> customInfo)
+            File merged,
+            boolean flattenSignatures,
+            Map<String, String> customInfo,
+            int[] interleaveOrder)
             throws IOException {
         TempFile output = new TempFile(tempFileManager, ".pdf");
-        try (PDDocument mergedDocument = pdfDocumentFactory.load(merged, !flattenSignatures)) {
+        boolean readOnly = !flattenSignatures && interleaveOrder == null;
+        try (PDDocument mergedDocument = pdfDocumentFactory.load(merged, readOnly)) {
             if (flattenSignatures) {
                 flattenSignatureFields(mergedDocument);
+            }
+            if (interleaveOrder != null) {
+                reorderPagesInPlace(mergedDocument, interleaveOrder);
             }
             PdfMetadataService.replaceCustomInfo(mergedDocument, customInfo);
             mergedDocument.save(output.getFile());

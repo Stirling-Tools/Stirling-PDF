@@ -18,6 +18,10 @@ describe("useMergeParameters", () => {
     { paramName: "removeDigitalSignature" as const, value: false },
     { paramName: "generateBookmarks" as const, value: true },
     { paramName: "generateBookmarks" as const, value: false },
+    { paramName: "interleave" as const, value: true },
+    { paramName: "interleave" as const, value: false },
+    { paramName: "reverseEvenFiles" as const, value: true },
+    { paramName: "reverseEvenFiles" as const, value: false },
   ])("should update parameter $paramName to $value", ({ paramName, value }) => {
     const { result } = renderHook(() => useMergeParameters());
 

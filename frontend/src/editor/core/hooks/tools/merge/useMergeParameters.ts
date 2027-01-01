@@ -8,12 +8,16 @@ export interface MergeParameters extends BaseParameters {
   removeDigitalSignature: boolean;
   generateBookmarks: boolean;
   generateTableOfContentsPage: boolean;
+  interleave: boolean;
+  reverseEvenFiles: boolean;
 }
 
 export const defaultParameters: MergeParameters = {
   removeDigitalSignature: false,
   generateBookmarks: false,
   generateTableOfContentsPage: false,
+  interleave: false,
+  reverseEvenFiles: false,
 };
 
 export type MergeParametersHook = BaseParametersHook<MergeParameters>;

@@ -58,4 +58,22 @@ public class MergePdfsRequest extends MultiplePDFFiles {
                     "JSON array of client-provided IDs for each uploaded file (same order as fileInput)",
             requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String clientFileIds;
+
+    @Schema(
+            description =
+                    "Flag indicating whether to interleave (alternate) pages across the input PDFs"
+                            + " instead of concatenating them sequentially (e.g., page 1 of file 1,"
+                            + " page 1 of file 2, page 2 of file 1, ...).",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+            defaultValue = "false")
+    private boolean interleave = false;
+
+    @Schema(
+            description =
+                    "When interleave is true, reverses the page order of every second input file"
+                            + " (2nd, 4th, ...) before interleaving. Useful for merging single-sided"
+                            + " duplex scans where back pages were scanned in reverse order.",
+            requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+            defaultValue = "false")
+    private boolean reverseEvenFiles = false;
 }

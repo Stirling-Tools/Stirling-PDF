@@ -77,6 +77,8 @@ describe("useMergeOperation", () => {
       removeDigitalSignature: true,
       generateBookmarks: false,
       generateTableOfContentsPage: false,
+      interleave: true,
+      reverseEvenFiles: true,
     };
 
     const formData = config.buildFormData(parameters, mockFiles);
@@ -91,6 +93,8 @@ describe("useMergeOperation", () => {
     expect(formData.get("removeCertSign")).toBe("true");
     expect(formData.get("generateBookmarks")).toBe("false");
     expect(formData.get("generateTocPage")).toBe("false");
+    expect(formData.get("interleave")).toBe("true");
+    expect(formData.get("reverseEvenFiles")).toBe("true");
   });
 
   test("should return the hook result from useToolOperation", () => {
@@ -121,22 +125,30 @@ describe("useMergeOperation", () => {
       removeDigitalSignature: false,
       generateBookmarks: false,
       generateTableOfContentsPage: false,
+      interleave: false,
+      reverseEvenFiles: false,
     };
     const formData1 = config.buildFormData(params1, mockFiles);
     expect(formData1.get("removeCertSign")).toBe("false");
     expect(formData1.get("generateBookmarks")).toBe("false");
     expect(formData1.get("generateTocPage")).toBe("false");
+    expect(formData1.get("interleave")).toBe("false");
+    expect(formData1.get("reverseEvenFiles")).toBe("false");
 
     // Test case 2: All options enabled
     const params2: MergeParameters = {
       removeDigitalSignature: true,
       generateBookmarks: true,
       generateTableOfContentsPage: true,
+      interleave: true,
+      reverseEvenFiles: true,
     };
     const formData2 = config.buildFormData(params2, mockFiles);
     expect(formData2.get("removeCertSign")).toBe("true");
     expect(formData2.get("generateBookmarks")).toBe("true");
     expect(formData2.get("generateTocPage")).toBe("true");
+    expect(formData2.get("interleave")).toBe("true");
+    expect(formData2.get("reverseEvenFiles")).toBe("true");
   });
 
   test("should include client file IDs derived from the files", () => {
@@ -152,6 +164,8 @@ describe("useMergeOperation", () => {
         removeDigitalSignature: false,
         generateBookmarks: false,
         generateTableOfContentsPage: false,
+        interleave: false,
+        reverseEvenFiles: false,
       },
       mockFiles,
     );
@@ -169,12 +183,16 @@ describe("merge mappers", () => {
         removeDigitalSignature: true,
         generateBookmarks: false,
         generateTableOfContentsPage: false,
+        interleave: true,
+        reverseEvenFiles: true,
       }),
     ).toEqual({
       sortType: "orderProvided",
       removeCertSign: true,
       generateBookmarks: false,
       generateTocPage: false,
+      interleave: true,
+      reverseEvenFiles: true,
     });
   });
 
@@ -184,11 +202,15 @@ describe("merge mappers", () => {
         removeCertSign: false,
         generateBookmarks: true,
         generateTocPage: false,
+        interleave: true,
+        reverseEvenFiles: true,
       }),
     ).toEqual({
       removeDigitalSignature: false,
       generateBookmarks: true,
       generateTableOfContentsPage: false,
+      interleave: true,
+      reverseEvenFiles: true,
     });
   });
 
@@ -197,11 +219,15 @@ describe("merge mappers", () => {
       removeDigitalSignature: true,
       generateBookmarks: true,
       generateTableOfContentsPage: false,
+      interleave: true,
+      reverseEvenFiles: false,
     });
     const roundTripped = mergeToApiParams({
       removeDigitalSignature: false,
       generateBookmarks: false,
       generateTableOfContentsPage: false,
+      interleave: false,
+      reverseEvenFiles: false,
       ...mergeFromApiParams(api),
     });
 
