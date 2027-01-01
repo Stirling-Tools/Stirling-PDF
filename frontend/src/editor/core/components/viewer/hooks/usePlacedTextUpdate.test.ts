@@ -249,6 +249,38 @@ describe("usePlacedTextUpdate", () => {
     });
   });
 
+  test.each([
+    ["returns to its corner", undefined, { x: 100, y: 200 }],
+    ["stays where the user moved it", { x: 40, y: 300 }, { x: 40, y: 300 }],
+  ])(
+    "text the page edge pushed back %s once it is short again",
+    async (_outcome, movedTo, expected) => {
+      const update = placeText();
+      const redrawAs = async (signerName: string) => {
+        act(() => update.updatePlacedText(text(signerName)));
+        await vi.waitFor(() => expect(fake.onPage.size).toBe(2));
+        const redrawn = [...fake.onPage.values()][1];
+        fake.emit({ type: "create", committed: true, annotation: redrawn });
+        await update.settlePlacedText();
+        return redrawn;
+      };
+      const pushed = await redrawAs("x".repeat(55));
+      expect(pushed.rect.origin).toEqual({ x: 50, y: 200 });
+      if (movedTo) {
+        fake.onPage.set(pushed.id, {
+          ...pushed,
+          rect: { ...pushed.rect, origin: movedTo },
+        });
+      }
+
+      const shortened = await redrawAs("Hi");
+      expect(shortened.rect).toEqual({
+        origin: expected,
+        size: { width: 20, height: 20 },
+      });
+    },
+  );
+
   test("redraws again when the user moves the old stamp mid-swap", async () => {
     const update = placeText();
     const outdated = await startRedraw(update);

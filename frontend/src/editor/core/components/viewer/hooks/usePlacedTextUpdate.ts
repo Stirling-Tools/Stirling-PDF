@@ -43,6 +43,11 @@ interface PlacedText {
   config: SignParameters;
   /** Set when the text had to shrink to fit its page. */
   shrunk?: { lineHeight: number; fullScale: number };
+  /**
+   * Set once redrawn. `from` still has the corner the text was placed at, which
+   * `rect` loses when the page edge pushes longer text back.
+   */
+  redrawn?: { rect: Rect; from: Rect };
 }
 
 /**
@@ -125,11 +130,14 @@ function whenWritten(
   });
 }
 
+/** Ignores the rounding a rect can pick up when it is written to the PDF. */
+const isSameLength = (a: number, b: number) => Math.abs(a - b) < 0.01;
+
 const isSameRect = (a: Rect, b: Rect) =>
-  a.origin.x === b.origin.x &&
-  a.origin.y === b.origin.y &&
-  a.size.width === b.size.width &&
-  a.size.height === b.size.height;
+  isSameLength(a.origin.x, b.origin.x) &&
+  isSameLength(a.origin.y, b.origin.y) &&
+  isSameLength(a.size.width, b.size.width) &&
+  isSameLength(a.size.height, b.size.height);
 
 /** The stamp with this id, if it can be swapped for a redrawn one. */
 function replaceableStamp(
@@ -240,7 +248,7 @@ export function usePlacedTextUpdate(): {
       const { shrunk } = placed;
       // Keeps a size the user dragged the text to, but not one it shrank to.
       const fullScale =
-        shrunk && Math.abs(shrunk.lineHeight - lineHeight) < 0.01
+        shrunk && isSameLength(shrunk.lineHeight, lineHeight)
           ? shrunk.fullScale
           : lineHeight / before.displayHeight;
       const [pageAlong, pageAcross] = sideways
@@ -271,6 +279,18 @@ export function usePlacedTextUpdate(): {
       if (!isIdle(annotationApi) || !isSameRect(latest.rect, current.rect))
         return retry();
 
+      const { redrawn } = placed;
+      // A stamp the user has since moved or resized starts from its new place.
+      const from =
+        redrawn && isSameRect(redrawn.rect, current.rect)
+          ? redrawn.from
+          : current.rect;
+      const rect = resizeFromTextStart(
+        from,
+        sideways ? { width: height, height: width } : { width, height },
+        turns,
+        page.size,
+      );
       const next: PdfStampAnnoObject & {
         imageSrc: string;
         customData: { toolId: string };
@@ -286,12 +306,7 @@ export function usePlacedTextUpdate(): {
         created: new Date(),
         // Without it the viewer adds one after the commit, as its own undo step.
         customData: { toolId: "stamp" },
-        rect: resizeFromTextStart(
-          current.rect,
-          sideways ? { width: height, height: width } : { width, height },
-          turns,
-          page.size,
-        ),
+        rect,
       };
       storeImageData(next.id, dataUrl);
       const written = whenWritten(annotationApi, next.id);
@@ -302,6 +317,7 @@ export function usePlacedTextUpdate(): {
         config,
         shrunk:
           scale < fullScale ? { lineHeight: height, fullScale } : undefined,
+        redrawn: { rect, from },
       };
       const dropHistory = (id: string) =>
         historyApi?.purgeByMetadata<{ annotationIds?: string[] }>((metadata) =>
