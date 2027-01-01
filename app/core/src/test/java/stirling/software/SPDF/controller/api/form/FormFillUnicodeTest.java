@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.form;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -245,23 +246,24 @@ class FormFillUnicodeTest {
 
         try (PDDocument reopened = Loader.loadPDF(flattened)) {
             PDPage page = reopened.getPage(0);
-            List<String> drawn = new ArrayList<>();
-            drawn.addAll(
-                    decodeDrawnLines(new PDFStreamParser(page).parse(), page.getResources(), null));
-            PDResources resources = page.getResources();
-            if (resources != null) {
-                for (COSName xobjName : resources.getXObjectNames()) {
-                    PDXObject xobj = resources.getXObject(xobjName);
-                    if (xobj instanceof PDFormXObject formXObject) {
-                        drawn.addAll(
-                                decodeDrawnLines(
-                                        new PDFStreamParser(formXObject).parse(),
-                                        formXObject.getResources(),
-                                        resources));
-                    }
-                }
-            }
+            List<String> drawn =
+                    decodeDrawnLines(new PDFStreamParser(page).parse(), page.getResources(), null);
             assertThat(drawn).contains("دمحم");
+        }
+    }
+
+    @Test
+    void failedBidiFillInNonStrictModeDoesNotRevertToPreviousValue() throws IOException {
+        try (PDDocument document = helveticaForm()) {
+            FormUtils.applyFieldValues(document, Map.of("name", "old"), false, true);
+            assertThatThrownBy(
+                            () ->
+                                    FormUtils.applyFieldValues(
+                                            document, Map.of("name", "שלום 中文"), false, false))
+                    .isInstanceOf(IllegalArgumentException.class);
+            PDTextField name =
+                    (PDTextField) document.getDocumentCatalog().getAcroForm().getField("name");
+            assertThat(name.getValueAsString()).isEqualTo("שלום 中文");
         }
     }
 
@@ -308,6 +310,23 @@ class FormFillUnicodeTest {
                     }
                 }
                 lines.add(sb.toString());
+            } else if (OperatorName.DRAW_OBJECT.equals(opName)
+                    && i >= 1
+                    && tokens.get(i - 1) instanceof COSName xobjName) {
+                PDXObject xobj =
+                        primaryResources != null ? primaryResources.getXObject(xobjName) : null;
+                if (xobj == null && fallbackResources != null) {
+                    xobj = fallbackResources.getXObject(xobjName);
+                }
+                if (xobj instanceof PDFormXObject formXObject) {
+                    lines.addAll(
+                            decodeDrawnLines(
+                                    new PDFStreamParser(formXObject).parse(),
+                                    formXObject.getResources(),
+                                    primaryResources != null
+                                            ? primaryResources
+                                            : fallbackResources));
+                }
             }
         }
         return lines;

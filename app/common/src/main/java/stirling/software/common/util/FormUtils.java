@@ -1287,15 +1287,11 @@ public class FormUtils {
             textField.setValue(logical);
             return;
         }
-        COSDictionary fieldDict = textField.getCOSObject();
-        COSBase previousValue = fieldDict.getDictionaryObject(COSName.V);
         try {
             textField.setValue(visual);
-        } catch (IOException | RuntimeException e) {
-            restoreFieldValue(fieldDict, previousValue);
-            throw e;
+        } finally {
+            textField.getCOSObject().setString(COSName.V, logical);
         }
-        fieldDict.setString(COSName.V, logical);
     }
 
     private void restoreFieldValue(COSDictionary fieldDict, COSBase originalValue) {
