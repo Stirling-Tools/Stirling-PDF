@@ -2,7 +2,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BarButton } from "@editor/components/viewer/ViewerBarControls";
 import { WorkbenchBarSlot } from "@editor/components/viewer/nonpdf/WorkbenchBarSlot";
-import { useIsMobile } from "@editor/hooks/useIsMobile";
+import { useIsMobile, useIsPhone } from "@editor/hooks/useIsMobile";
 import "@editor/components/viewer/nonpdf/nonpdf.css";
 
 /** Opens the Convert tool for the file on screen; null when it cannot convert. */
@@ -16,11 +16,13 @@ interface ViewerToolbarProps {
 
 /**
  * Puts a non-PDF viewer's controls in the workbench bar's tool row, where a
- * PDF's are. Render one at a time: its slots have fixed ids.
+ * PDF's are; on phones they are drawn in place, so render it above the content.
+ * Render one at a time: its slots have fixed ids.
  */
 export function ViewerToolbar({ info, children }: ViewerToolbarProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
+  const isPhone = useIsPhone();
   const convertToPdf = useContext(ConvertToPdfContext);
 
   return (
@@ -30,11 +32,14 @@ export function ViewerToolbar({ info, children }: ViewerToolbarProps) {
           <span className="nonpdf-bar-info">{info}</span>
         </WorkbenchBarSlot>
       )}
-      {children && (
-        <WorkbenchBarSlot id="nonpdf-controls" section="middle" order={10}>
-          {children}
-        </WorkbenchBarSlot>
-      )}
+      {children &&
+        (isPhone ? (
+          <div className="nonpdf-phone-controls">{children}</div>
+        ) : (
+          <WorkbenchBarSlot id="nonpdf-controls" section="middle" order={10}>
+            {children}
+          </WorkbenchBarSlot>
+        ))}
       {convertToPdf && (
         <WorkbenchBarSlot id="nonpdf-convert" section="row-end" order={50}>
           <BarButton

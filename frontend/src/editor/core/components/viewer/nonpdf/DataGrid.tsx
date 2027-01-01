@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -91,6 +92,7 @@ export function DataGrid({
     row: number;
     column: number;
   } | null>(null);
+  const [reveal, setReveal] = useState<typeof selected>(null);
   const { rowCount, columnCount } = source;
 
   const widths = useMemo(() => estimateColumnWidths(source), [source]);
@@ -102,7 +104,6 @@ export function DataGrid({
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 12,
-    scrollPaddingStart: ROW_HEIGHT,
   });
   const columns = useVirtualizer({
     horizontal: true,
@@ -110,7 +111,6 @@ export function DataGrid({
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => widths[index],
     overscan: 3,
-    scrollPaddingStart: rowNumberWidth,
   });
 
   useEffect(() => {
@@ -132,14 +132,10 @@ export function DataGrid({
     [find.matches],
   );
 
-  const select = useCallback(
-    (row: number, column: number) => {
-      setSelected({ row, column });
-      rows.scrollToIndex(row);
-      columns.scrollToIndex(column);
-    },
-    [rows, columns],
-  );
+  const select = useCallback((row: number, column: number) => {
+    setSelected({ row, column });
+    setReveal({ row, column });
+  }, []);
 
   useEffect(() => {
     if (activeCell !== undefined) {
@@ -148,6 +144,17 @@ export function DataGrid({
   }, [activeCell, columnCount, select]);
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    const isCopy =
+      (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c";
+    // Text dragged over with the mouse is left to the browser to copy.
+    if (isCopy && selected && !window.getSelection()?.toString()) {
+      event.preventDefault();
+      // Rejected without clipboard permission or a secure context.
+      navigator.clipboard
+        ?.writeText(source.textAt(selected.row, selected.column))
+        .catch(() => undefined);
+      return;
+    }
     const moves: Record<string, [number, number]> = {
       ArrowUp: [-1, 0],
       ArrowDown: [1, 0],
@@ -192,6 +199,25 @@ export function DataGrid({
     });
   }, [widths]);
 
+  // Runs after layout: the cell bar a selection opens shortens the grid. The
+  // sticky header and row numbers cover the leading edges of the scroll area.
+  useLayoutEffect(() => {
+    const grid = scrollRef.current;
+    if (!reveal || !grid) return;
+    const top = reveal.row * ROW_HEIGHT;
+    const left = columnStarts[reveal.column];
+    const right = rowNumberWidth + left + widths[reveal.column];
+    grid.scrollTop = Math.min(
+      top,
+      Math.max(grid.scrollTop, top + 2 * ROW_HEIGHT - grid.clientHeight),
+    );
+    grid.scrollLeft = Math.min(
+      left,
+      Math.max(grid.scrollLeft, right - grid.clientWidth),
+    );
+    setReveal(null);
+  }, [reveal, columnStarts, widths, rowNumberWidth]);
+
   const cell = (
     row: number,
     column: number,
@@ -231,10 +257,11 @@ export function DataGrid({
 
   return (
     <div className="nonpdf-view">
-      <ViewerToolbar info={info}>
+      <ViewerToolbar>
         {controls}
         <FindBar find={find} />
       </ViewerToolbar>
+      <div className="nonpdf-grid-info">{info}</div>
       {selected && (
         <div className="nonpdf-cellbar" data-testid="cell-bar">
           <span className="nonpdf-cellbar__ref">

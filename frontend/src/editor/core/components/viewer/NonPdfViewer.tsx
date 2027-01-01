@@ -14,6 +14,7 @@ import { XmlViewer } from "@editor/components/viewer/nonpdf/XmlViewer";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { CONVERSION_MATRIX } from "@editor/constants/convertConstants";
 import { CONVERT_SUPPORTED_FORMATS } from "@editor/constants/convertSupportedFornats";
+import { SHOW_MOBILE_TOOLS_EVENT } from "@editor/constants/mobileViewEvents";
 import { useToolWorkflow } from "@editor/contexts/ToolWorkflowContext";
 import {
   detectFileExtension,
@@ -73,10 +74,10 @@ export function NonPdfViewer({ file }: { file: File }) {
     (extension in CONVERSION_MATRIX ||
       (detectNonPdfFileType(file) !== "unknown" &&
         CONVERT_SUPPORTED_FORMATS.includes(extension)));
-  const openConvert = useCallback(
-    () => handleToolSelect("convert"),
-    [handleToolSelect],
-  );
+  const openConvert = useCallback(() => {
+    handleToolSelect("convert");
+    window.dispatchEvent(new Event(SHOW_MOBILE_TOOLS_EVENT));
+  }, [handleToolSelect]);
 
   return (
     <div className={`nonpdf-view ${privateContentClassName}`}>

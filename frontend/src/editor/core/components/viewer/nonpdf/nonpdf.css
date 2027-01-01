@@ -34,6 +34,26 @@
   }
 }
 
+/* A phone's tool row is too narrow for these, so they wrap above the file. */
+.nonpdf-phone-controls {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--c-border);
+}
+.nonpdf-phone-controls .nonpdf-find {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.nonpdf-phone-controls .nonpdf-find .sui-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
 .nonpdf-notice {
   flex-shrink: 0;
   padding: 0.5rem 0.75rem;
@@ -263,6 +283,18 @@ button.nonpdf-grid__header {
 .nonpdf-grid__header-label {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.nonpdf-grid__sort-hint {
+  flex-shrink: 0;
+  color: var(--c-text-muted);
+  opacity: 0.6;
+}
+.nonpdf-grid-info {
+  flex-shrink: 0;
+  padding: 0.25rem 0.75rem;
+  color: var(--c-text-muted);
+  font-size: 0.75rem;
+  border-bottom: 1px solid var(--c-border-subtle);
 }
 .nonpdf-grid__row-number {
   position: sticky;

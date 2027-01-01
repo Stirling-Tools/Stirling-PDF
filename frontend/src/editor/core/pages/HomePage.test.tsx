@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { useEffect, useState, type ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MantineProvider } from "@mantine/core";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import HomePage from "@editor/pages/HomePage";
+import { SHOW_MOBILE_TOOLS_EVENT } from "@editor/constants/mobileViewEvents";
 
 const state = vi.hoisted(() => ({
   mobile: false,
@@ -189,6 +190,22 @@ it.each([false, true])(
     expect(state.unmounted).not.toHaveBeenCalled();
   },
 );
+
+it("brings the tool panel into view on a phone when a viewer asks", async () => {
+  state.mobile = true;
+  state.workbench = "viewer";
+  Element.prototype.scrollTo = vi.fn();
+  const user = userEvent.setup();
+  render(<Page />);
+  const [tools, workbench] = screen.getAllByRole("tab");
+  await user.click(workbench);
+  expect(workbench).toHaveAttribute("aria-selected", "true");
+
+  act(() => {
+    window.dispatchEvent(new Event(SHOW_MOBILE_TOOLS_EVENT));
+  });
+  expect(tools).toHaveAttribute("aria-selected", "true");
+});
 
 it.each([
   [true, false, true],

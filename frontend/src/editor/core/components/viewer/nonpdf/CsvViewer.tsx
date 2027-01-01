@@ -8,6 +8,7 @@ import {
   detectDelimiter,
   parseCsv,
   toNumber,
+  usesDecimalComma,
 } from "@editor/components/viewer/nonpdf/csv";
 import {
   DataGrid,
@@ -62,6 +63,14 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
     [rows],
   );
 
+  const decimalCommas = useMemo(
+    () =>
+      Array.from({ length: columnCount }, (_, column) =>
+        usesDecimalComma(rows.map((row) => row[column] ?? "")),
+      ),
+    [rows, columnCount],
+  );
+
   const source = useMemo<GridSource>(() => {
     const first = hasHeader ? 1 : 0;
     const order = Array.from(
@@ -74,6 +83,7 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
           rows[a][sort.column] ?? "",
           rows[b][sort.column] ?? "",
           sort.ascending,
+          decimalCommas[sort.column],
         ),
       );
     }
@@ -83,16 +93,17 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
       rowCount: order.length,
       columnCount,
       textAt,
-      isNumeric: (row, column) => toNumber(textAt(row, column)) !== null,
-      // The row's place in the file, so it still identifies it once sorted.
-      rowLabel: (row) => String((order[row] ?? 0) + 1),
+      isNumeric: (row, column) =>
+        toNumber(textAt(row, column), decimalCommas[column]) !== null,
+      // The record's place in the file, so it still identifies it once sorted.
+      rowLabel: (row) => String((order[row] ?? 0) + 1 - first),
       columnLabel: (column) =>
         (hasHeader && rows[0][column]) ||
         t("viewer.nonPdf.columnDefault", "Column {{index}}", {
           index: column + 1,
         }),
     };
-  }, [rows, columnCount, hasHeader, sort, t]);
+  }, [rows, columnCount, decimalCommas, hasHeader, sort, t]);
 
   const info = useGridStats(source.rowCount, columnCount, fileSize);
 
@@ -123,7 +134,13 @@ function CsvTable({ rows, fileSize }: { rows: string[][]; fileSize: number }) {
             name={sort.ascending ? "arrow-up" : "arrow-down"}
             size="0.75rem"
           />
-        ) : null
+        ) : (
+          <Icon
+            name="arrow-up-down"
+            size="0.75rem"
+            className="nonpdf-grid__sort-hint"
+          />
+        )
       }
     />
   );

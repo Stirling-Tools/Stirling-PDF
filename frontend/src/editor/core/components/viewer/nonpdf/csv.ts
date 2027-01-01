@@ -67,21 +67,48 @@ export function detectDelimiter(text: string): string {
   return best;
 }
 
+const POINT_NUMBER =
+  /^-?(\d+|[1-9]\d{0,2}(,\d{3})+)(\.\d+)?([eE][+-]?\d+)?%?$/;
+const COMMA_NUMBER =
+  /^-?(\d+|[1-9]\d{0,2}(\.\d{3})+)(,\d+)?([eE][+-]?\d+)?%?$/;
+
+/**
+ * Whether a column writes decimals with a comma. Decided per column, as values
+ * such as "1,000" read either way; a column of only those counts as thousands.
+ */
+export function usesDecimalComma(values: readonly string[]): boolean {
+  let balance = 0;
+  for (const value of values) {
+    const trimmed = value.trim();
+    balance +=
+      Number(COMMA_NUMBER.test(trimmed)) - Number(POINT_NUMBER.test(trimmed));
+  }
+  return balance > 0;
+}
+
 /** Null for text that is not a plain or thousands-separated number. */
-export function toNumber(value: string): number | null {
+export function toNumber(value: string, decimalComma = false): number | null {
   const trimmed = value.trim();
-  if (!/^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?([eE][+-]?\d+)?%?$/.test(trimmed))
-    return null;
-  return Number(trimmed.replace(/[,%]/g, ""));
+  if (!(decimalComma ? COMMA_NUMBER : POINT_NUMBER).test(trimmed)) return null;
+  return Number(
+    decimalComma
+      ? trimmed.replace(/[.%]/g, "").replace(",", ".")
+      : trimmed.replace(/[,%]/g, ""),
+  );
 }
 
 /** Numbers before text, blanks last whichever way the column is sorted. */
-export function compareCells(a: string, b: string, ascending: boolean): number {
+export function compareCells(
+  a: string,
+  b: string,
+  ascending: boolean,
+  decimalComma = false,
+): number {
   const blankA = a.trim() === "";
   const blankB = b.trim() === "";
   if (blankA || blankB) return Number(blankA) - Number(blankB);
-  const numA = toNumber(a);
-  const numB = toNumber(b);
+  const numA = toNumber(a, decimalComma);
+  const numB = toNumber(b, decimalComma);
   let order: number;
   if (numA !== null && numB !== null) order = numA - numB;
   else if (numA !== null) order = -1;

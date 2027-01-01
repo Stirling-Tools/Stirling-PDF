@@ -15,6 +15,7 @@ import { useDocumentMeta } from "@editor/hooks/useDocumentMeta";
 import { getToolOgImage } from "@editor/data/ogImage";
 import urlSeoOverrides from "@editor/data/urlSeoOverrides.json";
 import { useBaseUrl } from "@editor/hooks/useBaseUrl";
+import { SHOW_MOBILE_TOOLS_EVENT } from "@editor/constants/mobileViewEvents";
 import { useIsMobile, useIsTouch } from "@editor/hooks/useIsMobile";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import { LogoIcon } from "@editor/components/shared/LogoIcon";
@@ -430,6 +431,13 @@ export default function HomePage() {
     },
     [dismissSwipeHint],
   );
+
+  useEffect(() => {
+    const showTools = () => setActiveMobileView("tools");
+    window.addEventListener(SHOW_MOBILE_TOOLS_EVENT, showTools);
+    return () =>
+      window.removeEventListener(SHOW_MOBILE_TOOLS_EVENT, showTools);
+  }, []);
 
   // Mobile's bottom bar sets no view of its own, so leaving the library is the path
   // moving; the reconciliation effect takes the view with it.

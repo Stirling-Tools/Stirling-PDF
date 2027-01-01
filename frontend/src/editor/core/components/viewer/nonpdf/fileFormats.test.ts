@@ -6,6 +6,7 @@ import {
   compareCells,
   detectDelimiter,
   parseCsv,
+  usesDecimalComma,
 } from "@editor/components/viewer/nonpdf/csv";
 import { indentJson } from "@editor/components/viewer/nonpdf/formatJson";
 import { indentXml } from "@editor/components/viewer/nonpdf/formatXml";
@@ -55,6 +56,15 @@ describe("CSV", () => {
     expect(detectDelimiter("name;price\nA;1,50\nB;2,75")).toBe(";");
     expect(detectDelimiter("a,b\n1,2")).toBe(",");
     expect(detectDelimiter("a\tb\n1\t2")).toBe("\t");
+  });
+
+  it("sorts a decimal-comma column as numbers", () => {
+    const values = ["1,5", "1,25", "1.234,50", "-5,25", "", "99,5"];
+    const comma = usesDecimalComma(values);
+    expect(
+      [...values].sort((a, b) => compareCells(a, b, true, comma)),
+    ).toEqual(["-5,25", "1,25", "1,5", "99,5", "1.234,50", ""]);
+    expect(usesDecimalComma(["1,000", "9", "1.5"])).toBe(false);
   });
 
   it("sorts numerically with blanks last both ways", () => {
