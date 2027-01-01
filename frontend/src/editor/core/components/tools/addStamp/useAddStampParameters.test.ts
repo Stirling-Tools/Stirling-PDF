@@ -5,7 +5,10 @@ import {
   isQrContentWithinLimit,
   validateAddStampParameters,
 } from "@editor/components/tools/addStamp/useAddStampParameters";
-import { addStampToApiParams } from "@editor/components/tools/addStamp/useAddStampOperation";
+import {
+  addStampToApiParams,
+  buildAddStampFormData,
+} from "@editor/components/tools/addStamp/useAddStampOperation";
 
 const qrParams = (stampText: string) => ({
   ...defaultParameters,
@@ -35,5 +38,64 @@ describe("QR stamp parameters", () => {
     const apiParams = addStampToApiParams(qrParams("https://example.com"));
     expect(apiParams.stampType).toBe("qr");
     expect(apiParams.stampText).toBe("https://example.com");
+  });
+});
+
+describe("Custom font stamp FormData", () => {
+  const pdfFile = new File(["pdf"], "sample.pdf", { type: "application/pdf" });
+  const fontFile = new File(["font"], "CustomFont.ttf", { type: "font/ttf" });
+
+  it("appends customFont when stampType is text and a font file is provided", () => {
+    const formData = buildAddStampFormData(
+      {
+        ...defaultParameters,
+        stampType: "text",
+        stampText: "Approved",
+        customFont: fontFile,
+      },
+      pdfFile,
+    );
+
+    expect(formData.get("fileInput")).toBe(pdfFile);
+    expect(formData.get("customFont")).toBe(fontFile);
+  });
+
+  it("omits customFont when no font file is selected", () => {
+    const formData = buildAddStampFormData(
+      {
+        ...defaultParameters,
+        stampType: "text",
+        stampText: "Approved",
+      },
+      pdfFile,
+    );
+
+    expect(formData.get("customFont")).toBeNull();
+  });
+
+  it("omits customFont when stampType is image or qr", () => {
+    const imageFile = new File(["img"], "logo.png", { type: "image/png" });
+    const imageFormData = buildAddStampFormData(
+      {
+        ...defaultParameters,
+        stampType: "image",
+        stampImage: imageFile,
+        customFont: fontFile,
+      },
+      pdfFile,
+    );
+    expect(imageFormData.get("stampImage")).toBe(imageFile);
+    expect(imageFormData.get("customFont")).toBeNull();
+
+    const qrFormData = buildAddStampFormData(
+      {
+        ...defaultParameters,
+        stampType: "qr",
+        stampText: "https://example.com",
+        customFont: fontFile,
+      },
+      pdfFile,
+    );
+    expect(qrFormData.get("customFont")).toBeNull();
   });
 });

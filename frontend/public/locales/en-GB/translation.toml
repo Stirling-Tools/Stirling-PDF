@@ -341,9 +341,12 @@ tags = "stamp,mark,seal,approved,rejected,confidential,stamp tool,rubber stamp,d
 
 [AddStampRequest]
 alphabet = "Alphabet"
+alphabetDisabledByCustomFont = "Overridden by custom font"
+chooseCustomFont = "Choose Font File"
 clickToExpand = "Click to expand"
 customColor = "Custom Text Colour"
 customDateDesc = "Custom format"
+customFont = "Custom Font (.ttf, .otf)"
 customPosition = "Drag the stamp to the desired location in the preview window."
 dateDesc = "Current date"
 datetimeDesc = "Date and time combined"

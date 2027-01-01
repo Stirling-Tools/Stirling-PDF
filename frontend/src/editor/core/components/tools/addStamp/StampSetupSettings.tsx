@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
   Stack,
+  Group,
   Textarea,
   TextInput,
   Select,
@@ -185,6 +186,7 @@ const StampSetupSettings = ({
 }: StampSetupSettingsProps) => {
   const { t } = useTranslation();
   const stampTextCaret = useRef<{ start: number; end: number } | null>(null);
+  const customFontInputRef = useRef<HTMLInputElement | null>(null);
   const stampImageWithUrl = useFileWithUrl(
     parameters.stampType === "image" ? (parameters.stampImage ?? null) : null,
   );
@@ -319,6 +321,14 @@ const StampSetupSettings = ({
 
           <Select
             label={t("AddStampRequest.alphabet", "Alphabet")}
+            description={
+              parameters.customFont
+                ? t(
+                    "AddStampRequest.alphabetDisabledByCustomFont",
+                    "Overridden by custom font",
+                  )
+                : undefined
+            }
             value={parameters.alphabet}
             onChange={(v) => {
               const nextAlphabet =
@@ -331,12 +341,62 @@ const StampSetupSettings = ({
               value: option.value,
               label: t(option.labelKey, option.label),
             }))}
-            disabled={disabled}
+            disabled={disabled || Boolean(parameters.customFont)}
             comboboxProps={{
               withinPortal: true,
               zIndex: Z_INDEX_AUTOMATE_DROPDOWN,
             }}
           />
+
+          <Stack gap="xs">
+            <Text size="sm" fw={500}>
+              {t("AddStampRequest.customFont", "Custom Font (.ttf, .otf)")}
+            </Text>
+            <input
+              ref={customFontInputRef}
+              type="file"
+              accept=".ttf,.otf"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onParameterChange("customFont", file);
+              }}
+              disabled={disabled}
+              style={{ display: "none" }}
+              id="stamp-custom-font-input"
+            />
+            <Button
+              variant="secondary"
+              as="label"
+              htmlFor="stamp-custom-font-input"
+              disabled={disabled}
+            >
+              {t("AddStampRequest.chooseCustomFont", "Choose Font File")}
+            </Button>
+            {parameters.customFont && (
+              <Group
+                justify="space-between"
+                gap="xs"
+                className={privateContentClassName}
+              >
+                <Text size="xs" c="dimmed" truncate>
+                  {parameters.customFont.name}
+                </Text>
+                <Button
+                  variant="subtle"
+                  size="xs"
+                  disabled={disabled}
+                  onClick={() => {
+                    if (customFontInputRef.current) {
+                      customFontInputRef.current.value = "";
+                    }
+                    onParameterChange("customFont", undefined);
+                  }}
+                >
+                  {t("clear", "Clear")}
+                </Button>
+              </Group>
+            )}
+          </Stack>
         </>
       )}
 

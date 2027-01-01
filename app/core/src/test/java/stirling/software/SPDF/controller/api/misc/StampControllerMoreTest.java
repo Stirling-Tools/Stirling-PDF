@@ -3,19 +3,24 @@ package stirling.software.SPDF.controller.api.misc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.imageio.ImageIO;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -27,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -578,6 +584,139 @@ class StampControllerMoreTest {
             req.setFileInput(pdfFile(1));
             req.setStampImage(pngImage("stamp.png"));
             assertValidPdf(stampController.addStamp(req), 1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Custom font upload")
+    class CustomFont {
+
+        private MockMultipartFile bundledFont(String originalFilename) throws IOException {
+            ClassPathResource fontResource = new ClassPathResource("static/fonts/DejaVuSans.ttf");
+            byte[] fontBytes;
+            try (InputStream is = fontResource.getInputStream()) {
+                fontBytes = is.readAllBytes();
+            }
+            return new MockMultipartFile("customFont", originalFilename, "font/ttf", fontBytes);
+        }
+
+        private List<String> embeddedFontNames(PDDocument document) throws IOException {
+            List<String> names = new ArrayList<>();
+            PDPage page = document.getPage(0);
+            for (COSName fontKey : page.getResources().getFontNames()) {
+                PDFont font = page.getResources().getFont(fontKey);
+                if (font != null && font.getName() != null) {
+                    names.add(font.getName());
+                }
+            }
+            return names;
+        }
+
+        @Test
+        @DisplayName("stamps text using an uploaded .ttf custom font and embeds it")
+        void stampsTextWithCustomTtfFont() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setStampText("Custom Font Stamp");
+            req.setCustomFont(bundledFont("DejaVuSans.ttf"));
+
+            ResponseEntity<Resource> response = stampController.addStamp(req);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody()).isNotNull();
+
+            try (InputStream is = response.getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                String extracted = new PDFTextStripper().getText(result);
+                assertThat(extracted).contains("Custom Font Stamp");
+                assertThat(embeddedFontNames(result))
+                        .anyMatch(name -> name.contains("DejaVuSans"))
+                        .noneMatch(name -> name.contains("NotoSans"));
+            }
+        }
+
+        @Test
+        @DisplayName("accepts uppercase .TTF font extension")
+        void acceptsUppercaseFontExtension() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setStampText("Uppercase Ext");
+            req.setCustomFont(bundledFont("CUSTOM.TTF"));
+
+            assertValidPdf(stampController.addStamp(req), 1);
+        }
+
+        @Test
+        @DisplayName("empty customFont falls back to alphabet font")
+        void emptyCustomFontFallsBackToAlphabet() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setStampText("Fallback Text");
+            req.setCustomFont(new MockMultipartFile("customFont", "", "font/ttf", new byte[0]));
+
+            ResponseEntity<Resource> response = stampController.addStamp(req);
+            try (InputStream is = response.getBody().getInputStream();
+                    PDDocument result = Loader.loadPDF(is.readAllBytes())) {
+                assertThat(new PDFTextStripper().getText(result)).contains("Fallback Text");
+                assertThat(embeddedFontNames(result)).anyMatch(name -> name.contains("NotoSans"));
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"font.txt", "malware.exe", "font.woff2", "noextension"})
+        @DisplayName("rejects unsupported font file extensions")
+        void rejectsInvalidExtension(String filename) throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setCustomFont(
+                    new MockMultipartFile(
+                            "customFont",
+                            filename,
+                            MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                            new byte[] {1, 2, 3}));
+
+            assertThatThrownBy(() -> stampController.addStamp(req))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"../evil.ttf", "/etc/evil.ttf", "dir\\evil.ttf", "   "})
+        @DisplayName("rejects unsafe custom font filenames")
+        void rejectsUnsafeFilename(String filename) throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setCustomFont(
+                    new MockMultipartFile(
+                            "customFont", filename, "font/ttf", new byte[] {1, 2, 3}));
+
+            assertThatThrownBy(() -> stampController.addStamp(req))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("rejects custom font files larger than the 20 MB limit")
+        void rejectsOversizedFont() throws Exception {
+            MultipartFile hugeFont = mock(MultipartFile.class);
+            when(hugeFont.isEmpty()).thenReturn(false);
+            when(hugeFont.getOriginalFilename()).thenReturn("huge.ttf");
+            when(hugeFont.getSize()).thenReturn(21L * 1024 * 1024);
+
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setCustomFont(hugeFont);
+
+            assertThatThrownBy(() -> stampController.addStamp(req))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("maximum allowed size");
+        }
+
+        @Test
+        @DisplayName("rejects corrupted font bytes cleanly")
+        void rejectsCorruptedFontBytes() throws Exception {
+            AddStampRequest req = baseRequest(pdfFile(1));
+            req.setCustomFont(
+                    new MockMultipartFile(
+                            "customFont",
+                            "corrupted.ttf",
+                            "font/ttf",
+                            "not-a-valid-ttf-font".getBytes()));
+
+            assertThatThrownBy(() -> stampController.addStamp(req))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Failed to load custom font");
         }
     }
 }
