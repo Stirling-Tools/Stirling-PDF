@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -91,8 +93,8 @@ class GeneralUtilsPageSelectionTest {
                     assertDoesNotThrow(() -> GeneralUtils.requireValidPageSelection("1-", 100_000));
                     List<Integer> pages = GeneralUtils.parsePageList("1-", 100_000, true);
                     assertEquals(100_000, pages.size());
-                    assertEquals(1, pages.get(0));
-                    assertEquals(100_000, pages.get(99_999));
+                    assertEquals(1, pages.getFirst());
+                    assertEquals(100_000, pages.getLast());
                 });
     }
 
@@ -123,8 +125,8 @@ class GeneralUtilsPageSelectionTest {
                         Duration.ofSeconds(2),
                         () -> GeneralUtils.parsePageList(selection, 10000, true));
         assertEquals(10000, pages.size());
-        assertEquals(1, pages.get(0));
-        assertEquals(10000, pages.get(9999));
+        assertEquals(1, pages.getFirst());
+        assertEquals(10000, pages.getLast());
     }
 
     @Test
@@ -157,9 +159,9 @@ class GeneralUtilsPageSelectionTest {
     @Test
     void boundsWorkAcrossManyDistinctNFunctions() {
         String selection =
-                java.util.stream.IntStream.range(0, 100)
+                IntStream.range(0, 100)
                         .mapToObj(i -> "n+" + (20000 + i))
-                        .collect(java.util.stream.Collectors.joining(","));
+                        .collect(Collectors.joining(","));
         assertTimeoutPreemptively(
                 Duration.ofSeconds(2),
                 () -> {
@@ -180,9 +182,7 @@ class GeneralUtilsPageSelectionTest {
     @Test
     void boundsOverlappingRangeExpansion() {
         String selection =
-                java.util.stream.IntStream.range(1, 21)
-                        .mapToObj(i -> i + "-10000")
-                        .collect(java.util.stream.Collectors.joining(","));
+                IntStream.range(1, 21).mapToObj(i -> i + "-10000").collect(Collectors.joining(","));
         assertTimeoutPreemptively(
                 Duration.ofSeconds(2),
                 () -> {
@@ -198,9 +198,9 @@ class GeneralUtilsPageSelectionTest {
     @Test
     void boundsRetainedPagesForManyDistinctExpressions() {
         String selection =
-                java.util.stream.IntStream.rangeClosed(1, 1000)
+                IntStream.rangeClosed(1, 1000)
                         .mapToObj(i -> "n+" + i)
-                        .collect(java.util.stream.Collectors.joining(","));
+                        .collect(Collectors.joining(","));
         assertTimeoutPreemptively(
                 Duration.ofSeconds(2),
                 () -> {

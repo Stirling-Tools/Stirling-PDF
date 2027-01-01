@@ -70,11 +70,8 @@ public class VerifyPDFController {
 
             return ResponseEntity.ok(results);
 
-        } catch (ValidationException e) {
-            log.error("Validation exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createPdfCorruptedException("during PDF verification", e);
-        } catch (ModelParsingException e) {
-            log.error("Model parsing exception for file: {}", file.getOriginalFilename(), e);
+        } catch (ValidationException | ModelParsingException e) {
+            log.error("PDF verification failed for file: {}", file.getOriginalFilename(), e);
             throw ExceptionUtils.createPdfCorruptedException("during PDF verification", e);
         } catch (EncryptedPdfException e) {
             log.error("Encrypted PDF exception for file: {}", file.getOriginalFilename(), e);

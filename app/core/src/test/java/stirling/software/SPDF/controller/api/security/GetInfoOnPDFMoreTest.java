@@ -323,27 +323,26 @@ class GetInfoOnPDFMoreTest {
         @Test
         @DisplayName("cyclic /Next and /First outlines terminate without hanging")
         void cyclicOutlinesTerminate() throws Exception {
-            PDDocument doc = new PDDocument();
-            doc.addPage(new PDPage(PDRectangle.A4));
-            PDDocumentOutline outline = new PDDocumentOutline();
-            PDOutlineItem first = new PDOutlineItem();
-            first.setTitle("Chapter 1");
-            PDOutlineItem second = new PDOutlineItem();
-            second.setTitle("Chapter 2");
-            outline.addLast(first);
-            outline.addLast(second);
-            second.getCOSObject().setItem(COSName.NEXT, first.getCOSObject());
-            first.getCOSObject().setItem(COSName.FIRST, first.getCOSObject());
-            doc.getDocumentCatalog().setDocumentOutline(outline);
+            try (PDDocument doc = new PDDocument()) {
+                doc.addPage(new PDPage(PDRectangle.A4));
+                PDDocumentOutline outline = new PDDocumentOutline();
+                PDOutlineItem first = new PDOutlineItem();
+                first.setTitle("Chapter 1");
+                PDOutlineItem second = new PDOutlineItem();
+                second.setTitle("Chapter 2");
+                outline.addLast(first);
+                outline.addLast(second);
+                second.getCOSObject().setItem(COSName.NEXT, first.getCOSObject());
+                first.getCOSObject().setItem(COSName.FIRST, first.getCOSObject());
+                doc.getDocumentCatalog().setDocumentOutline(outline);
 
-            MockMultipartFile mf =
-                    new MockMultipartFile(
-                            "fileInput", "cyclic.pdf", "application/pdf", new byte[1]);
-            PDFFile request = new PDFFile();
-            request.setFileInput(mf);
-            when(pdfDocumentFactory.load(any(MultipartFile.class), eq(true))).thenReturn(doc);
+                MockMultipartFile mf =
+                        new MockMultipartFile(
+                                "fileInput", "cyclic.pdf", "application/pdf", new byte[1]);
+                PDFFile request = new PDFFile();
+                request.setFileInput(mf);
+                when(pdfDocumentFactory.load(any(MultipartFile.class), eq(true))).thenReturn(doc);
 
-            try {
                 ResponseEntity<byte[]> resp =
                         assertTimeoutPreemptively(
                                 Duration.ofSeconds(2), () -> getInfoOnPDF.getPdfInfo(request));
@@ -352,8 +351,6 @@ class GetInfoOnPDFMoreTest {
                 assertThat(bookmarks.size()).isEqualTo(2);
                 assertThat(bookmarks.get(0).path("Title").asText()).isEqualTo("Chapter 1");
                 assertThat(bookmarks.get(1).path("Title").asText()).isEqualTo("Chapter 2");
-            } finally {
-                doc.close();
             }
         }
     }

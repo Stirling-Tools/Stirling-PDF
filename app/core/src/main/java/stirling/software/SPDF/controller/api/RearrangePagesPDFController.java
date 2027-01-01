@@ -13,7 +13,6 @@ import java.util.Locale;
 import java.util.Set;
 
 import org.apache.pdfbox.cos.COSArray;
-import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -359,7 +358,7 @@ public class RearrangePagesPDFController {
 
     /**
      * Removing a page mutates /Count up the /Parent chain. A cyclic /Parent, /P or /Kids graph
-     * makes PDFBox's COSUpdateState loop forever, so reject such trees before any removal.
+     * makes PDFBox's page-tree traversal loop forever, so reject such trees before any removal.
      */
     private static void requireValidPageTree(PDDocument document) throws IOException {
         PDPageTree pageTree = document.getPages();
@@ -370,8 +369,8 @@ public class RearrangePagesPDFController {
         if (root == null) {
             return;
         }
-        Set<COSDictionary> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-        Set<COSDictionary> verifiedParents = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<COSDictionary> visited = newIdentitySet();
+        Set<COSDictionary> verifiedParents = newIdentitySet();
         Deque<COSDictionary> pending = new ArrayDeque<>();
         pending.push(root);
         while (!pending.isEmpty()) {
@@ -380,12 +379,9 @@ public class RearrangePagesPDFController {
                 throw pageTreeCycle();
             }
             verifyParentChain(node, verifiedParents);
-            COSBase kids = node.getDictionaryObject(COSName.KIDS);
-            if (kids instanceof COSArray kidsArray) {
-                int count = kidsArray.size();
-                for (int i = 0; i < count; i++) {
-                    COSBase kid = kidsArray.getObject(i);
-                    if (kid instanceof COSDictionary kidDictionary) {
+            if (node.getDictionaryObject(COSName.KIDS) instanceof COSArray kidsArray) {
+                for (int i = 0; i < kidsArray.size(); i++) {
+                    if (kidsArray.getObject(i) instanceof COSDictionary kidDictionary) {
                         pending.push(kidDictionary);
                     }
                 }
@@ -395,16 +391,31 @@ public class RearrangePagesPDFController {
 
     private static void verifyParentChain(COSDictionary node, Set<COSDictionary> verifiedParents)
             throws IOException {
-        Set<COSDictionary> path = Collections.newSetFromMap(new IdentityHashMap<>());
-        COSDictionary current = node;
+        COSDictionary parent = parentOf(node);
+        if (parent == null || verifiedParents.contains(parent)) {
+            verifiedParents.add(node);
+            return;
+        }
+        Set<COSDictionary> path = newIdentitySet();
+        path.add(node);
+        COSDictionary current = parent;
         while (current != null && !verifiedParents.contains(current)) {
             if (!path.add(current)) {
                 throw pageTreeCycle();
             }
-            COSBase parent = current.getDictionaryObject(COSName.PARENT, COSName.P);
-            current = parent instanceof COSDictionary parentDictionary ? parentDictionary : null;
+            current = parentOf(current);
         }
         verifiedParents.addAll(path);
+    }
+
+    private static COSDictionary parentOf(COSDictionary node) {
+        return node.getDictionaryObject(COSName.PARENT, COSName.P) instanceof COSDictionary parent
+                ? parent
+                : null;
+    }
+
+    private static Set<COSDictionary> newIdentitySet() {
+        return Collections.newSetFromMap(new IdentityHashMap<>());
     }
 
     private static IOException pageTreeCycle() {

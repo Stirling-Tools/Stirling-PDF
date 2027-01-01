@@ -63,13 +63,16 @@ public class GeneralUtils {
     // Valid size units used for convertSizeToBytes validation and parsing
     private final Set<String> VALID_SIZE_UNITS = Set.of("B", "KB", "MB", "GB", "TB");
 
-    private final Pattern N_FUNCTION_OPEN_PAREN = Pattern.compile("([0-9n)])\\(");
-    private final Pattern N_FUNCTION_CLOSE_PAREN = Pattern.compile("\\)([0-9n])");
+    private static final Pattern N_FUNCTION_OPEN_PAREN = Pattern.compile("([0-9n)])\\(");
+    private static final Pattern N_FUNCTION_CLOSE_PAREN = Pattern.compile("\\)([0-9n])");
+    private static final Pattern SINGLE_PAGE_PATTERN = Pattern.compile("\\d+");
+    private static final Pattern PAGE_RANGE_PATTERN = Pattern.compile("\\d+\\s*-\\s*\\d*");
 
     private static final int MAX_N_FUNCTION_LENGTH = 32;
     private static final int MAX_N_FUNCTION_OCCURRENCES = 8;
     private static final int MAX_N_FUNCTION_PAGES = 10_000;
     private static final int MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT = 8;
+    private static final int NO_PAGE = -1;
 
     /*
      * Converts a MultipartFile to a regular File with improved performance and security.
@@ -660,11 +663,16 @@ public class GeneralUtils {
     public List<Integer> parsePageList(String[] pages, int totalPages, boolean oneBased) {
         // Use LinkedHashSet to prevent duplicates from inflating size and triggering maxSize guard
         Set<Integer> result = new LinkedHashSet<>();
-        Set<String> seenParts = new HashSet<>();
-        SelectionBudget expansionBudget = selectionBudget(totalPages);
-        DoubleEvaluator evaluator = new DoubleEvaluator();
-        boolean addedAll = false;
         int offset = oneBased ? 1 : 0;
+        PageListContext context =
+                new PageListContext(
+                        totalPages,
+                        offset,
+                        result,
+                        new HashSet<>(),
+                        selectionBudget(totalPages),
+                        new DoubleEvaluator());
+        boolean addedAll = false;
         int maxSize = Math.max(1000, totalPages * 3);
         for (String page : pages) {
             String trimmedPage = page == null ? "" : page.trim();
@@ -676,27 +684,11 @@ public class GeneralUtils {
                     }
                 }
             } else if (trimmedPage.contains(",")) {
-                // Split the string into parts, could be single pages or ranges
-                String[] parts = trimmedPage.split(",");
-                for (String part : parts) {
-                    handlePart(
-                            part,
-                            totalPages,
-                            offset,
-                            result,
-                            seenParts,
-                            expansionBudget,
-                            evaluator);
+                for (String part : trimmedPage.split(",")) {
+                    handlePart(part, context);
                 }
             } else {
-                handlePart(
-                        trimmedPage,
-                        totalPages,
-                        offset,
-                        result,
-                        seenParts,
-                        expansionBudget,
-                        evaluator);
+                handlePart(trimmedPage, context);
             }
             if (result.size() > maxSize) {
                 throw new IllegalArgumentException(
@@ -720,37 +712,38 @@ public class GeneralUtils {
         }
 
         if (maxValue <= 0 || maxValue > MAX_N_FUNCTION_PAGES) {
-            throw new IllegalArgumentException("maxValue must be between 1 and 10000 for safety");
+            throw new IllegalArgumentException(
+                    "maxValue must be between 1 and " + MAX_N_FUNCTION_PAGES + " for safety");
         }
 
         DoubleEvaluator evaluator = new DoubleEvaluator();
         String template = parseNFunctionTemplate(expression, evaluator);
         List<Integer> results = new ArrayList<>();
         for (int n = 1; n <= maxValue; n++) {
-            Integer page = evaluateNPage(template, evaluator, n, maxValue, expression);
-            if (page != null) {
+            int page = evaluateNPage(template, evaluator, n, maxValue, expression);
+            if (page != NO_PAGE) {
                 results.add(page);
             }
         }
         return results;
     }
 
-    private Integer evaluateNPage(
+    private int evaluateNPage(
             String template, DoubleEvaluator evaluator, int n, int maxValue, String expression) {
         try {
             Double result = evaluator.evaluate(template.replace("n", String.valueOf(n)));
             if (result == null || !Double.isFinite(result)) {
-                return null;
+                return NO_PAGE;
             }
             int intResult = result.intValue();
-            return intResult > 0 && intResult <= maxValue ? intResult : null;
+            return intResult > 0 && intResult <= maxValue ? intResult : NO_PAGE;
         } catch (Exception e) {
             log.debug(
                     "Failed to evaluate expression '{}' for n={}: {}",
                     expression,
                     n,
                     e.getMessage());
-            return null;
+            return NO_PAGE;
         }
     }
 
@@ -774,6 +767,15 @@ public class GeneralUtils {
             throw new IllegalArgumentException("Invalid expression format: " + expression, e);
         }
         return template;
+    }
+
+    private Optional<String> tryParseNFunctionTemplate(String token, DoubleEvaluator evaluator) {
+        try {
+            return Optional.of(parseNFunctionTemplate(token, evaluator));
+        } catch (IllegalArgumentException e) {
+            log.debug("Not an n-function: '{}': {}", token, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private String prepareNFunction(String expression) {
@@ -887,14 +889,13 @@ public class GeneralUtils {
                     continue;
                 }
             }
-            PageToken kind = classifyPageToken(token, totalPages);
-            if (kind == PageToken.IN_RANGE) {
-                expansionBudget.reserve(rangeExpansionCost(token, totalPages));
-            }
-            switch (kind) {
-                case IN_RANGE -> matchesAPage = true;
-                case OUT_OF_RANGE -> outOfRange.add(token);
-                case MALFORMED -> malformed.add(token);
+            switch (classifyPageToken(token, totalPages)) {
+                case PageToken.InRange(int expansionCost) -> {
+                    expansionBudget.reserve(expansionCost);
+                    matchesAPage = true;
+                }
+                case PageToken.OutOfRange ignored -> outOfRange.add(token);
+                case PageToken.Malformed ignored -> malformed.add(token);
             }
         }
         List<String> invalid = hasToken ? malformed : List.of(selection);
@@ -939,13 +940,18 @@ public class GeneralUtils {
                 Math.max(MAX_N_FUNCTION_PAGES, pages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT));
     }
 
+    private record PageListContext(
+            int totalPages,
+            int offset,
+            Set<Integer> result,
+            Set<String> seenParts,
+            SelectionBudget expansionBudget,
+            DoubleEvaluator evaluator) {}
+
     private NFunctionCheck checkNFunction(
             String token, int totalPages, SelectionBudget budget, DoubleEvaluator evaluator) {
-        String template;
-        try {
-            template = parseNFunctionTemplate(token, evaluator);
-        } catch (IllegalArgumentException e) {
-            log.debug("Not an n-function: '{}': {}", token, e.getMessage());
+        Optional<String> parsed = tryParseNFunctionTemplate(token, evaluator);
+        if (parsed.isEmpty()) {
             return NFunctionCheck.INVALID;
         }
         if (totalPages <= 0) {
@@ -953,110 +959,98 @@ public class GeneralUtils {
             return NFunctionCheck.NO_MATCH;
         }
         if (totalPages > MAX_N_FUNCTION_PAGES) {
-            throw new IllegalArgumentException("maxValue must be between 1 and 10000 for safety");
+            throw new IllegalArgumentException(
+                    "maxValue must be between 1 and " + MAX_N_FUNCTION_PAGES + " for safety");
         }
         // Charge the full evaluation cost up front so validation and parsePageList enforce the
         // exact same complexity limit even when checkNFunction short-circuits on an early match.
         budget.reserve(totalPages);
+        String template = parsed.get();
         for (int n = 1; n <= totalPages; n++) {
-            if (evaluateNPage(template, evaluator, n, totalPages, token) != null) {
+            if (evaluateNPage(template, evaluator, n, totalPages, token) != NO_PAGE) {
                 return NFunctionCheck.MATCH;
             }
         }
         return NFunctionCheck.NO_MATCH;
     }
 
-    private enum PageToken {
-        IN_RANGE,
-        OUT_OF_RANGE,
-        MALFORMED
+    private sealed interface PageToken {
+        record InRange(int expansionCost) implements PageToken {}
+
+        enum OutOfRange implements PageToken {
+            INSTANCE
+        }
+
+        enum Malformed implements PageToken {
+            INSTANCE
+        }
     }
 
     private static PageToken classifyPageToken(String token, int totalPages) {
         try {
-            if (token.matches("\\d+")) {
+            if (SINGLE_PAGE_PATTERN.matcher(token).matches()) {
                 int page = Integer.parseInt(token);
                 return page >= 1 && page <= totalPages
-                        ? PageToken.IN_RANGE
-                        : PageToken.OUT_OF_RANGE;
+                        ? new PageToken.InRange(0)
+                        : PageToken.OutOfRange.INSTANCE;
             }
-            if (token.matches("\\d+\\s*-\\s*\\d*")) {
+            if (PAGE_RANGE_PATTERN.matcher(token).matches()) {
                 String[] range = token.split("-", -1);
-                int start = Math.max(1, Integer.parseInt(range[0].trim()));
+                int first = Math.max(1, Integer.parseInt(range[0].trim()));
                 int end =
                         range[1].isBlank()
-                                ? Math.max(start, totalPages)
+                                ? Math.max(first, totalPages)
                                 : Integer.parseInt(range[1].trim());
-                if (end < start) {
-                    return PageToken.MALFORMED;
+                if (end < first) {
+                    return PageToken.Malformed.INSTANCE;
                 }
-                return start <= totalPages ? PageToken.IN_RANGE : PageToken.OUT_OF_RANGE;
+                if (first > totalPages) {
+                    return PageToken.OutOfRange.INSTANCE;
+                }
+                int last = Math.min(end, totalPages);
+                return new PageToken.InRange(last - first + 1);
             }
         } catch (NumberFormatException e) {
-            return PageToken.MALFORMED;
+            return PageToken.Malformed.INSTANCE;
         }
-        return PageToken.MALFORMED;
+        return PageToken.Malformed.INSTANCE;
     }
 
-    private static int rangeExpansionCost(String token, int totalPages) {
-        if (!token.matches("\\d+\\s*-\\s*\\d*")) {
-            return 0;
-        }
-        try {
-            String[] range = token.split("-", -1);
-            int first = Math.max(1, Integer.parseInt(range[0].trim()));
-            int end =
-                    range[1].isBlank()
-                            ? Math.max(first, totalPages)
-                            : Integer.parseInt(range[1].trim());
-            int last = Math.min(end, totalPages);
-            return first <= last ? last - first + 1 : 0;
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    private void handlePart(
-            String part,
-            int totalPages,
-            int offset,
-            Set<Integer> result,
-            Set<String> seenParts,
-            SelectionBudget expansionBudget,
-            DoubleEvaluator evaluator) {
+    private void handlePart(String part, PageListContext context) {
         String trimmedPart = part == null ? "" : part.trim();
-        if (trimmedPart.isEmpty() || !seenParts.add(trimmedPart)) {
+        if (trimmedPart.isEmpty() || !context.seenParts().add(trimmedPart)) {
             return;
         }
+        int totalPages = context.totalPages();
+        int offset = context.offset();
 
         // First check for n-syntax because it should not be processed as a range. A token that
         // only contains an "n" ("no", "and") or is not a well-formed expression ("n+") must not
         // reach evaluateNFunc, which throws and would fail the whole list; it falls through and
         // is dropped like any other bad token.
         if (trimmedPart.contains("n")) {
-            String template = null;
-            try {
-                template = parseNFunctionTemplate(trimmedPart, evaluator);
-            } catch (IllegalArgumentException e) {
-                log.debug("Not an n-function: '{}': {}", trimmedPart, e.getMessage());
-            }
-            if (template != null) {
+            Optional<String> parsed = tryParseNFunctionTemplate(trimmedPart, context.evaluator());
+            if (parsed.isPresent()) {
                 if (totalPages <= 0 || totalPages > MAX_N_FUNCTION_PAGES) {
                     throw new IllegalArgumentException(
-                            "maxValue must be between 1 and 10000 for safety");
+                            "maxValue must be between 1 and "
+                                    + MAX_N_FUNCTION_PAGES
+                                    + " for safety");
                 }
-                expansionBudget.reserve(totalPages);
+                context.expansionBudget().reserve(totalPages);
+                String template = parsed.get();
                 for (int n = 1; n <= totalPages; n++) {
-                    Integer value = evaluateNPage(template, evaluator, n, totalPages, trimmedPart);
-                    if (value != null) {
-                        result.add(value - 1 + offset);
+                    int value =
+                            evaluateNPage(
+                                    template, context.evaluator(), n, totalPages, trimmedPart);
+                    if (value != NO_PAGE) {
+                        context.result().add(value - 1 + offset);
                     }
                 }
                 return;
             }
         }
         if (trimmedPart.contains("-")) {
-            // Process ranges only if it's not n-syntax
             // Limit -1 keeps empty parts, so a bare "-" is an invalid range, not an empty array.
             String[] rangeParts = trimmedPart.split("-", -1);
             if (rangeParts.length == 2) {
@@ -1070,9 +1064,9 @@ public class GeneralUtils {
                     int last = Math.min(end, totalPages);
                     if (first <= last) {
                         int count = last - first + 1;
-                        expansionBudget.reserve(count);
+                        context.expansionBudget().reserve(count);
                         for (int i = 0; i < count; i++) {
-                            result.add(first + i - 1 + offset);
+                            context.result().add(first + i - 1 + offset);
                         }
                     }
                 } catch (NumberFormatException e) {
@@ -1080,11 +1074,10 @@ public class GeneralUtils {
                 }
             }
         } else {
-            // This is a single page number
             try {
                 int pageNum = Integer.parseInt(trimmedPart);
                 if (pageNum >= 1 && pageNum <= totalPages) {
-                    result.add(pageNum - 1 + offset);
+                    context.result().add(pageNum - 1 + offset);
                 }
             } catch (NumberFormatException e) {
                 log.debug("Invalid page number: {}", trimmedPart);

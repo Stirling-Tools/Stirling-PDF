@@ -5,7 +5,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -22,6 +23,7 @@ import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
 import org.springframework.stereotype.Component;
+import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
@@ -42,6 +44,22 @@ import stirling.software.common.service.SsrfProtectionService;
 @Slf4j
 public class SvgSanitizer {
 
+    private static final String SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+    private static final ErrorHandler STRICT_ERROR_HANDLER =
+            new ErrorHandler() {
+                @Override
+                public void warning(SAXParseException e) {}
+
+                @Override
+                public void error(SAXParseException e) throws SAXException {
+                    throw e;
+                }
+
+                @Override
+                public void fatalError(SAXParseException e) throws SAXException {
+                    throw e;
+                }
+            };
     private static final Set<String> DANGEROUS_ELEMENTS =
             Set.of("script", "foreignobject", "iframe", "object", "embed", "handler", "listener");
     private static final Set<String> URL_ATTRIBUTES = Set.of("href", "xlink:href", "src", "data");
@@ -70,13 +88,7 @@ public class SvgSanitizer {
             if (root == null) {
                 throw new IOException("SVG document has no root element");
             }
-            String rootName =
-                    root.getLocalName() != null ? root.getLocalName() : root.getNodeName();
-            String rootNamespace = root.getNamespaceURI();
-            if (!"svg".equals(rootName)
-                    || (rootNamespace != null
-                            && !rootNamespace.isEmpty()
-                            && !"http://www.w3.org/2000/svg".equals(rootNamespace))) {
+            if (!isSvgRoot(root)) {
                 throw new IOException("SVG document root must be <svg>");
             }
 
@@ -108,22 +120,21 @@ public class SvgSanitizer {
         factory.setNamespaceAware(true);
 
         DocumentBuilder builder = factory.newDocumentBuilder();
-        builder.setErrorHandler(
-                new ErrorHandler() {
-                    @Override
-                    public void warning(SAXParseException e) {}
-
-                    @Override
-                    public void error(SAXParseException e) throws SAXException {
-                        throw e;
-                    }
-
-                    @Override
-                    public void fatalError(SAXParseException e) throws SAXException {
-                        throw e;
-                    }
-                });
+        builder.setErrorHandler(STRICT_ERROR_HANDLER);
         return builder.parse(new ByteArrayInputStream(svgBytes));
+    }
+
+    private static boolean isSvgRoot(Element root) {
+        if (!"svg".equals(localNameOf(root))) {
+            return false;
+        }
+        String namespace = root.getNamespaceURI();
+        return namespace == null || namespace.isEmpty() || SVG_NAMESPACE.equals(namespace);
+    }
+
+    private static String localNameOf(Node node) {
+        String localName = node.getLocalName();
+        return localName != null ? localName : node.getNodeName();
     }
 
     private void sanitizeNode(Node node) {
@@ -132,16 +143,12 @@ public class SvgSanitizer {
         }
 
         NodeList children = node.getChildNodes();
-        Set<Node> nodesToRemove = new HashSet<>();
+        List<Node> nodesToRemove = new ArrayList<>();
 
         for (int i = 0; i < children.getLength(); i++) {
             Node child = children.item(i);
             if (child.getNodeType() == Node.ELEMENT_NODE) {
-                String localName = child.getLocalName();
-                if (localName == null) {
-                    localName = child.getNodeName();
-                }
-
+                String localName = localNameOf(child);
                 if (isDangerousElement(localName)) {
                     log.warn("Removing dangerous SVG element: {}", localName);
                     nodesToRemove.add(child);
@@ -155,26 +162,26 @@ public class SvgSanitizer {
             node.removeChild(toRemove);
         }
 
-        if (node.getNodeType() == Node.ELEMENT_NODE) {
-            sanitizeAttributes((Element) node);
+        if (node instanceof Element element) {
+            sanitizeAttributes(element);
         }
     }
 
     private void sanitizeAttributes(Element element) {
         NamedNodeMap attributes = element.getAttributes();
-        Set<String> attributesToRemove = new HashSet<>();
+        List<Attr> attributesToRemove = new ArrayList<>();
 
         for (int i = 0; i < attributes.getLength(); i++) {
-            Node attr = attributes.item(i);
+            if (!(attributes.item(i) instanceof Attr attr)) {
+                continue;
+            }
             String attrName = attr.getNodeName().toLowerCase(Locale.ROOT);
-            String localAttrName =
-                    (attr.getLocalName() != null ? attr.getLocalName() : attr.getNodeName())
-                            .toLowerCase(Locale.ROOT);
+            String localAttrName = localNameOf(attr).toLowerCase(Locale.ROOT);
             String attrValue = attr.getNodeValue();
 
             if (isEventHandler(attrName) || isEventHandler(localAttrName)) {
                 log.warn("Removing event handler attribute: {}", attrName);
-                attributesToRemove.add(attr.getNodeName());
+                attributesToRemove.add(attr);
                 continue;
             }
 
@@ -184,7 +191,7 @@ public class SvgSanitizer {
                             "Removing dangerous URL in attribute {}: {}",
                             attrName,
                             truncateForLog(attrValue));
-                    attributesToRemove.add(attr.getNodeName());
+                    attributesToRemove.add(attr);
                     continue;
                 }
 
@@ -193,13 +200,13 @@ public class SvgSanitizer {
                             "Removing SSRF-blocked URL in attribute {}: {}",
                             attrName,
                             truncateForLog(attrValue));
-                    attributesToRemove.add(attr.getNodeName());
+                    attributesToRemove.add(attr);
                 }
             }
         }
 
-        for (String attrName : attributesToRemove) {
-            element.removeAttribute(attrName);
+        for (Attr attr : attributesToRemove) {
+            element.removeAttributeNode(attr);
         }
     }
 

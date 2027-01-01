@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -66,24 +67,23 @@ class XmpUtilsTest {
     void wrapsControlledParserRuntimeExceptionsAsFormatErrorsPreservingCause() throws Exception {
         RuntimeException failure = new IllegalStateException("controlled parser failure");
         try (MockedConstruction<DomXmpParser> ignored =
-                mockConstruction(
-                        DomXmpParser.class,
-                        (parser, context) ->
-                                when(parser.parse(any(InputStream.class))).thenThrow(failure))) {
-            try (PDDocument document = new PDDocument()) {
-                PDMetadata metadata = new PDMetadata(document);
-                metadata.importXMPMetadata(
-                        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>"
-                                .getBytes(StandardCharsets.US_ASCII));
-                assertThatThrownBy(() -> XmpUtils.parse(metadata, false))
-                        .isInstanceOfSatisfying(
-                                XmpParsingException.class,
-                                e -> {
-                                    assertThat(e.getErrorType())
-                                            .isEqualTo(XmpParsingException.ErrorType.Format);
-                                    assertThat(e.getCause()).isSameAs(failure);
-                                });
-            }
+                        mockConstruction(
+                                DomXmpParser.class,
+                                (parser, context) ->
+                                        when(parser.parse(any(InputStream.class)))
+                                                .thenThrow(failure));
+                PDDocument document = new PDDocument()) {
+            PDMetadata metadata = new PDMetadata(document);
+            metadata.importXMPMetadata(
+                    "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"/>".getBytes(StandardCharsets.US_ASCII));
+            assertThatThrownBy(() -> XmpUtils.parse(metadata, false))
+                    .isInstanceOfSatisfying(
+                            XmpParsingException.class,
+                            e -> {
+                                assertThat(e.getErrorType())
+                                        .isEqualTo(XmpParsingException.ErrorType.Format);
+                                assertThat(e.getCause()).isSameAs(failure);
+                            });
         }
     }
 
@@ -103,7 +103,7 @@ class XmpUtilsTest {
             assertThat(in).as(name).isNotNull();
             return in.readAllBytes();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new UncheckedIOException(e);
         }
     }
 

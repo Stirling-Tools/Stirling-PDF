@@ -77,7 +77,7 @@ public class EditTableOfContentsController {
     }
 
     private List<Map<String, Object>> extractBookmarkItems(
-            PDDocument document, PDDocumentOutline outline) throws Exception {
+            PDDocument document, PDDocumentOutline outline) {
         return processChildren(
                 document, outline, Collections.newSetFromMap(new IdentityHashMap<>()), 0);
     }
@@ -87,46 +87,42 @@ public class EditTableOfContentsController {
      * emitted once and nesting is capped.
      */
     private List<Map<String, Object>> processChildren(
-            PDDocument document, PDOutlineNode parent, Set<COSDictionary> visited, int depth)
-            throws Exception {
+            PDDocument document, PDOutlineNode parent, Set<COSDictionary> visited, int depth) {
         List<Map<String, Object>> children = new ArrayList<>();
         if (depth > MAX_OUTLINE_DEPTH) {
             return children;
         }
         for (PDOutlineItem item : parent.children()) {
-            // PDOutlineNode.children() walks /Next without cycle detection, and every node
-            // reachable
-            // through /Next from an already-visited item is already handled by that item's own
-            // loop.
+            // PDOutlineNode.children() walks /Next without cycle detection; break on a repeat so
+            // cyclic /Next links terminate instead of spinning forever.
             if (!visited.add(item.getCOSObject())) {
                 break;
             }
             Map<String, Object> bookmark = new HashMap<>();
             String title = item.getTitle();
             bookmark.put("title", title);
-
-            // 1-based for the UI
-            int pageNumber = 1;
-            try {
-                PDPage page = item.findDestinationPage(document);
-                if (page != null) {
-                    int pageIndex = document.getPages().indexOf(page);
-                    if (pageIndex >= 0) {
-                        pageNumber = pageIndex + 1;
-                    }
-                }
-            } catch (IOException | RuntimeException e) {
-                log.debug(
-                        "Skipping malformed destination for bookmark '{}': {}",
-                        title,
-                        e.getMessage());
-            }
-            bookmark.put("pageNumber", pageNumber);
-
+            bookmark.put("pageNumber", resolveBookmarkPageNumber(document, item, title));
             bookmark.put("children", processChildren(document, item, visited, depth + 1));
             children.add(bookmark);
         }
         return children;
+    }
+
+    private int resolveBookmarkPageNumber(PDDocument document, PDOutlineItem item, String title) {
+        // 1-based for the UI
+        try {
+            PDPage page = item.findDestinationPage(document);
+            if (page != null) {
+                int pageIndex = document.getPages().indexOf(page);
+                if (pageIndex >= 0) {
+                    return pageIndex + 1;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            log.debug(
+                    "Skipping malformed destination for bookmark '{}': {}", title, e.getMessage());
+        }
+        return 1;
     }
 
     @AutoJobPostMapping(

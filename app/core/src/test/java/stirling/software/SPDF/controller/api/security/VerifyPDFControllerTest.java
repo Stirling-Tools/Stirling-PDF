@@ -148,7 +148,7 @@ class VerifyPDFControllerTest {
 
         @Test
         @DisplayName("Should throw for null file")
-        void testVerifyPDF_NullFile() throws IOException {
+        void testVerifyPDF_NullFile() {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(null);
 
@@ -157,7 +157,7 @@ class VerifyPDFControllerTest {
 
         @Test
         @DisplayName("Should throw for empty file")
-        void testVerifyPDF_EmptyFile() throws IOException {
+        void testVerifyPDF_EmptyFile() {
             MockMultipartFile emptyFile =
                     new MockMultipartFile(
                             "fileInput", "empty.pdf", MediaType.APPLICATION_PDF_VALUE, new byte[0]);
