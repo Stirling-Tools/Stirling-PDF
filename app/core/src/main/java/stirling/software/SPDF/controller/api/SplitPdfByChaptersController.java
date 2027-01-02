@@ -1,11 +1,10 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -47,7 +46,6 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
-import stirling.software.jpdfium.PdfSplit;
 
 @GeneralApi
 @Slf4j
@@ -113,9 +111,7 @@ public class SplitPdfByChaptersController {
         }
 
         try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
             List<Bookmark> bookmarks = new ArrayList<>();
             int totalPages;
@@ -199,7 +195,9 @@ public class SplitPdfByChaptersController {
         String fileNumberFormatter = "%0" + (Integer.toString(bookmarks.size()).length()) + "d ";
         TempFile zipTempFile = new TempFile(tempFileManager, ".zip");
         try (ZipOutputStream zipOut =
-                new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                new ZipOutputStream(
+                        new BufferedOutputStream(
+                                Files.newOutputStream(zipTempFile.getPath()), 64 * 1024))) {
             if (hasForm) {
                 // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary. For form
                 // PDFs, do the per-chapter extract via PDFBox so form fields survive the split.
@@ -250,9 +248,7 @@ public class SplitPdfByChaptersController {
         int from = range[0];
         int to = range[1];
         try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-            try (PdfDocument splitDoc = PdfSplit.extractPageRange(sourceDocument, from, to)) {
-                splitDoc.save(splitTemp.getPath());
-            }
+            PageRangeExtractor.extractToFile(sourceDocument, from, to, splitTemp.getPath());
             Path finalPath = splitTemp.getPath();
             TempFile metaTemp = null;
             try {

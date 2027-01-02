@@ -1,11 +1,10 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -41,7 +40,6 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
-import stirling.software.jpdfium.PdfSplit;
 
 @GeneralApi
 @Slf4j
@@ -77,10 +75,13 @@ public class SplitPdfBySizeController {
         try {
             try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf");
                     ZipOutputStream zipOut =
-                            new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
-                try (InputStream in = file.getInputStream()) {
-                    Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
+                            new ZipOutputStream(
+                                    new BufferedOutputStream(
+                                            Files.newOutputStream(zipTempFile.getPath()),
+                                            64 * 1024))) {
+                // transferTo moves the container's spooled upload instead of copying it a second
+                // time into the temp dir.
+                file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
                 boolean hasForm;
                 try (PDDocument acroDoc = pdfDocumentFactory.load(sourceTempFile.getFile(), true)) {
@@ -192,9 +193,7 @@ public class SplitPdfBySizeController {
             throws IOException {
         int from = range[0];
         int to = range[range.length - 1];
-        try (PdfDocument split = PdfSplit.extractPageRange(sourceDoc, from, to)) {
-            split.save(outputPath);
-        }
+        PageRangeExtractor.extractToFile(sourceDoc, from, to, outputPath);
     }
 
     private void writeEntry(
@@ -256,9 +255,7 @@ public class SplitPdfBySizeController {
 
     private long saveRange(PdfDocument sourceDoc, int from, int to, File output)
             throws IOException {
-        try (PdfDocument split = PdfSplit.extractPageRange(sourceDoc, from, to)) {
-            split.save(output.toPath());
-        }
+        extractRangeToFile(sourceDoc, buildRange(from, to), output.toPath());
         return output.length();
     }
 

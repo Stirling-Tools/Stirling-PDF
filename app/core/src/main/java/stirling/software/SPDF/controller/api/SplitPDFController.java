@@ -1,11 +1,10 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -41,7 +40,6 @@ import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.jpdfium.PdfDocument;
-import stirling.software.jpdfium.PdfSplit;
 
 @GeneralApi
 @Slf4j
@@ -70,9 +68,9 @@ public class SplitPDFController {
         TempFile outputTempFile = new TempFile(tempFileManager, ".zip");
         try {
             try (TempFile sourceTempFile = new TempFile(tempFileManager, ".pdf")) {
-                try (InputStream in = file.getInputStream()) {
-                    Files.copy(in, sourceTempFile.getPath(), StandardCopyOption.REPLACE_EXISTING);
-                }
+                // transferTo moves the container's spooled upload instead of copying it a second
+                // time into the temp dir.
+                file.transferTo(sourceTempFile.getFile().getAbsoluteFile());
 
                 int totalPages;
                 List<Integer> pageNumbers;
@@ -95,7 +93,10 @@ public class SplitPDFController {
 
                 String baseFilename = GeneralUtils.removeExtension(file.getOriginalFilename());
                 try (ZipOutputStream zipOut =
-                        new ZipOutputStream(Files.newOutputStream(outputTempFile.getPath()))) {
+                        new ZipOutputStream(
+                                new BufferedOutputStream(
+                                        Files.newOutputStream(outputTempFile.getPath()),
+                                        64 * 1024))) {
                     if (hasForm) {
                         // JPDFium's FPDF_ImportPagesByIndex drops the AcroForm dictionary, which
                         // breaks Fill Forms downstream. Fall back to the PDFBox load-and-remove
@@ -127,10 +128,8 @@ public class SplitPDFController {
             for (int splitIndex = 0; splitIndex < pageNumbers.size(); splitIndex++) {
                 int splitPoint = pageNumbers.get(splitIndex);
                 try (TempFile splitTemp = new TempFile(tempFileManager, ".pdf")) {
-                    try (PdfDocument splitDoc =
-                            PdfSplit.extractPageRange(sourceDoc, previousPageNumber, splitPoint)) {
-                        splitDoc.save(splitTemp.getPath());
-                    }
+                    PageRangeExtractor.extractToFile(
+                            sourceDoc, previousPageNumber, splitPoint, splitTemp.getPath());
                     writeEntry(zipOut, baseFilename, splitIndex + 1, splitTemp.getPath());
                 }
                 previousPageNumber = splitPoint + 1;
