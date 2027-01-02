@@ -1,11 +1,12 @@
 package stirling.software.proprietary.policy.trigger;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -15,6 +16,9 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.DistributedLock;
+import stirling.software.common.cluster.DistributedLock.LockHandle;
+import stirling.software.common.cluster.KeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
 import stirling.software.proprietary.policy.engine.SweepKind;
@@ -30,7 +34,8 @@ import tools.jackson.databind.ObjectMapper;
  * Fires policy inputs on a {@link Schedule}: a fixed-interval sweep pulls each due "schedule"
  * input, independently of the policy's other inputs.
  *
- * <p>Last-fire times are in memory, so this assumes a single node and resets on restart.
+ * <p>Last-fire times are shared by a cluster, so each due time fires on one node. On a single node
+ * they are in memory and reset on restart.
  */
 @Slf4j
 @Service
@@ -38,17 +43,19 @@ import tools.jackson.databind.ObjectMapper;
 public class ScheduleTrigger implements PolicyTrigger {
 
     private static final String TYPE = "schedule";
+    private static final String NAMESPACE = "policy-schedule";
+    private static final Duration LOCK_LEASE = Duration.ofSeconds(30);
+    // Longer than the gap between two runs of a schedule, so it keeps its place
+    private static final Duration LAST_FIRED_TTL = Duration.ofDays(366);
 
     private final PolicyStore policyStore;
     private final PolicyRunner policyRunner;
     private final ObjectMapper objectMapper;
     private final ApplicationProperties applicationProperties;
+    private final DistributedLock distributedLock;
+    private final KeyValueCache keyValueCache;
 
-    private final Map<BindingKey, Instant> lastFiredByBinding = new ConcurrentHashMap<>();
     private volatile ScheduledExecutorService scheduler;
-
-    /** Identifies a schedule binding: one input (by source) of one policy. */
-    private record BindingKey(String policyId, String sourceId) {}
 
     @Override
     public String type() {
@@ -107,19 +114,11 @@ public class ScheduleTrigger implements PolicyTrigger {
                 continue;
             }
 
-            // Baseline a newly-seen binding to now so it does not fire immediately.
-            BindingKey key = new BindingKey(policy.id(), input.sourceId());
-            Instant last = lastFiredByBinding.computeIfAbsent(key, id -> now);
-            ZonedDateTime next = config.schedule().nextAfter(last.atZone(config.zone()));
-            if (next.toInstant().isAfter(now)) {
+            // The length keeps ids that contain a ':' apart
+            String key = policy.id().length() + ":" + policy.id() + ":" + input.sourceId();
+            if (!claimDueTime(key, config, now)) {
                 continue;
             }
-            ZonedDateTime later = config.schedule().nextAfter(next);
-            while (!later.toInstant().isAfter(now)) {
-                next = later;
-                later = config.schedule().nextAfter(later);
-            }
-            lastFiredByBinding.put(key, next.toInstant());
             log.info(
                     "Scheduled input {}/{} ({}) is due",
                     policy.id(),
@@ -127,6 +126,35 @@ public class ScheduleTrigger implements PolicyTrigger {
                     policy.name());
             policyRunner.runInput(policy, input, SweepKind.FULL);
         }
+    }
+
+    /** True when the binding is due and this node is the one to fire it. */
+    private boolean claimDueTime(String key, ScheduleConfig config, Instant now) {
+        Optional<LockHandle> lock = distributedLock.tryAcquire(NAMESPACE + ":" + key, LOCK_LEASE);
+        if (lock.isEmpty()) {
+            return false;
+        }
+        try (LockHandle held = lock.get()) {
+            Optional<Instant> last = keyValueCache.get(NAMESPACE, key).map(Instant::parse);
+            // Baseline a newly-seen binding to now so it does not fire immediately.
+            Instant fired = last.isEmpty() ? now : latestDue(config, last.get(), now);
+            if (fired == null || !held.renew(LOCK_LEASE)) {
+                return false;
+            }
+            keyValueCache.put(NAMESPACE, key, fired.toString(), LAST_FIRED_TTL);
+            return last.isPresent();
+        }
+    }
+
+    /** The latest due time after {@code last} and up to {@code now}, or null when there is none. */
+    private static Instant latestDue(ScheduleConfig config, Instant last, Instant now) {
+        Instant due = null;
+        ZonedDateTime next = config.schedule().nextAfter(last.atZone(config.zone()));
+        while (!next.toInstant().isAfter(now)) {
+            due = next.toInstant();
+            next = config.schedule().nextAfter(next);
+        }
+        return due;
     }
 
     /**

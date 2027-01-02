@@ -4,12 +4,16 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
@@ -18,26 +22,37 @@ import lombok.extern.slf4j.Slf4j;
  * Durable {@link ProcessedLedger}; the runtime bean. A fresh claim is a flushed insert so a
  * concurrent winner surfaces as a constraint violation; every other transition is a conditional
  * update that re-checks the observed state, so a lost race reports 0 rows and the caller skips.
- * Boot recovery assumes the single node the folder-watch trigger assumes: runs live in memory, so
- * after a restart every PROCESSING row is stale.
+ * Runs live in memory, so on a single node every PROCESSING row is stale after a restart. In a
+ * cluster each node renews its own claims, and only claims nobody renews are recovered.
  */
 @Slf4j
 @Service
 public class JpaProcessedLedger implements ProcessedLedger {
 
     private static final int STAMP_CHUNK = 500;
+    private static final long RENEW_MS = 60_000;
+    static final long ABANDONED_AFTER_MS = 5 * RENEW_MS;
 
     private final ProcessedFileRepository repository;
+    private final boolean clusterEnabled;
     private final Supplier<Long> nowMillis;
+    private final Set<ClaimKey> ownClaims = ConcurrentHashMap.newKeySet();
+    private boolean databaseDown;
+
+    private record ClaimKey(String policyId, String identityHash) {}
 
     @Autowired
-    public JpaProcessedLedger(ProcessedFileRepository repository) {
-        this(repository, System::currentTimeMillis);
+    public JpaProcessedLedger(
+            ProcessedFileRepository repository,
+            @Value("${cluster.enabled:false}") boolean clusterEnabled) {
+        this(repository, clusterEnabled, System::currentTimeMillis);
     }
 
     // Clock seam so tests can pin "now"; the runtime bean uses the wall clock above.
-    JpaProcessedLedger(ProcessedFileRepository repository, Supplier<Long> nowMillis) {
+    JpaProcessedLedger(
+            ProcessedFileRepository repository, boolean clusterEnabled, Supplier<Long> nowMillis) {
         this.repository = repository;
+        this.clusterEnabled = clusterEnabled;
         this.nowMillis = nowMillis;
     }
 
@@ -73,6 +88,22 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String gate,
             Supplier<String> contentHash,
             ClaimState observed) {
+        return track(policyId, identity, tryClaim(policyId, identity, gate, contentHash, observed));
+    }
+
+    private boolean track(String policyId, String identity, boolean claimed) {
+        if (claimed && clusterEnabled) {
+            ownClaims.add(new ClaimKey(policyId, IdentityHasher.identityHash(identity)));
+        }
+        return claimed;
+    }
+
+    private boolean tryClaim(
+            String policyId,
+            String identity,
+            String gate,
+            Supplier<String> contentHash,
+            ClaimState observed) {
         String identityHash = IdentityHasher.identityHash(identity);
         long now = nowMillis.get();
         if (observed == null) {
@@ -85,7 +116,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
                                 gate,
                                 contentHash == null ? null : contentHash.get(),
                                 ProcessedFileStatus.PROCESSING,
-                                now));
+                                nowMillis.get()));
                 return true;
             } catch (DataIntegrityViolationException concurrentClaim) {
                 return false;
@@ -106,6 +137,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
             return repository.reclaimAtNewGate(policyId, identityHash, gate, now) > 0;
         }
         String hash = contentHash.get();
+        now = nowMillis.get(); // Hashing can take longer than an unrenewed claim lasts
         if (hash.equals(observed.contentHash())) {
             if (observed.status() == ProcessedFileStatus.INTERRUPTED) {
                 return repository.retryInterruptedSameContent(
@@ -120,9 +152,10 @@ public class JpaProcessedLedger implements ProcessedLedger {
 
     @Override
     public boolean reclaimFailed(String policyId, String identity, String gate) {
-        return repository.retryErrorAtGate(
-                        policyId, IdentityHasher.identityHash(identity), gate, nowMillis.get())
-                > 0;
+        int reclaimed =
+                repository.retryErrorAtGate(
+                        policyId, IdentityHasher.identityHash(identity), gate, nowMillis.get());
+        return track(policyId, identity, reclaimed > 0);
     }
 
     @Override
@@ -147,6 +180,7 @@ public class JpaProcessedLedger implements ProcessedLedger {
             String finalGate,
             String finalContentHash,
             boolean success) {
+        ownClaims.remove(new ClaimKey(policyId, IdentityHasher.identityHash(identity)));
         upsertSettled(
                 policyId,
                 identity,
@@ -224,9 +258,37 @@ public class JpaProcessedLedger implements ProcessedLedger {
     @Override
     @EventListener(ApplicationReadyEvent.class)
     public void recoverInterrupted() {
-        int recovered = repository.markAllProcessingInterrupted(nowMillis.get());
+        recover(nowMillis.get() - ABANDONED_AFTER_MS);
+    }
+
+    private void recover(long cutoff) {
+        long now = nowMillis.get();
+        int recovered =
+                clusterEnabled
+                        ? repository.markAbandonedInterrupted(cutoff, now)
+                        : repository.markAllProcessingInterrupted(now);
         if (recovered > 0) {
             log.info("Recovered {} policy input file(s) interrupted by shutdown", recovered);
         }
+    }
+
+    /** Also recovers the claims of a node that died. */
+    @Scheduled(fixedRate = RENEW_MS)
+    void renewClaims() {
+        if (!clusterEnabled) {
+            return;
+        }
+        boolean wasDown = databaseDown;
+        databaseDown = true;
+        for (ClaimKey claim : ownClaims) {
+            try {
+                repository.renewClaim(claim.policyId(), claim.identityHash(), nowMillis.get());
+            } catch (RuntimeException e) {
+                log.warn("Could not renew a claim of policy {}", claim.policyId(), e);
+            }
+        }
+        // Nobody could renew during an outage, so the others get a round to do it first
+        recover(wasDown ? 0 : nowMillis.get() - ABANDONED_AFTER_MS);
+        databaseDown = false;
     }
 }

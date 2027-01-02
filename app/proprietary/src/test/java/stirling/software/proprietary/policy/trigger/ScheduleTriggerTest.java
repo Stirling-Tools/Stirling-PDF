@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.LinkedHashMap;
@@ -22,6 +23,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import stirling.software.common.cluster.DistributedLock.LockHandle;
+import stirling.software.common.cluster.inprocess.InProcessDistributedLock;
+import stirling.software.common.cluster.inprocess.InProcessKeyValueCache;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.policy.engine.PolicyRunner;
 import stirling.software.proprietary.policy.model.OutputSpec;
@@ -47,16 +51,57 @@ class ScheduleTriggerTest {
     @Mock private PolicyStore policyStore;
     @Mock private PolicyRunner policyRunner;
 
+    private final InProcessDistributedLock lock = new InProcessDistributedLock();
+    private final InProcessKeyValueCache cache = new InProcessKeyValueCache();
     private ScheduleTrigger trigger;
 
     @BeforeEach
     void setUp() {
-        trigger =
-                new ScheduleTrigger(
-                        policyStore,
-                        policyRunner,
-                        JsonMapper.builder().build(),
-                        new ApplicationProperties());
+        trigger = newNode();
+    }
+
+    private ScheduleTrigger newNode() {
+        return new ScheduleTrigger(
+                policyStore,
+                policyRunner,
+                JsonMapper.builder().build(),
+                new ApplicationProperties(),
+                lock,
+                cache);
+    }
+
+    @Test
+    void nodesSharingACacheFireEachDueTimeOnce() {
+        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
+        ScheduleTrigger other = newNode();
+
+        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
+        trigger.sweep(t0);
+        other.sweep(t0.plusSeconds(30));
+        trigger.sweep(t0.plusSeconds(61));
+        other.sweep(t0.plusSeconds(91));
+        verify(policyRunner, times(1)).runInput(any(), any(), any());
+
+        // A restarted node carries on from the same place
+        newNode().sweep(t0.plusSeconds(121));
+        verify(policyRunner, times(2)).runInput(any(), any(), any());
+    }
+
+    @Test
+    void aNodeLeavesAnInputAnotherNodeIsDeciding() {
+        PolicyBinding binding = scheduled("p1", new Schedule.Every(1, Schedule.Unit.MINUTES));
+        when(policyStore.findBindingsByTriggerType("schedule")).thenReturn(List.of(binding));
+        Instant t0 = Instant.parse("2026-06-05T10:00:00Z");
+        trigger.sweep(t0);
+
+        try (LockHandle otherNode =
+                lock.tryAcquire("policy-schedule:2:p1:s1", Duration.ofMinutes(1)).orElseThrow()) {
+            trigger.sweep(t0.plusSeconds(61));
+            verify(policyRunner, never()).runInput(any(), any(), any());
+        }
+        trigger.sweep(t0.plusSeconds(62));
+        verify(policyRunner, times(1)).runInput(any(), any(), any());
     }
 
     @Test

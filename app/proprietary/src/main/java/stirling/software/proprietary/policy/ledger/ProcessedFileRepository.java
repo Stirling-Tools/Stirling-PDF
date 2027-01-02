@@ -232,4 +232,28 @@ public interface ProcessedFileRepository
                     + " where e.status ="
                     + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.PROCESSING")
     int markAllProcessingInterrupted(@Param("now") long now);
+
+    /** Cluster heartbeat: shows other nodes that this claim's run is alive. */
+    @Modifying
+    @Transactional
+    @Query(
+            "update ProcessedFileEntity e set e.updatedAt = :now"
+                    + " where e.policyId = :policyId and e.identityHash = :identityHash"
+                    + " and e.status ="
+                    + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.PROCESSING")
+    int renewClaim(
+            @Param("policyId") String policyId,
+            @Param("identityHash") String identityHash,
+            @Param("now") long now);
+
+    /** Cluster recovery: only claims nobody has renewed since {@code cutoff}. */
+    @Modifying
+    @Transactional
+    @Query(
+            "update ProcessedFileEntity e set e.status ="
+                    + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.INTERRUPTED,"
+                    + " e.updatedAt = :now"
+                    + " where e.updatedAt < :cutoff and e.status ="
+                    + " stirling.software.proprietary.policy.ledger.ProcessedFileStatus.PROCESSING")
+    int markAbandonedInterrupted(@Param("cutoff") long cutoff, @Param("now") long now);
 }
