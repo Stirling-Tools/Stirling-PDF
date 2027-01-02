@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.github.pixee.security.Filenames;
 import io.swagger.v3.oas.annotations.Operation;
 
 import lombok.AllArgsConstructor;
@@ -295,10 +296,7 @@ public class SplitPdfByChaptersController {
             if (metadata != null) {
                 pdfMetadataService.setMetadataToPdf(doc, metadata);
             }
-            String fileName =
-                    String.format(Locale.ROOT, fileNumberFormatter, index)
-                            + bookmark.getTitle()
-                            + ".pdf";
+            String fileName = chapterEntryName(fileNumberFormatter, index, bookmark.getTitle());
             zipOut.putNextEntry(new ZipEntry(fileName));
             doc.save(zipOut);
             zipOut.closeEntry();
@@ -313,11 +311,34 @@ public class SplitPdfByChaptersController {
             String title,
             Path pdfPath)
             throws IOException {
-        String fileName = String.format(Locale.ROOT, fileNumberFormatter, index) + title + ".pdf";
+        String fileName = chapterEntryName(fileNumberFormatter, index, title);
         zipOut.putNextEntry(new ZipEntry(fileName));
         Files.copy(pdfPath, zipOut);
         zipOut.closeEntry();
         log.debug("Wrote split document {} to zip file", fileName);
+    }
+
+    /**
+     * Builds the ZIP entry name for one chapter.
+     *
+     * <p>Chapter titles come from the PDF's own outline, so they are document content, not input we
+     * control: a title such as {@code ../../etc/cron.d/x} would otherwise place the entry outside
+     * the folder the archive is extracted into. Keep the entry a single flat file name.
+     */
+    private static String chapterEntryName(String fileNumberFormatter, int index, String title) {
+        String prefix = String.format(Locale.ROOT, fileNumberFormatter, index);
+        // Replace separators before the library call: Filenames.toSimpleFileName drops them
+        // rather than replacing them, so "Input\Output" would lose the separator instead of
+        // becoming "Input_Output".
+        String simpleTitle = (title == null ? "" : title).replace('/', '_').replace('\\', '_');
+        simpleTitle = Filenames.toSimpleFileName(simpleTitle);
+        if (simpleTitle == null || simpleTitle.isBlank()) {
+            simpleTitle = "chapter";
+        }
+        while (simpleTitle.startsWith(".")) {
+            simpleTitle = "_" + simpleTitle.substring(1);
+        }
+        return prefix + simpleTitle + ".pdf";
     }
 
     private static int[] clampRange(Bookmark bookmark, int totalPages) {
