@@ -12,6 +12,7 @@ import { WorkbenchBarProvider } from "@editor/contexts/WorkbenchBarContext";
 import { SidebarProvider } from "@editor/contexts/SidebarContext";
 import { SigningOverlayProvider } from "@editor/contexts/SigningOverlayContext";
 import { RedactionProvider } from "@editor/contexts/RedactionContext";
+import { MeasurementProvider } from "@editor/contexts/MeasurementContext";
 import { FormFillProvider } from "@editor/tools/formFill/FormFillContext";
 import { AnnotationProvider } from "@editor/contexts/AnnotationContext";
 import { useViewerWorkbenchBarButtons } from "@editor/components/viewer/useViewerWorkbenchBarButtons";
@@ -192,6 +193,7 @@ const PROVIDERS: ComponentType<{ children: ReactNode }>[] = [
   SignatureProvider,
   SigningOverlayProvider,
   RedactionProvider,
+  MeasurementProvider,
   FormFillProvider,
   AnnotationProvider,
   WorkbenchBarProvider,

@@ -38,7 +38,7 @@ import {
 } from "@editor/contexts/RedactionContext";
 import { useViewerReadAloud } from "@editor/components/viewer/useViewerReadAloud";
 import { RulerScaleSettingsButton } from "@editor/components/viewer/RulerScaleSettingsButton";
-import type { MeasureScale } from "@editor/utils/measurementTypes";
+import { useMeasurements } from "@editor/contexts/MeasurementContext";
 import type { StirlingFile } from "@editor/types/fileContext";
 import {
   reviewMode,
@@ -56,13 +56,6 @@ function panelPopoverPosition(isPhone: boolean, railOwned: boolean) {
 }
 
 export function useViewerWorkbenchBarButtons(
-  isRulerActive?: boolean,
-  setIsRulerActive?: (v: boolean) => void,
-  customScale?: MeasureScale | null,
-  setCustomScale?: (scale: MeasureScale | null) => void,
-  isScaleCalibrationActive?: boolean,
-  startScaleCalibration?: () => void,
-  cancelScaleCalibration?: () => void,
   displayedFile?: StirlingFile | File | null,
 ) {
   const { t, i18n } = useTranslation();
@@ -147,6 +140,7 @@ export function useViewerWorkbenchBarButtons(
   const { startReview, startEditing } = useEditOrReview();
   const canOpenReview = useCanOpenReview();
   const rulerLabel = t("workbenchBar.ruler", "Ruler / Measure");
+  const exitMeasureLabel = t("workbenchBar.exitMeasure", "Close Measure");
   const rulerSettingsLabel = t("workbenchBar.rulerSettings", "Scale Settings");
   const readAloudLabel = t("workbenchBar.readAloud", "Read Aloud");
   const readAloudSpeedLabel = t("workbenchBar.readAloudSpeed", "Speed");
@@ -219,28 +213,38 @@ export function useViewerWorkbenchBarButtons(
     [toolRegistry],
   );
 
-  const handleStartScaleCalibration = useCallback(() => {
-    startScaleCalibration?.();
-    setIsRulerActive?.(true);
-    if (isPanning) {
-      viewer.panActions.disablePan();
+  const {
+    isToolOpen: isMeasuring,
+    measuresInPlace,
+    setMeasuringInPlace,
+  } = useMeasurements();
+  const { disablePan } = viewer.panActions;
+  const toggleMeasure = useCallback(() => {
+    if (isMeasuring) {
+      if (measuresInPlace) setMeasuringInPlace(false);
+      else handleBackToTools();
+      return;
     }
-  }, [isPanning, setIsRulerActive, startScaleCalibration, viewer.panActions]);
-
-  const handleCancelScaleCalibration = useCallback(() => {
-    cancelScaleCalibration?.();
-  }, [cancelScaleCalibration]);
-
-  const handleApplyRulerScale = useCallback(
-    (scale: MeasureScale) => {
-      setCustomScale?.(scale);
-    },
-    [setCustomScale],
-  );
-
-  const handleResetRulerScale = useCallback(() => {
-    setCustomScale?.(null);
-  }, [setCustomScale]);
+    if (isPanning) disablePan();
+    if (measuresInPlace) {
+      setMeasuringInPlace(true);
+    } else if (isTextEditActive) {
+      leaveTextEditThen(() => handleToolSelectForced("measure"));
+    } else {
+      handleToolSelect("measure");
+    }
+  }, [
+    isMeasuring,
+    measuresInPlace,
+    setMeasuringInPlace,
+    handleBackToTools,
+    isPanning,
+    disablePan,
+    isTextEditActive,
+    leaveTextEditThen,
+    handleToolSelectForced,
+    handleToolSelect,
+  ]);
 
   // Filter languages based on available voices
   const filteredLanguages = useMemo(
@@ -281,18 +285,7 @@ export function useViewerWorkbenchBarButtons(
     // registered action and shows the registered icon.
     const foldsIntoMenu = pageSection === "page-bar";
     const togglePan = () =>
-      leaveTextEditThen(() => {
-        viewer.panActions.togglePan();
-        if (!isPanning && isRulerActive) setIsRulerActive?.(false);
-      });
-    const toggleRuler = () =>
-      leaveTextEditThen(() => {
-        const next = !isRulerActive;
-        setIsRulerActive?.(next);
-        if (next && isPanning) {
-          viewer.panActions.disablePan();
-        }
-      });
+      leaveTextEditThen(() => viewer.panActions.togglePan());
     const toggleTextEdit = () => {
       if (isTextEditActive) handleBackToTools();
       else if (reviewing) startEditing();
@@ -404,9 +397,9 @@ export function useViewerWorkbenchBarButtons(
         ariaLabel: rulerLabel,
         section: pageSection,
         order: 14,
-        active: Boolean(isRulerActive),
+        active: isMeasuring,
         icon: <Icon name="ruler" size="1rem" />,
-        onClick: toggleRuler,
+        onClick: toggleMeasure,
         foldsIntoMenu,
         render: ({ disabled }) => (
           <BarButton
@@ -415,9 +408,10 @@ export function useViewerWorkbenchBarButtons(
             iconOnly
             size={pageButtonSize}
             tooltipPosition={pageTooltip}
-            active={Boolean(isRulerActive)}
+            hint={isMeasuring ? exitMeasureLabel : undefined}
+            active={isMeasuring}
             disabled={disabled}
-            onClick={toggleRuler}
+            onClick={toggleMeasure}
           />
         ),
       },
@@ -582,9 +576,10 @@ export function useViewerWorkbenchBarButtons(
           />
         ),
       },
-      // Scale settings belong to the ruler, so they sit beside it while it is
-      // on. They don't fold, so a narrow bar keeps them next to the Tools menu.
-      ...(isRulerActive
+      // With no tool panel to hold the scale card, it opens from beside the
+      // ruler. It doesn't fold, so a narrow bar keeps it next to the
+      // Tools menu.
+      ...(measuresInPlace && isMeasuring
         ? [
             {
               id: "viewer-ruler-settings",
@@ -597,12 +592,6 @@ export function useViewerWorkbenchBarButtons(
                   disabled={disabled}
                   label={rulerSettingsLabel}
                   tooltipPosition={pageTooltip}
-                  currentScale={customScale}
-                  onApplyScale={handleApplyRulerScale}
-                  onResetScale={handleResetRulerScale}
-                  onStartCalibration={handleStartScaleCalibration}
-                  onCancelCalibration={handleCancelScaleCalibration}
-                  isCalibrationActive={isScaleCalibrationActive}
                 />
               ),
             },
@@ -795,14 +784,10 @@ export function useViewerWorkbenchBarButtons(
     leaveTextEditThen,
     rulerLabel,
     rulerSettingsLabel,
-    isRulerActive,
-    setIsRulerActive,
-    handleStartScaleCalibration,
-    handleCancelScaleCalibration,
-    handleApplyRulerScale,
-    handleResetRulerScale,
-    customScale,
-    isScaleCalibrationActive,
+    exitMeasureLabel,
+    isMeasuring,
+    measuresInPlace,
+    toggleMeasure,
     readAloudLabel,
     readAloudSpeedLabel,
     isReadingAloud,
