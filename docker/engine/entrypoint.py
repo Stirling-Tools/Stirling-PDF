@@ -19,6 +19,9 @@ ARGS = [
     os.environ.get("STIRLING_ENGINE_PORT") or "5001",
     "--workers",
     os.environ.get("STIRLING_ENGINE_WORKERS") or "4",
+    # The backend reuses idle connections for 30s, so close them later than it does
+    "--timeout-keep-alive",
+    "65",
 ]
 
 if __name__ == "__main__":

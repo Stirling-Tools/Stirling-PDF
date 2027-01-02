@@ -771,6 +771,8 @@ elif [ -x "$STIRLING_ENGINE_HOME/.venv/bin/python" ]; then
     --host 127.0.0.1
     --port "${STIRLING_ENGINE_PORT:-5001}"
     --workers "${STIRLING_ENGINE_WORKERS:-2}"
+    # Outlasts the 30s the backend reuses idle connections for, or requests fail
+    --timeout-keep-alive 65
     --app-dir "$STIRLING_ENGINE_HOME/src"
   )
   # init.sh exports PYTHONPATH for the 3.12 tool venv; inheriting it breaks the 3.13 engine.
