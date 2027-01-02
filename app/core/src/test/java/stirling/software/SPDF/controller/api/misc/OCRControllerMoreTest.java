@@ -211,6 +211,27 @@ class OCRControllerMoreTest {
         }
 
         @Test
+        @DisplayName("limits the size OCRmyPDF draws a page at")
+        void loadsThePageLimitPlugin() throws Exception {
+            availLanguages("eng");
+            when(endpointConfiguration.isGroupEnabled("OCRmyPDF")).thenReturn(true);
+
+            try (MockedStatic<ProcessExecutor> pe = Mockito.mockStatic(ProcessExecutor.class)) {
+                ProcessExecutor executor = executorReturning(0, "done");
+                pe.when(() -> ProcessExecutor.getInstance(Processes.OCR_MY_PDF))
+                        .thenReturn(executor);
+
+                ocrController.processPdfWithOCR(baseRequest("in.pdf"));
+
+                ArgumentCaptor<List<String>> command = ArgumentCaptor.captor();
+                verify(executor).runCommandWithOutputHandling(command.capture());
+                List<String> args = command.getValue();
+                Path plugin = Path.of(args.get(args.indexOf("--plugin") + 1));
+                assertThat(plugin).exists().hasFileName("ocrmypdf_page_limit.py");
+            }
+        }
+
+        @Test
         @DisplayName("returns the unmarked output when the OCR output cannot be parsed")
         void unparseableOutputStillSucceeds() throws Exception {
             availLanguages("eng");
