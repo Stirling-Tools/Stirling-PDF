@@ -1,6 +1,19 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
-import { resolvePageSelection } from "@editor/utils/pageSelection";
+import {
+  resolvePageSelection,
+  validatePageNumbers,
+} from "@editor/utils/pageSelection";
+
+describe("validatePageNumbers", () => {
+  test("applies the same n-function template limits as the resolver", () => {
+    expect(validatePageNumbers("n".repeat(8))).toBe(true);
+    expect(validatePageNumbers("n".repeat(9))).toBe(false);
+    expect(validatePageNumbers("n+1".repeat(11))).toBe(false);
+    expect(validatePageNumbers("n+")).toBe(false);
+    expect(validatePageNumbers("2n+1")).toBe(true);
+  });
+});
 
 describe("resolvePageSelection", () => {
   test("reads pages, ranges and 'all'", () => {

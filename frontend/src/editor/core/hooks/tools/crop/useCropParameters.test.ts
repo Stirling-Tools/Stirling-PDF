@@ -20,6 +20,21 @@ describe("validateCropParameters", () => {
     ).toBe(true);
   });
 
+  test("rejects page expressions over the shared n-function limit", () => {
+    expect(
+      validateCropParameters({
+        ...defaultParameters,
+        pageNumbers: "n".repeat(8),
+      }),
+    ).toBe(true);
+    expect(
+      validateCropParameters({
+        ...defaultParameters,
+        pageNumbers: "n".repeat(9),
+      }),
+    ).toBe(false);
+  });
+
   test("rejects invalid page syntax", () => {
     expect(
       validateCropParameters({

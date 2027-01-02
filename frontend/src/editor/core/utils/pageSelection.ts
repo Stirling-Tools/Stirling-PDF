@@ -17,7 +17,7 @@ export const validatePageNumbers = (pageNumbers: string): boolean => {
       allToken.test(part) ||
       singlePageRegex.test(part) ||
       rangeRegex.test(part) ||
-      mathRegex.test(part)
+      (mathRegex.test(part) && parseNFunctionTemplate(part) !== null)
     );
   });
 };
