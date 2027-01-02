@@ -23,6 +23,7 @@ const { sourceHasFormFields } =
   await import("@editor/services/documentFormProbe");
 const { readPortfolioMembers, readPortfolioMemberBytes } =
   await import("@editor/utils/portfolioMembers");
+const { PdfFileReader } = await import("@editor/utils/pdfObjectReader");
 
 const pdf = () =>
   new File(["%PDF-1.7 plain"], `doc-${Math.random()}.pdf`, {
@@ -48,10 +49,14 @@ describe("form check", () => {
   });
 
   it("falls back to the parse when PDFium has no answer", async () => {
+    const open = vi
+      .spyOn(PdfFileReader, "open")
+      .mockRejectedValue(new Error("unparseable"));
     getDocumentFacts.mockResolvedValue(null);
     await sourceHasFormFields(pdf());
     expect(getDocumentBytes).toHaveBeenCalled();
-    expect(load).toHaveBeenCalled();
+    expect(open).toHaveBeenCalled();
+    open.mockRestore();
   });
 });
 

@@ -13,6 +13,8 @@ import type { PdfAttachmentObject } from "@embedpdf/models";
 import { getDocumentFacts } from "@editor/services/documentFacts";
 import { loadPurview, purviewEnabled } from "@editor/services/purview";
 
+import { getDocumentBytes } from "@editor/services/documentBytesCache";
+
 // Reads a portfolio's members from the file's own bytes. The viewer's attachment
 // capability only covers the open document, which stops being the portfolio.
 
@@ -88,7 +90,7 @@ const collectSpecs = (
 
 const load = async (file: File): Promise<LoadedPortfolio | null> => {
   try {
-    const doc = await PDFDocument.load(await file.arrayBuffer(), {
+    const doc = await PDFDocument.load(await getDocumentBytes(file), {
       ignoreEncryption: true,
       throwOnInvalidObject: false,
       updateMetadata: false,
