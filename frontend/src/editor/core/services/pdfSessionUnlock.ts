@@ -26,20 +26,48 @@ import {
 import { isDamagedPdfError } from "@editor/utils/pdfDamage";
 import { looksEncryptedFromTrailer } from "@editor/utils/pdfEncryptionProbe";
 
-const SUPPORTED_ENDPOINTS = new Set([
-  "/api/v1/security/add-password",
-  "/api/v1/security/remove-password",
-  "/api/v1/general/rotate-pdf",
-  "/api/v1/general/remove-pages",
-  "/api/v1/general/rearrange-pages",
-  "/api/v1/general/merge-pdfs",
-  "/api/v1/general/split-pages",
-  "/api/v1/general/split-pdf-by-sections",
-  "/api/v1/general/split-by-size-or-count",
-  "/api/v1/general/split-pdf-by-chapters",
-  "/api/v1/general/split-for-poster-print",
-  "/api/v1/misc/auto-split-pdf",
-  "/api/v1/misc/compress-pdf",
+const {
+  AssembleDocument: assemble,
+  CopyContents: copy,
+  ModifyAnnotations: annotate,
+  ModifyContents: modify,
+} = PdfPermissionFlag;
+
+/** Permissions each tool needs on a password-protected PDF; must match PdfSessionPermissions.java. */
+export const SESSION_OPERATIONS: ReadonlyMap<
+  string,
+  readonly PdfPermissionFlag[]
+> = new Map<string, readonly PdfPermissionFlag[]>([
+  ["/api/v1/general/rotate-pdf", [assemble]],
+  ["/api/v1/general/remove-pages", [assemble]],
+  ["/api/v1/general/rearrange-pages", [assemble]],
+  ["/api/v1/general/merge-pdfs", [assemble]],
+  ["/api/v1/general/split-pages", [copy]],
+  ["/api/v1/general/split-pdf-by-sections", [copy]],
+  ["/api/v1/general/split-by-size-or-count", [copy]],
+  ["/api/v1/general/split-pdf-by-chapters", [copy]],
+  ["/api/v1/general/split-for-poster-print", [copy]],
+  ["/api/v1/misc/auto-split-pdf", [copy]],
+  ["/api/v1/misc/compress-pdf", [modify]],
+  ["/api/v1/security/add-watermark", [modify]],
+  ["/api/v1/misc/add-stamp", [modify]],
+  ["/api/v1/misc/add-page-numbers", [modify]],
+  ["/api/v1/general/scale-pages", [modify, annotate]],
+  ["/api/v1/general/crop", [modify, annotate]],
+  ["/api/v1/misc/replace-invert-pdf", [modify]],
+  ["/api/v1/general/remove-image-pdf", [modify]],
+  ["/api/v1/security/auto-redact", [modify]],
+  ["/api/v1/misc/ocr-pdf", [modify]],
+  ["/api/v1/misc/repair", [modify]],
+  ["/api/v1/misc/update-metadata", [modify]],
+  ["/api/v1/misc/flatten", [modify, annotate]],
+  ["/api/v1/security/sanitize-pdf", [modify, annotate]],
+  ["/api/v1/misc/unlock-pdf-forms", [modify, annotate]],
+  ["/api/v1/general/booklet-imposition", [modify, assemble, annotate]],
+  ["/api/v1/general/pdf-to-single-page", [modify, assemble, annotate]],
+  ["/api/v1/general/multi-page-layout", [modify, assemble, annotate]],
+  ["/api/v1/misc/remove-blanks", [assemble, copy]],
+  ["/api/v1/misc/auto-rename", [copy]],
 ]);
 
 async function requestWorkingPdf(
@@ -183,7 +211,8 @@ export async function assertSignedPdfsEditable(
 export function supportsSessionUnlock(endpoint: string | undefined): boolean {
   return (
     endpoint !== undefined &&
-    (SUPPORTED_ENDPOINTS.has(endpoint) ||
+    (SESSION_OPERATIONS.has(endpoint) ||
+      PASSWORD_ENDPOINTS.has(endpoint) ||
       purview()?.EXTENDED_SESSION_OPERATIONS.has(endpoint) === true)
   );
 }
@@ -192,12 +221,10 @@ function allowsOperation(
   access: PdfAccess | undefined,
   endpoint: string | undefined,
 ): boolean {
-  const required = endpoint
-    ? purview()?.EXTENDED_SESSION_OPERATIONS.get(endpoint)
-    : undefined;
-  return required
-    ? required.every((flag) => pdfAllows(access, flag))
-    : pdfAllows(access, operationPermission(endpoint));
+  const required = (endpoint &&
+    (SESSION_OPERATIONS.get(endpoint) ??
+      purview()?.EXTENDED_SESSION_OPERATIONS.get(endpoint))) || [modify];
+  return required.every((flag) => pdfAllows(access, flag));
 }
 
 /**
@@ -227,6 +254,7 @@ export async function preflightPdfOperation(
   signal?: AbortSignal,
   isKnownEncrypted: (file: StirlingFile) => boolean = () => false,
   editsInBrowser = false,
+  protectedInputError?: string,
 ): Promise<boolean> {
   if (purviewEnabled()) {
     const module = await loadPurview();
@@ -260,6 +288,7 @@ export async function preflightPdfOperation(
           "This tool cannot yet preserve this PDF's protection.",
         ),
       );
+    if (protectedInputError) throw new Error(protectedInputError);
     if (access?.signed)
       throw new Error(
         i18n.t(
@@ -292,14 +321,6 @@ export async function preflightPdfOperation(
   }
   if (signal?.aborted) throw new axios.CanceledError("Operation cancelled");
   return true;
-}
-
-function operationPermission(endpoint: string | undefined): PdfPermissionFlag {
-  return endpoint === "/api/v1/misc/compress-pdf"
-    ? PdfPermissionFlag.ModifyContents
-    : endpoint?.includes("split")
-      ? PdfPermissionFlag.CopyContents
-      : PdfPermissionFlag.AssembleDocument;
 }
 
 /** Signed protected PDFs remain view-only until their edits can preserve signatures. */

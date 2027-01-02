@@ -5,6 +5,7 @@ import {
   RIGHTS_MANAGED_COPY_ENDPOINTS,
   RIGHTS_MANAGED_UNSUPPORTED_ENDPOINTS,
 } from "@editor/services/rightsManagedTools";
+import { SESSION_OPERATIONS } from "@editor/services/pdfSessionUnlock";
 import { EXTENDED_SESSION_OPERATIONS } from "@editor/services/rightsManagedSession";
 import { PdfPermissionFlag } from "@embedpdf/models";
 
@@ -38,11 +39,15 @@ const JAVA_PERMISSIONS: [RegExp, PdfPermissionFlag][] = [
   [/canModify\(\)/, PdfPermissionFlag.ModifyContents],
 ];
 
-function javaSessionOperations(): Map<string, PdfPermissionFlag[]> {
-  const body = SESSION_PERMISSIONS.slice(
-    SESSION_PERMISSIONS.indexOf("boolean extendedOperationPermitted("),
-    SESSION_PERMISSIONS.indexOf("default -> throw"),
-  );
+function javaSessionOperations(
+  start: string,
+  end: string,
+): Map<string, PdfPermissionFlag[]> {
+  const from = SESSION_PERMISSIONS.indexOf(start);
+  const to = SESSION_PERMISSIONS.indexOf(end, from);
+  expect(from, `${start} not found`).toBeGreaterThan(-1);
+  expect(to, `${end} not found`).toBeGreaterThan(from);
+  const body = SESSION_PERMISSIONS.slice(from, to);
   const operations = new Map<string, PdfPermissionFlag[]>();
   for (const [, endpoints, rule] of body.matchAll(
     /case\s+((?:"[^"]+",?\s*)+)->([^;]*);/g,
@@ -69,13 +74,29 @@ describe("Purview and protected-session endpoint lists (frontend ↔ backend)", 
     );
   });
 
-  it("asks for the same PDF permissions per tool added with Purview", () => {
-    const frontend = new Map(
-      [...EXTENDED_SESSION_OPERATIONS].map(([endpoint, flags]) => [
-        endpoint,
-        [...flags].sort(),
-      ]),
-    );
-    expect(frontend).toEqual(javaSessionOperations());
-  });
+  it.each([
+    {
+      name: "password-protected PDFs",
+      operations: SESSION_OPERATIONS,
+      start: "boolean permitted =",
+      end: "default -> {",
+    },
+    {
+      name: "attachment tools with Purview on",
+      operations: EXTENDED_SESSION_OPERATIONS,
+      start: "boolean attachmentOperationPermitted(",
+      end: "default -> throw",
+    },
+  ])(
+    "asks for the same PDF permissions for $name",
+    ({ operations, start, end }) => {
+      const frontend = new Map(
+        [...operations].map(([endpoint, flags]) => [
+          endpoint,
+          [...flags].sort(),
+        ]),
+      );
+      expect(frontend).toEqual(javaSessionOperations(start, end));
+    },
+  );
 });

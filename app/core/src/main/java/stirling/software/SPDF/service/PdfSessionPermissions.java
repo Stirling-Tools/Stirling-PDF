@@ -52,12 +52,34 @@ public final class PdfSessionPermissions {
                             "/api/v1/general/split-by-size-or-count",
                             "/api/v1/general/split-pdf-by-chapters",
                             "/api/v1/general/split-for-poster-print",
-                            "/api/v1/misc/auto-split-pdf" ->
+                            "/api/v1/misc/auto-split-pdf",
+                            "/api/v1/misc/auto-rename" ->
                             permission.canExtractContent();
-                    case "/api/v1/misc/compress-pdf" -> permission.canModify();
+                    case "/api/v1/misc/compress-pdf",
+                            "/api/v1/security/add-watermark",
+                            "/api/v1/misc/add-stamp",
+                            "/api/v1/misc/add-page-numbers",
+                            "/api/v1/misc/replace-invert-pdf",
+                            "/api/v1/general/remove-image-pdf",
+                            "/api/v1/security/auto-redact",
+                            "/api/v1/misc/ocr-pdf",
+                            "/api/v1/misc/repair",
+                            "/api/v1/misc/update-metadata" ->
+                            permission.canModify();
+                    case "/api/v1/misc/flatten",
+                            "/api/v1/security/sanitize-pdf",
+                            "/api/v1/misc/unlock-pdf-forms",
+                            "/api/v1/general/scale-pages",
+                            "/api/v1/general/crop" ->
+                            permission.canModify() && permission.canModifyAnnotations();
+                    case "/api/v1/general/booklet-imposition",
+                            "/api/v1/general/pdf-to-single-page",
+                            "/api/v1/general/multi-page-layout" ->
+                            permission.canModify() && assemble && permission.canModifyAnnotations();
+                    case "/api/v1/misc/remove-blanks" -> assemble && permission.canExtractContent();
                     default -> {
                         if (!rightsManagementEnabled) throw unsupportedOperation();
-                        yield extendedOperationPermitted(permission, assemble, endpoint);
+                        yield attachmentOperationPermitted(permission, endpoint);
                     }
                 };
         if (!document.isEncrypted()) return;
@@ -76,37 +98,16 @@ public final class PdfSessionPermissions {
                 HttpStatus.BAD_REQUEST, "This operation cannot preserve PDF protection");
     }
 
-    /** Tools that gain password-protected input only on servers with Purview protection on. */
-    private static boolean extendedOperationPermitted(
-            AccessPermission permission, boolean assemble, String endpoint) {
+    /**
+     * Attachment tools accept password-protected input only on servers with Purview protection on.
+     */
+    private static boolean attachmentOperationPermitted(
+            AccessPermission permission, String endpoint) {
         return switch (endpoint) {
-            case "/api/v1/misc/auto-rename",
-                    "/api/v1/misc/extract-attachments",
-                    "/api/v1/misc/extract-single-attachment" ->
+            case "/api/v1/misc/extract-attachments", "/api/v1/misc/extract-single-attachment" ->
                     permission.canExtractContent();
-            case "/api/v1/security/add-watermark",
-                    "/api/v1/misc/add-stamp",
-                    "/api/v1/misc/add-page-numbers",
-                    "/api/v1/misc/replace-invert-pdf",
-                    "/api/v1/general/remove-image-pdf",
-                    "/api/v1/security/auto-redact",
-                    "/api/v1/misc/ocr-pdf",
-                    "/api/v1/misc/repair",
-                    "/api/v1/misc/update-metadata",
-                    "/api/v1/misc/add-attachments",
-                    "/api/v1/misc/batch-process-attachments" ->
+            case "/api/v1/misc/add-attachments", "/api/v1/misc/batch-process-attachments" ->
                     permission.canModify();
-            case "/api/v1/misc/flatten",
-                    "/api/v1/security/sanitize-pdf",
-                    "/api/v1/misc/unlock-pdf-forms",
-                    "/api/v1/general/scale-pages",
-                    "/api/v1/general/crop" ->
-                    permission.canModify() && permission.canModifyAnnotations();
-            case "/api/v1/general/booklet-imposition",
-                    "/api/v1/general/pdf-to-single-page",
-                    "/api/v1/general/multi-page-layout" ->
-                    permission.canModify() && assemble && permission.canModifyAnnotations();
-            case "/api/v1/misc/remove-blanks" -> assemble && permission.canExtractContent();
             case "/api/v1/misc/list-attachments" -> true;
             default -> throw unsupportedOperation();
         };

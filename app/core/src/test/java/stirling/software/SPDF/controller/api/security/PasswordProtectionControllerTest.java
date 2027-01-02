@@ -509,9 +509,13 @@ class PasswordProtectionControllerTest {
         assertThrows(
                 ResponseStatusException.class,
                 () -> controller.prepare(request(original, USER), "/api/v1/misc/compress-pdf"));
-        assertThrows(
-                ResponseStatusException.class,
-                () -> controller.prepare(request(original, OWNER), "/api/v1/security/auto-redact"));
+        var unsupported =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () ->
+                                controller.prepare(
+                                        request(original, OWNER), "/api/v1/security/cert-sign"));
+        assertEquals(400, unsupported.getStatusCode().value());
         try (var stream =
                         controller
                                 .prepare(request(original, USER), "/api/v1/general/rotate-pdf")
@@ -537,15 +541,10 @@ class PasswordProtectionControllerTest {
         "/api/v1/general/split-pdf-by-chapters, extract",
         "/api/v1/general/multi-page-layout, annotations",
         "/api/v1/misc/remove-blanks, extract",
-        "/api/v1/misc/auto-rename, extract",
-        "/api/v1/misc/add-attachments, modify",
-        "/api/v1/misc/batch-process-attachments, modify",
-        "/api/v1/misc/extract-attachments, extract",
-        "/api/v1/misc/extract-single-attachment, extract"
+        "/api/v1/misc/auto-rename, extract"
     })
-    void withPurviewOnPreparationRequiresEveryPermissionTheToolNeeds(
-            String endpoint, String forbidden) throws Exception {
-        enableRightsManagement();
+    void preparationRequiresEveryPermissionTheToolNeeds(String endpoint, String forbidden)
+            throws Exception {
         var restricted = new AccessPermission();
         switch (forbidden) {
             case "modify" -> restricted.setCanModify(false);
@@ -584,18 +583,28 @@ class PasswordProtectionControllerTest {
     }
 
     @ParameterizedTest
+    @CsvSource({
+        "/api/v1/misc/add-attachments, modify",
+        "/api/v1/misc/batch-process-attachments, modify",
+        "/api/v1/misc/extract-attachments, extract",
+        "/api/v1/misc/extract-single-attachment, extract"
+    })
+    void withPurviewOnAttachmentToolsRequireTheirPermission(String endpoint, String forbidden)
+            throws Exception {
+        enableRightsManagement();
+        preparationRequiresEveryPermissionTheToolNeeds(endpoint, forbidden);
+    }
+
+    @ParameterizedTest
     @ValueSource(
             strings = {
-                "/api/v1/security/add-watermark",
-                "/api/v1/misc/flatten",
-                "/api/v1/general/booklet-imposition",
-                "/api/v1/misc/remove-blanks",
-                "/api/v1/misc/auto-rename",
                 "/api/v1/misc/list-attachments",
                 "/api/v1/misc/extract-attachments",
+                "/api/v1/misc/extract-single-attachment",
+                "/api/v1/misc/add-attachments",
                 "/api/v1/misc/batch-process-attachments"
             })
-    void withPurviewOffPreparationStillRefusesTheAddedTools(String endpoint) throws Exception {
+    void withPurviewOffPreparationRefusesAttachmentTools(String endpoint) throws Exception {
         byte[] original = protectedPdf(USER, OWNER, 256, new AccessPermission());
 
         ResponseStatusException refused =

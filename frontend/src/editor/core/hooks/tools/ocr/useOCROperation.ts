@@ -184,6 +184,13 @@ export const useOCROperation = () => {
   const ocrConfig: ToolOperationConfig<OCRParameters> = {
     ...ocrOperationConfig,
     responseHandler,
+    protectedInputError: (parameters) =>
+      parameters.additionalOptions?.includes("sidecar")
+        ? t(
+            "ocr.error.sidecarUnprotected",
+            'A text file can\'t be password-protected. Turn off "Also save as a Plain Text file", or remove the password first.',
+          )
+        : undefined,
     getErrorMessage: (error) => {
       const message = (error as { message?: string }).message;
       return message?.includes("OCR tools") &&

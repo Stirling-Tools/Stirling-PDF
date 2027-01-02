@@ -135,6 +135,9 @@ interface BaseToolOperationConfig<TParams, TEndpoint extends ToolEndpoint> {
   /** Extract user-friendly error messages from API errors */
   getErrorMessage?: (error: unknown) => string;
 
+  /** Why these parameters cannot run on a protected PDF, for settings whose output cannot carry its password. */
+  protectedInputError?: (params: TParams) => string | undefined;
+
   /** Default parameter values for automation */
   defaultParameters?: TParams;
 

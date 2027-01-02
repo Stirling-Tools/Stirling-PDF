@@ -21,37 +21,13 @@ import {
 } from "@editor/services/rightsManagedTools";
 import { isPdfFile } from "@editor/utils/fileUtils";
 
-const {
-  AssembleDocument: assemble,
-  CopyContents: copy,
-  ModifyAnnotations: annotate,
-  ModifyContents: modify,
-} = PdfPermissionFlag;
+const { CopyContents: copy, ModifyContents: modify } = PdfPermissionFlag;
 
-/** Tools that also accept password-protected PDFs while Purview protection is on. */
+/** Attachment tools accept password-protected PDFs only while Purview protection is on. */
 export const EXTENDED_SESSION_OPERATIONS: ReadonlyMap<
   string,
   readonly PdfPermissionFlag[]
 > = new Map<string, readonly PdfPermissionFlag[]>([
-  ["/api/v1/security/add-watermark", [modify]],
-  ["/api/v1/misc/add-stamp", [modify]],
-  ["/api/v1/misc/add-page-numbers", [modify]],
-  ["/api/v1/general/scale-pages", [modify, annotate]],
-  ["/api/v1/general/crop", [modify, annotate]],
-  ["/api/v1/misc/replace-invert-pdf", [modify]],
-  ["/api/v1/general/remove-image-pdf", [modify]],
-  ["/api/v1/security/auto-redact", [modify]],
-  ["/api/v1/misc/ocr-pdf", [modify]],
-  ["/api/v1/misc/repair", [modify]],
-  ["/api/v1/misc/update-metadata", [modify]],
-  ["/api/v1/misc/flatten", [modify, annotate]],
-  ["/api/v1/security/sanitize-pdf", [modify, annotate]],
-  ["/api/v1/misc/unlock-pdf-forms", [modify, annotate]],
-  ["/api/v1/general/booklet-imposition", [modify, assemble, annotate]],
-  ["/api/v1/general/pdf-to-single-page", [modify, assemble, annotate]],
-  ["/api/v1/general/multi-page-layout", [modify, assemble, annotate]],
-  ["/api/v1/misc/remove-blanks", [assemble, copy]],
-  ["/api/v1/misc/auto-rename", [copy]],
   ["/api/v1/misc/list-attachments", []],
   ["/api/v1/misc/extract-attachments", [copy]],
   ["/api/v1/misc/extract-single-attachment", [copy]],
