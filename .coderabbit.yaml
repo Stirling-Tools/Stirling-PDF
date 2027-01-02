@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+reviews:
+  auto_approvals:
+    enabled: true
+    allow_author_approval: false
+    max_merge_risk: low
+    overrides:
+      # CodeRabbit approves only dependency updates and generated files; anything else needs people.
+      # Keep in step with .github/scripts/auto-merge-rules.ts.
+      - enabled: false
+        paths:
+          - "**"
+          - "!**/package.json"
+          - "!**/package-lock.json"
+          - "!**/pyproject.toml"
+          - "!**/uv.lock"
+          - "!**/Cargo.toml"
+          - "!**/Cargo.lock"
+          - "!**/build.gradle"
+          - "!**/settings.gradle"
+          - "!**/gradle.properties"
+          - "!**/Dockerfile*"
+          - "!.github/workflows/*.yml"
+          - "!.github/actions/**/action.yml"
+          - "!gradle/wrapper/gradle-wrapper.*"
+          - "!gradlew*"
+          - "!frontend/src/assets/3rdPartyLicenses.json"
+          - "!app/core/src/main/resources/static/3rdPartyLicenses.json"
+          - "!frontend/src/editor/core/generated/docsManifest.json"
+  path_filters:
+    # Skipped by default, and a file with no review gets no risk rating to approve on.
+    - "**/package-lock.json"
+    - "**/*.lock"
+    - "**/generated/**"
