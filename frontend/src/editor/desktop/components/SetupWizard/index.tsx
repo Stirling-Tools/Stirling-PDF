@@ -20,6 +20,7 @@ import {
 } from "@editor/services/authService";
 import { tauriBackendService } from "@editor/services/tauriBackendService";
 import { STIRLING_SAAS_URL } from "@editor/constants/connection";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import "@editor/auth/ui/auth.css";
 import { DisabledButtonWithTooltip } from "@editor/components/shared/DisabledButtonWithTooltip";
@@ -269,8 +270,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
   };
 
   useEffect(() => {
-    const unsubscribePromise = listen<string>("deep-link", async (event) => {
-      const url = event.payload;
+    const handleDeepLink = async (url: string) => {
       if (!url) return;
 
       try {
@@ -346,10 +346,44 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
         );
         setLoading(false);
       }
-    });
+    };
+
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    const handled = new Set<string>();
+
+    const handleUniqueDeepLink = (url: string) => {
+      if (!active || !url || handled.has(url)) return;
+      handled.add(url);
+      void handleDeepLink(url);
+    };
+
+    void listen<string>("deep-link", (event) => {
+      handleUniqueDeepLink(event.payload);
+    })
+      .then((unsub) => {
+        if (!active) {
+          unsub();
+          return;
+        }
+        unlisten = unsub;
+        return invoke<string[]>("pop_pending_deep_links").then((urls) => {
+          if (!active) {
+            if (urls.length > 0) {
+              void invoke("requeue_pending_deep_links", { urls }).catch(
+                () => {},
+              );
+            }
+            return;
+          }
+          urls.forEach(handleUniqueDeepLink);
+        });
+      })
+      .catch(() => {});
 
     return () => {
-      void unsubscribePromise.then((unsub) => unsub());
+      active = false;
+      unlisten?.();
     };
   }, [onComplete, serverConfig?.url]);
 
