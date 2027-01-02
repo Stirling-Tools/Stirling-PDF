@@ -76,7 +76,7 @@ class SamlEligibilityTest {
             assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost/protected");
             assertThat(session.isInvalid()).isFalse();
         } else {
-            assertThat(response.getRedirectedUrl()).contains("saml2RequiresLicense=true");
+            assertThat(response.getRedirectedUrl()).contains("errorOAuth=saml2RequiresLicense");
             assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
             assertThat(session.isInvalid()).isTrue();
         }
