@@ -61,6 +61,24 @@ class ImageMemoryLimitTest {
     }
 
     @Test
+    void aPointSizeThatFitsIsAccepted() {
+        assertThatCode(() -> ImageMemoryLimit.requirePointSizeFits(612f, 792f, 1, 150))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void aPointSizeOverTheLimitIsRefused() {
+        assertThatThrownBy(() -> ImageMemoryLimit.requirePointSizeFits(40_000f, 40_000f, 2, 72))
+                .isInstanceOfSatisfying(
+                        OutOfMemoryDpiException.class,
+                        e -> {
+                            assertThat(e.getErrorCode())
+                                    .isEqualTo(ErrorCode.PAGE_IMAGE_TOO_LARGE.getCode());
+                            assertThat(e.getMessage()).startsWith("Page 2 at 72 DPI");
+                        });
+    }
+
+    @Test
     void aCanvasOverTheLimitIsRefused() {
         assertThatThrownBy(() -> ImageMemoryLimit.requireCombinedImageFits(40_000, 40_000))
                 .isInstanceOfSatisfying(

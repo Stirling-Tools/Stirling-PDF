@@ -613,7 +613,6 @@ public class EndpointConfiguration {
         addEndpointToGroup("qpdf", "compress-pdf");
 
         /* Ghostscript */
-        addEndpointToGroup("Ghostscript", "crop");
         addEndpointToGroup("Ghostscript", "replace-invert-cmyk");
 
         /* tesseract */
@@ -628,7 +627,6 @@ public class EndpointConfiguration {
         // Multi-tool endpoints - endpoints that can be handled by multiple tools
         addEndpointAlternative("compress-pdf", "qpdf");
         addEndpointAlternative("compress-pdf", "Java");
-        addEndpointAlternative("crop", "Ghostscript");
         addEndpointAlternative("crop", "Java");
         addEndpointAlternative("ocr-pdf", "tesseract");
         addEndpointAlternative("ocr-pdf", "OCRmyPDF");
