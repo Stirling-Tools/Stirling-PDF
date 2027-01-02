@@ -102,15 +102,22 @@ describe("a server without Purview protection", () => {
     expect(chunk.loads).toBe(0);
   });
 
-  it("accepts password-protected PDFs in the same tools as before", () => {
-    const added = [
+  it("keeps protected attachment tools off without limiting the other tools", () => {
+    const attachmentTools = [
+      "/api/v1/misc/list-attachments",
+      "/api/v1/misc/extract-attachments",
+      "/api/v1/misc/extract-single-attachment",
+      "/api/v1/misc/add-attachments",
+      "/api/v1/misc/batch-process-attachments",
+    ];
+    expect(attachmentTools.filter(supportsSessionUnlock)).toEqual([]);
+    const supported = [
+      ROTATE,
       "/api/v1/security/add-watermark",
       "/api/v1/misc/ocr-pdf",
       "/api/v1/security/auto-redact",
-      "/api/v1/misc/batch-process-attachments",
     ];
-    expect(added.filter(supportsSessionUnlock)).toEqual([]);
-    expect(supportsSessionUnlock(ROTATE)).toBe(true);
+    expect(supported.filter(supportsSessionUnlock)).toEqual(supported);
   });
 
   it("never pulls Purview code into the app's own chunks", () => {
