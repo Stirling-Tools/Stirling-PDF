@@ -54,6 +54,7 @@ vi.mock("@embedpdf/plugin-annotation/react", () => ({
 
 vi.mock("@editor/contexts/SignatureContext", () => ({
   useSignature: () => ({
+    placedTextSessionRef: { current: null },
     ...mocks.signature,
     isPlacementMode: true,
     isStampPlacementRequested: mocks.stampPlacementRequested,

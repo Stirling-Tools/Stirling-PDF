@@ -25,6 +25,8 @@ type LooseAnnotationTool = {
   behavior?: {
     deactivateToolAfterCreate?: boolean;
     selectAfterCreate?: boolean;
+    /** Opens the new annotation's text for typing, its default text selected. */
+    editAfterCreate?: boolean;
   };
 };
 
@@ -352,6 +354,7 @@ export function registerAnnotationTools(
     behavior: {
       deactivateToolAfterCreate: true,
       selectAfterCreate: true,
+      editAfterCreate: true,
     },
   });
 

@@ -30,8 +30,12 @@ import {
   type TableHit,
 } from "@editor/tools/pdfTextEditor/store/contextMenu";
 import { reviewMode } from "@editor/tools/pdfTextEditor/store/reviewMode";
+import { editRunWhenMounted } from "@editor/tools/pdfTextEditor/util/editRun";
 import type { TextRange } from "@editor/tools/pdfTextEditor/types";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
+
+/** What a new text box says until the user types over it. */
+const NEW_TEXT = "New text";
 
 const cache = new WeakMap<EditorStore, PageViewHandlers>();
 
@@ -183,14 +187,20 @@ function createHandlers(store: EditorStore) {
         pageIndex,
         x: pageX,
         y: pageY,
-        text: "New text",
+        text: NEW_TEXT,
         family: standard,
         fontSize: style.size,
         fill: newTextFill(doc),
       });
       store.dispatch(cmd);
-      if (cmd.insertedRunId) store.selection.selectOne(cmd.insertedRunId);
       store.setMode("select");
+      if (cmd.insertedRunId) {
+        store.selection.selectOne(cmd.insertedRunId);
+        editRunWhenMounted(store, cmd.insertedRunId, {
+          start: 0,
+          end: NEW_TEXT.length,
+        });
+      }
       // PDFium only creates text in a standard font; any other family is
       // drawn by redrawing the new text, as picking it in the toolbar would.
       // One undo takes back the new box with the font it was given, unless

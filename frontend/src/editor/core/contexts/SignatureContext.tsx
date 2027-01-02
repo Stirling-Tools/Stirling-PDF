@@ -68,6 +68,11 @@ interface SignatureContextValue extends SignatureState, SignatureActions {
   /** The mounted Sign tool's Apply action; rejects when navigation must wait. */
   applySignaturesRef: React.RefObject<(() => Promise<void>) | null>;
   signatureApiRef: React.RefObject<SignatureAPI | null>;
+  /**
+   * Set while a tool that redraws the text it placed is open, one symbol per
+   * opening, so text placed by another tool or an earlier opening is left alone.
+   */
+  placedTextSessionRef: React.RefObject<symbol | null>;
   annotationApiRef: React.RefObject<AnnotationAPI | null>;
   historyApiRef: React.RefObject<HistoryAPI | null>;
 }
@@ -90,7 +95,7 @@ const initialState: SignatureState = {
   isApplyingSignatures: false,
 };
 
-const hasSameSignatureAppearance = (
+export const hasSameSignatureAppearance = (
   previous: SignParameters | null,
   next: SignParameters | null,
 ): boolean =>
@@ -109,6 +114,7 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
   const [state, setState] = useState<SignatureState>(initialState);
   const applySignaturesRef = useRef<(() => Promise<void>) | null>(null);
   const signatureApiRef = useRef<SignatureAPI>(null);
+  const placedTextSessionRef = useRef<symbol | null>(null);
   const annotationApiRef = useRef<AnnotationAPI>(null);
   const historyApiRef = useRef<HistoryAPI>(null);
   const imageDataStore = useRef<Map<string, string>>(new Map());
@@ -253,6 +259,7 @@ export const SignatureProvider: React.FC<{ children: ReactNode }> = ({
     ...state,
     applySignaturesRef,
     signatureApiRef,
+    placedTextSessionRef,
     annotationApiRef,
     historyApiRef,
     setSignatureConfig,

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useAnnotationCapability } from "@embedpdf/plugin-annotation/react";
 import { useActiveDocumentId } from "@editor/components/viewer/useActiveDocumentId";
+import { wasReplacedByRedraw } from "@editor/components/viewer/hooks/usePlacedTextUpdate";
 import type { AnnotationMenuAnchor } from "@editor/components/viewer/viewerTypes";
 
 interface AnnotationMenuEventsProps {
@@ -25,6 +26,7 @@ export function AnnotationMenuEvents({
       if (!event.committed) return;
 
       if (event.type === "delete") {
+        if (wasReplacedByRedraw(event.annotation.id)) return;
         const anchor = getAnchor(event.annotation.id);
         if (anchor) {
           onDeleted(anchor);

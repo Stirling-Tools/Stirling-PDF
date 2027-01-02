@@ -41,6 +41,8 @@ export type StampToolConfig = {
   enableApplyAction?: boolean;
   enableSharedSigning?: boolean;
   settingsPanel?: "stamp" | "wallet";
+  /** Whether changing the text settings redraws text already on the page. */
+  updatesPlacedText?: boolean;
 };
 
 const STAMP_TOOL_DEFAULT_SOURCES: SignatureSource[] = [
@@ -60,6 +62,7 @@ export const createStampTool = (config: StampToolConfig) => {
     enableApplyAction = false,
     enableSharedSigning = false,
     settingsPanel = "stamp",
+    updatesPlacedText = false,
   } = config;
 
   const StampTool = (props: BaseToolProps) => {
@@ -80,6 +83,7 @@ export const createStampTool = (config: StampToolConfig) => {
       redo,
       applySignaturesRef,
       signatureApiRef,
+      placedTextSessionRef,
       getImageData,
       signaturesApplied,
       setSignaturesApplied,
@@ -162,8 +166,19 @@ export const createStampTool = (config: StampToolConfig) => {
     }, [selectedFiles.length, setWorkbench]);
 
     useEffect(() => {
+      if (!updatesPlacedText) return;
+      placedTextSessionRef.current = Symbol("placed text session");
+      return () => {
+        placedTextSessionRef.current = null;
+      };
+    }, [placedTextSessionRef]);
+
+    useEffect(() => {
       setSignatureConfig(base.params.parameters);
-    }, [base.params.parameters, setSignatureConfig]);
+      if (updatesPlacedText && !applyInFlightRef.current) {
+        signatureApiRef.current?.updatePlacedText(base.params.parameters);
+      }
+    }, [base.params.parameters, setSignatureConfig, signatureApiRef]);
 
     useEffect(() => {
       // Permission checks can reconnect the old stamp list while the saved PDF opens.
@@ -299,7 +314,7 @@ export const createStampTool = (config: StampToolConfig) => {
         <SignSettings
           parameters={base.params.parameters}
           onParameterChange={base.params.updateParameter}
-          disabled={base.endpointLoading}
+          disabled={base.endpointLoading || isApplying}
           onActivateDrawMode={handleActivateDrawMode}
           onActivateSignaturePlacement={handleActivateSignaturePlacement}
           onDeactivateSignature={handleDeactivateSignature}
