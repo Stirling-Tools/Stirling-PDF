@@ -3,7 +3,9 @@ package stirling.software.SPDF.controller.api.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -18,8 +20,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -35,6 +40,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.core.io.Resource;
@@ -125,6 +132,9 @@ class RedactControllerMoreTest {
     private void factoryReturns(byte[] pdfBytes) throws IOException {
         lenient()
                 .when(pdfDocumentFactory.load(any(MultipartFile.class)))
+                .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
+        lenient()
+                .when(pdfDocumentFactory.load(any(File.class), anyBoolean()))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
     }
 
@@ -310,6 +320,35 @@ class RedactControllerMoreTest {
         }
 
         @Test
+        @DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs POSIX permissions")
+        @DisplayName("copying the upload keeps the temporary file readable by its owner only")
+        void uploadCopyStaysOwnerOnly() throws IOException {
+            byte[] bytes = singlePageTextPdf("CONFIDENTIAL report");
+            factoryReturns(bytes);
+
+            RedactPdfRequest request = new RedactPdfRequest();
+            request.setFileInput(pdfFile(bytes));
+            request.setListOfText("CONFIDENTIAL");
+            request.setRedactColor("#000000");
+
+            AtomicReference<Set<PosixFilePermission>> permissions = new AtomicReference<>();
+            try (MockedStatic<PdfRedactor> redactor = mockStatic(PdfRedactor.class)) {
+                redactor.when(() -> PdfRedactor.redact(any(Path.class), any(RedactOptions.class)))
+                        .thenAnswer(
+                                call -> {
+                                    permissions.set(
+                                            Files.getPosixFilePermissions(call.getArgument(0)));
+                                    throw new IllegalStateException("stop after the copy");
+                                });
+                assertThatThrownBy(() -> controller.redactPdf(request))
+                        .hasMessageContaining("stop after the copy");
+            }
+            assertThat(permissions.get())
+                    .containsExactlyInAnyOrder(
+                            PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+        }
+
+        @Test
         @DisplayName("an overlong term is rejected instead of being skipped")
         void overlongTermRejected() throws IOException {
             byte[] bytes = singlePageTextPdf("CONFIDENTIAL report");
@@ -327,7 +366,8 @@ class RedactControllerMoreTest {
         }
 
         @Test
-        @DisplayName("no-match returns the original document unchanged and never reloads")
+        @DisplayName(
+                "no-match returns the original document unchanged without loading it in PDFBox")
         void noMatchReturnsOriginal() throws IOException {
             byte[] bytes = singlePageTextPdf("nothing sensitive here");
             factoryReturns(bytes);
@@ -341,7 +381,8 @@ class RedactControllerMoreTest {
 
             assertThat(response.getStatusCode().value()).isEqualTo(200);
             assertThat(pdfText(drainBody(response))).contains("nothing sensitive here");
-            verify(pdfDocumentFactory, times(1)).load(any(MultipartFile.class));
+            verify(pdfDocumentFactory, never()).load(any(MultipartFile.class));
+            verify(pdfDocumentFactory, never()).load(any(File.class), anyBoolean());
         }
 
         @Test
@@ -489,6 +530,7 @@ class RedactControllerMoreTest {
             assertThatThrownBy(() -> controller.redactPdf(request))
                     .isInstanceOf(RuntimeException.class);
             verify(pdfDocumentFactory, never()).load(any(MultipartFile.class));
+            verify(pdfDocumentFactory, never()).load(any(File.class), anyBoolean());
         }
 
         @Test
@@ -501,6 +543,7 @@ class RedactControllerMoreTest {
             assertThatThrownBy(() -> controller.redactPdf(request))
                     .isInstanceOf(RuntimeException.class);
             verify(pdfDocumentFactory, never()).load(any(MultipartFile.class));
+            verify(pdfDocumentFactory, never()).load(any(File.class), anyBoolean());
         }
 
         @Test
@@ -515,10 +558,10 @@ class RedactControllerMoreTest {
         }
 
         @Test
-        @DisplayName("a load failure is wrapped as a runtime redaction failure")
+        @DisplayName("an upload that cannot be read reports why instead of the engine's own error")
         void loadFailureWrapped() throws IOException {
-            when(pdfDocumentFactory.load(any(MultipartFile.class)))
-                    .thenThrow(new IOException("boom"));
+            IOException unreadable = new IOException("boom");
+            when(pdfDocumentFactory.load(any(File.class), eq(true))).thenThrow(unreadable);
 
             RedactPdfRequest request = new RedactPdfRequest();
             request.setFileInput(pdfFile(new byte[] {9, 9, 9}));
@@ -526,7 +569,8 @@ class RedactControllerMoreTest {
 
             assertThatThrownBy(() -> controller.redactPdf(request))
                     .isInstanceOf(RuntimeException.class)
-                    .hasMessageContaining("Failed to perform PDF redaction");
+                    .hasMessageContaining("Failed to perform PDF redaction: boom")
+                    .hasCause(unreadable);
         }
     }
 
