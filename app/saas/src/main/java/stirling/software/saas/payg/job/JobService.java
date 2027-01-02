@@ -31,6 +31,7 @@ import stirling.software.saas.payg.lineage.LineageSignature;
 import stirling.software.saas.payg.model.ArtifactKind;
 import stirling.software.saas.payg.model.JobStatus;
 import stirling.software.saas.payg.model.JobStepStatus;
+import stirling.software.saas.payg.repository.PaygShadowChargeRepository;
 import stirling.software.saas.payg.repository.ProcessingJobRepository;
 import stirling.software.saas.payg.repository.ProcessingJobStepRepository;
 
@@ -51,16 +52,19 @@ public class JobService {
     private final HashLineageDetector detector;
     private final ProcessingJobRepository jobRepository;
     private final ProcessingJobStepRepository stepRepository;
+    private final PaygShadowChargeRepository chargeRepository;
     private final Duration workflowWindow;
 
     public JobService(
             HashLineageDetector detector,
             ProcessingJobRepository jobRepository,
             ProcessingJobStepRepository stepRepository,
+            PaygShadowChargeRepository chargeRepository,
             @Value("${payg.lineage.workflow-window:PT5M}") Duration workflowWindow) {
         this.detector = Objects.requireNonNull(detector, "detector");
         this.jobRepository = Objects.requireNonNull(jobRepository, "jobRepository");
         this.stepRepository = Objects.requireNonNull(stepRepository, "stepRepository");
+        this.chargeRepository = Objects.requireNonNull(chargeRepository, "chargeRepository");
         Objects.requireNonNull(workflowWindow, "workflowWindow");
         if (workflowWindow.isNegative() || workflowWindow.isZero()) {
             throw new IllegalArgumentException(
@@ -196,29 +200,20 @@ public class JobService {
         return jobRepository.save(job);
     }
 
-    /** Returns open jobs whose {@code last_step_at} is older than the workflow window. */
-    @Transactional(readOnly = true)
-    public List<ProcessingJob> findStale() {
-        return jobRepository.findStale(JobStatus.OPEN, LocalDateTime.now().minus(workflowWindow));
-    }
+    /** The jobs a call closed, and those of them Stripe still has to be told about. */
+    public record ClosedJobs(int count, List<UUID> unmetered) {}
 
     /**
-     * Closes all jobs returned by {@link #findStale}. Returns the count closed. Each transition
-     * goes through {@link #close} semantics (idempotent), so re-running this on an empty stale set
-     * is safe.
+     * Closes up to {@code limit} jobs idle for longer than the workflow window. If looking up the
+     * unmetered ones fails, none is closed, so the next run finds them all again.
      */
     @Transactional
-    public int closeStale() {
-        List<ProcessingJob> stale = findStale();
+    public ClosedJobs closeStale(int limit) {
         LocalDateTime now = LocalDateTime.now();
-        for (ProcessingJob j : stale) {
-            j.setStatus(JobStatus.CLOSED);
-            j.setClosedAt(now);
-        }
-        if (!stale.isEmpty()) {
-            jobRepository.saveAll(stale);
-        }
-        return stale.size();
+        List<UUID> closed = jobRepository.closeStale(now.minus(workflowWindow), now, limit);
+        return new ClosedJobs(
+                closed.size(),
+                closed.isEmpty() ? List.of() : chargeRepository.findUnmeteredJobIds(closed));
     }
 
     private Optional<LineageMatch> findBestMatch(

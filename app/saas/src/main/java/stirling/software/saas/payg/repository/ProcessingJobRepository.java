@@ -16,9 +16,18 @@ public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, UU
     List<ProcessingJob> findByOwnerUserIdAndStatus(Long ownerUserId, JobStatus status);
 
     /**
-     * Jobs left {@code OPEN} past the workflow window; the stale-close scheduler picks these up.
+     * Closes up to {@code limit} jobs left {@code OPEN} since {@code cutoff} and returns their ids.
+     * Skips rows another server is closing, so servers share the work instead of repeating it.
      */
-    @Query("SELECT j FROM ProcessingJob j WHERE j.status = :status AND j.lastStepAt < :cutoff")
-    List<ProcessingJob> findStale(
-            @Param("status") JobStatus status, @Param("cutoff") LocalDateTime cutoff);
+    @Query(
+            nativeQuery = true,
+            value =
+                    "UPDATE {h-schema}processing_job SET status = 'CLOSED', closed_at = :now"
+                            + " WHERE job_id IN (SELECT job_id FROM {h-schema}processing_job"
+                            + " WHERE status = 'OPEN' AND last_step_at < :cutoff"
+                            + " LIMIT :limit FOR UPDATE SKIP LOCKED) RETURNING job_id")
+    List<UUID> closeStale(
+            @Param("cutoff") LocalDateTime cutoff,
+            @Param("now") LocalDateTime now,
+            @Param("limit") int limit);
 }

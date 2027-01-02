@@ -541,6 +541,23 @@ public class JobChargeService {
     }
 
     /**
+     * Closes up to {@code limit} idle jobs and meters those Stripe has not had yet, as {@link
+     * #close(UUID)} does for one. Returns how many it closed. Not transactional, so the closing is
+     * committed and its connection free before anything is posted.
+     */
+    public int closeStale(int limit) {
+        JobService.ClosedJobs closed = jobService.closeStale(limit);
+        for (UUID jobId : closed.unmetered()) {
+            try {
+                meterJobUsage(jobId);
+            } catch (RuntimeException e) {
+                log.warn("Could not meter stale job {}: {}", jobId, e.getMessage());
+            }
+        }
+        return closed.count();
+    }
+
+    /**
      * Post this job's billable usage to Stripe. The primary caller is the charge interceptor's
      * {@code afterCompletion} on a successful OPENED request — i.e. the moment the work finishes —
      * so the meter moves promptly. {@link #close(UUID)} also calls this from its {@code
