@@ -14,6 +14,21 @@ vi.mock("@editor/services/wasmPrecompiler", () => ({
   startEagerWasmCompilation: () => mockStartEagerWasmCompilation(),
 }));
 
+const fontBaseMocks = vi.hoisted(() => ({
+  baseUrl: "http://127.0.0.1:41001/fonts",
+  listeners: new Set<(url: string) => void>(),
+}));
+
+vi.mock("@editor/services/fontBaseUrl", () => ({
+  getFontBaseUrl: () => fontBaseMocks.baseUrl,
+  subscribeToFontBaseUrl: (listener: (url: string) => void) => {
+    fontBaseMocks.listeners.add(listener);
+    return () => {
+      fontBaseMocks.listeners.delete(listener);
+    };
+  },
+}));
+
 const WASM_URL = "https://example.com/pdfium.wasm";
 
 function engineWith(wait: (ok: () => void, fail: () => void) => void) {
@@ -26,6 +41,8 @@ function engineWith(wait: (ok: () => void, fail: () => void) => void) {
 describe("useLocalPdfiumEngine", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fontBaseMocks.baseUrl = "http://127.0.0.1:41001/fonts";
+    fontBaseMocks.listeners.clear();
   });
 
   afterEach(() => {
@@ -223,5 +240,74 @@ describe("useLocalPdfiumEngine", () => {
       expect(result.current.engine).toBe(recovered);
     });
     expect(result.current.error).toBeNull();
+  });
+
+  test("posts updated font base URLs to the live worker without recreating the engine", async () => {
+    const postMessage = vi.fn();
+    const engine = {
+      ...engineWith((ok) => ok()),
+      executor: { worker: { postMessage } },
+    };
+    mockCreatePdfiumEngine.mockReturnValue(engine);
+
+    const { useLocalPdfiumEngine } =
+      await import("@editor/hooks/useLocalPdfiumEngine");
+
+    const fontFallback = {
+      baseUrl: "http://127.0.0.1:41001/fonts",
+      fonts: {},
+    };
+    const { result } = renderHook(() =>
+      useLocalPdfiumEngine({
+        wasmUrl: WASM_URL,
+        fontFallback,
+      }),
+    );
+    await waitFor(() => {
+      expect(result.current.engine).toBe(engine);
+    });
+
+    fontBaseMocks.baseUrl = "http://127.0.0.1:42002/fonts";
+    for (const listener of fontBaseMocks.listeners) {
+      listener("http://127.0.0.1:42002/fonts");
+    }
+
+    expect(postMessage).toHaveBeenCalledWith({
+      type: "stirlingSetFontBaseUrl",
+      baseUrl: "http://127.0.0.1:42002/fonts",
+    });
+    expect(mockCreatePdfiumEngine).toHaveBeenCalledTimes(1);
+    expect(engine.destroy).not.toHaveBeenCalled();
+  });
+
+  test("waits to create the engine while fontFallback is null", async () => {
+    const engine = engineWith((ok) => ok());
+    mockCreatePdfiumEngine.mockReturnValue(engine);
+
+    const { useLocalPdfiumEngine } =
+      await import("@editor/hooks/useLocalPdfiumEngine");
+
+    const { result, rerender } = renderHook(
+      ({
+        fontFallback,
+      }: {
+        fontFallback: null | { fonts: Record<string, never> };
+      }) => useLocalPdfiumEngine({ wasmUrl: WASM_URL, fontFallback }),
+      {
+        initialProps: {
+          fontFallback: null as null | { fonts: Record<string, never> },
+        },
+      },
+    );
+
+    expect(mockCreatePdfiumEngine).not.toHaveBeenCalled();
+    expect(result.current.engine).toBeNull();
+    expect(result.current.isLoading).toBe(true);
+
+    rerender({ fontFallback: { fonts: {} } });
+    await waitFor(() => {
+      expect(result.current.engine).toBe(engine);
+    });
+    expect(mockCreatePdfiumEngine).toHaveBeenCalledTimes(1);
   });
 });

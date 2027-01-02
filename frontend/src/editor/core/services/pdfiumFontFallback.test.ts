@@ -111,6 +111,87 @@ describe("pdfiumFontFallback", () => {
     );
   });
 
+  it("updates unloaded handle URLs when the font base changes", () => {
+    const config = {
+      ...getLocalFontFallbackConfig(),
+      baseUrl: "http://127.0.0.1:41001/fonts",
+    };
+    const manager = new FontFallbackManager(config);
+    const internals = manager as unknown as {
+      mapFont(
+        weight: number,
+        italic: number,
+        charset: number,
+        pitchFamily: number,
+        face: string,
+      ): number;
+      fontHandles: Map<number, { url: string; data: Uint8Array | null }>;
+      stirlingSetBaseUrl(nextBaseUrl: string): void;
+    };
+
+    const unloaded = internals.mapFont(
+      400,
+      0,
+      FontCharset.SHIFTJIS,
+      0,
+      "NotoSansJP",
+    );
+    const loaded = internals.mapFont(
+      400,
+      0,
+      FontCharset.ARABIC,
+      0,
+      "NotoSansArabic",
+    );
+    const loadedHandle = internals.fontHandles.get(loaded);
+    if (!loadedHandle) throw new Error("expected loaded font handle");
+    loadedHandle.data = new Uint8Array([1, 2, 3]);
+
+    internals.stirlingSetBaseUrl("http://127.0.0.1:42002/fonts");
+
+    expect(internals.fontHandles.get(unloaded)?.url).toBe(
+      "http://127.0.0.1:42002/fonts/NotoSansJP-Regular.ttf",
+    );
+    expect(internals.fontHandles.get(loaded)?.url).toBe(
+      "http://127.0.0.1:41001/fonts/NotoSansArabic-Regular.ttf",
+    );
+
+    const mappedAfter = internals.mapFont(
+      400,
+      0,
+      FontCharset.HANGEUL,
+      0,
+      "NotoSansKR",
+    );
+    expect(internals.fontHandles.get(mappedAfter)?.url).toBe(
+      "http://127.0.0.1:42002/fonts/NotoSansKR-Regular.ttf",
+    );
+  });
+
+  it("keeps custom-scheme font URLs intact instead of prepending baseUrl", () => {
+    const manager = new FontFallbackManager({
+      baseUrl: "http://127.0.0.1:41001/fonts",
+      fonts: {
+        [FontCharset.ANSI]:
+          "tauri://localhost/fonts/LiberationSans-Regular.ttf",
+      },
+    });
+    const internals = manager as unknown as {
+      mapFont(
+        weight: number,
+        italic: number,
+        charset: number,
+        pitchFamily: number,
+        face: string,
+      ): number;
+      fontHandles: Map<number, { url: string }>;
+    };
+    const handle = internals.mapFont(400, 0, FontCharset.ANSI, 0, "Helvetica");
+    expect(internals.fontHandles.get(handle)?.url).toBe(
+      "tauri://localhost/fonts/LiberationSans-Regular.ttf",
+    );
+  });
+
   it("maps every charset with a face and leaves the rest to the default", () => {
     const config = getLocalFontFallbackConfig();
 

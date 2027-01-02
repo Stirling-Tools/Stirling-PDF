@@ -25,3 +25,21 @@ export function getFontBaseUrl(): string {
   const resolved = new URL(apiBase, `${window.location.origin}/`);
   return `${resolved.origin}${resolved.pathname.replace(/\/$/, "")}/fonts`;
 }
+
+/**
+ * Subscribe to runtime changes of the fallback-font base URL. Web builds keep
+ * a static base; desktop overrides this to track backend restarts.
+ */
+export function subscribeToFontBaseUrl(
+  _listener: (baseUrl: string) => void,
+): () => void {
+  return () => {};
+}
+
+/**
+ * Resolve a fallback font filename that may be bundled directly in the app.
+ * Web serves all fonts from `getFontBaseUrl()`, so filenames stay relative.
+ */
+export function getBundledFontUrl(file: string): string {
+  return file;
+}

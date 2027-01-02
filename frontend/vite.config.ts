@@ -282,13 +282,14 @@ function compressStaticCopyPlugin(): PluginOption {
       // fetches directly, and the viewer's Latin fallback faces
       // (services/pdfiumFontFallback.ts). Static hosts have no classpath to
       // fall back to.
-      const keptFonts =
-        /^(NotoSans-Regular|Liberation(Sans|Serif|Mono)-(Regular|Bold|Italic|BoldItalic)|DejaVuSans(-Bold|-Oblique|-BoldOblique)?)\.ttf$/;
       const fontsDir = path.join(distDir, "fonts");
       const fontEntries = await fs.readdir(fontsDir).catch(() => []);
       await Promise.all(
         fontEntries
-          .filter((name) => name.endsWith(".ttf") && !keptFonts.test(name))
+          .filter(
+            (name) =>
+              name.endsWith(".ttf") && !KEPT_BUNDLED_FONT_FILES.test(name),
+          )
           .map((name) => fs.rm(path.join(fontsDir, name), { force: true })),
       );
     },
@@ -449,10 +450,13 @@ function prerenderOgPlugin(options: {
  * afterwards so every desktop output (including `--outDir dist-desktop`)
  * stays clean.
  */
-function removeDesktopOgImagesPlugin(): PluginOption {
+const KEPT_BUNDLED_FONT_FILES =
+  /^(NotoSans-Regular|Liberation(Sans|Serif|Mono)-(Regular|Bold|Italic|BoldItalic)|DejaVuSans(-Bold|-Oblique|-BoldOblique)?)\.ttf$/;
+
+function desktopBundleTrimPlugin(): PluginOption {
   let outDir = "dist";
   return {
-    name: "remove-desktop-og-images",
+    name: "desktop-bundle-trim",
     apply: "build",
     configResolved(config) {
       outDir = config.build.outDir;
@@ -462,6 +466,16 @@ function removeDesktopOgImagesPlugin(): PluginOption {
         recursive: true,
         force: true,
       });
+      const fontsDir = path.resolve(__dirname, outDir, "fonts");
+      const fontEntries = await fs.readdir(fontsDir).catch(() => []);
+      await Promise.all(
+        fontEntries
+          .filter(
+            (name) =>
+              name.endsWith(".ttf") && !KEPT_BUNDLED_FONT_FILES.test(name),
+          )
+          .map((name) => fs.rm(path.join(fontsDir, name), { force: true })),
+      );
     },
   };
 }
@@ -684,11 +698,10 @@ export default defineConfig(async ({ mode, command }) => {
             src: "src/editor/core/assets/brand/modern-logo/*",
             dest: "modern-logo",
           },
-          // The web compression pass writes the .br/.gz siblings the backend
-          // JAR serves from classpath:/static/fonts/. Desktop keeps the whole
-          // set in its bundle: PDFium loads these with a blocking request from
-          // every new viewer worker, and fetching them from the bundled
-          // backend held text back for seconds on each opened file.
+          // The backend JAR serves the full set from classpath:/static/fonts/
+          // at /fonts/**. Desktop bundles only the hot Latin faces (trimmed in
+          // desktopBundleTrimPlugin) and fetches the rest from the bundled
+          // backend, like web — the whole set in-bundle duplicated ~30 MB.
           {
             src: "../app/core/src/main/resources/static/fonts/*.ttf",
             dest: "fonts",
@@ -696,7 +709,7 @@ export default defineConfig(async ({ mode, command }) => {
         ],
       }),
       ...(effectiveMode === "desktop"
-        ? [removeDesktopOgImagesPlugin()]
+        ? [desktopBundleTrimPlugin()]
         : [compressStaticCopyPlugin()]),
       prerenderOgPlugin({
         isSaas: effectiveMode === "saas",
