@@ -56,15 +56,19 @@ export const useSplitSettingsTips = (
           bullets: [
             t(
               "split.tooltip.bySections.bullet1",
-              "Horizontal: Number of rows to create",
+              "Horizontal Divisions sets columns (value + 1)",
             ),
             t(
               "split.tooltip.bySections.bullet2",
-              "Vertical: Number of columns to create",
+              "Vertical Divisions sets rows (value + 1)",
             ),
             t(
-              "split.tooltip.bySections.bullet3",
-              "Merge: Combine all sections into one PDF",
+              "split.tooltip.bySections.splitMode",
+              "Split Mode chooses which pages are cut; Custom lists them",
+            ),
+            t(
+              "split.tooltip.bySections.bullet4",
+              "Merge combines every section into one PDF",
             ),
           ],
         },

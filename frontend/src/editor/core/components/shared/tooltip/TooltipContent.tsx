@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import styles from "@editor/components/shared/tooltip/Tooltip.module.css";
 import { TooltipTip } from "@editor/types/tips";
+import { renderTooltipText } from "@editor/utils/tooltipText";
 
 interface TooltipContentProps {
   content?: React.ReactNode;
@@ -59,8 +60,9 @@ export const TooltipContent: React.FC<TooltipContentProps> = ({
                       color: "var(--c-text-muted)",
                       fontSize: "13px",
                     }}
-                    dangerouslySetInnerHTML={{ __html: tip.description }}
-                  />
+                  >
+                    {renderTooltipText(tip.description)}
+                  </p>
                 )}
                 {tip.bullets && tip.bullets.length > 0 && (
                   <ul
@@ -72,11 +74,9 @@ export const TooltipContent: React.FC<TooltipContentProps> = ({
                     }}
                   >
                     {tip.bullets.map((bullet, bulletIndex) => (
-                      <li
-                        key={bulletIndex}
-                        style={{ marginBottom: "6px" }}
-                        dangerouslySetInnerHTML={{ __html: bullet }}
-                      />
+                      <li key={bulletIndex} style={{ marginBottom: "6px" }}>
+                        {renderTooltipText(bullet)}
+                      </li>
                     ))}
                   </ul>
                 )}

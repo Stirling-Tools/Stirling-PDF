@@ -492,7 +492,9 @@ test.describe("Form field editor", () => {
 
     // Real pointer events: hover and click fail if anything covers the (i).
     const info = page.getByRole("button", { name: "About Read-only" });
-    const help = page.getByRole("tooltip").getByText(/stops anyone editing it/);
+    const help = page
+      .locator(".sui-info-panel")
+      .getByText(/stops anyone editing it/);
     // Selecting the row and opening the section both move the (i), which can carry
     // it out from under the pointer and close the tooltip, so hover until it holds.
     await expect(async () => {
