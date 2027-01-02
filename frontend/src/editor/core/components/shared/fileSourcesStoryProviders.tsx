@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
 import type { Decorator } from "@storybook/react-vite";
 import { FilesModalContext } from "@editor/contexts/FilesModalContext";
+import { FilesPageProvider } from "@editor/contexts/FilesPageContext";
+import { FolderProvider } from "@editor/contexts/FolderContext";
 import { AppConfigProvider } from "@editor/contexts/AppConfigContext";
 import { ViewerStoryProviders } from "@editor/components/viewer/viewerStoryProviders";
 import { fileStorage } from "@editor/services/fileStorage";
@@ -54,9 +56,13 @@ export const withFileSources: Decorator = (Story, context) => {
     >
       <ViewerStoryProviders>
         <FilesModalContext.Provider value={filesModalStub}>
-          <div style={{ width }}>
-            <Story />
-          </div>
+          <FolderProvider>
+            <FilesPageProvider>
+              <div style={{ width }}>
+                <Story />
+              </div>
+            </FilesPageProvider>
+          </FolderProvider>
         </FilesModalContext.Provider>
       </ViewerStoryProviders>
     </AppConfigProvider>

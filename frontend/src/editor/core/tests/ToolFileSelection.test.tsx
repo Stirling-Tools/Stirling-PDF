@@ -53,7 +53,6 @@ const selectors = {
   getStirlingFileStub: (id: string) =>
     workspace.fileStubs.find((stub) => stub.id === id),
 };
-const loadRecentFiles = vi.fn().mockResolvedValue([]);
 const onFileClick = vi.fn();
 const onPreviewRender = vi.fn();
 const handleToolSelect = vi.fn();
@@ -141,8 +140,8 @@ vi.mock("@editor/contexts/PreferencesContext", () => ({
 vi.mock("@editor/contexts/FilesModalContext", () => ({
   useFilesModalContext: () => ({}),
 }));
-vi.mock("@editor/hooks/useFileManager", () => ({
-  useFileManager: () => ({ loadRecentFiles }),
+vi.mock("@editor/contexts/FilesPageContext", () => ({
+  useFilesPage: () => ({ allFiles: [] }),
 }));
 vi.mock("@editor/hooks/useEndpointConfig", () => ({
   useEndpointEnabled: () => ({ enabled: true, loading: false }),
