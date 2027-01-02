@@ -54,6 +54,7 @@ export interface MobileTransferSessionInfo {
   createdAt: number;
   expiresAt: number;
   timeoutMs: number;
+  mobileBaseUrl?: string;
 }
 
 interface UseMobileTransferSessionParams {
@@ -90,11 +91,14 @@ export function useMobileTransferSession({
   // Files are served once, so an overlapping poll would get a 404. Keyed by
   // session so a poll still running for a replaced session doesn't block the new one.
   const pollInFlight = useRef<string | null>(null);
+  // Only the latest create may set the QR: an older reply can name a closed port.
+  const latestCreate = useRef(0);
 
   // The QR-code URL the phone opens. It must land on the public route under
   // the app's base path, otherwise the phone hits the auth-gated catch-all
   // route and is bounced to the login page.
   const configuredUrl =
+    sessionInfo?.mobileBaseUrl ||
     localStorage.getItem("server_url") ||
     (import.meta.env.DEV ? "" : config?.frontendUrl || "");
   const mobileUrl = buildMobileRouteUrl({
@@ -107,6 +111,7 @@ export function useMobileTransferSession({
 
   const createSession = useCallback(
     async (newSessionId: string) => {
+      const createId = ++latestCreate.current;
       try {
         const response = await apiClient.post<MobileTransferSessionInfo>(
           `/api/v1/mobile-scanner/create-session/${newSessionId}`,
@@ -118,9 +123,11 @@ export function useMobileTransferSession({
           throw new Error("Failed to create session");
         }
 
+        if (createId !== latestCreate.current) return;
         setSessionInfo(response.data);
         setError(null);
       } catch (err) {
+        if (createId !== latestCreate.current) return;
         console.error("[useMobileTransferSession] create failed:", err);
         setError(sessionCreateErrorMessage);
       }
@@ -204,6 +211,7 @@ export function useMobileTransferSession({
     processedFiles.current.clear();
 
     return () => {
+      latestCreate.current++;
       apiClient
         .delete(`/api/v1/mobile-scanner/session/${sessionId}`)
         .catch((err) =>
