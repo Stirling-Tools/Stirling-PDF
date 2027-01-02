@@ -41,6 +41,11 @@ interface InvitationDTO {
 
 const TEAM_ID = 1;
 const TEAM_NAME = "Acme";
+const INVITATION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+
+function invitationExpiry(): string {
+  return new Date(Date.now() + INVITATION_EXPIRY_MS).toISOString();
+}
 
 interface Store {
   teamName: string;
@@ -89,7 +94,7 @@ function seed(): Store {
         inviteeEmail: "sam.lee@acme.com",
         invitationToken: "tok-sam",
         status: "PENDING",
-        expiresAt: "2026-12-31T00:00:00Z",
+        expiresAt: invitationExpiry(),
       },
     ],
     nextInvitationId: 102,
@@ -142,7 +147,7 @@ export const teamSaasHandlers = [
       inviteeEmail: body.email,
       invitationToken: `tok-${body.email}`,
       status: "PENDING",
-      expiresAt: "2026-12-31T00:00:00Z",
+      expiresAt: invitationExpiry(),
     };
     store.invitations.push(invitation);
     return HttpResponse.json(invitation);

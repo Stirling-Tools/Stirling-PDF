@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api.converters;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -246,7 +247,9 @@ public class ConvertSvgToPDF {
     private TempFile createZipFromPdfs(List<ConvertedPdf> pdfs) throws IOException {
         TempFile tempZipFile = tempFileManager.createManagedTempFile(".zip");
         try (ZipOutputStream zipOut =
-                new ZipOutputStream(Files.newOutputStream(tempZipFile.getPath()))) {
+                new ZipOutputStream(
+                        new BufferedOutputStream(
+                                Files.newOutputStream(tempZipFile.getPath()), 64 * 1024))) {
             for (ConvertedPdf pdf : pdfs) {
                 ZipEntry pdfEntry = new ZipEntry(pdf.filename);
                 zipOut.putNextEntry(pdfEntry);

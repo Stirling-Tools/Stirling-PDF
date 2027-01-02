@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api.converters;
 
+import java.io.BufferedOutputStream;
 import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -49,7 +50,10 @@ public class ConvertPDFToHtml {
                         inputFile, "html", MediaType.TEXT_HTML, officeConversionService.settings());
         TempFile zip = tempFileManager.createManagedTempFile(".zip");
         try (var in = html.getBody().getInputStream();
-                var out = new ZipOutputStream(Files.newOutputStream(zip.getPath()))) {
+                var out =
+                        new ZipOutputStream(
+                                new BufferedOutputStream(
+                                        Files.newOutputStream(zip.getPath()), 64 * 1024))) {
             out.putNextEntry(new ZipEntry("index.html"));
             in.transferTo(out);
             out.closeEntry();

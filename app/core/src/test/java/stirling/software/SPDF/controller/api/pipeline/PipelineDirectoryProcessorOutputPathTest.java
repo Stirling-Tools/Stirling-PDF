@@ -9,6 +9,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import stirling.software.SPDF.model.PipelineConfig;
@@ -57,10 +60,22 @@ class PipelineDirectoryProcessorOutputPathTest {
     void keepsTheFinishedFolderForTheStandardPlaceholders() {
         assertEquals(finished.normalize(), outputFor("{outputFolder}"));
         assertEquals(finished.resolve("sub").normalize(), outputFor("{outputFolder}/sub"));
+    }
+
+    @Test
+    @DisabledOnOs(OS.WINDOWS)
+    void keepsTheWatchedPathForTheFolderPlaceholder() {
         assertEquals(
                 Path.of(finished + "/" + jobDir.toString().replace("watchedFolders", ""))
                         .normalize(),
                 outputFor("{outputFolder}/{folderName}"));
+    }
+
+    /** The job folder's drive letter makes the combined path invalid. */
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void fallsBackToTheFinishedFolderForTheFolderPlaceholderOnWindows() {
+        assertEquals(finished.normalize(), outputFor("{outputFolder}/{folderName}"));
     }
 
     @Test
