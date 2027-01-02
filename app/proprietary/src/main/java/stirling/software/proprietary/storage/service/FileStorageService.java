@@ -396,8 +396,12 @@ public class FileStorageService {
     public List<StoredFileResponse> listAccessibleFileResponses(User user) {
         List<StoredFile> files = listAccessibleFiles(user);
         Map<Long, ShareAccessRole> roleByFileId = new HashMap<>();
-        if (!files.isEmpty()) {
-            List<FileShare> shares = fileShareRepository.findBySharedWithUserAndFileIn(user, files);
+        // Own files always come back as editor, so only files shared by others need a role lookup.
+        List<StoredFile> sharedByOthers =
+                files.stream().filter(file -> !isOwnedBy(file, user)).toList();
+        if (!sharedByOthers.isEmpty()) {
+            List<FileShare> shares =
+                    fileShareRepository.findBySharedWithUserAndFileIn(user, sharedByOthers);
             for (FileShare share : shares) {
                 StoredFile sharedFile = share.getFile();
                 if (sharedFile != null && sharedFile.getId() != null) {
@@ -424,15 +428,17 @@ public class FileStorageService {
         return buildResponse(updated, owner);
     }
 
+    private static boolean isOwnedBy(StoredFile file, User user) {
+        return file.getOwner() != null && Objects.equals(file.getOwner().getId(), user.getId());
+    }
+
     private StoredFileResponse buildResponse(StoredFile file, User currentUser) {
         return buildResponse(file, currentUser, null);
     }
 
     private StoredFileResponse buildResponse(
             StoredFile file, User currentUser, ShareAccessRole accessRoleOverride) {
-        boolean ownedByCurrentUser =
-                file.getOwner() != null
-                        && Objects.equals(file.getOwner().getId(), currentUser.getId());
+        boolean ownedByCurrentUser = isOwnedBy(file, currentUser);
         String accessRole =
                 ownedByCurrentUser
                         ? ShareAccessRole.EDITOR.name().toLowerCase(Locale.ROOT)
