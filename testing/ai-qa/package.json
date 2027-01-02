@@ -1,0 +1,14 @@
+{
+  "name": "stirling-ai-qa",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.358",
+    "@playwright/mcp": "0.0.88",
+    "axe-core": "4.14.1",
+    "playwright": "1.67.0-alpha-2026-12-17"
+  }
+}

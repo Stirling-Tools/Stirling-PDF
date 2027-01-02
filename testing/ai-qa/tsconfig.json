@@ -1,0 +1,5 @@
+{
+  "extends": "../enterprise-sso/tsconfig.json",
+  "compilerOptions": { "target": "esnext", "lib": ["esnext", "dom"], "typeRoots": ["../../frontend/node_modules/@types"] },
+  "include": ["*.mts", "*.ts"]
+}
