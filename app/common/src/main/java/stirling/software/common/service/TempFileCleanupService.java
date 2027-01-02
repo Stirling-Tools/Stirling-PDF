@@ -141,8 +141,11 @@ public class TempFileCleanupService {
         int directoriesDeletedCount = 0;
         for (Path directory : registry.getTempDirectories()) {
             try {
-                if (Files.exists(directory)
-                        && shouldDeleteRegisteredDirectory(directory, maxAgeMillis)) {
+                if (!Files.exists(directory)) {
+                    registry.unregisterDirectory(directory);
+                    continue;
+                }
+                if (shouldDeleteRegisteredDirectory(directory, maxAgeMillis)) {
                     GeneralUtils.deleteDirectory(directory);
                     registry.unregisterDirectory(directory);
                     directoriesDeletedCount++;

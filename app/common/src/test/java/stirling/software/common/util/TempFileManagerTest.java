@@ -95,6 +95,62 @@ class TempFileManagerTest {
     }
 
     @Test
+    void testDeleteTempFile_missingRegisteredFileUnregisters() throws IOException {
+        File file = manager.createTempFile(".tmp");
+        Files.delete(file.toPath());
+        assertTrue(registry.contains(file));
+
+        assertFalse(manager.deleteTempFile(file));
+        assertFalse(registry.contains(file));
+    }
+
+    @Test
+    void testDeleteTempFile_missingRegisteredPathUnregisters() throws IOException {
+        File file = manager.createTempFile(".tmp");
+        Path path = file.toPath();
+        Files.delete(path);
+        assertTrue(registry.contains(file));
+
+        assertFalse(manager.deleteTempFile(path));
+        assertFalse(registry.contains(file));
+    }
+
+    @Test
+    void testDeleteTempFile_keepsEntryWhenDeletionFails() throws IOException {
+        File nonEmptyDir = Files.createDirectory(tempDir.resolve("non-empty")).toFile();
+        Files.writeString(nonEmptyDir.toPath().resolve("child.tmp"), "x");
+        manager.register(nonEmptyDir);
+
+        assertFalse(manager.deleteTempFile(nonEmptyDir));
+        assertTrue(registry.contains(nonEmptyDir));
+
+        assertFalse(manager.deleteTempFile(nonEmptyDir.toPath()));
+        assertTrue(registry.contains(nonEmptyDir));
+    }
+
+    @Test
+    void testMovedManagedTempFileUnregistersOnClose() throws IOException {
+        TempFile managed = manager.createManagedTempFile(".pdf");
+        Path moved = tempDir.resolve("moved.pdf");
+        Files.move(managed.getPath(), moved);
+
+        managed.close();
+
+        assertFalse(registry.contains(managed.getFile()));
+        assertTrue(Files.exists(moved));
+    }
+
+    @Test
+    void testCleanupOldTempFilesPurgesMissingEntries() throws IOException {
+        File file = manager.createTempFile(".tmp");
+        Files.delete(file.toPath());
+        assertTrue(registry.contains(file));
+
+        assertEquals(0, manager.cleanupOldTempFiles(60_000));
+        assertFalse(registry.contains(file));
+    }
+
+    @Test
     void testRegister() throws IOException {
         File file = Files.createTempFile(tempDir, "existing", ".tmp").toFile();
         File result = manager.register(file);
