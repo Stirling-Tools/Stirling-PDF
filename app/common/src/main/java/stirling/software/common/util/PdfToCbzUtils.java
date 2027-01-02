@@ -1,6 +1,7 @@
 package stirling.software.common.util;
 
 import java.awt.image.BufferedImage;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Locale;
@@ -64,7 +65,9 @@ public class PdfToCbzUtils {
         TempFile cbzTempFile = new TempFile(tempFileManager, ".cbz");
         try {
             try (ZipOutputStream zipOut =
-                    new ZipOutputStream(Files.newOutputStream(cbzTempFile.getPath()))) {
+                    new ZipOutputStream(
+                            new BufferedOutputStream(
+                                    Files.newOutputStream(cbzTempFile.getPath()), 64 * 1024))) {
 
                 int totalPages = document.getNumberOfPages();
 

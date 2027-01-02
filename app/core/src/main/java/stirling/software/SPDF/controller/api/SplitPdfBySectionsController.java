@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
@@ -118,7 +119,10 @@ public class SplitPdfBySectionsController {
                 TempFile zipTempFile = tempFileManager.createManagedTempFile(".zip");
                 try {
                     try (ZipOutputStream zipOut =
-                            new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                            new ZipOutputStream(
+                                    new BufferedOutputStream(
+                                            Files.newOutputStream(zipTempFile.getPath()),
+                                            64 * 1024))) {
                         for (int pageIndex = 0;
                                 pageIndex < sourceDocument.getNumberOfPages();
                                 pageIndex++) {

@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api.form;
 
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -634,7 +635,9 @@ public class FormFillController {
                 crc.update(buffer, 0, read);
             }
         }
-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(zipPath))) {
+        try (ZipOutputStream zip =
+                new ZipOutputStream(
+                        new BufferedOutputStream(Files.newOutputStream(zipPath), 64 * 1024))) {
             ZipEntry fieldsEntry = new ZipEntry(FIELDS_ENTRY);
             fieldsEntry.setMethod(ZipEntry.DEFLATED);
             zip.putNextEntry(fieldsEntry);

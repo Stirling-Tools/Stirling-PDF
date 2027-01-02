@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api.pipeline;
 
+import java.io.BufferedOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -126,7 +127,9 @@ public class PipelineController {
             try {
                 Set<String> usedNames = new HashSet<>();
                 try (ZipOutputStream zipOut =
-                        new ZipOutputStream(Files.newOutputStream(zipTempFile.getPath()))) {
+                        new ZipOutputStream(
+                                new BufferedOutputStream(
+                                        Files.newOutputStream(zipTempFile.getPath()), 64 * 1024))) {
                     for (Resource file : outputFiles) {
                         zipOut.putNextEntry(
                                 new ZipEntry(uniqueEntryName(file.getFilename(), usedNames)));
