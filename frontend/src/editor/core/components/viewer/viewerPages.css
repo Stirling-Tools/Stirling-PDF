@@ -3,3 +3,9 @@
 [data-pages-past-inset] [data-viewer-viewport] {
   padding-right: calc(3.5rem + var(--viewer-right-inset)) !important;
 }
+
+/* EmbedPDF puts the saved appearance beside the editable text, outside the custom renderer. */
+div:has(> .pdf-free-text-marker) {
+  filter: var(--free-text-filter, none);
+  transition: filter 0.25s ease;
+}
