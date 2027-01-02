@@ -1,0 +1,7 @@
+# Direct dependencies for the base image's Python OCR/PDF tooling.
+pdf2image
+ocrmypdf
+cryptography
+pillow>=13.0.0
+Brotli>=1.2.1
+lxml==6.1.3

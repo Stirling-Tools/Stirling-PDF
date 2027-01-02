@@ -50,7 +50,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # Stage 4: Build Python venv
 FROM ubuntu:noble@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852 AS python-venv-build
 ARG TARGETPLATFORM
-ARG LXML_VERSION=6.1.3
 
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
@@ -58,16 +57,13 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       ca-certificates binutils && \
     rm -rf /var/lib/apt/lists/*
 
+# Build lxml from source against the distribution XML libraries so their
+# package updates also cover it.
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    --mount=type=bind,source=requirements.lock,target=/tmp/requirements.lock \
     python3 -m venv /opt/venv --system-site-packages && \
-    /opt/venv/bin/pip install --no-cache-dir --prefer-binary --only-binary=:all: \
-      pdf2image ocrmypdf \
-      cryptography "pillow>=13.0.0" "Brotli>=1.2.1"
-
-# Use distribution XML libraries so their package updates also cover lxml.
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
-    /opt/venv/bin/pip install --no-cache-dir --no-binary=lxml --force-reinstall \
-      "lxml==${LXML_VERSION}" && \
+    /opt/venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: --no-binary=lxml \
+      -r /tmp/requirements.lock && \
     /opt/venv/bin/python -c \
       "from lxml import etree; assert etree.LIBXML_VERSION == (2, 9, 14), etree.LIBXML_VERSION"
 
