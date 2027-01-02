@@ -27,6 +27,7 @@ import stirling.software.common.configuration.AppConfig;
 import stirling.software.common.configuration.ConfigInitializer;
 import stirling.software.common.configuration.InstallationPathConfig;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.util.DesktopProxySelector;
 import stirling.software.common.util.JpdfiumNativePreloader;
 
 @Slf4j
@@ -60,6 +61,7 @@ public class SPDFApplication {
     }
 
     public static void main(String[] args) throws IOException, InterruptedException {
+        DesktopProxySelector.installIfDesktop();
         JpdfiumNativePreloader.preloadBundledNatives();
         SpringApplication app = new SpringApplication(SPDFApplication.class);
 

@@ -4,6 +4,7 @@ use tauri_plugin_window_state::StateFlags;
 
 pub mod commands;
 mod directory_drop;
+pub mod proxy_env;
 #[cfg(target_os = "windows")]
 mod shell_print;
 mod state;
@@ -100,6 +101,8 @@ pub fn run() {
     if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
+
+    proxy_env::keep_loopback_direct();
 
     tauri::Builder::default()
     // Registered first, as upstream requires, so a second launch exits before other plugins start
