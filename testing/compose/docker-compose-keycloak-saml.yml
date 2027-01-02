@@ -56,12 +56,14 @@ services:
       context: ../..
       dockerfile: docker/embedded/Dockerfile
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080$${SYSTEM_ROOTURIPATH:-''}/api/v1/info/status | grep -q 'UP'"]
+      test: ["CMD", "/opt/venv/bin/python", "-c", "import os,sys,urllib.request; port=os.environ.get('SERVER_PORT','8080'); root=os.environ.get('SYSTEM_ROOTURIPATH','') or ''; r=urllib.request.urlopen(f'http://localhost:{port}{root}/api/v1/info/status', timeout=10); sys.exit(0 if r.status==200 and b'UP' in r.read() else 1)"]
       interval: 5s
       timeout: 10s
       retries: 30
     ports:
       - "8080:8080"
+    # Create host mounts first and chown them to 1000:1000 (the image's fixed
+    # UID/GID); Docker creates missing dirs as root and the API cannot write.
     volumes:
       - ../../../stirling/keycloak-saml-test/data:/usr/share/tessdata:rw
       - ../../../stirling/keycloak-saml-test/config:/configs:rw
@@ -137,9 +139,8 @@ services:
       SECURITY_OAUTH2_ENABLED: "false"
 
 
-      # Permissions
-      PUID: 1002
-      PGID: 1002
+      # Permissions: distroless image runs as fixed UID/GID 1000:1000 (PUID/PGID
+      # remapping is unavailable).
       UMASK: "022"
 
       # Features

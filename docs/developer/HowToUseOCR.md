@@ -50,6 +50,29 @@ Add the following to your existing Docker run command:
 -v /location/of/trainingData:/usr/share/tessdata
 ```
 
+The standard image (`docker/embedded/Dockerfile`) is distroless and runs as a
+fixed UID/GID `1000:1000` (`PUID`/`PGID` remapping is not available). Create the
+host directory first and own it by `1000:1000`; Docker creates missing bind
+mounts as `root:root`:
+
+```bash
+mkdir -p /location/of/trainingData
+sudo chown -R 1000:1000 /location/of/trainingData
+```
+
+At startup the container merges the built-in languages and the
+`/usr/share/tessdata` mount into a read-only per-container overlay. The admin
+API therefore reports the tessdata directory as non-writable and will not
+download or overwrite language files there (writes would be lost when the
+container is recreated). Add `.traineddata` files to the host mount and restart
+the container.
+
+Do not use `system.tessdataDir` as a Docker in-app download workflow: that
+setting only changes the Java-side tessdata path, while OCRmyPDF and the
+Tesseract CLI subprocesses inherit `TESSDATA_PREFIX` from the container
+entrypoint. A language downloaded into a separate `system.tessdataDir` override
+can appear installed and work in Java checks yet fail in an OCRmyPDF job.
+
 ### Non-Docker Setup
 
 For Debian-based systems, install languages with this command:
