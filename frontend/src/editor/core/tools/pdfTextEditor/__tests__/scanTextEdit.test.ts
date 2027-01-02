@@ -22,6 +22,8 @@ vi.mock("@editor/tools/pdfTextEditor/commands/editTextHelpers", () => ({
 vi.mock("@editor/tools/pdfTextEditor/pdfium/BackgroundSampler", () => ({
   INK_SCALE: 1,
   measureScanInk: () => null,
+  wordsOnSolidFill: (_m: unknown, _p: unknown, _r: unknown, words: unknown[]) =>
+    words.map(() => false),
   sampleBackground: () => ({ fill: { r: 255, g: 255, b: 255, a: 255 } }),
 }));
 

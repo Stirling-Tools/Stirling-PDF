@@ -243,6 +243,10 @@ export interface PageSnapshot {
   tables?: TableSnapshot[];
   /** The thin paths the page draws, so a grid can snap onto and adopt them. */
   rules?: PageRuleSnapshot[];
+  /** The page's OCR text missed its scan and was set aside. */
+  misreadOcr?: boolean;
+  /** The page's OCR text reads as nonsense, such as a page read upside down or in another language. */
+  garbledOcr?: boolean;
   // Raw-PDF -> display (CropBox/rotation) transform for the screen boundary.
   display: DisplayTransformData;
 }

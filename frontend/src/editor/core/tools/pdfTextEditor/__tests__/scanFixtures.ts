@@ -9,6 +9,7 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfium/BackgroundSampler";
 import {
   base14SpaceAdvance,
+  emitFillRect,
   emitTextLine,
   measureObjSpanPt,
 } from "@editor/tools/pdfTextEditor/commands/editTextHelpers";
@@ -55,6 +56,8 @@ export interface ScanOptions {
   reversed?: boolean;
   skew?: number;
   ocrShift?: number;
+  /** Words blacked out on the scan, each with the junk OCR reads off its box. */
+  redact?: Record<string, string>;
 }
 
 export const FONT_DIR = path.join(
@@ -126,6 +129,7 @@ function typeset(
   pitch: number,
   height: number,
   skew = 0,
+  redact: Record<string, string> = {},
 ): WordBox[] {
   const boxes: WordBox[] = [];
   lines.forEach((line, i) => {
@@ -149,14 +153,39 @@ function typeset(
       });
       const span = measureObjSpanPt(doc.module, ptrs);
       if (!span) throw new Error(`could not set "${word}" in ${line.family}`);
-      boxes.push({
-        text: word,
-        left: span.left,
-        right: span.right,
-        baseline: wordBaseline,
-        size: line.size,
-        ocrFamily: line.ocrFamily ?? "Helvetica",
-      });
+      const junk = redact[word];
+      if (junk !== undefined)
+        emitFillRect(
+          doc.module,
+          page,
+          {
+            x: span.left,
+            y: wordBaseline - line.size * 0.3,
+            width: span.right - span.left,
+            height: line.size * 1.25,
+          },
+          BLACK,
+          0,
+        );
+      // Stretched junk overshoots its box, so OCR's box for it sits inside the fill.
+      const inset = junk === undefined ? 0 : 1.5;
+      const parts = junk?.split(" ") ?? [word];
+      const spread = parts.length > 1;
+      const inner = span.right - span.left - 2 * inset;
+      // Junk of several words lies near the box's edges, leaving a wide gap between.
+      const from = span.left + inset + (spread ? inner * 0.1 : 0);
+      const width = spread ? inner * 0.1 : inner;
+      const step = spread ? (inner * 0.7) / (parts.length - 1) : 0;
+      parts.forEach((text, k) =>
+        boxes.push({
+          text,
+          left: from + step * k,
+          right: from + step * k + width,
+          baseline: wordBaseline,
+          size: line.size,
+          ocrFamily: line.ocrFamily ?? "Helvetica",
+        }),
+      );
       x += spanOf(doc, page, `H${word}H`, line.family, line.size) - hh + space;
     }
   });
@@ -251,7 +280,15 @@ export async function buildScan(
   try {
     const cleanPage = clean.page(0);
     PdfiumTextReader.populate(clean, cleanPage);
-    const boxes = typeset(clean, cleanPage, lines, pitch, height, opts.skew);
+    const boxes = typeset(
+      clean,
+      cleanPage,
+      lines,
+      pitch,
+      height,
+      opts.skew,
+      opts.redact,
+    );
     const render = capturePatch(clean.module, cleanPage, {
       x: 0,
       y: 0,
