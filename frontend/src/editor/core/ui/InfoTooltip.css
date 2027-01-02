@@ -64,7 +64,8 @@
 
 /* Panel -------------------------------------------------------------------- */
 
-.sui-info-panel.mantine-Popover-dropdown {
+.sui-info-panel.mantine-Popover-dropdown,
+.sui-info-panel--sidebar {
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--c-border);
@@ -87,6 +88,7 @@
    hover frame: pinning only adds the close control, which sits in reserved
    padding, so the header never changes size or colour under the pointer. */
 .sui-info-panel__header {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -95,7 +97,7 @@
   /* Inline-end padding is reserved for the close control in both directions. */
   padding-block: 0.625rem;
   padding-inline: 1rem 2.75rem;
-  background: var(--c-surface-sunken);
+  background: color-mix(in srgb, var(--c-primary) 6%, var(--c-surface-raised));
   color: var(--c-text);
   border-bottom: 1px solid var(--c-border-subtle);
 }
@@ -131,7 +133,8 @@
    bottom sheet that always fits, and hide the arrow that would point at the
    wrong edge. */
 @media (max-width: 30rem) {
-  .sui-info-panel.mantine-Popover-dropdown {
+  .sui-info-panel.mantine-Popover-dropdown,
+  .sui-info-panel--sidebar {
     position: fixed !important;
     inset: auto 0.5rem max(0.5rem, env(safe-area-inset-bottom)) 0.5rem !important;
     width: auto !important;
@@ -284,7 +287,7 @@
 /* Only pinned panels need a dismiss control; a hover preview closes on leave. */
 .sui-info-panel__close {
   position: absolute;
-  top: 0.5rem;
+  top: 50%;
   inset-inline-end: 0.5rem;
   z-index: 1;
   display: inline-flex;
@@ -298,9 +301,20 @@
   background: none;
   color: var(--c-text-subtle);
   cursor: pointer;
+  line-height: 0;
+  transform: translateY(-50%);
   transition:
     color 120ms ease,
     background-color 120ms ease;
+}
+
+.sui-info-panel__inner > .sui-info-panel__close {
+  top: 0.5rem;
+  transform: none;
+}
+
+.sui-info-panel--sidebar {
+  transition: opacity 120ms ease-out;
 }
 
 .sui-info-panel__close:hover {

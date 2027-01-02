@@ -29,6 +29,7 @@ export function ToolWorkflowTitle({
               position="right"
               width={400}
               iconSize={16}
+              sidebarTooltip
             />
           )}
         </Flex>

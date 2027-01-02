@@ -157,6 +157,7 @@ function InfoDescription({
               position="right"
               width={400}
               iconSize={14}
+              sidebarTooltip
             />
           ) : (
             <ToolInfoTooltip label={info} ariaLabel={buttonName} />

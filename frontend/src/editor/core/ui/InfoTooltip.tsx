@@ -7,10 +7,14 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { Popover, type FloatingPosition } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@editor/ui/Icon";
 import { BrandMark } from "@editor/components/shared/BrandMark";
+import { useOptionalSidebarContext } from "@editor/contexts/SidebarContext";
+import { useTooltipPosition } from "@editor/hooks/useTooltipPosition";
+import { renderTooltipText } from "@editor/utils/tooltipText";
 import type { TooltipTip } from "@editor/types/tips";
 import { Z_INDEX_OVER_FULLSCREEN_SURFACE } from "@editor/styles/zIndex";
 import "@editor/ui/InfoTooltip.css";
@@ -56,7 +60,18 @@ export interface InfoTooltipProps {
   iconSize?: number;
   /** Use a caller-owned trigger element instead of the default (i) button. */
   children?: ReactElement;
+  /** Anchor the pinned panel beside the tool sidebar instead of the trigger. */
+  sidebarTooltip?: boolean;
   disabled?: boolean;
+}
+
+function basePosition(
+  position: FloatingPosition,
+): "top" | "bottom" | "left" | "right" {
+  if (position.startsWith("left")) return "left";
+  if (position.startsWith("right")) return "right";
+  if (position.startsWith("bottom")) return "bottom";
+  return "top";
 }
 
 /**
@@ -86,14 +101,18 @@ export function InfoTooltip({
   icon = "info",
   iconSize = 15,
   children,
+  sidebarTooltip = false,
   disabled = false,
 }: InfoTooltipProps) {
   const { t } = useTranslation();
+  const sidebarContext = useOptionalSidebarContext();
+  const usesSidebarPosition = sidebarTooltip && Boolean(sidebarContext);
   const [opened, setOpened] = useState(false);
   const [pinned, setPinned] = useState(false);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null);
   // Closing returns focus to the trigger. Without this guard that programmatic
   // focus reopens the panel we just closed, so Escape and outside clicks would
@@ -123,8 +142,13 @@ export function InfoTooltip({
       focusedRef.current = false;
       setPinned(false);
       setOpened(false);
+      if (returnFocus && usesSidebarPosition) {
+        requestAnimationFrame(() =>
+          triggerRef.current?.focus({ preventScroll: true }),
+        );
+      }
     },
-    [clearTimers],
+    [clearTimers, usesSidebarPosition],
   );
 
   useEffect(() => clearTimers, [clearTimers]);
@@ -244,6 +268,20 @@ export function InfoTooltip({
     return () => cancelAnimationFrame(frame);
   }, [opened, pinned]);
 
+  useEffect(() => {
+    if (!opened || !usesSidebarPosition) return;
+    const handleOutsidePointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (dropdownRef.current?.contains(target)) return;
+      if (triggerRef.current?.contains(target)) return;
+      closeNow(false);
+    };
+    document.addEventListener("pointerdown", handleOutsidePointer, true);
+    return () =>
+      document.removeEventListener("pointerdown", handleOutsidePointer, true);
+  }, [closeNow, opened, usesSidebarPosition]);
+
   // Field help often has no heading, only a sentence. Its first clause is a
   // better accessible name than the generic "More information" repeated on
   // every row, but a long paragraph would make an unusable name, so fall back.
@@ -266,12 +304,25 @@ export function InfoTooltip({
       <Icon name={icon} size={iconSize} strokeWidth={2} />
     </button>
   );
+  const childRef = (trigger as ReactElement<{ ref?: React.Ref<HTMLElement> }>)
+    .props.ref;
+  const setTriggerRef = useCallback(
+    (node: HTMLElement | null) => {
+      triggerRef.current = node;
+      if (typeof childRef === "function") childRef(node);
+      else if (childRef && typeof childRef === "object") {
+        childRef.current = node;
+      }
+    },
+    [childRef],
+  );
 
   // Popover.Target only accepts its own props; attach the interaction handlers
   // to the trigger itself so the target stays the focusable button.
   const interactiveTrigger = cloneElement(
     trigger as ReactElement<Record<string, unknown>>,
     {
+      ref: setTriggerRef,
       onPointerEnter: handlePointerEnter,
       onPointerLeave: handlePointerLeave,
       onFocus: handleFocus,
@@ -279,6 +330,8 @@ export function InfoTooltip({
       onClick: handleClick,
       onKeyDown: handleKeyDown,
       "aria-label": accessibleName,
+      "aria-expanded": opened,
+      "aria-haspopup": "dialog",
     },
   );
 
@@ -287,6 +340,119 @@ export function InfoTooltip({
   const isRtl =
     typeof document !== "undefined" && document.documentElement.dir === "rtl";
   const resolvedPosition = isRtl ? RTL_POSITION[position] : position;
+  const sidebarPosition = useTooltipPosition({
+    open: opened && usesSidebarPosition,
+    sidebarTooltip: usesSidebarPosition,
+    position: basePosition(resolvedPosition),
+    gap: 8,
+    triggerRef,
+    tooltipRef: dropdownRef,
+    sidebarRefs: sidebarContext?.sidebarRefs,
+    sidebarState: sidebarContext?.sidebarState,
+  });
+
+  const closeButton = pinned ? (
+    <button
+      type="button"
+      className="sui-info-panel__close"
+      onClick={() => closeNow(true)}
+      aria-label={t("common.close", "Close")}
+    >
+      <Icon name="x" size={14} strokeWidth={2} />
+    </button>
+  ) : null;
+
+  const panel = (
+    <>
+      <div className="sui-info-panel__inner">
+        {panelTitle ? (
+          <div className="sui-info-panel__header">
+            <span className="sui-info-panel__brand">
+              <BrandMark height="1.25rem" decorative />
+            </span>
+            <span className="sui-info-panel__title">{panelTitle}</span>
+            {closeButton}
+          </div>
+        ) : (
+          closeButton
+        )}
+        <div ref={setBodyEl} className="sui-info-panel__body">
+          {hasStructuredContent
+            ? tips?.map((tip, index) => (
+                <section
+                  className="sui-info-panel__section"
+                  key={`${tip.title ?? "tip"}-${index}`}
+                >
+                  {tip.title && !(index === 0 && tip.title === panelTitle) && (
+                    <h3 className="sui-info-panel__section-title" dir="auto">
+                      {tip.title}
+                    </h3>
+                  )}
+                  {tip.description && (
+                    <div className="sui-info-panel__text" dir="auto">
+                      {renderTooltipText(tip.description)}
+                    </div>
+                  )}
+                  {tip.bullets && tip.bullets.length > 0 && (
+                    <ul className="sui-info-panel__list">
+                      {tip.bullets.map((bullet, bulletIndex) => (
+                        <li key={bulletIndex}>{renderTooltipText(bullet)}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {tip.body && (
+                    <div className="sui-info-panel__body-extra">{tip.body}</div>
+                  )}
+                </section>
+              ))
+            : label && (
+                <div className="sui-info-panel__text" dir="auto">
+                  {label}
+                </div>
+              )}
+          {content && <div className="sui-info-panel__extra">{content}</div>}
+        </div>
+      </div>
+    </>
+  );
+
+  if (usesSidebarPosition) {
+    return (
+      <>
+        {interactiveTrigger}
+        {opened &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              ref={dropdownRef}
+              role="dialog"
+              aria-label={panelTitle || accessibleName}
+              tabIndex={-1}
+              className="sui-info-panel sui-info-panel--sidebar"
+              data-pinned={pinned || undefined}
+              style={{
+                position: "fixed",
+                top: sidebarPosition.coords.top,
+                left: sidebarPosition.coords.left,
+                width,
+                zIndex,
+                visibility: sidebarPosition.positionReady
+                  ? "visible"
+                  : "hidden",
+                opacity: sidebarPosition.positionReady ? 1 : 0,
+              }}
+              onPointerEnter={handlePointerEnter}
+              onPointerLeave={handlePointerLeave}
+              onClick={(event) => event.stopPropagation()}
+              onKeyDownCapture={handleDropdownKeyDown}
+            >
+              {panel}
+            </div>,
+            document.body,
+          )}
+      </>
+    );
+  }
 
   return (
     <Popover
@@ -322,68 +488,7 @@ export function InfoTooltip({
         onClick={(event) => event.stopPropagation()}
         onKeyDownCapture={handleDropdownKeyDown}
       >
-        {pinned && (
-          <button
-            type="button"
-            className="sui-info-panel__close"
-            onClick={() => closeNow(true)}
-            aria-label={t("common.close", "Close")}
-          >
-            <Icon name="x" size={14} strokeWidth={2} />
-          </button>
-        )}
-        <div className="sui-info-panel__inner">
-          {panelTitle && (
-            <div className="sui-info-panel__header">
-              <span className="sui-info-panel__brand">
-                <BrandMark height="1.25rem" decorative />
-              </span>
-              <span className="sui-info-panel__title">{panelTitle}</span>
-            </div>
-          )}
-          <div ref={setBodyEl} className="sui-info-panel__body">
-            {hasStructuredContent
-              ? tips?.map((tip, index) => (
-                  <section
-                    className="sui-info-panel__section"
-                    key={`${tip.title ?? "tip"}-${index}`}
-                  >
-                    {tip.title &&
-                      !(index === 0 && tip.title === panelTitle) && (
-                        <h3
-                          className="sui-info-panel__section-title"
-                          dir="auto"
-                        >
-                          {tip.title}
-                        </h3>
-                      )}
-                    {tip.description && (
-                      <div className="sui-info-panel__text" dir="auto">
-                        {tip.description}
-                      </div>
-                    )}
-                    {tip.bullets && tip.bullets.length > 0 && (
-                      <ul className="sui-info-panel__list">
-                        {tip.bullets.map((bullet, bulletIndex) => (
-                          <li key={bulletIndex}>{bullet}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {tip.body && (
-                      <div className="sui-info-panel__body-extra">
-                        {tip.body}
-                      </div>
-                    )}
-                  </section>
-                ))
-              : label && (
-                  <div className="sui-info-panel__text" dir="auto">
-                    {label}
-                  </div>
-                )}
-            {content && <div className="sui-info-panel__extra">{content}</div>}
-          </div>
-        </div>
+        {panel}
       </Popover.Dropdown>
     </Popover>
   );

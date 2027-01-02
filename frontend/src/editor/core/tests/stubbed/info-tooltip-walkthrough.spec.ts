@@ -72,6 +72,45 @@ test.describe("Info tooltip walkthrough", () => {
     await page.screenshot({ path: shot("01_tool_guide_pinned_light") });
   });
 
+  test("01b pinned guide sits beside the tool panel with a centred close button", async ({
+    page,
+  }) => {
+    await openToolGuide(page);
+    const layout = await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>(
+        ".sui-info-panel--sidebar",
+      );
+      const toolPanel = document.querySelector<HTMLElement>(
+        '[data-sidebar="tool-panel"]',
+      );
+      const header = panel?.querySelector<HTMLElement>(
+        ".sui-info-panel__header",
+      );
+      const close = panel?.querySelector<HTMLElement>(".sui-info-panel__close");
+      if (!panel || !toolPanel || !header || !close) return null;
+      const panelRect = panel.getBoundingClientRect();
+      const toolRect = toolPanel.getBoundingClientRect();
+      const headerRect = header.getBoundingClientRect();
+      const closeRect = close.getBoundingClientRect();
+      return {
+        panelRight: panelRect.right,
+        panelLeft: panelRect.left,
+        toolLeft: toolRect.left,
+        closeCenterY: closeRect.top + closeRect.height / 2,
+        headerCenterY: headerRect.top + headerRect.height / 2,
+        closeInsideHeader: header.contains(close),
+      };
+    });
+
+    expect(layout).not.toBeNull();
+    expect(layout!.panelRight).toBeLessThan(layout!.toolLeft);
+    expect(layout!.panelLeft).toBeLessThan(layout!.panelRight);
+    expect(layout!.closeInsideHeader).toBe(true);
+    expect(Math.abs(layout!.closeCenterY - layout!.headerCenterY)).toBeLessThan(
+      1.5,
+    );
+  });
+
   test("02 tool guide pinned dark", async ({ page }) => {
     await enableDark(page);
     await openToolGuide(page);

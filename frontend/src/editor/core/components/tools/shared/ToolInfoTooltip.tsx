@@ -33,6 +33,7 @@ export function ToolInfoTooltip({
       position={position}
       width={title ? 400 : 320}
       iconSize={14}
+      sidebarTooltip={Boolean(title)}
     />
   );
 }

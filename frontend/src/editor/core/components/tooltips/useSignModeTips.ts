@@ -19,14 +19,14 @@ export const useSignModeTips = (): SidebarTooltipContent => {
         ),
       },
       {
+        // Keep the existing manual.* keys so non-English locales retain their
+        // translation while the upload wording migrates.
         title: t(
-          "certSign.signMode.tooltip.upload.title",
+          "certSign.signMode.tooltip.manual.title",
           "Upload - bring your certificate",
         ),
-        // New key: the legacy manual.* locale copy still carries HTML tags and
-        // the old "only uploads can show as Trusted" wording this replaces.
         description: t(
-          "certSign.signMode.tooltip.upload.body",
+          "certSign.signMode.tooltip.manual.text",
           "Use your own certificate and key files. Viewer trust depends on whether the certificate chain is recognised, just as it does for a device certificate.",
         ),
       },
@@ -47,7 +47,7 @@ export const useSignModeTips = (): SidebarTooltipContent => {
         ),
         description: t(
           "certSign.signMode.tooltip.device.text",
-          "Uses a certificate from the local system store or a connected PKCS#11 token, so the private key never leaves the hardware it is installed on.",
+          "Uses a certificate from the local system store or a connected PKCS#11 token. PKCS#11 keeps the private key on the token; system-store key protection depends on how the certificate was installed.",
         ),
       },
     ],
