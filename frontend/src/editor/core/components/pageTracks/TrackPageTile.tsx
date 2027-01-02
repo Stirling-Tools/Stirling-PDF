@@ -34,10 +34,6 @@ export interface TrackPageTileProps {
   offsetY: number;
   selected: boolean;
   dragging: boolean;
-  /** Draw the insertion line on this tile's leading edge. */
-  dropBefore: boolean;
-  /** Draw it on the trailing edge (last tile, appending to the track). */
-  dropAfterLast: boolean;
   thumbnails: TrackThumbnailStore;
   onSelect: (
     fileId: FileId,
@@ -58,6 +54,35 @@ interface ShiftButtonProps {
   label: string;
   forceVisible: boolean;
   onShift: () => void;
+}
+
+/** The page as a tile shows it: its thumbnail, turned by its rotation. */
+export function PageImage({
+  page,
+  thumbnail,
+}: {
+  page: TrackPage;
+  thumbnail: string | null;
+}) {
+  if (page.kind === "blank") {
+    return <BlankPagePreview page={page} placement="tile" />;
+  }
+  if (!thumbnail) return <div className={styles.thumbPending} />;
+  const quarterTurn = page.rotation === 90 || page.rotation === 270;
+  return (
+    <PrivateContent>
+      <img
+        className={[styles.thumb, quarterTurn ? styles.thumbQuarterTurn : ""]
+          .filter(Boolean)
+          .join(" ")}
+        src={thumbnail}
+        alt=""
+        draggable={false}
+        data-original-rotation={page.rotation}
+        style={{ transform: `rotate(${page.rotation}deg)` }}
+      />
+    </PrivateContent>
+  );
 }
 
 /** Sits on the side of the page it moves towards. */
@@ -92,27 +117,11 @@ function ShiftButton({
   );
 }
 
-function TrackPageTileImpl({
-  page,
-  trackFileId,
-  position,
-  isLast,
-  offsetX,
-  offsetY,
-  selected,
-  dragging,
-  dropBefore,
-  dropAfterLast,
-  thumbnails,
-  onSelect,
-  onViewPage,
-  onRotate,
-  onDelete,
-  onDuplicate,
-  onShift,
-}: TrackPageTileProps) {
-  const { t } = useTranslation();
-  const isMobile = useIsMobile();
+// dnd-kit hands every draggable and droppable a new context each time the
+// target under the pointer changes, so the hooks sit in this wrapper and the
+// tile itself renders only when its own props change.
+function TrackPageTileImpl(props: TrackPageTileProps) {
+  const { page, trackFileId, thumbnails } = props;
   const dragData = { type: "page", pageId: page.id, fileId: trackFileId };
   const {
     attributes,
@@ -133,6 +142,46 @@ function TrackPageTileImpl({
     [setDragRef, setDropRef, thumbnails, page],
   );
 
+  return (
+    <TileBody
+      {...props}
+      setRefs={setRefs}
+      attributes={attributes}
+      listeners={listeners}
+    />
+  );
+}
+
+type DraggableBindings = ReturnType<typeof useDraggable>;
+
+interface TileBodyProps extends TrackPageTileProps {
+  setRefs: (element: HTMLElement | null) => void;
+  attributes: DraggableBindings["attributes"];
+  listeners: DraggableBindings["listeners"];
+}
+
+const TileBody = React.memo(function TileBody({
+  page,
+  trackFileId,
+  position,
+  isLast,
+  offsetX,
+  offsetY,
+  selected,
+  dragging,
+  thumbnails,
+  onSelect,
+  onViewPage,
+  onRotate,
+  onDelete,
+  onDuplicate,
+  onShift,
+  setRefs,
+  attributes,
+  listeners,
+}: TileBodyProps) {
+  const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const thumbnail = useTrackThumbnail(thumbnails, page);
 
   const handleClick = useCallback(
@@ -143,7 +192,6 @@ function TrackPageTileImpl({
   );
 
   const stop = (event: React.MouseEvent) => event.stopPropagation();
-  const quarterTurn = page.rotation === 90 || page.rotation === 270;
 
   const hoverActions = useMemo<HoverAction[]>(
     () => [
@@ -200,13 +248,7 @@ function TrackPageTileImpl({
   return (
     <div
       ref={setRefs}
-      className={[
-        styles.tile,
-        selected ? styles.tileSelected : "",
-        dragging ? styles.tileDragging : "",
-        dropBefore ? styles.dropBefore : "",
-        dropAfterLast ? styles.dropAfterLast : "",
-      ]
+      className={[styles.tile, selected ? styles.tileSelected : ""]
         .filter(Boolean)
         .join(" ")}
       style={{ left: offsetX, top: offsetY }}
@@ -214,8 +256,7 @@ function TrackPageTileImpl({
       {...listeners}
       data-page-id={page.id}
       data-selected={selected}
-      data-drop-before={dropBefore || undefined}
-      data-drop-after-last={dropAfterLast || undefined}
+      data-drag-gap={dragging || undefined}
       role="button"
       tabIndex={0}
       aria-pressed={selected}
@@ -242,27 +283,7 @@ function TrackPageTileImpl({
         </div>
 
         <div className={styles.pageShadow}>
-          {page.kind === "blank" ? (
-            <BlankPagePreview page={page} placement="tile" />
-          ) : thumbnail ? (
-            <PrivateContent>
-              <img
-                className={[
-                  styles.thumb,
-                  quarterTurn ? styles.thumbQuarterTurn : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                src={thumbnail}
-                alt=""
-                draggable={false}
-                data-original-rotation={page.rotation}
-                style={{ transform: `rotate(${page.rotation}deg)` }}
-              />
-            </PrivateContent>
-          ) : (
-            <div className={styles.thumbPending} />
-          )}
+          <PageImage page={page} thumbnail={thumbnail} />
         </div>
 
         {position > 1 && (
@@ -296,7 +317,7 @@ function TrackPageTileImpl({
       </div>
     </div>
   );
-}
+});
 
 export const TrackPageTile = React.memo(TrackPageTileImpl);
 export default TrackPageTile;
