@@ -5,6 +5,7 @@ import {
   saveRawDocument,
   importPages,
   setPageRotation,
+  setPageCrop,
   degreesToPdfiumRotation,
   addNewPage,
   combinedDocumentInfo,
@@ -197,6 +198,7 @@ export class PDFExportService {
           insertIdx,
           degreesToPdfiumRotation(page.rotation),
         );
+        if (page.crop) await setPageCrop(destDocPtr, insertIdx, page.crop);
         insertIdx++;
       }
 
@@ -279,6 +281,7 @@ export class PDFExportService {
           insertIdx,
           degreesToPdfiumRotation(page.rotation),
         );
+        if (page.crop) await setPageCrop(destDocPtr, insertIdx, page.crop);
         insertIdx++;
       }
 

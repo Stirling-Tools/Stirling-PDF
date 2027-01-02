@@ -12,6 +12,9 @@ export const TRACK_GEOMETRY = {
   /** The lane's side padding: room for the insert control before the first
    *  page and after the last. Not zoomed, unlike the gaps. */
   lanePaddingXRem: 1.5,
+  /** The most the controls around a page (arrows, pill, page number, gaps)
+   *  scale with zoom: past it the page keeps growing but they do not. */
+  controlZoomMax: 2,
   /** Extra tiles rendered either side of the visible window. */
   overscan: 6,
 } as const;

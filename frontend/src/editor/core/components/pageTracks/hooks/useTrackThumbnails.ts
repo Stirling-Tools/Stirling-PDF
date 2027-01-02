@@ -16,6 +16,7 @@ import {
 } from "@editor/components/pageTracks/types";
 import { isPageImage } from "@editor/components/pageTracks/trackFileKind";
 import { generateImageThumbnail } from "@editor/utils/thumbnailUtils";
+import { thumbnailGenerationService } from "@editor/services/thumbnailGenerationService";
 
 /** Pre-load a screen's worth either side so sideways scrolling stays smooth. */
 const ROOT_MARGIN = "300px";
@@ -24,6 +25,8 @@ const NOTIFY_MS = 60;
 /** Longest side of an image page's tile, in pixels: near the 842px a PDF A4
  *  page renders its tile at, so an image is as sharp as its neighbours. */
 const IMAGE_PAGE_THUMBNAIL_SIZE = 1024;
+/** Sharp renders kept for zoomed-in tiles; each can be several megabytes. */
+const MAX_SHARP_RENDERS = 24;
 
 export interface TrackThumbnailStore {
   subscribe: (listener: () => void) => () => void;
@@ -31,6 +34,23 @@ export interface TrackThumbnailStore {
   /** Ref callback for a page tile, driving lazy loading via intersection.
    *  A blank page has nothing to render and is not observed. */
   observe: (page: TrackPage) => (element: HTMLElement | null) => void;
+  /**
+   * A render of a PDF page at `scale` PDF pixels per point, sharper than its
+   * thumbnail (scale 1), for a tile zoomed in past it. Resolves null for a
+   * page that has no file or is an image. Only the most recent renders are
+   * kept, so a cached one can be gone by the next call.
+   */
+  renderSharp: (page: SourceTrackPage, scale: number) => Promise<string | null>;
+  /**
+   * The sharpest finished render of the page still kept, for a tile mounting
+   * mid-scroll to show at once rather than after a fresh render.
+   */
+  sharpestRender: (page: SourceTrackPage) => SharpRender | null;
+}
+
+export interface SharpRender {
+  scale: number;
+  src: string;
 }
 
 /**
@@ -43,6 +63,8 @@ export interface TrackThumbnailStore {
  */
 export function useTrackThumbnails(): TrackThumbnailStore {
   const selectors = useFileSelectors();
+  const selectorsRef = useRef(selectors);
+  selectorsRef.current = selectors;
   const { requestThumbnail, getThumbnailFromCache, addThumbnailToCache } =
     useThumbnailGeneration();
 
@@ -54,6 +76,10 @@ export function useTrackThumbnails(): TrackThumbnailStore {
   const observerRef = useRef<IntersectionObserver | null>(null);
   const pageByElementRef = useRef(new Map<Element, SourceTrackPage>());
   const elementByKeyRef = useRef(new Map<string, Element>());
+  // Map order is use order, oldest first.
+  const sharpRef = useRef(new Map<string, Promise<string | null>>());
+  /** Finished renders by sharpRef key; each must also be in sharpRef, so eviction drops it. */
+  const finishedRef = useRef(new Map<string, string>());
 
   const scheduleNotify = useCallback(() => {
     if (notifyTimerRef.current != null) return;
@@ -175,9 +201,63 @@ export function useTrackThumbnails(): TrackThumbnailStore {
         pageByElementRef.current.set(element, page);
         observer?.observe(element);
       },
+      renderSharp: (page, scale) => {
+        const pageKey = sourcePageKey(page);
+        const key = `${pageKey}@${scale}`;
+        const renders = sharpRef.current;
+        const finished = finishedRef.current;
+        const cached = renders.get(key);
+        if (cached) {
+          renders.delete(key);
+          renders.set(key, cached);
+          return cached;
+        }
+        const file = selectorsRef.current.getFile(page.sourceFileId);
+        if (!file || isPageImage(file)) return Promise.resolve(null);
+        const rendering = thumbnailGenerationService
+          .generateThumbnails(
+            page.sourceFileId,
+            file,
+            [page.sourcePageNumber],
+            { scale, quality: 0.9 },
+          )
+          .then(([result]) => (result?.success ? result.thumbnail : null))
+          .catch(() => null)
+          .then((thumbnail) => {
+            if (renders.get(key) !== rendering) return thumbnail;
+            if (thumbnail) finished.set(key, thumbnail);
+            else renders.delete(key);
+            return thumbnail;
+          });
+        renders.set(key, rendering);
+        while (renders.size > MAX_SHARP_RENDERS) {
+          const oldest = renders.keys().next().value;
+          if (oldest === undefined) break;
+          renders.delete(oldest);
+          finished.delete(oldest);
+        }
+        return rendering;
+      },
+      sharpestRender: (page) =>
+        sharpestFinishedRender(finishedRef.current, sourcePageKey(page)),
     }),
     [],
   );
+}
+
+/** The highest-scale render of `pageKey` among `finished`, keyed `${pageKey}@${scale}`. */
+export function sharpestFinishedRender(
+  finished: ReadonlyMap<string, string>,
+  pageKey: string,
+): SharpRender | null {
+  let sharpest: SharpRender | null = null;
+  for (const [key, src] of finished) {
+    const cut = key.lastIndexOf("@");
+    if (key.slice(0, cut) !== pageKey) continue;
+    const scale = Number(key.slice(cut + 1));
+    if (!sharpest || scale > sharpest.scale) sharpest = { scale, src };
+  }
+  return sharpest;
 }
 
 /** Subscribes a single tile to its own page's thumbnail. */

@@ -1579,6 +1579,65 @@ export async function setPageRotation(
 }
 
 /**
+ * The part of the page a viewer shows, in PDF user space: the CropBox
+ * clipped to the MediaBox, with boxes inherited from the page tree resolved.
+ * pdf.js measures a page's view the same way. Falls back to the page's own
+ * boxes when PDFium cannot work it out.
+ */
+function readVisiblePageBox(m: WrappedPdfiumModule, pagePtr: number): PageBox {
+  const rect = m.pdfium.wasmExports.malloc(4 * 4); // FS_RECTF: left, top, right, bottom
+  try {
+    if (m.FPDF_GetPageBoundingBox(pagePtr, rect)) {
+      const l = m.pdfium.getValue(rect, "float");
+      const t = m.pdfium.getValue(rect + 4, "float");
+      const r = m.pdfium.getValue(rect + 8, "float");
+      const b = m.pdfium.getValue(rect + 12, "float");
+      if (Math.abs(r - l) >= 0.01 && Math.abs(t - b) >= 0.01) {
+        return {
+          left: Math.min(l, r),
+          bottom: Math.min(b, t),
+          right: Math.max(l, r),
+          top: Math.max(b, t),
+        };
+      }
+    }
+  } finally {
+    m.pdfium.wasmExports.free(rect);
+  }
+  return readEffectivePageBox(m, pagePtr);
+}
+
+/**
+ * Narrows a page's crop box to `crop`: fractions of its visible area (see
+ * readVisiblePageBox) before rotation, measured from the top-left.
+ */
+export async function setPageCrop(
+  docPtr: number,
+  pageIndex: number,
+  crop: { x: number; y: number; width: number; height: number },
+): Promise<void> {
+  const m = await getPdfiumModule();
+  const pagePtr = m.FPDF_LoadPage(docPtr, pageIndex);
+  if (!pagePtr) throw new Error(`PDFium: failed to load page ${pageIndex}`);
+  try {
+    const box = readVisiblePageBox(m, pagePtr);
+    const width = box.right - box.left;
+    const height = box.top - box.bottom;
+    const left = box.left + crop.x * width;
+    const top = box.top - crop.y * height;
+    m.FPDFPage_SetCropBox(
+      pagePtr,
+      left,
+      top - crop.height * height,
+      left + crop.width * width,
+      top,
+    );
+  } finally {
+    m.FPDF_ClosePage(pagePtr);
+  }
+}
+
+/**
  * Create a new page in a document.
  */
 export async function addNewPage(

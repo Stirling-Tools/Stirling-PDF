@@ -29,6 +29,8 @@ export interface NumberInputProps {
   min?: number;
   max?: number;
   step?: number;
+  /** Where the controls start from while the input is empty. */
+  startValue?: number;
   decimalScale?: number;
   fixedDecimalScale?: boolean;
   allowNegative?: boolean;
@@ -75,6 +77,7 @@ type PassthroughProps = Omit<
     | "min"
     | "max"
     | "step"
+    | "startValue"
     | "decimalScale"
     | "fixedDecimalScale"
     | "allowNegative"
@@ -114,6 +117,7 @@ export function NumberInput({
   min,
   max,
   step,
+  startValue,
   decimalScale,
   fixedDecimalScale,
   allowNegative,
@@ -146,6 +150,7 @@ export function NumberInput({
     min,
     max,
     step,
+    startValue,
     decimalScale,
     fixedDecimalScale,
     allowNegative,

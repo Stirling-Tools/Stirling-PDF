@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
@@ -11,11 +11,18 @@ import HoverActionMenu, {
 import { useIsMobile } from "@editor/hooks/useIsMobile";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { FileId } from "@editor/types/file";
-import { TrackPage } from "@editor/components/pageTracks/types";
+import { PageCrop, TrackPage } from "@editor/components/pageTracks/types";
+import {
+  cropAsSeen,
+  seenSize,
+  type SeenCrop,
+} from "@editor/components/pageTracks/pageCrop";
+import { PageCropFrame } from "@editor/components/pageTracks/PageCropFrame";
 import {
   TrackThumbnailStore,
   useTrackThumbnail,
 } from "@editor/components/pageTracks/hooks/useTrackThumbnails";
+import { useSharpTileImage } from "@editor/components/pageTracks/hooks/useSharpTileImage";
 import styles from "@editor/components/pageTracks/PageTracks.module.css";
 import { BlankPagePreview } from "@editor/components/pageTracks/BlankPagePreview";
 
@@ -49,6 +56,8 @@ export interface TrackPageTileProps {
   onRotate: (pageIds: string[], delta: number) => void;
   onDelete: (pageIds: string[]) => void;
   onDuplicate: (pageIds: string[]) => void;
+  /** Sets this page's crop, as seen on screen, or clears it with null. */
+  onCrop: (pageId: string, crop: SeenCrop | null) => void;
   /** Swaps the page with its neighbour: -1 left, 1 right. */
   onShift: (pageId: string, by: -1 | 1) => void;
 }
@@ -92,58 +101,67 @@ function ShiftButton({
   );
 }
 
-function TrackPageTileImpl({
+type TileContentProps = Pick<
+  TrackPageTileProps,
+  | "page"
+  | "trackFileId"
+  | "position"
+  | "isLast"
+  | "selected"
+  | "thumbnails"
+  | "onSelect"
+  | "onViewPage"
+  | "onRotate"
+  | "onDelete"
+  | "onDuplicate"
+  | "onCrop"
+  | "onShift"
+>;
+
+/**
+ * The page, its number and its controls. Apart from the tile so that a tile
+ * which only moves, as every one does when the zoom changes, does not render
+ * them again.
+ */
+const TileContent = React.memo(function TileContent({
   page,
   trackFileId,
   position,
   isLast,
-  offsetX,
-  offsetY,
   selected,
-  dragging,
-  dropBefore,
-  dropAfterLast,
   thumbnails,
   onSelect,
   onViewPage,
   onRotate,
   onDelete,
   onDuplicate,
+  onCrop,
   onShift,
-}: TrackPageTileProps) {
+}: TileContentProps) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
-  const dragData = { type: "page", pageId: page.id, fileId: trackFileId };
-  const {
-    attributes,
-    listeners,
-    setNodeRef: setDragRef,
-  } = useDraggable({ id: pageDroppableId(page.id), data: dragData });
-  const { setNodeRef: setDropRef } = useDroppable({
-    id: pageDroppableId(page.id),
-    data: dragData,
-  });
-
-  const setRefs = useCallback(
-    (element: HTMLElement | null) => {
-      setDragRef(element);
-      setDropRef(element);
-      thumbnails.observe(page)(element);
-    },
-    [setDragRef, setDropRef, thumbnails, page],
-  );
-
+  // The hover controls are most of the cost of a tile and start out hidden, so
+  // a tile appears with its page first and they follow in the background.
+  const showControls = useDeferredValue(true, false);
   const thumbnail = useTrackThumbnail(thumbnails, page);
-
-  const handleClick = useCallback(
-    (event: React.MouseEvent) => {
-      onSelect(trackFileId, page.id, { shift: event.shiftKey });
-    },
-    [onSelect, trackFileId, page.id],
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [pageBox, setPageBox] = useState<HTMLDivElement | null>(null);
+  const sharpImage = useSharpTileImage(thumbnails, page, image, pageBox);
+  const handleCrop = useCallback(
+    (crop: PageCrop | null) =>
+      onCrop(
+        page.id,
+        crop && {
+          crop: cropAsSeen(crop, page.rotation),
+          size: seenSize(page, page.rotation),
+        },
+      ),
+    [onCrop, page],
   );
 
   const stop = (event: React.MouseEvent) => event.stopPropagation();
   const quarterTurn = page.rotation === 90 || page.rotation === 270;
+  const sized = page.width > 0 && page.height > 0;
 
   const hoverActions = useMemo<HoverAction[]>(
     () => [
@@ -184,6 +202,16 @@ function TrackPageTileImpl({
         },
       },
       {
+        id: "remove-crop",
+        icon: <Icon name="eraser" size={16} />,
+        label: t("pageTracks.crop.remove", "Remove crop"),
+        hidden: !page.crop,
+        onClick: (event) => {
+          event.stopPropagation();
+          onCrop(page.id, null);
+        },
+      },
+      {
         id: "delete",
         icon: <Icon name="trash" size={16} />,
         label: t("pageTracks.delete.page", "Delete page"),
@@ -194,7 +222,142 @@ function TrackPageTileImpl({
         },
       },
     ],
-    [t, onViewPage, onRotate, onDelete, onDuplicate, page.id],
+    [
+      t,
+      onViewPage,
+      onRotate,
+      onDelete,
+      onDuplicate,
+      onCrop,
+      page.id,
+      page.crop,
+    ],
+  );
+
+  return (
+    <>
+      <div className={styles.thumbBox} data-page-area>
+        <div className={styles.tileCheckbox} onClick={stop}>
+          <Checkbox
+            checked={selected}
+            aria-label={t("pageTracks.selectPage", "Select page {{number}}", {
+              number: position,
+            })}
+            onChange={() => onSelect(trackFileId, page.id, { shift: false })}
+          />
+        </div>
+
+        <div ref={setPageBox} className={styles.pageShadow}>
+          {page.kind === "blank" ? (
+            <BlankPagePreview page={page} placement="tile" />
+          ) : thumbnail ? (
+            <PrivateContent>
+              <img
+                ref={setImage}
+                className={[
+                  styles.thumb,
+                  sized ? styles.thumbFitted : "",
+                  quarterTurn ? styles.thumbQuarterTurn : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                src={sharpImage ?? thumbnail}
+                alt=""
+                draggable={false}
+                data-original-rotation={page.rotation}
+                style={{
+                  transform: `rotate(${page.rotation}deg)`,
+                  ...(sized && { "--thumb-ar": page.width / page.height }),
+                }}
+              />
+            </PrivateContent>
+          ) : (
+            <div className={styles.thumbPending} />
+          )}
+        </div>
+
+        {page.kind === "source" && thumbnail && (showControls || page.crop) && (
+          <PageCropFrame
+            image={image}
+            rotation={page.rotation}
+            size={page}
+            crop={page.crop}
+            selected={selected}
+            onCrop={handleCrop}
+          />
+        )}
+
+        {showControls && position > 1 && (
+          <ShiftButton
+            direction="left"
+            label={t("pageTracks.moveLeft", "Move left")}
+            forceVisible={isMobile}
+            onShift={() => onShift(page.id, -1)}
+          />
+        )}
+        {showControls && !isLast && (
+          <ShiftButton
+            direction="right"
+            label={t("pageTracks.moveRight", "Move right")}
+            forceVisible={isMobile}
+            onShift={() => onShift(page.id, 1)}
+          />
+        )}
+
+        {showControls && (
+          <HoverActionMenu
+            show={isMobile}
+            actions={hoverActions}
+            position="inside"
+            visibility="cssHover"
+            className={styles.pagePill}
+          />
+        )}
+      </div>
+
+      <div className={styles.pageNumber} data-page-index={position}>
+        {position}
+      </div>
+    </>
+  );
+});
+
+function TrackPageTileImpl({
+  offsetX,
+  offsetY,
+  dragging,
+  dropBefore,
+  dropAfterLast,
+  ...content
+}: TrackPageTileProps) {
+  const { page, trackFileId, position, selected, thumbnails, onSelect } =
+    content;
+  const { t } = useTranslation();
+  const dragData = { type: "page", pageId: page.id, fileId: trackFileId };
+  const {
+    attributes,
+    listeners,
+    setNodeRef: setDragRef,
+  } = useDraggable({ id: pageDroppableId(page.id), data: dragData });
+  const { setNodeRef: setDropRef } = useDroppable({
+    id: pageDroppableId(page.id),
+    data: dragData,
+  });
+
+  const setRefs = useCallback(
+    (element: HTMLElement | null) => {
+      setDragRef(element);
+      setDropRef(element);
+      thumbnails.observe(page)(element);
+    },
+    [setDragRef, setDropRef, thumbnails, page],
+  );
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent) => {
+      onSelect(trackFileId, page.id, { shift: event.shiftKey });
+    },
+    [onSelect, trackFileId, page.id],
   );
 
   return (
@@ -209,7 +372,13 @@ function TrackPageTileImpl({
       ]
         .filter(Boolean)
         .join(" ")}
-      style={{ left: offsetX, top: offsetY }}
+      style={
+        {
+          left: offsetX,
+          top: offsetY,
+          "--pt-tile-x": `${offsetX}px`,
+        } as React.CSSProperties
+      }
       {...attributes}
       {...listeners}
       data-page-id={page.id}
@@ -230,70 +399,7 @@ function TrackPageTileImpl({
         }
       }}
     >
-      <div className={styles.thumbBox}>
-        <div className={styles.tileCheckbox} onClick={stop}>
-          <Checkbox
-            checked={selected}
-            aria-label={t("pageTracks.selectPage", "Select page {{number}}", {
-              number: position,
-            })}
-            onChange={() => onSelect(trackFileId, page.id, { shift: false })}
-          />
-        </div>
-
-        <div className={styles.pageShadow}>
-          {page.kind === "blank" ? (
-            <BlankPagePreview page={page} placement="tile" />
-          ) : thumbnail ? (
-            <PrivateContent>
-              <img
-                className={[
-                  styles.thumb,
-                  quarterTurn ? styles.thumbQuarterTurn : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                src={thumbnail}
-                alt=""
-                draggable={false}
-                data-original-rotation={page.rotation}
-                style={{ transform: `rotate(${page.rotation}deg)` }}
-              />
-            </PrivateContent>
-          ) : (
-            <div className={styles.thumbPending} />
-          )}
-        </div>
-
-        {position > 1 && (
-          <ShiftButton
-            direction="left"
-            label={t("pageTracks.moveLeft", "Move left")}
-            forceVisible={isMobile}
-            onShift={() => onShift(page.id, -1)}
-          />
-        )}
-        {!isLast && (
-          <ShiftButton
-            direction="right"
-            label={t("pageTracks.moveRight", "Move right")}
-            forceVisible={isMobile}
-            onShift={() => onShift(page.id, 1)}
-          />
-        )}
-
-        <HoverActionMenu
-          show={isMobile}
-          actions={hoverActions}
-          position="inside"
-          visibility="cssHover"
-          className={styles.pagePill}
-        />
-      </div>
-
-      <div className={styles.pageNumber} data-page-index={position}>
-        {position}
-      </div>
+      <TileContent {...content} />
     </div>
   );
 }

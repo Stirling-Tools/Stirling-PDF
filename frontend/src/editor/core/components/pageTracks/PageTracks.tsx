@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Center, Loader, LoadingOverlay, Stack, Text } from "@mantine/core";
@@ -29,7 +30,6 @@ import {
   useNavigationGuard,
 } from "@editor/contexts/NavigationContext";
 import { useViewer } from "@editor/contexts/ViewerContext";
-import { useWheelZoom } from "@editor/hooks/useWheelZoom";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { truncateCenter } from "@editor/utils/textUtils";
 import { FileId } from "@editor/types/file";
@@ -58,8 +58,39 @@ import { useTrackSelection } from "@editor/components/pageTracks/hooks/useTrackS
 import { useTrackThumbnails } from "@editor/components/pageTracks/hooks/useTrackThumbnails";
 import { useTrackSave } from "@editor/components/pageTracks/hooks/useTrackSave";
 import { usePageTracksShortcuts } from "@editor/components/pageTracks/hooks/usePageTracksShortcuts";
+import {
+  usePinchZoom,
+  type ZoomDirection,
+  type ZoomPoint,
+} from "@editor/components/pageTracks/hooks/usePinchZoom";
+import {
+  centringFor,
+  columnZoom,
+  scaleOnePage,
+  stepColumns,
+  type ColumnChoice,
+  type LaneSize,
+} from "@editor/components/pageTracks/columnZoom";
+import {
+  restoreZoomAnchor,
+  zoomGestureAnchor,
+  type ZoomGesture,
+} from "@editor/components/pageTracks/zoomAnchor";
+import {
+  TRACK_GEOMETRY,
+  rootFontSizePx,
+} from "@editor/components/pageTracks/constants";
 import { usePageTracksWorkbenchBarButtons } from "@editor/components/pageTracks/hooks/usePageTracksWorkbenchBarButtons";
-import { Track, totalPageCount } from "@editor/components/pageTracks/types";
+import {
+  type PageCrop,
+  Track,
+  totalPageCount,
+} from "@editor/components/pageTracks/types";
+import type { SeenCrop } from "@editor/components/pageTracks/pageCrop";
+import {
+  CropPreviewContext,
+  createCropPreviewStore,
+} from "@editor/components/pageTracks/cropPreview";
 import { opensAsTrack } from "@editor/components/pageTracks/trackFileKind";
 import TrackRow, { DropHint } from "@editor/components/pageTracks/TrackRow";
 import { DisabledFileTrack } from "@editor/components/pageTracks/DisabledFileTrack";
@@ -71,12 +102,27 @@ const TRACK_PREFIX = "track:";
 const ZONE_PREFIX = "zone:";
 const HANDLE_PREFIX = "trackhandle:";
 
-const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 3.0;
-const ZOOM_STEP = 0.1;
-// Rounded each step so repeated +/- 0.1 doesn't drift off the bounds.
-const clampZoom = (value: number): number =>
-  Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value)) * 10) / 10;
+/** Must match the border width of `.track` in PageTracks.module.css. */
+const TRACK_BORDER_PX = 1;
+
+/**
+ * The room a lane has for its pages: the view's height, and its width less its
+ * padding, the track's border and the lane's own padding.
+ */
+function measureLane(scroller: HTMLElement, content: HTMLElement): LaneSize {
+  const style = getComputedStyle(content);
+  const px = rootFontSizePx();
+  const laneWidth =
+    content.clientWidth -
+    parseFloat(style.paddingLeft) -
+    parseFloat(style.paddingRight) -
+    2 * TRACK_BORDER_PX;
+  return {
+    // clientWidth is rounded, so up to a pixel of it may not be there.
+    widthRem: (laneWidth - 1) / px - 2 * TRACK_GEOMETRY.lanePaddingXRem,
+    heightRem: scroller.clientHeight / px,
+  };
+}
 
 /**
  * Droppables nest (zone > lane > page), so the hit has to be picked by what is
@@ -267,37 +313,110 @@ export default function PageTracks() {
   );
   const toggleWrap = useCallback(() => setWrap((prev) => !prev), []);
 
-  // Scales the page tiles only: the tracks, headers and bar keep their size.
-  const [zoom, setZoom] = useState(1);
-  const zoomIn = useCallback(
-    () => setZoom((z) => clampZoom(z + ZOOM_STEP)),
-    [],
-  );
-  const zoomOut = useCallback(
-    () => setZoom((z) => clampZoom(z - ZOOM_STEP)),
-    [],
-  );
+  // Zooming picks how many pages sit across a lane, and the page tiles are
+  // sized to fill it; a single page also scales between whole and full width.
+  // The tracks, headers and bar keep their size.
+  const [columnChoice, setColumnChoice] = useState<ColumnChoice>(null);
+  const [lane, setLane] = useState<LaneSize>({ widthRem: 0, heightRem: 0 });
+  const { zoom, columns, canZoomIn, canZoomOut, naturalColumns, maxColumns } =
+    columnZoom(lane, columnChoice);
+  // Read by the zoom handlers, so they keep their identity as the zoom changes
+  // and the bar's buttons are not registered again on every pinch event.
+  const zoomStateRef = useRef({ lane, columnChoice });
+  zoomStateRef.current = { lane, columnChoice };
+  const [zoomAnchorPageId, setZoomAnchorPageId] = useState<string | null>(null);
 
   // The scrolling container each wrap-mode lane virtualises its rows against.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const contentRef = useRef<HTMLDivElement | null>(null);
+  // Also held in state, like `content` below, so the pinch listener attaches
+  // when the tracks render after an empty start.
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const attachScroller = useCallback((element: HTMLDivElement | null) => {
+    scrollerRef.current = element;
+    setScroller(element);
+  }, []);
+  // State rather than a ref: the editor can mount on its empty state, and the
+  // observer has to attach once the tracks render.
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
   // Bumped whenever the stacked height of the tracks changes, so every lane
   // re-measures its offset within the scroller: one track growing shifts the
   // ones below it, and their row positions depend on that offset.
   const [layoutVersion, setLayoutVersion] = useState(0);
 
   useEffect(() => {
-    const content = contentRef.current;
-    if (!content || typeof ResizeObserver === "undefined") return;
+    if (!content || !scroller || typeof ResizeObserver === "undefined") return;
+    const measure = () => setLane(measureLane(scroller, content));
     const observer = new ResizeObserver(() => {
       setLayoutVersion((version) => version + 1);
+      measure();
     });
     observer.observe(content);
+    observer.observe(scroller);
+    measure();
     return () => observer.disconnect();
-  }, []);
+  }, [content, scroller]);
 
-  // Ctrl/Cmd + wheel zooms, matching the Multi-Tool page editor.
-  useWheelZoom({ ref: scrollerRef, onZoomIn: zoomIn, onZoomOut: zoomOut });
+  // flushSync commits the zoomed layout, the lanes' virtualiser re-measure
+  // included, before the anchor is read back, all within the frame: restoring
+  // after an ordinary render would scroll one frame late and jitter. The
+  // anchor page is kept rendered, as a reflow can move it far down the track.
+  const zoomGestureRef = useRef<ZoomGesture | null>(null);
+  const zoomTo = useCallback(
+    (next: ColumnChoice, at?: ZoomPoint) => {
+      if (!scroller) return;
+      const from = zoomStateRef.current.columnChoice;
+      const view = scroller.getBoundingClientRect();
+      const anchor = zoomGestureAnchor(
+        zoomGestureRef.current,
+        scroller,
+        at ?? {
+          clientX: view.left + view.width / 2,
+          clientY: view.top + view.height / 2,
+        },
+      );
+      flushSync(() => {
+        setZoomAnchorPageId(anchor?.pageId ?? null);
+        setColumnChoice(next);
+      });
+      zoomGestureRef.current =
+        anchor && restoreZoomAnchor(scroller, anchor, centringFor(from, next));
+    },
+    [scroller],
+  );
+  const stepZoom = useCallback(
+    (direction: ZoomDirection, at?: ZoomPoint) => {
+      const { lane, columnChoice } = zoomStateRef.current;
+      zoomTo(stepColumns(lane, columnChoice, direction), at);
+    },
+    [zoomTo],
+  );
+  const zoomIn = useCallback(() => stepZoom("in"), [stepZoom]);
+  const setColumns = useCallback(
+    (count: number) => {
+      // Laid out in rows first, as that is what the zoom keeps its place in.
+      flushSync(() => setWrap(true));
+      zoomTo({ columns: count, enlarged: 0 });
+    },
+    [zoomTo],
+  );
+  const columnCount = useMemo(
+    () => ({
+      current: columns ?? naturalColumns,
+      natural: naturalColumns,
+      max: maxColumns,
+      onChange: setColumns,
+    }),
+    [columns, naturalColumns, maxColumns, setColumns],
+  );
+  const zoomOut = useCallback(() => stepZoom("out"), [stepZoom]);
+  usePinchZoom(scroller, {
+    onStep: stepZoom,
+    onScale: (factor, at) => {
+      const next = scaleOnePage(lane, columnChoice, factor);
+      if (next) zoomTo(next, at);
+      return next !== null;
+    },
+  });
 
   // Ctrl/Cmd + '+' / '-' zoom, '0' resets. Matches the Multi-Tool shortcuts.
   useEffect(() => {
@@ -319,12 +438,12 @@ export default function PageTracks() {
         zoomOut();
       } else if (event.key === "0") {
         event.preventDefault();
-        setZoom(1);
+        zoomTo(null);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [zoomIn, zoomOut]);
+  }, [zoomIn, zoomOut, zoomTo]);
 
   const totalPages = useMemo(() => totalPageCount(workspace), [workspace]);
   const changedSet = useMemo(() => new Set(changedFileIds), [changedFileIds]);
@@ -433,6 +552,25 @@ export default function PageTracks() {
     (pageIds: string[]) => dispatch({ type: "duplicate", pageIds }),
     [dispatch],
   );
+
+  // Cropping a selected page crops the whole selection, as dragging one moves it.
+  const cropPage = useCallback(
+    (pageId: string, crop: SeenCrop | null) => {
+      const ids = selection.selectedIds.has(pageId)
+        ? Array.from(selection.selectedIds)
+        : [pageId];
+      dispatch({ type: "cropAsSeen", pageIds: ids, crop });
+    },
+    [dispatch, selection.selectedIds],
+  );
+  // For the page view, which shows one page: cropping the rest of a selection
+  // from there would change pages the user cannot see.
+  const cropOnlyPage = useCallback(
+    (pageId: string, crop: PageCrop | null) =>
+      dispatch({ type: "crop", crops: [{ pageId, crop }] }),
+    [dispatch],
+  );
+  const [cropPreview] = useState(createCropPreviewStore);
 
   const duplicateSelection = useCallback(
     () => duplicatePages(Array.from(selection.selectedIds)),
@@ -1046,8 +1184,9 @@ export default function PageTracks() {
     saving,
     wrap,
     onToggleWrap: toggleWrap,
-    canZoomIn: zoom < ZOOM_MAX,
-    canZoomOut: zoom > ZOOM_MIN,
+    columns: columnCount,
+    canZoomIn,
+    canZoomOut,
     onZoomIn: zoomIn,
     onZoomOut: zoomOut,
     onToggleSelectAll: toggleSelectAll,
@@ -1079,6 +1218,8 @@ export default function PageTracks() {
         dropHint={dropHint}
         wrap={wrap}
         zoom={zoom}
+        columns={columns}
+        zoomAnchorPageId={zoomAnchorPageId}
         scrollerRef={scrollerRef}
         layoutVersion={layoutVersion}
         trackDragging={draggingTrack === fileId}
@@ -1095,6 +1236,8 @@ export default function PageTracks() {
         onRotate={rotatePages}
         onDelete={deletePages}
         onDuplicate={duplicatePages}
+        onCrop={cropPage}
+        onCropOnly={cropOnlyPage}
         onShiftPage={shiftPage}
         onClose={setCloseRequest}
       />
@@ -1121,120 +1264,122 @@ export default function PageTracks() {
   }
 
   return (
-    <div className={styles.root} data-testid="page-tracks">
-      {closeConfirmModal}
-      <LoadingOverlay
-        visible={saving}
-        loaderProps={{
-          children: (
-            <Stack align="center" gap="xs">
-              <Loader />
-              <Text size="sm">
-                {progress
-                  ? t(
-                      "pageTracks.savingProgress",
-                      "Saving {{done}} of {{total}}",
-                      {
-                        done: progress.done,
-                        total: progress.total,
-                      },
-                    )
-                  : t("pageTracks.saving", "Saving...")}
-              </Text>
-            </Stack>
-          ),
-        }}
-      />
-
-      <DndContext
-        sensors={sensors}
-        collisionDetection={collisionDetection}
-        onDragStart={handleDragStart}
-        onDragMove={handleDragMove}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <div
-          ref={scrollerRef}
-          className={styles.scroller}
-          data-scrolling-container="true"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) clearSelection();
+    <CropPreviewContext.Provider value={cropPreview}>
+      <div className={styles.root} data-testid="page-tracks">
+        {closeConfirmModal}
+        <LoadingOverlay
+          visible={saving}
+          loaderProps={{
+            children: (
+              <Stack align="center" gap="xs">
+                <Loader />
+                <Text size="sm">
+                  {progress
+                    ? t(
+                        "pageTracks.savingProgress",
+                        "Saving {{done}} of {{total}}",
+                        {
+                          done: progress.done,
+                          total: progress.total,
+                        },
+                      )
+                    : t("pageTracks.saving", "Saving...")}
+                </Text>
+              </Stack>
+            ),
           }}
+        />
+
+        <DndContext
+          sensors={sensors}
+          collisionDetection={collisionDetection}
+          onDragStart={handleDragStart}
+          onDragMove={handleDragMove}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
         >
           <div
-            ref={contentRef}
-            className={styles.scrollerContent}
+            ref={attachScroller}
+            className={styles.scroller}
+            data-scrolling-container="true"
             onClick={(event) => {
               if (event.target === event.currentTarget) clearSelection();
             }}
           >
-            {displayRows.map((row) => {
-              const dropBefore =
-                draggingTrack != null && trackDropTarget === row.id;
-              const dropAfterLast =
-                draggingTrack != null &&
-                trackDropTarget === null &&
-                row.id === lastReorderableId;
-              const slotClass = [
-                styles.trackSlot,
-                dropBefore ? styles.trackDropBefore : "",
-                dropAfterLast ? styles.trackDropAfterLast : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              let content: ReactNode;
-              if (row.kind === "track" || row.kind === "split") {
-                content = renderTrackRow(row.id);
-              } else if (row.kind === "disabled") {
-                content = (
-                  <DisabledFileTrack
-                    fileId={row.id}
-                    name={fileState.files.byId[row.id]?.name ?? row.id}
-                    onClose={() => setCloseRequest(row.id)}
-                  />
-                );
-              } else {
-                content = (
-                  <div className={styles.track}>
-                    <header className={styles.trackHeader}>
-                      <span className={styles.trackName}>
-                        <PrivateContent>
-                          {truncateCenter(
-                            fileState.files.byId[row.id]?.name ?? row.id,
-                            40,
-                          )}
-                        </PrivateContent>
-                      </span>
-                      <span className={styles.trackMeta}>
-                        {t("pageTracks.readingPages", "Reading pages...")}
-                      </span>
-                    </header>
-                    <div className={`${styles.lane} ${styles.laneEmpty}`}>
-                      <Loader size="sm" />
+            <div
+              ref={setContent}
+              className={styles.scrollerContent}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) clearSelection();
+              }}
+            >
+              {displayRows.map((row) => {
+                const dropBefore =
+                  draggingTrack != null && trackDropTarget === row.id;
+                const dropAfterLast =
+                  draggingTrack != null &&
+                  trackDropTarget === null &&
+                  row.id === lastReorderableId;
+                const slotClass = [
+                  styles.trackSlot,
+                  dropBefore ? styles.trackDropBefore : "",
+                  dropAfterLast ? styles.trackDropAfterLast : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                let content: ReactNode;
+                if (row.kind === "track" || row.kind === "split") {
+                  content = renderTrackRow(row.id);
+                } else if (row.kind === "disabled") {
+                  content = (
+                    <DisabledFileTrack
+                      fileId={row.id}
+                      name={fileState.files.byId[row.id]?.name ?? row.id}
+                      onClose={() => setCloseRequest(row.id)}
+                    />
+                  );
+                } else {
+                  content = (
+                    <div className={styles.track}>
+                      <header className={styles.trackHeader}>
+                        <span className={styles.trackName}>
+                          <PrivateContent>
+                            {truncateCenter(
+                              fileState.files.byId[row.id]?.name ?? row.id,
+                              40,
+                            )}
+                          </PrivateContent>
+                        </span>
+                        <span className={styles.trackMeta}>
+                          {t("pageTracks.readingPages", "Reading pages...")}
+                        </span>
+                      </header>
+                      <div className={`${styles.lane} ${styles.laneEmpty}`}>
+                        <Loader size="sm" />
+                      </div>
                     </div>
+                  );
+                }
+                return (
+                  <div key={row.id} className={slotClass}>
+                    {content}
                   </div>
                 );
-              }
-              return (
-                <div key={row.id} className={slotClass}>
-                  {content}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <DragOverlay dropAnimation={null}>
-          {draggingIds.size > 0 && (
-            <div className={styles.dragBadge}>
-              {t("pageTracks.dragging", "{{count}} pages", {
-                count: draggingIds.size,
               })}
             </div>
-          )}
-        </DragOverlay>
-      </DndContext>
-    </div>
+          </div>
+
+          <DragOverlay dropAnimation={null}>
+            {draggingIds.size > 0 && (
+              <div className={styles.dragBadge}>
+                {t("pageTracks.dragging", "{{count}} pages", {
+                  count: draggingIds.size,
+                })}
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+      </div>
+    </CropPreviewContext.Provider>
   );
 }
