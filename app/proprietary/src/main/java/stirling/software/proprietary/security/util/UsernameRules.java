@@ -101,8 +101,26 @@ public final class UsernameRules {
 
     private UsernameRules() {}
 
+    /**
+     * The stored form of a name: Unicode NFC.
+     *
+     * <p>A clipboard, a macOS file name or a PDF can hand us the decomposed form (a + U+0308),
+     * which looks identical to the precomposed one and would otherwise be refused as invalid
+     * characters, or fail to find the account it names.
+     */
+    public static String normalize(String username) {
+        return username == null ? null : Normalizer.normalize(username, Normalizer.Form.NFC);
+    }
+
     public static boolean isValid(String username) {
-        if (username == null || !hasSafeCharacters(username)) {
+        if (username == null || !isNfcStablePerCodePoint(username)) {
+            return false;
+        }
+        // Decomposed input is folded to NFC below; lookalike forms (Kelvin sign, full-width
+        // letters) are rejected above instead, so folding can never turn one account's name into
+        // another's.
+        username = normalize(username);
+        if (!hasSafeCharacters(username)) {
             return false;
         }
         RegexPatternUtils patterns = RegexPatternUtils.getInstance();
@@ -166,6 +184,26 @@ public final class UsernameRules {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether every code point is its own NFC form.
+     *
+     * <p>A combining mark on its own is stable, so a decomposed name (a + U+0308) passes and gets
+     * composed afterwards. A code point that NFC rewrites by itself (Kelvin sign to K, Angstrom
+     * sign to Å, full-width letters) does not, because folding those would let one name pass as
+     * another.
+     */
+    private static boolean isNfcStablePerCodePoint(String username) {
+        for (int i = 0; i < username.length(); ) {
+            int cp = username.codePointAt(i);
+            String single = new String(Character.toChars(cp));
+            if (!Normalizer.isNormalized(single, Normalizer.Form.NFC)) {
+                return false;
+            }
+            i += Character.charCount(cp);
+        }
+        return true;
     }
 
     private static boolean hasSafeCharacters(String username) {

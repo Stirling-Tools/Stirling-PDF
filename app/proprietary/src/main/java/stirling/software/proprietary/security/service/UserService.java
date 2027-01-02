@@ -134,6 +134,8 @@ public class UserService implements UserServiceInterface {
         if (!isUsernameValid(username)) {
             return;
         }
+        // Validated above, so a lookalike form has already been refused; fold decomposed input.
+        username = UsernameRules.normalize(username);
 
         // Find user by SSO provider ID first
         Optional<User> existingUser;
@@ -373,7 +375,9 @@ public class UserService implements UserServiceInterface {
     }
 
     public boolean isUsernameTakenByOtherUser(String username, Long userId) {
-        return userRepository.existsByUsernameIgnoreCaseAndIdNot(username, userId);
+        // The name is stored in NFC, so the conflict check must run on that form too.
+        return userRepository.existsByUsernameIgnoreCaseAndIdNot(
+                UsernameRules.normalize(username), userId);
     }
 
     /** True when an enabled admin is not waiting on a first-login password change. */
@@ -436,7 +440,9 @@ public class UserService implements UserServiceInterface {
     }
 
     public Optional<User> findByUsernameIgnoreCase(String username) {
-        return userRepository.findByUsernameIgnoreCase(username);
+        // Stored names are NFC, so a decomposed spelling names the same account. Every decision
+        // that consults an account goes through here, and must fold the name the same way.
+        return userRepository.findByUsernameIgnoreCase(UsernameRules.normalize(username));
     }
 
     public Optional<User> findByUsernameIgnoreCaseWithSettings(String username) {
@@ -453,6 +459,7 @@ public class UserService implements UserServiceInterface {
         if (!isUsernameValid(newUsername)) {
             throw new IllegalArgumentException(getInvalidUsernameMessage());
         }
+        newUsername = UsernameRules.normalize(newUsername);
         String previousUsername = user.getUsername();
         orgOwnerService.renamed(user.getId(), newUsername);
         user.setUsername(newUsername);
@@ -567,11 +574,12 @@ public class UserService implements UserServiceInterface {
         if (!isUsernameValid(request.getUsername())) {
             throw new IllegalArgumentException(getInvalidUsernameMessage());
         }
+        String username = UsernameRules.normalize(request.getUsername());
 
         enforceUserLimit(request);
 
         User user = new User();
-        user.setUsername(request.getUsername());
+        user.setUsername(username);
 
         // Set password if provided
         if (request.getPassword() != null && !request.getPassword().isEmpty()) {

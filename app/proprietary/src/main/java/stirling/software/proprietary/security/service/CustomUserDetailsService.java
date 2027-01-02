@@ -14,6 +14,7 @@ import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.database.repository.UserRepository;
 import stirling.software.proprietary.security.model.AuthenticationType;
 import stirling.software.proprietary.security.model.User;
+import stirling.software.proprietary.security.util.UsernameRules;
 
 @Service
 @RequiredArgsConstructor
@@ -27,15 +28,18 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        // A name pasted from a clipboard or a PDF can arrive decomposed; both spellings are the
+        // same account, so look it up by the stored (NFC) form.
+        final String lookupName = UsernameRules.normalize(username);
         User user =
                 userRepository
-                        .findByUsernameNatural(username)
+                        .findByUsernameNatural(lookupName)
                         .orElseThrow(
                                 () ->
                                         new UsernameNotFoundException(
-                                                "No user found with username: " + username));
+                                                "No user found with username: " + lookupName));
 
-        if (loginAttemptService.isBlocked(username)) {
+        if (loginAttemptService.isBlocked(lookupName)) {
             throw new LockedException(
                     "Your account has been locked due to too many failed login attempts.");
         }

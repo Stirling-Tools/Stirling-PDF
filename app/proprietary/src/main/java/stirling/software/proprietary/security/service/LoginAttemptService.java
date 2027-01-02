@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.model.AttemptCounter;
+import stirling.software.proprietary.security.util.UsernameRules;
 
 @Service
 @Slf4j
@@ -48,7 +49,7 @@ public class LoginAttemptService {
         if (!isBlockedEnabled || key == null || key.trim().isEmpty()) {
             return;
         }
-        String normalizedKey = key.toLowerCase(Locale.ROOT);
+        String normalizedKey = cacheKey(key);
         attemptsCache.remove(normalizedKey);
     }
 
@@ -56,7 +57,7 @@ public class LoginAttemptService {
         if (!isBlockedEnabled || key == null || key.trim().isEmpty()) {
             return;
         }
-        String normalizedKey = key.toLowerCase(Locale.ROOT);
+        String normalizedKey = cacheKey(key);
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             attemptCounter = new AttemptCounter();
@@ -73,7 +74,7 @@ public class LoginAttemptService {
         if (!isBlockedEnabled || key == null || key.trim().isEmpty()) {
             return false;
         }
-        String normalizedKey = key.toLowerCase(Locale.ROOT);
+        String normalizedKey = cacheKey(key);
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             return false;
@@ -85,7 +86,7 @@ public class LoginAttemptService {
         if (key == null || key.trim().isEmpty()) {
             return;
         }
-        String normalizedKey = key.toLowerCase(Locale.ROOT);
+        String normalizedKey = cacheKey(key);
         attemptsCache.remove(normalizedKey);
     }
 
@@ -108,11 +109,19 @@ public class LoginAttemptService {
             // Arbitrarily high number if tracking is disabled
             return Integer.MAX_VALUE;
         }
-        String normalizedKey = key.toLowerCase(Locale.ROOT);
+        String normalizedKey = cacheKey(key);
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             return MAX_ATTEMPT;
         }
         return MAX_ATTEMPT - attemptCounter.getAttemptCount();
+    }
+
+    /**
+     * One counter per account, whichever spelling of its name was submitted: the stored form is
+     * NFC, so a decomposed name must not open a second, uncounted key.
+     */
+    private static String cacheKey(String key) {
+        return UsernameRules.normalize(key).toLowerCase(Locale.ROOT);
     }
 }

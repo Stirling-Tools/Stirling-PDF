@@ -378,4 +378,36 @@ class LoginAttemptServiceTest {
 
         assertTrue(result.isEmpty(), "Should return empty list when no users exceed MAX_ATTEMPT");
     }
+
+    @Test
+    @DisplayName("loginFailed(): both spellings of a name share one counter")
+    void decomposedSpellingSharesOneCounter() throws Exception {
+        Object svc = constructLoginAttemptService();
+        setPrivateBoolean(svc, "isBlockedEnabled", true);
+        setPrivate(svc, "MAX_ATTEMPT", 3);
+        setPrivate(svc, "ATTEMPT_INCREMENT_TIME", 60_000L);
+        var attemptsCache = new ConcurrentHashMap<String, AttemptCounter>();
+        setPrivate(svc, "attemptsCache", attemptsCache);
+
+        String stored = "Jos\u00e9"; // the composed form the account is stored under
+        String pasted = "Jose\u0301"; // the decomposed form a clipboard hands over
+
+        var loginFailed = svc.getClass().getMethod("loginFailed", String.class);
+        var isBlocked = svc.getClass().getMethod("isBlocked", String.class);
+        var loginSucceeded = svc.getClass().getMethod("loginSucceeded", String.class);
+
+        for (int i = 0; i < 4; i++) {
+            loginFailed.invoke(svc, pasted);
+        }
+
+        assertTrue(
+                (Boolean) isBlocked.invoke(svc, stored),
+                "Failures under the decomposed spelling must lock the stored name");
+        assertEquals(1, attemptsCache.size(), "Both spellings must share one counter");
+
+        loginSucceeded.invoke(svc, pasted);
+        assertFalse(
+                (Boolean) isBlocked.invoke(svc, stored),
+                "A successful login clears the counter the other spelling incremented");
+    }
 }

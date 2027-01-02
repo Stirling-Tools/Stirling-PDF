@@ -23,6 +23,7 @@ import stirling.software.proprietary.audit.Audited;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.UserService;
+import stirling.software.proprietary.security.util.UsernameRules;
 
 @Slf4j
 public class CustomAuthenticationFailureHandler extends SimpleUrlAuthenticationFailureHandler {
@@ -59,7 +60,9 @@ public class CustomAuthenticationFailureHandler extends SimpleUrlAuthenticationF
             return;
         }
 
-        String username = request.getParameter("username");
+        // Both spellings of a name are one account and one counter, so fold before looking the
+        // account up and before recording the failure.
+        String username = UsernameRules.normalize(request.getParameter("username"));
         Optional<User> optUser = userService.findByUsernameIgnoreCase(username);
 
         if (username != null && optUser.isPresent() && !isDemoUser(optUser)) {

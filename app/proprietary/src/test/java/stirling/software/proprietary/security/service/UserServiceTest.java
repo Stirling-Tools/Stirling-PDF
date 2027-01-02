@@ -193,6 +193,24 @@ class UserServiceTest {
     }
 
     @Test
+    void saveUserCoreStoresDecomposedUsernameInNfcForm()
+            throws SQLException, UnsupportedProviderException {
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        User fromNfd =
+                userService.saveUserCore(
+                        SaveUserRequest.builder().username("a\u0308li").password("plain").build());
+        User fromNfc =
+                userService.saveUserCore(
+                        SaveUserRequest.builder().username("\u00E4li").password("plain").build());
+
+        assertEquals("\u00E4li", fromNfd.getUsername());
+        // Same stored name for both spellings, so the unique index refuses the second account.
+        assertEquals(fromNfc.getUsername(), fromNfd.getUsername());
+    }
+
+    @Test
     void saveUserCore_withoutTeam_usesDefaultTeam()
             throws SQLException, UnsupportedProviderException {
         Team defaultTeam = new Team();
@@ -570,5 +588,25 @@ class UserServiceTest {
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    @Test
+    void findByUsernameIgnoreCaseFoldsADecomposedSpelling() {
+        User stored = new User();
+        stored.setId(1L);
+        stored.setUsername("Jos\u00e9");
+        when(userRepository.findByUsernameIgnoreCase("Jos\u00e9")).thenReturn(Optional.of(stored));
+
+        // A clipboard or a macOS file name can hand over the decomposed form of the same name.
+        assertEquals(stored, userService.findByUsernameIgnoreCase("Jose\u0301").orElse(null));
+        verify(userRepository).findByUsernameIgnoreCase("Jos\u00e9");
+    }
+
+    @Test
+    void isUsernameTakenByOtherUserChecksTheStoredForm() {
+        when(userRepository.existsByUsernameIgnoreCaseAndIdNot("Jos\u00e9", 2L)).thenReturn(true);
+
+        assertTrue(userService.isUsernameTakenByOtherUser("Jose\u0301", 2L));
+        verify(userRepository).existsByUsernameIgnoreCaseAndIdNot("Jos\u00e9", 2L);
     }
 }
