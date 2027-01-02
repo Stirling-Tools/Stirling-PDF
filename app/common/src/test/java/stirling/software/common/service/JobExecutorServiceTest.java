@@ -128,6 +128,7 @@ class JobExecutorServiceTest {
 
         // Verify task manager was called
         verify(taskManager).createTask(jobIdCaptor.capture());
+        verify(taskManager, timeout(5000)).deleteInputFiles(jobIdCaptor.getValue());
     }
 
     @Test

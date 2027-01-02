@@ -90,7 +90,7 @@ class AutoJobPostMappingIntegrationTest {
         MultipartFile copy = mock(MultipartFile.class);
         when(fileStorage.retrieveFile("test-file-id")).thenReturn(mockFile);
         when(fileStorage.storeFile(mockFile)).thenReturn("copy-id");
-        when(fileStorage.retrieveFile("copy-id")).thenReturn(copy);
+        when(fileStorage.retrieveCopy("copy-id", mockFile)).thenReturn(copy);
 
         when(jobExecutorService.runJobGeneric(
                         anyBoolean(), any(Supplier.class), anyLong(), anyBoolean(), anyInt()))
@@ -151,7 +151,7 @@ class AutoJobPostMappingIntegrationTest {
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.retrieveFile("source-id")).thenReturn(source);
         when(fileStorage.storeFile(source)).thenReturn("copy-id");
-        when(fileStorage.retrieveFile("copy-id")).thenThrow(failure);
+        when(fileStorage.retrieveCopy("copy-id", source)).thenThrow(failure);
         when(fileStorage.deleteFileAsSystem("copy-id")).thenReturn(true);
 
         RuntimeException result =
@@ -175,7 +175,7 @@ class AutoJobPostMappingIntegrationTest {
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.retrieveFile("source-id")).thenReturn(source);
         when(fileStorage.storeFile(source)).thenReturn("copy-id");
-        when(fileStorage.retrieveFile("copy-id")).thenThrow(failure);
+        when(fileStorage.retrieveCopy("copy-id", source)).thenThrow(failure);
         when(fileStorage.deleteFileAsSystem("copy-id"))
                 .thenThrow(new IllegalStateException("cleanup failed"));
 
@@ -198,7 +198,7 @@ class AutoJobPostMappingIntegrationTest {
         when(joinPoint.getArgs()).thenReturn(new Object[] {input});
         when(request.getParameter("async")).thenReturn("true");
         when(fileStorage.storeFile(upload)).thenReturn("upload-copy");
-        when(fileStorage.retrieveFile("upload-copy")).thenThrow(failure);
+        when(fileStorage.retrieveCopy("upload-copy", upload)).thenThrow(failure);
         when(fileStorage.deleteFileAsSystem("upload-copy")).thenReturn(true);
 
         RuntimeException result =
@@ -225,8 +225,8 @@ class AutoJobPostMappingIntegrationTest {
         when(fileStorage.retrieveFile("source-two")).thenReturn(sourceTwo);
         when(fileStorage.storeFile(sourceOne)).thenReturn("copy-one");
         when(fileStorage.storeFile(sourceTwo)).thenReturn("copy-two");
-        when(fileStorage.retrieveFile("copy-one")).thenReturn(mock(MultipartFile.class));
-        when(fileStorage.retrieveFile("copy-two"))
+        when(fileStorage.retrieveCopy("copy-one", sourceOne)).thenReturn(mock(MultipartFile.class));
+        when(fileStorage.retrieveCopy("copy-two", sourceTwo))
                 .thenThrow(new IOException("second input failed"));
         when(fileStorage.deleteFileAsSystem("copy-one")).thenReturn(true);
         when(fileStorage.deleteFileAsSystem("copy-two")).thenReturn(true);
@@ -306,7 +306,8 @@ class AutoJobPostMappingIntegrationTest {
         when(autoJobPostMapping.retryCount()).thenReturn(1);
 
         when(fileStorage.storeFile(any(MultipartFile.class))).thenReturn("stored-file-id");
-        when(fileStorage.retrieveFile("stored-file-id")).thenReturn(mock(MultipartFile.class));
+        MultipartFile copy = mock(MultipartFile.class);
+        when(fileStorage.retrieveCopy(eq("stored-file-id"), any())).thenReturn(copy);
 
         // Mock job executor to return a successful response
         when(jobExecutorService.runJobGeneric(
@@ -317,15 +318,10 @@ class AutoJobPostMappingIntegrationTest {
         autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping);
 
         // Then
-        assertEquals(
-                "stored-file-id",
-                pdfFile.getFileId(),
-                "FileId should be set to the stored file id");
-        assertNotNull(pdfFile.getFileInput(), "FileInput should be replaced with persistent file");
+        assertSame(copy, pdfFile.getFileInput());
 
         // Verify storage operations
         verify(fileStorage).storeFile(any(MultipartFile.class));
-        verify(fileStorage).retrieveFile("stored-file-id");
     }
 
     @Test

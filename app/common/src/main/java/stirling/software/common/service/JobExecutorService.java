@@ -168,6 +168,7 @@ public class JobExecutorService {
                             taskManager.setError(capturedJobIdForQueue, e.getMessage());
                             throw e;
                         } finally {
+                            taskManager.deleteInputFiles(capturedJobIdForQueue);
                             stirling.software.common.util.JobContext.clear();
                         }
                     };
@@ -210,6 +211,7 @@ public class JobExecutorService {
                                 log.error("Error executing job {}: {}", jobId, e.getMessage(), e);
                                 taskManager.setError(jobId, e.getMessage());
                             } finally {
+                                taskManager.deleteInputFiles(capturedJobId);
                                 stirling.software.common.util.JobContext.clear();
                             }
                         });

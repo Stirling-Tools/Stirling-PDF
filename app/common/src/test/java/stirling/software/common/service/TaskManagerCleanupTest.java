@@ -99,6 +99,19 @@ class TaskManagerCleanupTest {
     }
 
     @Test
+    void finishedJobDropsItsInputCopyAndKeepsItsResult() {
+        String jobId = "finished-job";
+        taskManager.createTask(jobId);
+        taskManager.registerInputFile(jobId, "input-file");
+        completeWithFile(jobId, "result-file");
+
+        taskManager.deleteInputFiles(jobId);
+
+        verify(fileStorage).deleteFileAsSystem("input-file");
+        verify(fileStorage, never()).deleteFileAsSystem("result-file");
+    }
+
+    @Test
     void scheduledCleanupAlsoDeletesThePersistedInputCopy() {
         String jobId = "expired-job";
         taskManager.createTask(jobId);
