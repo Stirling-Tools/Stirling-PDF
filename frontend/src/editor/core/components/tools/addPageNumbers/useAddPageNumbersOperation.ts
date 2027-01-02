@@ -54,6 +54,7 @@ export const addPageNumbersToApiParams = (
   fontSize: parameters.fontSize,
   fontType: FONT_TYPE_TO_API[parameters.fontType],
   startingNumber: parameters.startingNumber,
+  numberFormat: parameters.numberFormat,
   pagesToNumber:
     parameters.numberingStyle === "bates" ? "" : parameters.pagesToNumber,
   customText: pageNumberText(parameters),
@@ -73,6 +74,7 @@ const batesFromApiParams = (
     parts.some(
       (part) => part.includes("{total}") || part.includes("{filename}"),
     ) ||
+    (apiParams.numberFormat ?? "numeric") !== "numeric" ||
     !Number.isInteger(digits) ||
     digits < 1 ||
     digits > BATES_MAX_DIGITS ||
@@ -101,6 +103,7 @@ export const addPageNumbersFromApiParams = (
   fontSize: apiParams.fontSize,
   fontType: FONT_TYPE_FROM_API[apiParams.fontType],
   startingNumber: apiParams.startingNumber,
+  numberFormat: apiParams.numberFormat ?? "numeric",
   pagesToNumber: apiParams.pagesToNumber,
   customText: apiParams.customText,
   zeroPad: apiParams.zeroPad,

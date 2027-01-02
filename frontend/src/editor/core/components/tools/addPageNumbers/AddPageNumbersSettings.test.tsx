@@ -3,7 +3,7 @@ import { useState } from "react";
 import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, test, vi } from "vitest";
 import AddPageNumbersSettings from "@editor/components/tools/addPageNumbers/AddPageNumbersSettings";
 import {
   defaultParameters,
@@ -57,6 +57,32 @@ const renderStateful = (initial: AddPageNumbersParameters) => {
   );
   return onParameterChange;
 };
+
+describe("AddPageNumbersSettings", () => {
+  test("zero-padding stays enabled for numeric page numbers", () => {
+    renderSettings(defaultParameters);
+
+    expect(screen.getByLabelText("Zero-pad")).toBeEnabled();
+  });
+
+  test.each(["roman-lowercase", "alpha-uppercase"] as const)(
+    "zero-padding is disabled for %s page numbers",
+    (numberFormat) => {
+      renderSettings({ ...defaultParameters, numberFormat });
+
+      expect(screen.getByLabelText("Zero-pad")).toBeDisabled();
+    },
+  );
+
+  test.each([
+    ["roman-uppercase", "Roman uppercase (I, II, III)"],
+    ["alpha-lowercase", "Alphabetic lowercase (a, b, c)"],
+  ] as const)("shows the selected %s format", (numberFormat, label) => {
+    renderSettings({ ...defaultParameters, numberFormat });
+
+    expect(screen.getByDisplayValue(label)).toBeInTheDocument();
+  });
+});
 
 describe("Bates style", () => {
   it("switches both ways without moving the number or changing zero-pad", async () => {

@@ -165,7 +165,7 @@ const AddPageNumbersSettings = ({
               t("addPageNumbers.selectText.6", "Custom Text Format"),
               <Trans
                 i18nKey="customTextTooltip"
-                defaults="Printed on each numbered page. <code>{n}</code> is the page number, <code>{total}</code> the number of pages in the file and <code>{filename}</code> the file name. Leave blank to print just the number."
+                defaults="Printed on each numbered page. <code>{n}</code> is the page number, <code>{total}</code> the number of pages in the file and <code>{filename}</code> the file name. Leave blank to print just the number. <code>{n}</code> and <code>{total}</code> follow the selected number format."
                 components={{ code: <code /> }}
               />,
             )}
@@ -263,7 +263,9 @@ const AddPageNumbersSettings = ({
             min={1}
             max={BATES_MAX_DIGITS}
             allowDecimal={false}
-            disabled={disabled}
+            disabled={
+              disabled || (parameters.numberFormat ?? "numeric") !== "numeric"
+            }
           />
           {startingNumber}
         </Group>
@@ -276,7 +278,7 @@ const AddPageNumbersSettings = ({
                 t("addPageNumbers.zeroPad", "Zero-pad"),
                 t(
                   "addPageNumbers.zeroPadTooltip",
-                  "Zero-pad (Bates Stamp) page numbers to this width (e.g. 3 => 001). Set 0 to disable.",
+                  "Zero-pad (Bates Stamp) page numbers to this width (e.g. 3 => 001). Set 0 to disable. Available for numeric page numbers only.",
                 ),
               )}
               value={parameters.zeroPad}
@@ -286,7 +288,9 @@ const AddPageNumbersSettings = ({
               min={0}
               max={MAX_ZERO_PAD}
               allowDecimal={false}
-              disabled={disabled}
+              disabled={
+                disabled || (parameters.numberFormat ?? "numeric") !== "numeric"
+              }
             />
           </Group>
 
@@ -307,6 +311,59 @@ const AddPageNumbersSettings = ({
           />
         </>
       )}
+
+      <Select
+        {...infoLabelProps(
+          t("addPageNumbers.numberFormat", "Number Format"),
+          t(
+            "addPageNumbers.numberFormatTooltip",
+            "Choose Arabic numerals, Roman numerals, or alphabetic letters. The format applies to {n} and {total}.",
+          ),
+        )}
+        value={parameters.numberFormat ?? "numeric"}
+        onChange={(v) =>
+          onParameterChange(
+            "numberFormat",
+            (v as AddPageNumbersParameters["numberFormat"]) || "numeric",
+          )
+        }
+        data={[
+          {
+            value: "numeric",
+            label: t("addPageNumbers.numberFormatNumeric", "Numeric (1, 2, 3)"),
+          },
+          {
+            value: "roman-lowercase",
+            label: t(
+              "addPageNumbers.numberFormatRomanLowercase",
+              "Roman lowercase (i, ii, iii)",
+            ),
+          },
+          {
+            value: "roman-uppercase",
+            label: t(
+              "addPageNumbers.numberFormatRomanUppercase",
+              "Roman uppercase (I, II, III)",
+            ),
+          },
+          {
+            value: "alpha-lowercase",
+            label: t(
+              "addPageNumbers.numberFormatAlphabeticLowercase",
+              "Alphabetic lowercase (a, b, c)",
+            ),
+          },
+          {
+            value: "alpha-uppercase",
+            label: t(
+              "addPageNumbers.numberFormatAlphabeticUppercase",
+              "Alphabetic uppercase (A, B, C)",
+            ),
+          },
+        ]}
+        disabled={disabled}
+        comboboxProps={comboboxProps}
+      />
     </Stack>
   );
 };
