@@ -1,7 +1,0 @@
-# Pillow is pulled by reportlab, qrcode[pil] and fpdf2 in the test/tooling
-# dependency groups, not by the runtime engine service. There is no fixed
-# release yet; 13.0.0 is the latest on PyPI.
-
-[[IgnoredVulns]]
-id = "GHSA-rr9w-vmjp-9cg9"
-reason = "test/tooling-only dependency; no fixed Pillow release available yet"

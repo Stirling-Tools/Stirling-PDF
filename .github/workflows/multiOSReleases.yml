@@ -949,14 +949,33 @@ jobs:
               -o -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.deb' \
               -o -name '*.rpm' -o -name '*.AppImage' -o -name 'latest.json' \) \
             -printf '%f\n' | LC_ALL=C sort -u)
-          existing=$(gh release view "v${VERSION}" --json assets \
-            --jq '.assets[] | select(.name | endswith(".asc") | not) | .name' \
-            2>/dev/null | LC_ALL=C sort -u || true)
+          release_json=$(gh release view "v${VERSION}" --json isDraft,assets 2>/dev/null || true)
+          existing=""
+          if [ -n "$release_json" ]; then
+            existing=$(printf '%s\n' "$release_json" \
+              | jq -r '.assets[] | select(.name | endswith(".asc") | not) | .name' \
+              | LC_ALL=C sort -u)
+          fi
           if [ -n "$expected" ] && [ "$existing" = "$expected" ]; then
             echo "has_assets=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_assets=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "has_assets=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$release_json" ]; then
+            exit 0
+          fi
+          asset_count=$(printf '%s\n' "$release_json" | jq -r '.assets | length')
+          if [ "$asset_count" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$(printf '%s\n' "$release_json" | jq -r '.isDraft')" != "true" ]; then
+            echo "::error::Release v${VERSION} is already published but its assets do not match this build. Delete the release assets manually before retrying."
+            exit 1
+          fi
+          echo "Deleting ${asset_count} existing asset(s) from incomplete draft release v${VERSION}"
+          while IFS= read -r asset_id; do
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" --silent
+          done < <(printf '%s\n' "$release_json" | jq -r '.assets[].apiUrl | split("/")[-1]')
 
       # workflow_dispatch path requires platform=='all' so a single-platform
       # dispatch can't overwrite an existing release's full latest.json with a
@@ -971,9 +990,9 @@ jobs:
           VERSION: ${{ needs.determine-matrix.outputs.version }}
         run: |
           set -euo pipefail
-          release_id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/v${VERSION}" --jq '.id')
+          release_id=$(gh release view "v${VERSION}" --json databaseId --jq '.databaseId')
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
-            -F draft=false -F prerelease=false --silent
+            -F draft=false -F prerelease=false -f make_latest=false --silent
 
       - name: Upload binaries to Release
         if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && steps.existing.outputs.has_assets != 'true'
