@@ -2,6 +2,7 @@ package stirling.software.proprietary.storage.controller;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -288,7 +289,7 @@ public class FileStorageController {
                         : file.getContentType();
         ContentDisposition disposition =
                 ContentDisposition.builder(inline ? "inline" : "attachment")
-                        .filename(file.getOriginalFilename())
+                        .filename(file.getOriginalFilename(), StandardCharsets.UTF_8)
                         .build();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentDisposition(disposition);

@@ -269,6 +269,16 @@ class S3StorageProviderTest {
         assertThat(S3StorageProvider.buildContentDisposition(false, "   ")).isNull();
     }
 
+    @Test
+    void buildContentDisposition_encodesNonAsciiNames() {
+        assertThat(S3StorageProvider.buildContentDisposition(false, "dir/\u5408\r\n\u540c.pdf"))
+                .isEqualTo(
+                        "attachment; filename=\"__.pdf\"; filename*=UTF-8''%E5%90%88%E5%90%8C.pdf");
+        assertThat(S3StorageProvider.buildContentDisposition(true, "\u00e9\"a.pdf"))
+                .startsWith("inline; filename=")
+                .endsWith("; filename*=UTF-8''%C3%A9%22a.pdf");
+    }
+
     private static IOException catchIOException(IOAction action) {
         try {
             action.run();
