@@ -44,11 +44,24 @@ interface ToolOperation {
   timestamp: number;               // When the tool was applied
 }
 
-interface StoredStirlingFileRecord extends StirlingFileStub {
-  data: ArrayBuffer;               // Actual file content
-  fileId: FileId;                  // Duplicate for indexing
+// `file_metadata` store: rewritten whenever anything about the file changes
+interface StoredFileMetadata extends BaseFileMetadata {
+  fileId: FileId;                  // Same value as id
+  // ...plus thumbnail, remote-storage, folder and classification fields
+}
+
+// `files` store: rewritten only when the contents change, and never with a Blob
+interface StoredFileBytes {
+  id: FileId;
+  data: ArrayBuffer | Blob;        // Actual file content
 }
 ```
+
+The two stores exist from database version 12. The upgrade copies metadata and leaves the PDF bytes where they are. IndexedDB refuses to open a database newer than the build expects, so after a rollback to a build that expects version 11 the library can't be opened. Nothing is deleted: a build that supports version 12 opens it again.
+
+The two stores are separate because WebKit can lose a stored Blob's bytes when its row is
+written back, even unchanged. A file exists only if it has a row in both, so `fileStorage`
+adds and deletes them in one transaction.
 
 ## Version Management System
 

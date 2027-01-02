@@ -27,12 +27,15 @@ async function storedLinks(page: Page) {
         const request = indexedDB.open("stirling-pdf-files");
         request.onsuccess = () => {
           const db = request.result;
-          if (!db.objectStoreNames.contains("files")) {
+          if (!db.objectStoreNames.contains("file_metadata")) {
             db.close();
             resolve([]);
             return;
           }
-          const read = db.transaction("files").objectStore("files").getAll();
+          const read = db
+            .transaction("file_metadata")
+            .objectStore("file_metadata")
+            .getAll();
           read.onsuccess = () => {
             resolve(
               read.result.map(({ name, localFilePath, diskSyncedSize }) => ({
@@ -71,8 +74,8 @@ async function markStoredFileUnsaved(page: Page) {
         request.onsuccess = () => {
           const db = request.result;
           const store = db
-            .transaction("files", "readwrite")
-            .objectStore("files");
+            .transaction("file_metadata", "readwrite")
+            .objectStore("file_metadata");
           const read = store.getAll();
           read.onsuccess = () => {
             for (const record of read.result)

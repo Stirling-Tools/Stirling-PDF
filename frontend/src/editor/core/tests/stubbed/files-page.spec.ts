@@ -60,9 +60,13 @@ async function seedFiles(
       const open = window.indexedDB.open("stirling-pdf-files", dbVersion);
       open.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
-        // Create both `files` and `folders` stores on this DB.
         if (!db.objectStoreNames.contains("files")) {
-          const store = db.createObjectStore("files", { keyPath: "id" });
+          db.createObjectStore("files", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("file_metadata")) {
+          const store = db.createObjectStore("file_metadata", {
+            keyPath: "id",
+          });
           store.createIndex("name", "name", { unique: false });
           store.createIndex("folderId", "folderId", { unique: false });
           store.createIndex("originalFileId", "originalFileId", {
@@ -93,8 +97,11 @@ async function seedFiles(
         // Yield the connection if the app ever needs to upgrade, and drop it
         // once the writes commit, so the seed never blocks the app's open.
         db.onversionchange = () => db.close();
-        const tx = db.transaction(["files", "virtual_folders"], "readwrite");
-        const store = tx.objectStore("files");
+        const tx = db.transaction(
+          ["files", "file_metadata", "virtual_folders"],
+          "readwrite",
+        );
+        const store = tx.objectStore("file_metadata");
         const now = Date.now();
         for (const folder of vFolders) {
           tx.objectStore("virtual_folders").put({
@@ -107,6 +114,8 @@ async function seedFiles(
           });
         }
         for (const f of records) {
+          // Placeholder; opening would need real bytes.
+          tx.objectStore("files").put({ id: f.id, data: new ArrayBuffer(8) });
           store.put({
             id: f.id,
             fileId: f.id,
@@ -116,8 +125,6 @@ async function seedFiles(
             size: 1024,
             lastModified: now,
             createdAt: now,
-            // Placeholder; opening would need real bytes.
-            data: new ArrayBuffer(8),
             thumbnail: null,
             isLeaf: true,
             versionNumber: f.versionNumber ?? 1,
@@ -1615,14 +1622,21 @@ test.describe("Files page", () => {
             open.onerror = () => reject(open.error);
             open.onsuccess = () => {
               const db = open.result;
-              const tx = db.transaction("files", "readwrite");
-              const store = tx.objectStore("files");
+              const tx = db.transaction(
+                ["files", "file_metadata"],
+                "readwrite",
+              );
+              const store = tx.objectStore("file_metadata");
               const moved = store.get("moved");
               moved.onsuccess = () =>
                 store.put({ ...moved.result, folderId: "vf-1" });
               const base = store.get("base");
               base.onsuccess = () => {
                 store.put({ ...base.result, isLeaf: false });
+                tx.objectStore("files").put({
+                  id: "base-v2",
+                  data: new ArrayBuffer(8),
+                });
                 store.put({
                   ...base.result,
                   id: "base-v2",
@@ -1654,8 +1668,8 @@ test.describe("Files page", () => {
             open.onsuccess = () => {
               const db = open.result;
               const get = db
-                .transaction("files")
-                .objectStore("files")
+                .transaction("file_metadata")
+                .objectStore("file_metadata")
                 .get("base");
               get.onsuccess = () => {
                 db.close();

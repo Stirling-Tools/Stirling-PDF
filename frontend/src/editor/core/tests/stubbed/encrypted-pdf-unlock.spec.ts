@@ -264,27 +264,27 @@ test.describe("Encrypted PDF Unlock Modal", () => {
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
-        const records = await new Promise<
-          Array<{
-            name: string;
-            isEncrypted: boolean;
-            data: Blob | ArrayBuffer;
-          }>
-        >((resolve, reject) => {
-          const request = db
-            .transaction("files", "readonly")
-            .objectStore("files")
-            .getAll();
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
+        const readAll = <T>(store: string) =>
+          new Promise<T[]>((resolve, reject) => {
+            const request = db.transaction(store).objectStore(store).getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const records = await readAll<{
+          id: string;
+          name: string;
+          isEncrypted: boolean;
+        }>("file_metadata");
+        const contents = await readAll<{
+          id: string;
+          data: Blob | ArrayBuffer;
+        }>("files");
         db.close();
         return Promise.all(
           records.map(async (record) => {
+            const data = contents.find(({ id }) => id === record.id)!.data;
             const bytes =
-              record.data instanceof Blob
-                ? await record.data.arrayBuffer()
-                : record.data;
+              data instanceof Blob ? await data.arrayBuffer() : data;
             const digest = await crypto.subtle.digest("SHA-256", bytes);
             return {
               name: record.name,
@@ -461,8 +461,8 @@ test.describe("Encrypted PDF Unlock Modal", () => {
               request.onerror = () => reject(request.error);
             });
             const found = await new Promise<boolean>((resolve, reject) => {
-              const transaction = db.transaction("files", "readwrite");
-              const store = transaction.objectStore("files");
+              const transaction = db.transaction("file_metadata", "readwrite");
+              const store = transaction.objectStore("file_metadata");
               let saved = false;
               const request = store.getAll();
               request.onsuccess = () => {

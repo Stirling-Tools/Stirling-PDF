@@ -217,16 +217,11 @@ class IndexedDBManager {
               });
             }
           }
-
-          // Perform data migration for files database
-          if (
-            config.name === "stirling-pdf-files" &&
-            storeConfig.name === "files" &&
-            store
-          ) {
-            this.migrateFilesStore(store, oldVersion);
-          }
         });
+
+        if (config.name === "stirling-pdf-files" && transaction) {
+          this.migrateFileMetadata(transaction, oldVersion);
+        }
 
         // Drop stores that the SaaS lineage created in v6 but that this
         // codebase doesn't use. We use a different folder model now
@@ -251,97 +246,66 @@ class IndexedDBManager {
   }
 
   /**
-   * Single-pass migration for the `files` store on stirling-pdf-files.
+   * Fills `file_metadata` from the records in `files`, which held metadata and bytes
+   * together before v12.
    *
-   * Runs ONE openCursor() walk and applies every applicable per-version
-   * delta to each record before `cursor.update()` writes it back. The
-   * previous design called migrateFileHistoryFields and migrateFolderField
-   * as two separate cursor walks inside the same onupgradeneeded
-   * transaction; their requests interleaved in the IDB request queue so
-   * the second walk's `cursor.value` was a stale snapshot taken before
-   * the first walk's `update()` had been processed - the second
-   * `update()` then wrote that stale object back, silently erasing
-   * isLeaf / versionNumber / originalFileId / parentFileId / toolHistory
-   * on every row both cursors touched. Folding into one cursor + one
-   * write per record removes the race entirely.
+   * Never writes to `files`: writing a stored blob back is what makes WebKit lose it
+   * (see FILE_BYTES_STORE), so the old fields stay on those rows, unread.
    *
-   * New per-version blocks should be added as additional
-   * `if (oldVersion < N) { ... }` sections below.
+   * Every per-version default belongs in this one cursor walk. Two walks in the same
+   * upgrade interleave, and the second writes back rows it read before the first
+   * changed them.
    */
-  private migrateFilesStore(store: IDBObjectStore, oldVersion: number): void {
-    if (oldVersion >= 9) return; // nothing to migrate at the current schema
+  private migrateFileMetadata(
+    transaction: IDBTransaction,
+    oldVersion: number,
+  ): void {
+    if (oldVersion === 0 || oldVersion >= 12) return;
 
-    const cursor = store.openCursor();
+    const metadataStore = transaction.objectStore(FILE_METADATA_STORE);
+    const cursor = transaction.objectStore(FILE_BYTES_STORE).openCursor();
     let migrated = 0;
 
     cursor.onsuccess = (event) => {
       const result = (event.target as IDBRequest)
         .result as IDBCursorWithValue | null;
       if (!result) {
-        console.log(`Files-store migration complete (${migrated} records).`);
+        console.log(`File metadata migration complete (${migrated} records).`);
         return;
       }
-      const record = result.value;
-      let needsUpdate = false;
+      const { data: _bytes, ...metadata } = result.value;
 
       // v3: file history fields. Sensible defaults so existing files keep
       // showing up in the recent view and act as their own version root.
       if (oldVersion < 3) {
-        if (record.isLeaf === undefined) {
-          record.isLeaf = true;
-          needsUpdate = true;
-        }
-        if (record.versionNumber === undefined) {
-          record.versionNumber = 1;
-          needsUpdate = true;
-        }
-        if (record.originalFileId === undefined) {
-          record.originalFileId = record.id;
-          needsUpdate = true;
-        }
-        if (record.parentFileId === undefined) {
-          record.parentFileId = undefined;
-          needsUpdate = true;
-        }
-        if (record.toolHistory === undefined) {
-          record.toolHistory = [];
-          needsUpdate = true;
-        }
+        metadata.isLeaf ??= true;
+        metadata.versionNumber ??= 1;
+        metadata.originalFileId ??= metadata.id;
+        metadata.toolHistory ??= [];
       }
 
-      // folderId. OSS lineage added this in v4. SaaS lineage never had
-      // it (its v5 and v8 file rows both lack the field), so we gate on
-      // field presence rather than oldVersion. Required on every row
-      // so the folderId index doesn't drop the record out of
-      // bounded-key cursor scans.
-      if (record.folderId === undefined) {
-        record.folderId = null;
-        needsUpdate = true;
-      }
+      // Gated on presence, not version: the SaaS lineage reached v8 without this field.
+      if (metadata.folderId === undefined) metadata.folderId = null;
 
-      if (needsUpdate) {
-        try {
-          result.update(record);
-          migrated += 1;
-        } catch (error) {
-          // Aborting the upgrade transaction here forces IndexedDB to roll back
-          // the schema version bump too - the user retries on next page load
-          // instead of silently losing folderId / isLeaf / etc on partial rows.
-          console.error("Failed to migrate record:", record.id, error);
-          store.transaction.abort();
-          return;
-        }
+      try {
+        metadataStore.put(metadata);
+        migrated += 1;
+      } catch (error) {
+        // Aborting rolls the version bump back too, so the next page load retries
+        // instead of opening a library with files missing from it.
+        console.error("Failed to migrate record:", metadata.id, error);
+        transaction.abort();
+        return;
       }
       result.continue();
     };
 
     cursor.onerror = (event) => {
-      // Same reasoning as the per-record catch above: abort the upgrade so the
-      // schema doesn't get marked as v9 with rows still on the older shape.
+      // Abort for the same reason as the per-record catch above.
       const err = (event.target as IDBRequest).error;
-      console.error("Files-store migration cursor failed:", err);
+      console.error("File metadata migration cursor failed:", err);
       try {
-        store.transaction.abort();
+        transaction.abort();
       } catch {
         // Already aborted - ignore.
       }
@@ -461,16 +425,31 @@ class IndexedDBManager {
   }
 }
 
+/**
+ * File contents, one `{ id, data }` row per file. Never put a Blob over an existing row:
+ * putting a stored one back, even unchanged, makes WebKit lose its bytes under
+ * overlapping writes (`NotFoundError` on read, `UnknownError` on write). Rewrite a row
+ * only to change its contents, as an ArrayBuffer. Anything else that changes about a
+ * file goes in {@link FILE_METADATA_STORE}.
+ *
+ * Rows older than v12 also carry the metadata they had then. It is stale; never read it.
+ */
+export const FILE_BYTES_STORE = "files";
+/** Everything about a stored file except its contents. A file exists only if it has a row
+ *  in both stores, so add and delete them in one transaction. */
+export const FILE_METADATA_STORE = "file_metadata";
+
 // Pre-defined database configurations
 export const DATABASE_CONFIGS = {
   FILES: {
     name: "stirling-pdf-files",
     // v10 existed briefly with only one of the two browser-folder stores; v11 declares
     // both, so every v10 profile upgrades to a full schema.
-    version: 11,
+    version: 12,
     stores: [
+      { name: FILE_BYTES_STORE, keyPath: "id" },
       {
-        name: "files",
+        name: FILE_METADATA_STORE,
         keyPath: "id",
         indexes: [
           { name: "name", keyPath: "name", unique: false },

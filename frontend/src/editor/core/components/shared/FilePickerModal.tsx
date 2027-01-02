@@ -14,13 +14,17 @@ import { Button } from "@editor/ui/Button";
 import { useTranslation } from "react-i18next";
 import DocumentThumbnail from "@editor/components/shared/filePreview/DocumentThumbnail";
 import { FileId } from "@editor/types/file";
-import type { StoredStirlingFileRecord } from "@editor/services/fileStorage";
+import type {
+  StoredFileData,
+  StoredFileMetadata,
+} from "@editor/services/fileStorage";
 import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
-type StoredFileItem = Partial<StoredStirlingFileRecord> & {
+type StoredFileItem = Partial<StoredFileMetadata> & {
   id: FileId;
+  data?: StoredFileData;
   file?: File;
   arrayBuffer?: () => Promise<ArrayBuffer>;
   processedFile?: { isEncrypted?: boolean };

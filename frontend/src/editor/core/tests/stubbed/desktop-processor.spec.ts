@@ -131,8 +131,8 @@ async function markStoredFilesUnsaved(page: Page) {
         request.onsuccess = () => {
           const db = request.result;
           const store = db
-            .transaction("files", "readwrite")
-            .objectStore("files");
+            .transaction("file_metadata", "readwrite")
+            .objectStore("file_metadata");
           const read = store.getAll();
           read.onsuccess = () => {
             for (const record of read.result)

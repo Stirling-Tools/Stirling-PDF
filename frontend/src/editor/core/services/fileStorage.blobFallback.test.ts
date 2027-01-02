@@ -1,6 +1,11 @@
+// @vitest-environment jsdom
 import { describe, expect, test, afterEach, beforeEach, vi } from "vitest";
 import "fake-indexeddb/auto";
 import { expectConsole } from "@editor/tests/failOnConsole";
+import {
+  FILE_BYTES_STORE,
+  FILE_METADATA_STORE,
+} from "@editor/services/indexedDBManager";
 
 /**
  * WebKit refuses blob values when it can't write the blob's backing file, so
@@ -24,14 +29,21 @@ let attempts: Array<"blob" | "copy"> = [];
 /** The same, for `put` - the rewrite path a lost backing store recovers through. */
 let putAttempts: Array<"blob" | "copy"> = [];
 
-/** An IDBRequest that fails asynchronously, the way WebKit rejects blob puts. */
+/** An IDBRequest that fails asynchronously, the way WebKit rejects blob puts, taking
+ *  its transaction with it as an unhandled request error does. */
 class FailingRequest extends EventTarget {
   onerror: ((event: Event) => void) | null = null;
   onsuccess: ((event: Event) => void) | null = null;
 
-  constructor(readonly error: DOMException) {
+  constructor(
+    readonly error: DOMException,
+    transaction?: IDBTransaction,
+  ) {
     super();
-    queueMicrotask(() => this.onerror?.(new Event("error")));
+    queueMicrotask(() => {
+      this.onerror?.(new Event("error"));
+      transaction?.abort();
+    });
   }
 }
 
@@ -54,7 +66,17 @@ class StalledRequest extends EventTarget {
   }
 }
 
-/** Record every add, optionally failing or stalling the blob-valued ones. */
+function addNatively(
+  store: IDBObjectStore,
+  value: unknown,
+  key?: IDBValidKey,
+): IDBRequest<IDBValidKey> {
+  return key === undefined
+    ? nativeAdd.call(store, value)
+    : nativeAdd.call(store, value, key);
+}
+
+/** Record every add of a file's bytes, optionally failing or stalling the blob-valued ones. */
 function instrumentAdd(options: {
   rejectBlobs: boolean;
   stallBlobs?: boolean;
@@ -64,6 +86,7 @@ function instrumentAdd(options: {
     value: unknown,
     key?: IDBValidKey,
   ) {
+    if (this.name !== FILE_BYTES_STORE) return addNatively(this, value, key);
     const isBlob = (value as { data?: unknown } | null)?.data instanceof Blob;
     attempts.push(isBlob ? "blob" : "copy");
     if (isBlob && options.stallBlobs) {
@@ -75,26 +98,27 @@ function instrumentAdd(options: {
           "Error preparing Blob/File data to be stored in object store",
           "UnknownError",
         ),
+        this.transaction,
       ) as unknown as IDBRequest<IDBValidKey>;
     }
-    return key === undefined
-      ? nativeAdd.call(this, value)
-      : nativeAdd.call(this, value, key);
+    return addNatively(this, value, key);
   } as typeof IDBObjectStore.prototype.add;
 }
 
-/** Record every put, so the copy-rewrite recovery can be observed. */
+/** Record every put of a file's bytes, so the copy-rewrite recovery can be observed. */
 function instrumentPut() {
   IDBObjectStore.prototype.put = function (
     this: IDBObjectStore,
     value: unknown,
     key?: IDBValidKey,
   ) {
-    putAttempts.push(
-      (value as { data?: unknown } | null)?.data instanceof Blob
-        ? "blob"
-        : "copy",
-    );
+    if (this.name === FILE_BYTES_STORE) {
+      putAttempts.push(
+        (value as { data?: unknown } | null)?.data instanceof Blob
+          ? "blob"
+          : "copy",
+      );
+    }
     return key === undefined
       ? nativePut.call(this, value)
       : nativePut.call(this, value, key);
@@ -116,7 +140,7 @@ function blobWithLostBackingStore(): Blob {
   );
 }
 
-/** The next `deadReads` reads come back with a lost backing store, later ones
+/** The next `deadReads` reads of a file's bytes come back with a lost backing store, later ones
  *  untouched - so a repaired record can still be read normally. */
 function loseBackingStoreOnRead(deadReads: number) {
   let remaining = deadReads;
@@ -125,6 +149,7 @@ function loseBackingStoreOnRead(deadReads: number) {
     key: IDBValidKey | IDBKeyRange,
   ) {
     const request = nativeGet.call(this, key as IDBValidKey);
+    if (this.name !== FILE_BYTES_STORE) return request;
     // One substitution per request, however often `result` is read.
     let injected = false;
     return new Proxy(request, {
@@ -211,8 +236,6 @@ describe("read-modify-write — a refused rewrite must not hang or vanish", () =
     await expect(fileStorage.markFileAsProcessed(id)).resolves.toBe(false);
   });
 
-  /** The copy-and-retry recovery can't be exercised here: it needs a record that
-   *  reads back as a Blob, which fake-indexeddb never returns. */
   test("a metadata rewrite still commits, and reports commit not put", async () => {
     const { fileStorage, store } = await freshFileStorage();
     instrumentAdd({ rejectBlobs: false });
@@ -513,13 +536,17 @@ describe("confirmed-unreadable records", () => {
 /** A readable-blob substitute, for the rescue path: fake-indexeddb never returns
  *  Blob values, so a healthy legacy blob record is injected the same way a dead
  *  one is. */
-function substituteHealthyBlobOnRead(reads: number) {
+function substituteHealthyBlobOnRead(
+  reads: number,
+  makeBlob = () => new Blob(["%PDF-1.7 stirling"], { type: "application/pdf" }),
+) {
   let remaining = reads;
   IDBObjectStore.prototype.get = function (
     this: IDBObjectStore,
     key: IDBValidKey | IDBKeyRange,
   ) {
     const request = nativeGet.call(this, key as IDBValidKey);
+    if (this.name !== FILE_BYTES_STORE) return request;
     let injected = false;
     return new Proxy(request, {
       get(target, prop) {
@@ -530,10 +557,7 @@ function substituteHealthyBlobOnRead(reads: number) {
         if (!value || injected || remaining === 0) return value;
         injected = true;
         remaining--;
-        return {
-          ...(value as object),
-          data: new Blob(["%PDF-1.7 stirling"], { type: "application/pdf" }),
-        };
+        return { ...(value as object), data: makeBlob() };
       },
       set(target, prop, value) {
         Reflect.set(target, prop, value, target);
@@ -543,10 +567,10 @@ function substituteHealthyBlobOnRead(reads: number) {
   } as typeof IDBObjectStore.prototype.get;
 }
 
-/** The library must tell the truth per row: a record whose bytes are gone lists
- *  as data-lost instead of a file that pretends to open. */
-describe("stub listings — data-lost auditing", () => {
-  test("flags a dead record on the stub once the audit lands", async () => {
+/** Listings never read bytes, so opening a file is what proves them gone. From then on
+ *  its row lists as data-lost instead of a file that pretends to open. */
+describe("opening a file audits its bytes", () => {
+  test("flags a dead file on its stub once the audit lands", async () => {
     expectConsole.warn(/could not read its bytes back/);
     expectConsole.error(/cannot be read/);
     const { fileStorage, store } = await freshFileStorage();
@@ -554,10 +578,10 @@ describe("stub listings — data-lost auditing", () => {
     const id = await store("husk.pdf");
 
     loseBackingStoreOnRead(1);
-    // First read schedules the out-of-band audit; unknown is not yet flagged.
     expect(
       (await fileStorage.getStirlingFileStub(id))?.dataUnavailable,
     ).toBeUndefined();
+    expect(await fileStorage.getStirlingFile(id)).not.toBeNull();
     await new Promise((resolve) => setTimeout(resolve));
 
     expect((await fileStorage.getStirlingFileStub(id))?.dataUnavailable).toBe(
@@ -567,7 +591,7 @@ describe("stub listings — data-lost auditing", () => {
 
   test("rescues a still-readable legacy blob to a copy on a no-blob browser", async () => {
     // The durable verdict says this browser loses blob values...
-    localStorage.setItem("stirling.indexeddb.blobValuesUnsupported", "true");
+    localStorage.setItem("stirling.indexeddb.blobValuesUnsupported.v2", "true");
     const { fileStorage, store } = await freshFileStorage();
     instrumentAdd({ rejectBlobs: false });
     instrumentPut();
@@ -575,7 +599,7 @@ describe("stub listings — data-lost auditing", () => {
 
     // ...and a legacy record still holds a READABLE blob: save it while we can.
     substituteHealthyBlobOnRead(5);
-    await fileStorage.getStirlingFileStub(id);
+    await fileStorage.getStirlingFile(id);
     await vi.waitFor(() => expect(putAttempts).toContain("copy"));
     // Rescued, not condemned: the stub stays openable.
     expect(
@@ -584,22 +608,383 @@ describe("stub listings — data-lost auditing", () => {
   });
 });
 
-/** One hung request inside the TTL bump's readwrite transaction wedged the whole
- *  store: every later read and write queued behind it forever - the infinite
- *  "Loading files..." after a Safari reload. Maintenance must not touch
- *  blob-bodied records on a browser that can't rewrite them anyway. */
-describe("maintenanceMayRewrite", () => {
-  test("keeps maintenance away from blob records on a no-blob browser", async () => {
-    const { maintenanceMayRewrite } =
-      await import("@editor/services/fileStorage");
-    const blobRecord = { data: new Blob(["x"]) };
-    const copyRecord = { data: new ArrayBuffer(1) };
+/** Putting a stored Blob back, even unchanged, is what makes WebKit lose its bytes, and
+ *  a hung request on the bytes store blocks whatever else has that store open. */
+describe("the bytes store is left alone", () => {
+  /** Every transaction opened from here on that includes the bytes store. */
+  function watchBytesTransactions() {
+    const modes: IDBTransactionMode[] = [];
+    const transaction = IDBDatabase.prototype.transaction;
+    vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(
+      function (this: IDBDatabase, stores, mode, options) {
+        if ([stores].flat().includes(FILE_BYTES_STORE)) {
+          modes.push(mode ?? "readonly");
+        }
+        return transaction.call(this, stores, mode, options);
+      },
+    );
+    return modes;
+  }
 
-    expect(maintenanceMayRewrite(blobRecord, false)).toBe(false);
-    // Copies never hang and their rewrite is accepted - always safe.
-    expect(maintenanceMayRewrite(copyRecord, false)).toBe(true);
-    // On engines that genuinely support blobs (Chrome), nothing changes.
-    expect(maintenanceMayRewrite(blobRecord, true)).toBe(true);
-    expect(maintenanceMayRewrite(copyRecord, true)).toBe(true);
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  type Storage = Awaited<ReturnType<typeof freshFileStorage>>["fileStorage"];
+  type Id = Parameters<Storage["getStirlingFile"]>[0];
+
+  test.each<[string, (storage: Storage, id: Id) => Promise<unknown>]>([
+    [
+      "a classification stamp",
+      (storage, id) =>
+        storage.updateFileMetadata(id, { classificationLabels: ["invoice"] }),
+    ],
+    ["a thumbnail", (storage, id) => storage.updateThumbnail(id, "data:,x")],
+    ["marking processed", (storage, id) => storage.markFileAsProcessed(id)],
+    ["marking leaf", (storage, id) => storage.markFileAsLeaf(id)],
+    [
+      "a folder move",
+      (storage, id) => storage.moveFilesToFolder([id], "folder" as never),
+    ],
+    [
+      "a folder delete",
+      (storage) => storage.clearFolderForFiles(["folder" as never]),
+    ],
+    ["reading a stub", (storage, id) => storage.getStirlingFileStub(id)],
+    ["listing every file", (storage) => storage.getAllStirlingFileStubs()],
+    ["listing leaves", (storage) => storage.getLeafStirlingFileStubs()],
+  ])("by %s", async (_name, act) => {
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("untouched.pdf");
+    const touched = watchBytesTransactions();
+
+    await act(fileStorage, id);
+
+    expect(touched).toEqual([]);
+  });
+
+  test("by the thumbnail TTL bump a listing triggers", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("ageing.pdf");
+    const twentyDaysAgo = Date.now() - 20 * 24 * 60 * 60 * 1000;
+    await fileStorage.updateFileMetadata(id, {
+      isEncrypted: false,
+      thumbnail: "data:,x",
+      thumbnailStoredAt: twentyDaysAgo,
+    });
+    const touched = watchBytesTransactions();
+    const bumped: number[] = [];
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value) {
+      if (value.id === id) bumped.push(value.thumbnailStoredAt);
+      return nativePut.call(this, value);
+    } as typeof IDBObjectStore.prototype.put;
+
+    await fileStorage.getAllStirlingFileStubs();
+
+    await vi.waitFor(() => expect(bumped).toHaveLength(1));
+    expect(bumped[0]).toBeGreaterThan(twentyDaysAgo);
+    expect(touched).toEqual([]);
+  });
+});
+
+describe("a file's two rows live and die together", () => {
+  async function rowCounts(id: string) {
+    const { indexedDBManager, DATABASE_CONFIGS } =
+      await import("@editor/services/indexedDBManager");
+    const db = await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
+    const count = (store: string) =>
+      new Promise<number>((resolve, reject) => {
+        const request = db.transaction(store).objectStore(store).count(id);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    return {
+      bytes: await count(FILE_BYTES_STORE),
+      metadata: await count(FILE_METADATA_STORE),
+    };
+  }
+
+  test("a delete takes both", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    const one = await store("one.pdf");
+    const two = await store("two.pdf");
+    const three = await store("three.pdf");
+    expect(await rowCounts(one)).toEqual({ bytes: 1, metadata: 1 });
+
+    await fileStorage.deleteStirlingFile(one);
+    await fileStorage.deleteMultipleStirlingFiles([two]);
+
+    const gone = { bytes: 0, metadata: 0 };
+    expect(await rowCounts(one)).toEqual(gone);
+    expect(await rowCounts(two)).toEqual(gone);
+    expect(await rowCounts(three)).toEqual({ bytes: 1, metadata: 1 });
+
+    await fileStorage.clearAll();
+    expect(await rowCounts(three)).toEqual(gone);
+  });
+
+  test("a refused metadata row takes the bytes back with it", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("first.pdf");
+    const { createStirlingFile } = await import("@editor/types/fileContext");
+    await fileStorage.deleteStirlingFile(id);
+    IDBObjectStore.prototype.add = function (this: IDBObjectStore, value) {
+      if (this.name === FILE_METADATA_STORE) {
+        return new FailingRequest(
+          new DOMException("no space left", "QuotaExceededError"),
+          this.transaction,
+        ) as unknown as IDBRequest<IDBValidKey>;
+      }
+      return nativeAdd.call(this, value);
+    } as typeof IDBObjectStore.prototype.add;
+
+    const file = new File(["%PDF-1.7"], "first.pdf");
+    await expect(
+      fileStorage.storeStirlingFile(createStirlingFile(file, id), {
+        id,
+      } as never),
+    ).rejects.toThrow();
+    expect(await rowCounts(id)).toEqual({ bytes: 0, metadata: 0 });
+  });
+});
+
+/** A linked file whose disk original was edited elsewhere: the stored copy must follow. */
+describe("replaceFileContents", () => {
+  const bytesOf = (text: string) =>
+    Uint8Array.from(text, (char) => char.charCodeAt(0)).buffer;
+  const edited = bytesOf("%PDF-1.7 edited on disk");
+  // setupTests stubs arrayBuffer() with fixed bytes, so stored ones are read through
+  // FileReader.
+  const textOf = (file: File | null) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(file!);
+    });
+  const updates = {
+    size: 23,
+    lastModified: 9000,
+    diskSyncedSize: 23,
+    diskSyncedModifiedMs: 9000,
+  };
+
+  const refuseNewBytes = () => {
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value) {
+      if (this.name === FILE_BYTES_STORE) {
+        return new FailingRequest(
+          new DOMException("no space left", "QuotaExceededError"),
+          this.transaction,
+        ) as unknown as IDBRequest<IDBValidKey>;
+      }
+      return nativePut.call(this, value);
+    } as typeof IDBObjectStore.prototype.put;
+  };
+
+  test("stores the new bytes with their metadata, never as a Blob", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+    instrumentPut();
+
+    await expect(
+      fileStorage.replaceFileContents(id, edited, updates),
+    ).resolves.toBe(true);
+
+    expect(putAttempts).toEqual(["copy"]);
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+    expect(await fileStorage.getStirlingFileStub(id)).toMatchObject(updates);
+  });
+
+  test("keeps the old baseline when the bytes cannot be written", async () => {
+    expectConsole.error(/Failed to replace file contents/);
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+    refuseNewBytes();
+
+    await expect(
+      fileStorage.replaceFileContents(id, edited, updates),
+    ).resolves.toBe(false);
+
+    // A new baseline over old bytes would stop the next open from re-reading disk.
+    const stub = await fileStorage.getStirlingFileStub(id);
+    expect(stub?.diskSyncedSize).toBeUndefined();
+  });
+
+  test("writes nothing for a file that is no longer stored", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+    await fileStorage.deleteStirlingFile(id);
+    instrumentPut();
+
+    await expect(
+      fileStorage.replaceFileContents(id, edited, updates),
+    ).resolves.toBe(false);
+    expect(putAttempts).toEqual([]);
+  });
+
+  test("makes a file whose old bytes were lost readable again", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    const { fileStorage, store } = await freshFileStorage();
+    const { onRecordRecovered } = await import("@editor/services/fileStorage");
+    const recovered = vi.fn();
+    onRecordRecovered(recovered);
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("linked.pdf");
+    loseBackingStoreOnRead(1);
+    await fileStorage.getStirlingFile(id);
+    await vi.waitFor(async () =>
+      expect(await fileStorage.getStirlingFile(id)).toBeNull(),
+    );
+
+    await fileStorage.replaceFileContents(id, edited, updates);
+
+    expect(recovered).toHaveBeenCalledExactlyOnceWith(id);
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+  });
+
+  test("does not announce a recovery when the bytes cannot be written", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    expectConsole.error(/cannot be read/);
+    expectConsole.error(/Failed to replace file contents/);
+    const { fileStorage, store } = await freshFileStorage();
+    const { onRecordRecovered } = await import("@editor/services/fileStorage");
+    const recovered = vi.fn();
+    onRecordRecovered(recovered);
+    instrumentAdd({ rejectBlobs: false });
+    const id = await store("linked.pdf");
+    loseBackingStoreOnRead(1);
+    await fileStorage.getStirlingFile(id);
+    await vi.waitFor(async () =>
+      expect(await fileStorage.getStirlingFile(id)).toBeNull(),
+    );
+    refuseNewBytes();
+
+    await expect(
+      fileStorage.replaceFileContents(id, edited, updates),
+    ).resolves.toBe(false);
+
+    expect(recovered).not.toHaveBeenCalled();
+    expect(await fileStorage.getStirlingFile(id)).toBeNull();
+  });
+
+  test("is not reported lost by an audit of the old blob that fails late", async () => {
+    expectConsole.warn(/could not read its bytes back/);
+    const { fileStorage, store } = await freshFileStorage();
+    const { onRecordUnreadable } = await import("@editor/services/fileStorage");
+    const lost = vi.fn();
+    onRecordUnreadable(lost);
+    const id = await store("linked.pdf");
+
+    let failAudit = () => {};
+    const audit = new Promise<ArrayBuffer>((_resolve, reject) => {
+      failAudit = () => reject(new DOMException("gone", "NotFoundError"));
+    });
+    const auditRead = vi.fn(() => audit);
+    substituteHealthyBlobOnRead(1, () => {
+      const blob = new Blob(["%PDF-1.7 stale"]);
+      return Object.assign(blob, {
+        slice: () => Object.assign(new Blob(["%"]), { arrayBuffer: auditRead }),
+      });
+    });
+    await fileStorage.getStirlingFile(id);
+    expect(auditRead).toHaveBeenCalled();
+
+    await fileStorage.replaceFileContents(id, edited, updates);
+    failAudit();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(lost).not.toHaveBeenCalled();
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+  });
+
+  test("is not reported lost by a read that was already under way", async () => {
+    const { fileStorage, store } = await freshFileStorage();
+    const { onRecordUnreadable } = await import("@editor/services/fileStorage");
+    const lost = vi.fn();
+    onRecordUnreadable(lost);
+    const id = await store("linked.pdf");
+
+    let failAudit = () => {};
+    const audit = new Promise<ArrayBuffer>((_resolve, reject) => {
+      failAudit = () => reject(new DOMException("gone", "NotFoundError"));
+    });
+    audit.catch(() => {});
+    substituteHealthyBlobOnRead(1, () =>
+      Object.assign(new Blob(["%PDF-1.7 stale"]), {
+        slice: () =>
+          Object.assign(new Blob(["%"]), { arrayBuffer: () => audit }),
+      }),
+    );
+    const opening = fileStorage.getStirlingFile(id);
+    await fileStorage.replaceFileContents(id, edited, updates);
+    await opening;
+    failAudit();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(lost).not.toHaveBeenCalled();
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+  });
+
+  test.each(["before", "after"])(
+    "stores the same version when its input is superseded %s the new bytes land",
+    async (order) => {
+      const { fileStorage, store } = await freshFileStorage();
+      const id = await store("linked.pdf");
+      const supersede = () => fileStorage.markFileAsProcessed(id);
+      const replace = () =>
+        fileStorage.replaceFileContents(id, edited, updates);
+
+      for (const write of order === "before"
+        ? [supersede, replace]
+        : [replace, supersede]) {
+        await write();
+      }
+
+      const stored = await fileStorage.getStirlingFile(id);
+      expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
+      expect(await fileStorage.getStirlingFileStub(id)).toMatchObject({
+        ...updates,
+        isLeaf: false,
+      });
+    },
+  );
+
+  test("is not undone by a rescue that read the old blob first", async () => {
+    localStorage.setItem("stirling.indexeddb.blobValuesUnsupported.v2", "true");
+    const { fileStorage, store } = await freshFileStorage();
+    const id = await store("linked.pdf");
+
+    let releaseOldBytes = () => {};
+    const released = new Promise<void>((resolve) => {
+      releaseOldBytes = resolve;
+    });
+    const oldBytesRead = vi.fn(async () => {
+      await released;
+      return bytesOf("%PDF-1.7 stale");
+    });
+    const rescued = vi.spyOn(console, "info").mockImplementation(() => {});
+    // The open and the rescue see the old blob; the row is replaced after that.
+    substituteHealthyBlobOnRead(2, () =>
+      Object.assign(new Blob(["%PDF-1.7 stale"]), {
+        arrayBuffer: oldBytesRead,
+      }),
+    );
+    await fileStorage.getStirlingFile(id);
+    await vi.waitFor(() => expect(oldBytesRead).toHaveBeenCalled());
+
+    await fileStorage.replaceFileContents(id, edited, updates);
+    releaseOldBytes();
+    await vi.waitFor(() => expect(rescued).toHaveBeenCalled());
+    rescued.mockRestore();
+
+    const stored = await fileStorage.getStirlingFile(id);
+    expect(await textOf(stored)).toBe("%PDF-1.7 edited on disk");
   });
 });

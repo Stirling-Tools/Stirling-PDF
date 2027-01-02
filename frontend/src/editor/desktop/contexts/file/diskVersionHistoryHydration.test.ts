@@ -19,12 +19,13 @@ vi.mock("@editor/services/desktopFileLink", () => ({
 }));
 
 const getStirlingFile = vi.hoisted(() => vi.fn());
-const updateFileMetadata = vi.hoisted(() => vi.fn(async () => true));
+const replaceFileContents = vi.hoisted(() => vi.fn(async () => true));
 vi.mock("@editor/services/fileStorage", () => ({
   fileStorage: {
     getStirlingFile,
     deleteStirlingFile: vi.fn(async () => undefined),
-    updateFileMetadata,
+    updateFileMetadata: vi.fn(async () => true),
+    replaceFileContents,
   },
 }));
 vi.mock("@editor/utils/thumbnailUtils", () => ({
@@ -124,10 +125,7 @@ describe("opening an earlier version from Version History", () => {
     await vi.waitFor(() => expect(updates.length).toBeGreaterThan(0));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(updateFileMetadata).not.toHaveBeenCalledWith(
-      "v1",
-      expect.objectContaining({ data: expect.anything() }),
-    );
+    expect(replaceFileContents).not.toHaveBeenCalled();
     expect(readFileFromDisk).not.toHaveBeenCalled();
     expect(alert).not.toHaveBeenCalledWith(
       expect.objectContaining({ title: "Updated from disk" }),

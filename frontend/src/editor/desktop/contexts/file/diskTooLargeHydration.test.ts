@@ -24,6 +24,7 @@ vi.mock("@editor/services/fileStorage", () => ({
     getStirlingFile,
     deleteStirlingFile: vi.fn(async () => undefined),
     updateFileMetadata: vi.fn(async () => true),
+    replaceFileContents: vi.fn(async () => true),
   },
 }));
 vi.mock("@editor/utils/thumbnailUtils", () => ({

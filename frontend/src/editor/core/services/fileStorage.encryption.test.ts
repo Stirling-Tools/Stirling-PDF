@@ -2,11 +2,12 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   fileStorage,
-  type StoredStirlingFileRecord,
+  type StoredFileMetadata,
 } from "@editor/services/fileStorage";
 import {
   indexedDBManager,
   DATABASE_CONFIGS,
+  FILE_METADATA_STORE,
 } from "@editor/services/indexedDBManager";
 import {
   createNewStirlingFileStub,
@@ -78,18 +79,17 @@ describe("stored PDF protection metadata", () => {
       type: "application/pdf",
     });
     const stub = createNewStirlingFileStub(file);
-    const record: StoredStirlingFileRecord = {
+    const record: StoredFileMetadata = {
       ...stub,
       fileId: stub.id,
       quickKey: "legacy",
-      data: new Uint8Array([1, 2]).buffer,
       thumbnail: "data:image/png;base64,private",
       thumbnailStoredAt: Date.now(),
     };
     const db = await indexedDBManager.openDatabase(DATABASE_CONFIGS.FILES);
     await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction("files", "readwrite");
-      transaction.objectStore("files").put(record);
+      const transaction = db.transaction(FILE_METADATA_STORE, "readwrite");
+      transaction.objectStore(FILE_METADATA_STORE).put(record);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     });

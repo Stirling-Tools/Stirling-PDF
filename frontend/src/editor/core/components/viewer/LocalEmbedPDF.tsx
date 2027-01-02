@@ -13,6 +13,7 @@ import type { InitialDocumentOptions } from "@embedpdf/plugin-document-manager";
 import { EmbedPDF, useDocumentState } from "@embedpdf/core/react";
 import { useLocalPdfiumEngine } from "@editor/hooks/useLocalPdfiumEngine";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
+import { Banner } from "@editor/ui/Banner";
 import { useAppConfig } from "@editor/contexts/AppConfigContext";
 import {
   bindPdfViewerSource,
@@ -1058,6 +1059,22 @@ function exportOriginalFile(
   return undefined;
 }
 
+const SLOW_LOAD_MS = 15_000;
+
+/** True once `active` has stayed true for `ms`. A new `subject` restarts the wait. */
+function useOverdue(active: boolean, ms: number, subject?: string): boolean {
+  const [overdue, setOverdue] = useState(false);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(() => setOverdue(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setOverdue(false);
+    };
+  }, [active, ms, subject]);
+  return overdue;
+}
+
 export function LocalEmbedPDF({
   file,
   url,
@@ -1259,6 +1276,7 @@ export function LocalEmbedPDF({
     password?: string;
     honorOwnerPasswords?: boolean;
   } | null>(null);
+  const [unreadableKey, setUnreadableKey] = useState<string | null>(null);
   // Held outside state so it can be dropped once the worker has its own copy;
   // otherwise a whole-file buffer stays on the main thread for the viewer's life.
   const initialBytesRef = useRef<ArrayBuffer | null>(null);
@@ -1318,6 +1336,7 @@ export function LocalEmbedPDF({
       setProtectedShownKey((shown) => (shown === null ? null : sourceKey));
       return;
     }
+    setUnreadableKey(null);
     let cancelled = false;
     let objectUrl: string | null = null;
     const openDocument = (
@@ -1359,7 +1378,10 @@ export function LocalEmbedPDF({
     const fail = (source: string) => (err: unknown) => {
       if (cancelled) return;
       const key = fileStableKey ?? url;
-      if (key) onDocumentLoadFailed?.(key, err);
+      if (key) {
+        setUnreadableKey(key);
+        onDocumentLoadFailed?.(key, err);
+      }
       console.error(
         `[LocalEmbedPDF] Failed to read ${source} arrayBuffer:`,
         err,
@@ -1677,19 +1699,17 @@ export function LocalEmbedPDF({
     if (error && key) onDocumentLoadFailed?.(key, error);
   }, [error, fileStableKey, url, onDocumentLoadFailed]);
 
-  const [engineTimeout, setEngineTimeout] = useState(false);
-  useEffect(() => {
-    if (!isLoading) {
-      setEngineTimeout(false);
-      return;
-    }
-    const timer = setTimeout(() => {
-      if (isLoading) {
-        setEngineTimeout(true);
-      }
-    }, 15000);
-    return () => clearTimeout(timer);
-  }, [isLoading]);
+  const hasInput = Boolean(file || url);
+  const isInputReady = Boolean(initialDocument);
+  const inputKey = fileStableKey ?? url;
+  const inputUnreadable = unreadableKey !== null && unreadableKey === inputKey;
+  const engineTimeout = useOverdue(isLoading, SLOW_LOAD_MS);
+  // WebKit can leave a read of a stored file pending forever instead of failing it.
+  const readTimeout = useOverdue(
+    hasInput && !isInputReady && !inputUnreadable && !isLoading,
+    SLOW_LOAD_MS,
+    inputKey ?? undefined,
+  );
 
   if (!file && !url) {
     return (
@@ -1731,9 +1751,6 @@ export function LocalEmbedPDF({
     );
   }
 
-  const hasInput = Boolean(file || url);
-  const isInputReady = Boolean(initialDocument);
-
   // Checked before the loading screen: a rejected engine import leaves `engine`
   // null, so the loader would otherwise hide the error forever.
   if (error) {
@@ -1749,6 +1766,28 @@ export function LocalEmbedPDF({
           </Text>
           <Text c="dimmed" size="xs">
             {error.message}
+          </Text>
+        </Stack>
+      </Center>
+    );
+  }
+
+  if (inputUnreadable && !isInputReady) {
+    return (
+      <Center h="100%" w="100%">
+        <Stack align="center" gap="md" role="alert">
+          <Text c="var(--c-danger)" size="sm">
+            {t("viewer.fileUnreadable", "This file couldn't be read")}
+          </Text>
+          <Text
+            c="dimmed"
+            size="xs"
+            style={{ textAlign: "center", maxWidth: "360px" }}
+          >
+            {t(
+              "viewer.fileUnreadableHint",
+              "Close it and open it again. If that doesn't work, upload the file again.",
+            )}
           </Text>
         </Stack>
       </Center>
@@ -1772,6 +1811,18 @@ export function LocalEmbedPDF({
               {t(
                 "viewer.engineSlowWarning",
                 "PDF engine initialization is taking longer than expected. Please check your browser WebAssembly and Worker settings, or reload the page.",
+              )}
+            </Text>
+          )}
+          {readTimeout && (
+            <Text
+              c="dimmed"
+              size="xs"
+              style={{ textAlign: "center", maxWidth: "360px" }}
+            >
+              {t(
+                "viewer.fileSlowWarning",
+                "This file is taking longer than expected to open. If it doesn't appear, reload the page or upload the file again.",
               )}
             </Text>
           )}
@@ -1905,6 +1956,29 @@ export function LocalEmbedPDF({
         <span className="sr-only" aria-live="polite" aria-atomic="true">
           {swapAnnouncement}
         </span>
+        {inputUnreadable && (
+          <div
+            style={{
+              position: "absolute",
+              top: "3rem", // clears the reader's file-name pill
+              left: "50%",
+              transform: "translateX(-50%)",
+              zIndex: 10,
+            }}
+          >
+            <Banner
+              tone="danger"
+              title={t(
+                "viewer.versionUnreadable",
+                "This version couldn't be read",
+              )}
+              description={t(
+                "viewer.versionUnreadableHint",
+                "The pages shown are from the version you had open before.",
+              )}
+            />
+          </div>
+        )}
         <EmbedPDF
           engine={engine}
           plugins={plugins}

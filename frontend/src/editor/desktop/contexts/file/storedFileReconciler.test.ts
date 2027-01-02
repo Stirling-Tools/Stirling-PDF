@@ -75,6 +75,18 @@ describe("persistedSourceFields", () => {
     expect(fields).not.toBe(null);
     expect(fields).toHaveProperty("localFilePath", undefined);
   });
+
+  it("leaves a disk pickup to the write that also stores its bytes", () => {
+    expect(
+      persistedSourceFields({
+        isDirty: false,
+        diskConflictAt: undefined,
+        diskReloadedAt: 12345,
+        diskSyncedSize: 100,
+        diskSyncedModifiedMs: 5000,
+      }),
+    ).toBe(null);
+  });
 });
 
 describe("inheritedSourceLink", () => {
