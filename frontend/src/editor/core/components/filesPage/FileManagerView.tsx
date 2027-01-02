@@ -81,6 +81,7 @@ import { libraryEntries } from "@editor/components/filesPage/libraryEntries";
 import { DeleteFolderDialog } from "@editor/components/filesPage/DeleteFolderDialog";
 import { DeleteFilesDialog } from "@editor/components/filesPage/DeleteFilesDialog";
 import { VersionHistoryModal } from "@editor/components/filesPage/VersionHistoryModal";
+import UploadToServerModal from "@editor/components/shared/UploadToServerModal";
 import { RenameFileDialog } from "@editor/components/shared/RenameFileDialog";
 import { duplicateStoredFile } from "@editor/utils/duplicateFile";
 import { downloadFileFromStorage } from "@editor/utils/downloadUtils";
@@ -1577,11 +1578,20 @@ export default function FileManagerView() {
         onChanged={refresh}
       />
 
-      <AddToLibraryModal
-        key={`save-${(saveToServerTarget ?? []).map((s) => s.id).join(",")}`}
-        onClose={() => setSaveToServerTarget(null)}
-        files={saveToServerTarget ?? []}
-      />
+      {saveToServerTarget?.[0]?.remoteStorageId != null ? (
+        <UploadToServerModal
+          opened
+          file={saveToServerTarget[0]}
+          onClose={() => setSaveToServerTarget(null)}
+          onUploaded={refresh}
+        />
+      ) : (
+        <AddToLibraryModal
+          key={`save-${(saveToServerTarget ?? []).map((s) => s.id).join(",")}`}
+          onClose={() => setSaveToServerTarget(null)}
+          files={saveToServerTarget ?? []}
+        />
+      )}
     </div>
   );
 }

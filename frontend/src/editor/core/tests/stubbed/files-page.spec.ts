@@ -2,6 +2,7 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { readFileSync } from "node:fs";
 import type { Locator, Page, Route } from "@playwright/test";
 import { DATABASE_CONFIGS } from "@editor/services/indexedDBManager";
+import { mockAppApis } from "@editor/tests/helpers/api-stubs";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 
 /** Stubbed coverage for the /files page UI invariants. */
@@ -10,6 +11,7 @@ interface SeedFile {
   id: string;
   name: string;
   remoteStorageId: number | null;
+  remoteSharedViaLink?: boolean;
   folderId?: string;
   versionNumber?: number;
   toolHistory?: Array<{ toolId: string; timestamp: number }>;
@@ -33,11 +35,11 @@ async function seedFiles(
   // Browser-owned folders, seeded in the same open: a server folder needs an
   // authenticated sync the stubbed app never runs.
   virtualFolders: SeedFolder[] = [],
-): Promise<void> {
+) {
   // Build the server-side view from the cloud entries so reconcileServerFiles
   // sees them as still-existing on the server (otherwise they get detached).
   const serverFiles = files
-    .filter((f) => f.remoteStorageId != null)
+    .filter((f) => f.remoteStorageId != null && !f.remoteSharedViaLink)
     .map((f) => ({
       id: f.remoteStorageId,
       fileName: f.name,
@@ -107,6 +109,8 @@ async function seedFiles(
           });
         }
         for (const f of records) {
+          let owned: boolean | null = f.remoteStorageId ? true : null;
+          if (f.remoteSharedViaLink) owned = false;
           store.put({
             id: f.id,
             fileId: f.id,
@@ -129,10 +133,10 @@ async function seedFiles(
             remoteStorageUpdatedAt: f.remoteStorageId
               ? (f.remoteStorageUpdatedAt ?? now)
               : null,
-            remoteOwnerUsername: f.remoteStorageId ? "testuser" : null,
-            remoteOwnedByCurrentUser: f.remoteStorageId ? true : null,
-            remoteAccessRole: f.remoteStorageId ? "owner" : null,
-            remoteSharedViaLink: false,
+            remoteOwnerUsername: owned ? "testuser" : null,
+            remoteOwnedByCurrentUser: owned,
+            remoteAccessRole: owned ? "owner" : null,
+            remoteSharedViaLink: f.remoteSharedViaLink ?? false,
             remoteHasShareLinks: false,
             remoteShareToken: null,
             localFilePath: f.localFilePath,
@@ -148,6 +152,7 @@ async function seedFiles(
       dbVersion: DATABASE_CONFIGS.FILES.version,
     },
   );
+  return serverFiles;
 }
 
 /** Stub the storage + config endpoints hit on mount. */
@@ -415,6 +420,22 @@ test.describe("Files page", () => {
       );
       await expect(panelSave).toBeVisible();
       await expect(panelSave).toBeDisabled();
+    });
+
+    test("Update on server is disabled when storage is off", async ({
+      page,
+    }) => {
+      await seedFiles(page, [
+        { id: "cloud", name: "cloud.pdf", remoteStorageId: 42 },
+      ]);
+      await gotoFilesPage(page);
+      const actions = page
+        .locator(".files-page-card")
+        .filter({ hasText: "cloud.pdf" })
+        .getByTestId("file-card-actions");
+      await expect(
+        await openMenuItem(page, actions, /Update on server/i),
+      ).toBeDisabled();
     });
 
     test("per-file kebab Add to Stirling library is disabled (not hidden) when storage off", async ({
@@ -918,6 +939,136 @@ test.describe("Files page", () => {
   test.describe("Server file sync", () => {
     test.use({ autoGoto: false });
 
+    test("updates a renamed library file under its existing server ID", async ({
+      page,
+      browser,
+    }) => {
+      await stubStorageApis(page);
+      const [stored] = await seedFiles(page, [
+        { id: "report", name: "report.pdf", remoteStorageId: 42 },
+      ]);
+      const updates: string[] = [];
+      await page.route("**/api/v1/storage/files/42", async (route) => {
+        const request = route.request();
+        expect(request.method()).toBe("PUT");
+        const form = await new Response(
+          new Uint8Array(request.postDataBuffer()!),
+          {
+            headers: request.headers(),
+          },
+        ).formData();
+        stored.fileName = (form.get("file") as File).name;
+        updates.push(stored.fileName);
+        await route.fulfill({ json: stored });
+      });
+      await gotoFilesPage(page, { view: "all" });
+      const actions = page.getByRole("button", { name: /File actions/i });
+      await (await openMenuItem(page, actions, /^Rename$/)).click();
+      await page.getByLabel("File name").fill("annual report");
+      await page.getByRole("button", { name: "Rename" }).click();
+      await expect(page.locator(".files-page-card")).toContainText(
+        "annual report.pdf",
+      );
+      await (await openMenuItem(page, actions, /Update on server/i)).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toContainText("annual report.pdf");
+      expect(updates).toEqual([]);
+      await dialog.getByRole("button", { name: /Update on server/i }).click();
+      await expect(dialog).toBeHidden();
+      expect(updates).toEqual(["annual report.pdf"]);
+
+      const fresh = await browser.newPage();
+      try {
+        await mockAppApis(fresh);
+        await stubStorageApis(fresh);
+        await fresh.route("**/api/v1/storage/files", (route) =>
+          route.fulfill({ json: [stored] }),
+        );
+        await fresh.goto("/files?view=all");
+        await expect(
+          fresh.getByText("annual report.pdf", { exact: true }),
+        ).toBeVisible();
+      } finally {
+        await fresh.close();
+      }
+    });
+
+    for (const remoteStorageId of [null, 42]) {
+      test(`link import with server ID ${remoteStorageId} keeps its file actions`, async ({
+        page,
+      }) => {
+        await stubStorageApis(page);
+        await seedFiles(page, [
+          {
+            id: "link",
+            name: "link.pdf",
+            remoteStorageId,
+            remoteSharedViaLink: true,
+          },
+        ]);
+        await gotoFilesPage(page, { view: "all" });
+        await page.getByTestId("file-card-actions").click();
+        await expect(page.getByTestId("file-menu-rename")).toBeVisible();
+        await expect(
+          page.getByRole("menuitem", { name: /Update on server/i }),
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole("menuitem", { name: /^Add to Stirling library/i }),
+        ).toHaveCount(remoteStorageId == null ? 1 : 0);
+      });
+    }
+
+    test("a link import cannot update a file the server lists as owned", async ({
+      page,
+    }) => {
+      await stubStorageApis(page);
+      await seedFiles(page, [
+        {
+          id: "link",
+          name: "link.pdf",
+          remoteStorageId: 42,
+          remoteSharedViaLink: true,
+        },
+      ]);
+      await page.route("**/api/v1/storage/files", (route) =>
+        route.fulfill({
+          json: [
+            { id: 42, fileName: "link.pdf", ownedByCurrentUser: true },
+            { id: 43, fileName: "server-only.pdf", ownedByCurrentUser: true },
+          ],
+        }),
+      );
+      await gotoFilesPage(page, { view: "all" });
+      // The cached link renders before sync. Only the server listing supplies this second file.
+      await expect(
+        page.getByText("server-only.pdf", { exact: true }),
+      ).toBeVisible();
+      const card = page
+        .locator(".files-page-card")
+        .filter({ hasText: "link.pdf" });
+      await card.getByTestId("file-card-actions").click();
+      await expect(page.getByTestId("file-menu-rename")).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: /Update on server/i }),
+      ).toHaveCount(0);
+    });
+
+    test("a shared copy cannot update the owner's file", async ({ page }) => {
+      await stubStorageApis(page);
+      const [shared] = await seedFiles(page, [
+        { id: "local-copy", name: "shared.pdf", remoteStorageId: 42 },
+      ]);
+      shared.ownedByCurrentUser = false;
+      shared.accessRole = "viewer";
+      shared.owner = "alice";
+      await gotoFilesPage(page, { view: "all" });
+      await page.getByTestId("file-card-actions").click();
+      await expect(page.getByTestId("file-menu-rename")).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: /Update on server/i }),
+      ).toHaveCount(0);
+    });
+
     test("Server-only file downloads bytes when opened", async ({ page }) => {
       await stubStorageApis(page);
       const REMOTE_ID = 9001;
@@ -963,6 +1114,10 @@ test.describe("Files page", () => {
       await expect(card).toBeVisible({ timeout: 5_000 });
       // Open via Add to workspace (kebab > Add to workspace).
       await card.getByRole("button", { name: /File actions/i }).click();
+      await expect(page.getByTestId("file-menu-rename")).toBeVisible();
+      await expect(
+        page.getByRole("menuitem", { name: /Update on server/i }),
+      ).toHaveCount(0);
       await page.getByRole("menuitem", { name: /Add to workspace/i }).click();
       // The materializer should have hit the download endpoint and
       // routed the user to the viewer (the editor).
@@ -1186,6 +1341,28 @@ test.describe("Files page", () => {
 
   test.describe("List view", () => {
     test.use({ autoGoto: false, filesViewMode: null });
+
+    test("a failed server update keeps the file available for retry", async ({
+      page,
+    }) => {
+      await stubStorageApis(page);
+      await seedFiles(page, [
+        { id: "report", name: "report.pdf", remoteStorageId: 42 },
+      ]);
+      await page.route("**/api/v1/storage/files/42", (route) =>
+        route.fulfill({ status: 500 }),
+      );
+      await page.goto("/files?view=all");
+      const actions = page
+        .locator(".files-page-list-row")
+        .getByTestId("file-card-actions");
+      await (await openMenuItem(page, actions, /Update on server/i)).click();
+      const dialog = page.getByRole("dialog");
+      const confirm = dialog.getByRole("button", { name: /Update on server/i });
+      await confirm.click();
+      await expect(dialog).toContainText("Upload failed");
+      await expect(confirm).toBeEnabled();
+    });
 
     const FOLDER = "11111111-2222-4333-8444-555555555595";
 
