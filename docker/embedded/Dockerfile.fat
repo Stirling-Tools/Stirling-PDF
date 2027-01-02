@@ -94,8 +94,8 @@ RUN apt-get update \
 
 # Stage 2b: AI engine. Built at its final path so the venv resolves after the copy, on uv's
 # managed CPython because the runtime base ships Python 3.12.
-FROM python:3.15-slim-bookworm@sha256:96599df822d0e1c6bb700014a05c7f3c8cabc6e0f7ff3c4f9f69cee033b4b5d9 AS engine-build
-COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /uvx /bin/
+FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS engine-build
+COPY --from=ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 /uv /uvx /bin/
 ENV UV_PYTHON_INSTALL_DIR=/opt/stirling-engine/python
 WORKDIR /opt/stirling-engine
 COPY engine/pyproject.toml engine/uv.lock ./
@@ -104,13 +104,13 @@ COPY engine/pyproject.toml engine/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     set -eux; \
     apt-get update && apt-get install -y --no-install-recommends binutils; \
-    uv python install 3.13; \
+    uv python install 3.15; \
     uv sync --frozen --no-dev --no-install-project --group engine --python-preference only-managed; \
     P="$(ls -d /opt/stirling-engine/python/cpython-*)"; \
     rm -rf "$P/share" "$P/include" \
-           "$P/lib/python3.13/idlelib" "$P/lib/python3.13/tkinter" \
-           "$P/lib/python3.13/ensurepip" "$P/lib/python3.13/pydoc_data" \
-           "$P/lib/python3.13/test" "$P/lib/python3.13/lib2to3"; \
+           "$P/lib/python3.15/idlelib" "$P/lib/python3.15/tkinter" \
+           "$P/lib/python3.15/ensurepip" "$P/lib/python3.15/pydoc_data" \
+           "$P/lib/python3.15/test" "$P/lib/python3.15/lib2to3"; \
     find /opt/stirling-engine -name '__pycache__' -type d -prune -exec rm -rf {} + ; \
     find /opt/stirling-engine \( -name '*.so' -o -name '*.so.*' \) -print0 \
       | xargs -0 -r strip --strip-unneeded 2>/dev/null || true; \

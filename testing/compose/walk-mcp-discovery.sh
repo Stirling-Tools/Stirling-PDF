@@ -18,7 +18,8 @@ pass() { echo -e "${GREEN}✓${NC} $1"; PASS=$((PASS + 1)); }
 fail() { echo -e "${RED}✗ $1${NC}"; FAIL=$((FAIL + 1)); }
 warn() { echo -e "${YELLOW}⚠ $1${NC}"; WARN=$((WARN + 1)); }
 
-PY=python3; command -v python3 >/dev/null 2>&1 || PY=python
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY=$(uv python find "$(cat "$SCRIPT_DIR/../../engine/.python-version")") || exit 1
 json_get() { # json_get <file> <expr>, e.g. '.get("authorization_servers",[None])[0]'
     "$PY" -c "import json,sys;d=json.load(open(sys.argv[1]));v=eval('d'+sys.argv[2]);print(v if v is not None else '')" "$1" "$2" 2>/dev/null
 }

@@ -72,7 +72,7 @@ class EmbeddingService:
         """Check local provider configuration without embedding or writing documents."""
         try:
             model = infer_embedding_model(self._embedder.model)
-        except (ValueError, ImportError, UserError, OpenAIError):
+        except ValueError, ImportError, UserError, OpenAIError:
             return False
         return model.configured if isinstance(model, VoyageEmbeddingModel) else True
 

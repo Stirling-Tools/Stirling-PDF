@@ -2,7 +2,7 @@
 name = "engine"
 version = "0.1.0"
 description = "Stirling PDF Python projects"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.15,<3.16"
 dependencies = []
 
 [dependency-groups]
@@ -78,10 +78,11 @@ exclude = ["tests"]
 
 [tool.uv]
 default-groups = []
+required-version = ">=0.13.15"
 
 [tool.ruff]
 line-length = 120
-target-version = "py313"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = [
@@ -110,7 +111,7 @@ pythonpath = ["src", "tests"]
 addopts = "--import-mode=importlib"
 
 [tool.pyrefly]
-python-version = "3.13.0"
+python-version = "3.15.0"
 search-path = [
     "src",
     "tests",

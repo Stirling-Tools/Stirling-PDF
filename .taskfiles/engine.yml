@@ -9,13 +9,13 @@ tasks:
     desc: "Install engine runtime and development dependencies"
     run: once
     cmds:
-      - uv python install 3.13.8
       - uv sync --locked --group engine --group engine-dev
     sources:
       - uv.lock
       - pyproject.toml
+      - .python-version
     status:
-      - test -d .venv
+      - uv sync --locked --group engine --group engine-dev --check
 
   lock:
     desc: "Update the engine lockfile from project metadata"

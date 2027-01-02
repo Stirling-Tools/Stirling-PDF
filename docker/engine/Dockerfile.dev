@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1.5
-FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
-COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /uvx /bin/
-# Fail on a Python version mismatch instead of silently downloading another interpreter.
+FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017
+COPY --from=ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 /uv /uvx /bin/
 ENV UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 
 COPY engine/pyproject.toml engine/uv.lock ./engine/
+COPY engine/src/ ./engine/src/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    cd engine && uv sync --frozen --group engine --group engine-dev
+    cd engine && uv sync --frozen --group engine --group engine-dev --python /usr/local/bin/python
 
 ENV PATH="/app/engine/.venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
