@@ -251,20 +251,30 @@ const FileEditor = ({
       if (!record || !file) return;
       // Beside a save to another home this is a one-off copy, not a new disk link.
       const linksToDisk = !saver.targetFor(record);
-      const result = await downloadFile({
-        data: file,
-        filename: record.name,
-        localPath: linksToDisk ? record.localFilePath : undefined,
-        fileId,
-      });
-      if (linksToDisk && result.savedPath) {
-        fileActions.updateStirlingFileStub(fileId, {
-          localFilePath: record.localFilePath ?? result.savedPath,
-          isDirty: false,
+      try {
+        const result = await downloadFile({
+          data: file,
+          filename: record.name,
+          localPath: linksToDisk ? record.localFilePath : undefined,
+          fileId,
+        });
+        if (linksToDisk && result.savedPath) {
+          fileActions.updateStirlingFileStub(fileId, {
+            localFilePath: record.localFilePath ?? result.savedPath,
+            isDirty: false,
+          });
+        }
+      } catch (error) {
+        alert({
+          alertType: "error",
+          title: t("fileEditor.saveFailed", "Save failed"),
+          body: error instanceof Error ? error.message : String(error),
+          privateBody: true,
+          expandable: false,
         });
       }
     },
-    [selectors, fileActions, saver],
+    [selectors, fileActions, saver, t],
   );
 
   const handleSaveFile = useCallback(

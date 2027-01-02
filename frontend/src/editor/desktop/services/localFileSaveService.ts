@@ -7,6 +7,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { beginSelfWrite, endSelfWrite } from "@editor/services/diskFileSync";
 export type { SaveResult, MultiFileSaveResult };
 import { assertFilesNotBlocked } from "@editor/services/policyFileGuard";
+import { DesktopOs, getDesktopOs } from "@editor/services/platformService";
+
+// The OS localises the text before the code, so only the code can be matched.
+const WINDOWS_ACCESS_DENIED = /\(os error 5\)/;
+
+async function describeSaveError(message: string): Promise<string> {
+  if (!WINDOWS_ACCESS_DENIED.test(message)) return message;
+  // The OS check matters: 5 is a disk I/O error on macOS and Linux.
+  const os = await getDesktopOs().catch(() => DesktopOs.Unknown);
+  if (os !== DesktopOs.Windows) return message;
+  return i18n.t(
+    "desktop.fileSave.accessDenied",
+    "Windows didn't allow Stirling PDF to save here. The file may be read-only, or Controlled folder access in Windows Security may be blocking the app. Save to another folder, or allow Stirling PDF in that setting.",
+  );
+}
 
 /**
  * Save file data to a local filesystem path (Tauri desktop only)
@@ -42,7 +57,7 @@ export async function saveToLocalPath(
     endSelfWrite(filePath);
     const message = error instanceof Error ? error.message : String(error);
     console.error("[LocalFileSave] Failed to save:", message);
-    return { success: false, error: message };
+    return { success: false, error: await describeSaveError(message) };
   }
 }
 

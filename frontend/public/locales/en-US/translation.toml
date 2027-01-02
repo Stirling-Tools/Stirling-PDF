@@ -4916,6 +4916,7 @@ message = "Stirling PDF is now your default PDF editor"
 title = "Default App Set"
 
 [desktop.fileSave]
+accessDenied = "Windows didn't allow Stirling PDF to save here. The file may be read-only, or Controlled folder access in Windows Security may be blocking the app. Save to another folder, or allow Stirling PDF in that setting."
 saveFilesTitle_one = "Save {{count}} file"
 saveFilesTitle_other = "Save {{count}} files"
 
