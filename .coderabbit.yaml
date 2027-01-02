@@ -23,7 +23,7 @@ reviews:
           - "!**/Dockerfile*"
           - "!.github/workflows/*.yml"
           - "!.github/actions/**/action.yml"
-          - "!gradle/wrapper/gradle-wrapper.*"
+          - "!gradle/wrapper/gradle-wrapper.properties"
           - "!gradlew*"
           - "!frontend/src/assets/3rdPartyLicenses.json"
           - "!app/core/src/main/resources/static/3rdPartyLicenses.json"
