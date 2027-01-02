@@ -1,7 +1,9 @@
 import { webcrypto } from "node:crypto";
+import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
   PdfFileReader,
+  PdfStructureError,
   appendIncrementalUpdate,
   aesCbcDecrypt,
   aesCbcEncryptRaw,
@@ -9,6 +11,7 @@ import {
   md5,
   padPkcs7,
   rc4,
+  scanDictEntries,
   toHex,
 } from "@editor/utils/pdfObjectReader";
 
@@ -142,5 +145,120 @@ describe("pdfObjectReader streams and trailers", () => {
 
     expect(text).toContain("/Info 4 0 R");
     expect(text).toContain("/Encrypt 5 0 R");
+  });
+});
+
+function buildXrefStreamPdf(options: {
+  w?: string;
+  index?: string;
+  size?: number;
+  streamBytes?: Uint8Array;
+  filter?: boolean;
+  dictExtra?: string;
+}): Uint8Array {
+  const encoder = new TextEncoder();
+  const header = encoder.encode("%PDF-1.5\n");
+  const offset = header.length;
+  const streamBytes = options.streamBytes ?? new Uint8Array([1, 0, 0, 0]);
+  const dict = encoder.encode(
+    `1 0 obj\n<< /Type /XRef /Size ${options.size ?? 2} /W ${options.w ?? "[1 2 1]"} ` +
+      `/Index ${options.index ?? "[0 2]"} ${
+        options.filter ? "/Filter /FlateDecode " : ""
+      }/Length ${streamBytes.length}${options.dictExtra ? ` ${options.dictExtra} ` : ""}>>\nstream\n`,
+  );
+  const suffix = encoder.encode(
+    `\nendstream\nendobj\nstartxref\n${offset}\n%%EOF\n`,
+  );
+  const output = new Uint8Array(
+    header.length + dict.length + streamBytes.length + suffix.length,
+  );
+  output.set(header, 0);
+  output.set(dict, header.length);
+  output.set(streamBytes, header.length + dict.length);
+  output.set(suffix, header.length + dict.length + streamBytes.length);
+  return output;
+}
+
+describe("pdfObjectReader xref stream bounds", () => {
+  it("parses a valid W/Index xref stream", async () => {
+    const reader = await PdfFileReader.open(
+      buildXrefStreamPdf({
+        w: "[1 2 1]",
+        index: "[0 2]",
+        size: 2,
+        streamBytes: new Uint8Array([0, 0, 0, 0, 1, 0, 9, 0]),
+        dictExtra: "/Root 1 0 R",
+      }),
+    );
+
+    expect(reader.root).toEqual({ num: 1, gen: 0 });
+    expect(reader.maxObjectNum).toBe(1);
+  });
+
+  it.each([
+    "[0 0 0]",
+    "[-1 0 0]",
+    "[1 0]",
+    "[1 0 0 0]",
+    "[9 0 0]",
+    "[1.5 0 0]",
+    "[1 nope 0]",
+  ])("rejects an invalid /W array %s", async (w) => {
+    await expect(
+      PdfFileReader.open(
+        buildXrefStreamPdf({ w, streamBytes: new Uint8Array(0) }),
+      ),
+    ).rejects.toThrow(PdfStructureError);
+  });
+
+  it("rejects a huge /Index count instead of looping over it", async () => {
+    await expect(
+      PdfFileReader.open(
+        buildXrefStreamPdf({
+          w: "[1 0 0]",
+          index: "[0 1000000000]",
+          size: 2,
+          streamBytes: new Uint8Array([1]),
+        }),
+      ),
+    ).rejects.toThrow(/entry count exceeds/);
+  });
+
+  it("rejects negative or malformed /Index values", async () => {
+    await expect(
+      PdfFileReader.open(
+        buildXrefStreamPdf({
+          index: "[0 1 -1 1]",
+          streamBytes: new Uint8Array(8),
+        }),
+      ),
+    ).rejects.toThrow(/Index/);
+    await expect(
+      PdfFileReader.open(buildXrefStreamPdf({ index: "[0 1 2]" })),
+    ).rejects.toThrow(/odd length/);
+  });
+
+  it("rejects nested values past the depth limit", () => {
+    const nested = `${"[".repeat(200)}${"]".repeat(200)}`;
+    const bytes = new TextEncoder().encode(`<< /Deep ${nested} >>`);
+
+    expect(() => scanDictEntries(bytes, 0)).toThrow(/nesting/);
+  });
+
+  it("rejects a deflate stream that expands past the output cap", async () => {
+    const expanded = new Uint8Array(64 * 1024 * 1024 + 1);
+    const compressed = new Uint8Array(deflateSync(expanded));
+
+    await expect(
+      PdfFileReader.open(
+        buildXrefStreamPdf({
+          w: "[1 0 0]",
+          index: "[0 1]",
+          size: 1,
+          streamBytes: compressed,
+          filter: true,
+        }),
+      ),
+    ).rejects.toThrow(/decompressed stream exceeds/);
   });
 });

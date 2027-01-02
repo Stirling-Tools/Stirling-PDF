@@ -17,6 +17,11 @@ const DELIMITERS = new Set([
 
 const latin1 = new TextDecoder("latin1");
 
+const MAX_VALUE_DEPTH = 64;
+const MAX_XREF_ENTRIES = 1_000_000;
+const MAX_XREF_FIELD_WIDTH = 8;
+const MAX_DECOMPRESSED_STREAM_BYTES = 64 * 1024 * 1024;
+
 function isWhitespace(byte: number): boolean {
   return WHITESPACE.has(byte);
 }
@@ -294,7 +299,11 @@ function parseValue(
   bytes: Uint8Array,
   pos: number,
   options: ParseOptions = {},
+  depth = 0,
 ): TokenPosition {
+  if (depth > MAX_VALUE_DEPTH) {
+    throw new PdfStructureError("PDF value nesting exceeds the depth limit");
+  }
   const p = skipSpace(bytes, pos);
   if (p >= bytes.length) throw new PdfStructureError("unexpected end of data");
   const byte = bytes[p];
@@ -318,7 +327,7 @@ function parseValue(
   }
   if (byte === 0x3c) {
     if (bytes[p + 1] === 0x3c) {
-      return parseDict(bytes, p, options);
+      return parseDict(bytes, p, options, depth + 1);
     }
     const { content, end } = parseHexString(bytes, p);
     return {
@@ -342,7 +351,7 @@ function parseValue(
         q += 1;
         break;
       }
-      const next = parseValue(bytes, q, options);
+      const next = parseValue(bytes, q, options, depth + 1);
       items.push(next.value);
       q = next.end;
     }
@@ -403,6 +412,7 @@ function parseDict(
   bytes: Uint8Array,
   pos: number,
   options: ParseOptions,
+  depth: number,
 ): TokenPosition {
   const map = new Map<string, PdfValue>();
   let q = pos + 2;
@@ -416,7 +426,7 @@ function parseDict(
     if (bytes[q] !== 0x2f)
       throw new PdfStructureError("dict key is not a name");
     const key = parseName(bytes, q);
-    const next = parseValue(bytes, key.end, options);
+    const next = parseValue(bytes, key.end, options, depth);
     map.set(key.name, next.value);
     q = next.end;
   }
@@ -1070,30 +1080,74 @@ export class PdfFileReader {
       throw new PdfStructureError("xref stream is not a stream");
     }
     const dict = xrefStream.dict;
-    const data = await this.streamBytes(xrefStream);
     const widths = dict.get("W");
-    if (!widths || widths.kind !== "array")
-      throw new PdfStructureError("xref stream without W");
-    const w = widths.items.map((item) =>
-      item.kind === "number" ? item.value : 0,
-    );
-    const size = takeNumber(dict, "Size") ?? 0;
+    if (!widths || widths.kind !== "array" || widths.items.length !== 3) {
+      throw new PdfStructureError("xref stream without a valid W array");
+    }
+    const w: number[] = [];
+    for (const item of widths.items) {
+      if (
+        item.kind !== "number" ||
+        !Number.isInteger(item.value) ||
+        item.value < 0 ||
+        item.value > MAX_XREF_FIELD_WIDTH
+      ) {
+        throw new PdfStructureError("xref stream W contains an invalid width");
+      }
+      w.push(item.value);
+    }
+    const entrySize = w[0] + w[1] + w[2];
+    if (entrySize <= 0) {
+      throw new PdfStructureError("xref stream entry width is zero");
+    }
+    const size = takeNumber(dict, "Size");
     const index = dict.get("Index");
     const pairs: number[] = [];
     if (index && index.kind === "array") {
+      if (index.items.length % 2 !== 0) {
+        throw new PdfStructureError("xref stream Index has an odd length");
+      }
       for (const item of index.items) {
-        if (item.kind === "number") pairs.push(item.value);
+        if (
+          item.kind !== "number" ||
+          !Number.isSafeInteger(item.value) ||
+          item.value < 0
+        ) {
+          throw new PdfStructureError(
+            "xref stream Index contains an invalid value",
+          );
+        }
+        pairs.push(item.value);
       }
     } else {
+      if (size === null || !Number.isSafeInteger(size) || size < 0) {
+        throw new PdfStructureError("xref stream without a valid Size");
+      }
       pairs.push(0, size);
     }
-    const entrySize = w[0] + w[1] + w[2];
+    const data = await this.streamBytes(xrefStream);
     let cursor = 0;
+    let remainingEntries = MAX_XREF_ENTRIES;
     for (let pair = 0; pair + 1 < pairs.length; pair += 2) {
       const first = pairs[pair];
       const count = pairs[pair + 1];
-      for (let i = 0; i < count; i++) {
-        if (cursor + entrySize > data.length) break;
+      const available = Math.floor((data.length - cursor) / entrySize);
+      const entriesToRead = Math.min(count, Math.max(0, available));
+      if (count > MAX_XREF_ENTRIES || entriesToRead > remainingEntries) {
+        throw new PdfStructureError(
+          "xref stream entry count exceeds the limit",
+        );
+      }
+      if (
+        entriesToRead > 0 &&
+        !Number.isSafeInteger(first + entriesToRead - 1)
+      ) {
+        throw new PdfStructureError(
+          "xref stream object number exceeds the safe integer range",
+        );
+      }
+      remainingEntries -= entriesToRead;
+      for (let i = 0; i < entriesToRead; i++) {
         const type = w[0] === 0 ? 1 : readUint(data, cursor, w[0]);
         const field2 = readUint(data, cursor + w[0], w[1]);
         const field3 = readUint(data, cursor + w[0] + w[1], w[2]);
@@ -1510,6 +1564,11 @@ function readUint(bytes: Uint8Array, offset: number, width: number): number {
   let value = 0;
   for (let i = 0; i < width; i++) {
     value = value * 256 + (bytes[offset + i] ?? 0);
+    if (!Number.isSafeInteger(value)) {
+      throw new PdfStructureError(
+        "xref stream field exceeds the safe integer range",
+      );
+    }
   }
   return value;
 }
@@ -1527,13 +1586,23 @@ async function inflate(data: Uint8Array): Promise<Uint8Array> {
   })();
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (value) chunks.push(value);
+      if (!value) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_DECOMPRESSED_STREAM_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new PdfStructureError(
+          `decompressed stream exceeds ${MAX_DECOMPRESSED_STREAM_BYTES} bytes`,
+        );
+      }
+      chunks.push(value);
     }
   } catch (cause) {
+    if (cause instanceof PdfStructureError) throw cause;
     throw new PdfStructureError(
       `stream decode failed (${data.length} bytes): ${cause instanceof Error ? cause.message : String(cause)}`,
     );

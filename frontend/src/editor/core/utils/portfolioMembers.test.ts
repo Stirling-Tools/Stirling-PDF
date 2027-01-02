@@ -123,7 +123,7 @@ describe("getDocumentBytes", () => {
     expect(first.byteLength).toBeGreaterThan(0);
   });
 
-  it("shares reads across re-wrapped Files with identical identity metadata", async () => {
+  it("does not share bytes across re-wrapped Files with identical metadata", async () => {
     const doc = await PDFDocument.create();
     doc.addPage();
     const bytes = await doc.save();
@@ -138,11 +138,10 @@ describe("getDocumentBytes", () => {
     });
     const secondRead = vi.spyOn(second, "arrayBuffer");
 
-    await getDocumentBytes(first);
-    const shared = await getDocumentBytes(second);
+    const firstBytes = await getDocumentBytes(first);
+    const secondBytes = await getDocumentBytes(second);
 
-    expect(shared).toBe(await getDocumentBytes(first));
-    // Resolved from the file-key tier: no second full-file copy.
-    expect(secondRead).not.toHaveBeenCalled();
+    expect(secondBytes).not.toBe(firstBytes);
+    expect(secondRead).toHaveBeenCalledTimes(1);
   });
 });
