@@ -6,19 +6,22 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Path;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -63,6 +66,16 @@ class ConvertImgPDFControllerGapTest {
     @Mock private EndpointConfiguration endpointConfiguration;
 
     @InjectMocks private ConvertImgPDFController controller;
+
+    @TempDir Path tempDir;
+
+    @BeforeEach
+    void createRealTempFiles() throws IOException {
+        TempFile tempFile = Mockito.mock(TempFile.class);
+        Mockito.lenient().when(tempFile.getPath()).thenReturn(tempDir.resolve("output"));
+        Mockito.lenient().when(tempFileManager.createManagedTempFile(any())).thenReturn(tempFile);
+        Mockito.lenient().when(tempFileManager.createTempDirectory()).thenReturn(tempDir);
+    }
 
     /** Builds a tiny, valid single-page A4 PDF as bytes. */
     private static byte[] tinyPdfBytes(int pages) throws IOException {
@@ -491,34 +504,35 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
-            byte[] imageBytes = "png-image".getBytes();
-            ResponseEntity<byte[]> expected = ResponseEntity.ok(imageBytes);
+            ResponseEntity<Resource> expected = ResponseEntity.ok().build();
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
                     MockedStatic<WebResponseUtils> wr =
                             Mockito.mockStatic(WebResponseUtils.class)) {
 
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("PNG"),
-                                                eq(ImageType.RGB),
-                                                eq(true),
-                                                eq(ConvertToImageRequest.DEFAULT_DPI),
-                                                any(String.class),
-                                                eq(false)))
-                        .thenReturn(imageBytes);
                 wr.when(
                                 () ->
-                                        WebResponseUtils.bytesToWebResponse(
-                                                eq(imageBytes),
+                                        WebResponseUtils.fileToWebResponse(
+                                                any(TempFile.class),
                                                 any(String.class),
                                                 any(MediaType.class)))
                         .thenReturn(expected);
 
-                assertSame(expected, controller.convertToImage(request));
+                ResponseEntity<?> response = controller.convertToImage(request);
+                pu.verify(
+                        () ->
+                                PdfUtils.convertFromPdf(
+                                        eq(pdfDocumentFactory),
+                                        any(byte[].class),
+                                        eq("PNG"),
+                                        eq(ImageType.RGB),
+                                        eq(true),
+                                        eq(ConvertToImageRequest.DEFAULT_DPI),
+                                        any(String.class),
+                                        eq(false),
+                                        any(OutputStream.class)));
+
+                assertSame(expected, response);
             }
         }
 
@@ -541,34 +555,33 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
-            byte[] imageBytes = "png-image".getBytes();
-            ResponseEntity<byte[]> expected = ResponseEntity.ok(imageBytes);
+            ResponseEntity<Resource> expected = ResponseEntity.ok().build();
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
                     MockedStatic<WebResponseUtils> wr =
                             Mockito.mockStatic(WebResponseUtils.class)) {
 
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("PNG"),
-                                                eq(ImageType.RGB),
-                                                eq(true),
-                                                eq(72),
-                                                any(String.class),
-                                                eq(false)))
-                        .thenReturn(imageBytes);
                 wr.when(
                                 () ->
-                                        WebResponseUtils.bytesToWebResponse(
-                                                eq(imageBytes),
+                                        WebResponseUtils.fileToWebResponse(
+                                                any(TempFile.class),
                                                 any(String.class),
                                                 any(MediaType.class)))
                         .thenReturn(expected);
 
                 ResponseEntity<?> response = controller.convertToImage(request);
+                pu.verify(
+                        () ->
+                                PdfUtils.convertFromPdf(
+                                        eq(pdfDocumentFactory),
+                                        any(byte[].class),
+                                        eq("PNG"),
+                                        eq(ImageType.RGB),
+                                        eq(true),
+                                        eq(72),
+                                        any(String.class),
+                                        eq(false),
+                                        any(OutputStream.class)));
 
                 assertSame(expected, response);
             }
@@ -592,35 +605,32 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(2));
 
-            byte[] zipBytes = "zip-bytes".getBytes();
-            ResponseEntity<byte[]> expected = ResponseEntity.ok(zipBytes);
+            ResponseEntity<Resource> expected = ResponseEntity.ok().build();
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
                     MockedStatic<WebResponseUtils> wr =
                             Mockito.mockStatic(WebResponseUtils.class)) {
 
                 // greyscale -> ImageType.GRAY, multiple -> singleImage=false
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("JPG"),
-                                                eq(ImageType.GRAY),
-                                                eq(false),
-                                                eq(72),
-                                                any(String.class),
-                                                eq(true)))
-                        .thenReturn(zipBytes);
                 wr.when(
                                 () ->
-                                        WebResponseUtils.bytesToWebResponse(
-                                                eq(zipBytes),
-                                                any(String.class),
-                                                eq(MediaType.APPLICATION_OCTET_STREAM)))
+                                        WebResponseUtils.zipFileToWebResponse(
+                                                any(TempFile.class), any(String.class)))
                         .thenReturn(expected);
 
                 ResponseEntity<?> response = controller.convertToImage(request);
+                pu.verify(
+                        () ->
+                                PdfUtils.convertFromPdf(
+                                        eq(pdfDocumentFactory),
+                                        any(byte[].class),
+                                        eq("JPG"),
+                                        eq(ImageType.GRAY),
+                                        eq(false),
+                                        eq(72),
+                                        any(String.class),
+                                        eq(true),
+                                        any(OutputStream.class)));
 
                 assertSame(expected, response);
             }
@@ -644,34 +654,33 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
-            byte[] imageBytes = "bw-image".getBytes();
-            ResponseEntity<byte[]> expected = ResponseEntity.ok(imageBytes);
+            ResponseEntity<Resource> expected = ResponseEntity.ok().build();
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
                     MockedStatic<WebResponseUtils> wr =
                             Mockito.mockStatic(WebResponseUtils.class)) {
 
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("PNG"),
-                                                eq(ImageType.BINARY),
-                                                eq(true),
-                                                eq(72),
-                                                any(String.class),
-                                                eq(false)))
-                        .thenReturn(imageBytes);
                 wr.when(
                                 () ->
-                                        WebResponseUtils.bytesToWebResponse(
-                                                eq(imageBytes),
+                                        WebResponseUtils.fileToWebResponse(
+                                                any(TempFile.class),
                                                 any(String.class),
                                                 any(MediaType.class)))
                         .thenReturn(expected);
 
                 ResponseEntity<?> response = controller.convertToImage(request);
+                pu.verify(
+                        () ->
+                                PdfUtils.convertFromPdf(
+                                        eq(pdfDocumentFactory),
+                                        any(byte[].class),
+                                        eq("PNG"),
+                                        eq(ImageType.BINARY),
+                                        eq(true),
+                                        eq(72),
+                                        any(String.class),
+                                        eq(false),
+                                        any(OutputStream.class)));
 
                 assertSame(expected, response);
             }
@@ -695,34 +704,33 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
-            byte[] imageBytes = "gray-image".getBytes();
-            ResponseEntity<byte[]> expected = ResponseEntity.ok(imageBytes);
+            ResponseEntity<Resource> expected = ResponseEntity.ok().build();
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
                     MockedStatic<WebResponseUtils> wr =
                             Mockito.mockStatic(WebResponseUtils.class)) {
 
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("PNG"),
-                                                eq(ImageType.GRAY),
-                                                eq(true),
-                                                eq(72),
-                                                any(String.class),
-                                                eq(false)))
-                        .thenReturn(imageBytes);
                 wr.when(
                                 () ->
-                                        WebResponseUtils.bytesToWebResponse(
-                                                eq(imageBytes),
+                                        WebResponseUtils.fileToWebResponse(
+                                                any(TempFile.class),
                                                 any(String.class),
                                                 any(MediaType.class)))
                         .thenReturn(expected);
 
                 ResponseEntity<?> response = controller.convertToImage(request);
+                pu.verify(
+                        () ->
+                                PdfUtils.convertFromPdf(
+                                        eq(pdfDocumentFactory),
+                                        any(byte[].class),
+                                        eq("PNG"),
+                                        eq(ImageType.GRAY),
+                                        eq(true),
+                                        eq(72),
+                                        any(String.class),
+                                        eq(false),
+                                        any(OutputStream.class)));
 
                 assertSame(expected, response);
             }
@@ -746,35 +754,34 @@ class ConvertImgPDFControllerGapTest {
             Mockito.when(pdfDocumentFactory.load(any(MockMultipartFile.class)))
                     .thenReturn(tinyDocument(1));
 
-            byte[] imageBytes = "png-image".getBytes();
-            ResponseEntity<byte[]> expected = ResponseEntity.ok(imageBytes);
+            ResponseEntity<Resource> expected = ResponseEntity.ok().build();
 
             try (MockedStatic<PdfUtils> pu = Mockito.mockStatic(PdfUtils.class);
                     MockedStatic<WebResponseUtils> wr =
                             Mockito.mockStatic(WebResponseUtils.class)) {
 
                 // includeAnnotations null -> false
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("PNG"),
-                                                eq(ImageType.RGB),
-                                                eq(true),
-                                                eq(72),
-                                                any(String.class),
-                                                eq(false)))
-                        .thenReturn(imageBytes);
                 wr.when(
                                 () ->
-                                        WebResponseUtils.bytesToWebResponse(
-                                                eq(imageBytes),
+                                        WebResponseUtils.fileToWebResponse(
+                                                any(TempFile.class),
                                                 any(String.class),
                                                 any(MediaType.class)))
                         .thenReturn(expected);
 
                 ResponseEntity<?> response = controller.convertToImage(request);
+                pu.verify(
+                        () ->
+                                PdfUtils.convertFromPdf(
+                                        eq(pdfDocumentFactory),
+                                        any(byte[].class),
+                                        eq("PNG"),
+                                        eq(ImageType.RGB),
+                                        eq(true),
+                                        eq(72),
+                                        any(String.class),
+                                        eq(false),
+                                        any(OutputStream.class)));
 
                 assertSame(expected, response);
             }
@@ -802,19 +809,6 @@ class ConvertImgPDFControllerGapTest {
                     MockedStatic<CheckProgramInstall> cpi =
                             Mockito.mockStatic(CheckProgramInstall.class)) {
 
-                // webp renders to PNG first, then requires Python for the final conversion.
-                pu.when(
-                                () ->
-                                        PdfUtils.convertFromPdf(
-                                                eq(pdfDocumentFactory),
-                                                any(byte[].class),
-                                                eq("png"),
-                                                any(ImageType.class),
-                                                anyBoolean(),
-                                                anyInt(),
-                                                any(String.class),
-                                                anyBoolean()))
-                        .thenReturn("png-image".getBytes());
                 cpi.when(CheckProgramInstall::isPythonAvailable).thenReturn(false);
 
                 assertThrows(IOException.class, () -> controller.convertToImage(request));

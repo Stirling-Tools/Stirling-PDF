@@ -17,7 +17,7 @@ To adjust the DPI resolution for rendering PDF pages:
 import argparse
 import os
 
-from pdf2image import convert_from_path
+from pdf2image import convert_from_path, pdfinfo_from_path
 from PIL import Image
 
 
@@ -101,10 +101,14 @@ def pdf_to_webp(pdf_path, output_dir, dpi=300):
     -------
     None
     """
-    # Convert the PDF to a list of images
-    images = convert_from_path(pdf_path, dpi=dpi)
-
-    for page_number, image in enumerate(images):
+    page_count = pdfinfo_from_path(pdf_path)["Pages"]
+    for page_number in range(page_count):
+        # One page at a time, or a long document fills the memory
+        page = page_number + 1
+        images = convert_from_path(pdf_path, dpi=dpi, first_page=page, last_page=page)
+        if not images:
+            continue
+        image = images[0]
         # Define temporary PNG path
         temp_png_path = os.path.join(output_dir, f"temp_page_{page_number + 1}.png")
         image.save(temp_png_path, format="PNG")
