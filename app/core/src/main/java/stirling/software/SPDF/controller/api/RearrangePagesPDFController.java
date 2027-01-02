@@ -157,14 +157,30 @@ public class RearrangePagesPDFController {
 
     private List<Integer> sideStitchBooklet(int totalPages) {
         List<Integer> newPageOrder = new ArrayList<>();
-        for (int i = 0; i < (totalPages + 3) / 4; i++) {
+        for (int i = 0; i < totalPages / 4; i++) {
             int begin = i * 4;
-            newPageOrder.add(Math.min(begin + 3, totalPages - 1));
-            newPageOrder.add(Math.min(begin, totalPages - 1));
-            newPageOrder.add(Math.min(begin + 1, totalPages - 1));
-            newPageOrder.add(Math.min(begin + 2, totalPages - 1));
+            newPageOrder.add(begin + 3);
+            newPageOrder.add(begin);
+            newPageOrder.add(begin + 1);
+            newPageOrder.add(begin + 2);
         }
         return newPageOrder;
+    }
+
+    // Side-stitch signatures are groups of 4 pages, so leftover slots must be blanks.
+    private void padSideStitchToMultipleOfFour(PDDocument document) {
+        int totalPages = document.getNumberOfPages();
+        if (totalPages == 0 || totalPages % 4 == 0) {
+            return;
+        }
+        PDPage lastPage = document.getPage(totalPages - 1);
+        int paddedPages = ((totalPages + 3) / 4) * 4;
+        for (int page = totalPages; page < paddedPages; page++) {
+            PDPage blank = new PDPage(lastPage.getMediaBox());
+            blank.setCropBox(lastPage.getCropBox());
+            blank.setRotation(lastPage.getRotation());
+            document.addPage(blank);
+        }
     }
 
     private List<Integer> oddEvenSplit(int totalPages) {
@@ -300,6 +316,12 @@ public class RearrangePagesPDFController {
                 if (sortType != null
                         && !sortType.isEmpty()
                         && !"custom".equals(sortType.toLowerCase(Locale.ROOT))) {
+                    if (SortTypes.SIDE_STITCH_BOOKLET_SORT
+                            .name()
+                            .equals(sortType.toUpperCase(Locale.ROOT))) {
+                        padSideStitchToMultipleOfFour(document);
+                        totalPages = document.getNumberOfPages();
+                    }
                     newPageOrder = processSortTypes(sortType, totalPages, pageOrder);
                 } else {
                     GeneralUtils.requireValidPageSelection(pageOrder, totalPages);
