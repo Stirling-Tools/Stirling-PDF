@@ -2,14 +2,17 @@ package stirling.software.common.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -19,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -47,12 +51,20 @@ public class JobExecutorService {
      */
     public static final String PENDING_INPUT_FILE_IDS_ATTR = "autoJobPendingInputFileIds";
 
+    // Internal calls and browsers give up after 5 minutes; past that the work would be for nobody
+    private static final Duration MAX_SYNC_WAIT = Duration.ofMinutes(2);
+    // With the 20 minute job timeout, still within the 30 minutes a cluster remembers a job
+    private static final Duration MAX_ASYNC_WAIT = Duration.ofMinutes(10);
+
     private final TaskManager taskManager;
     private final FileStorage fileStorage;
     private final HttpServletRequest request;
     private final ResourceMonitor resourceMonitor;
     private final JobQueue jobQueue;
+    private final HeavyJobLimiter heavyJobLimiter;
     private final ExecutorService executor = ExecutorFactory.newVirtualThreadExecutor();
+    // Where the tools run: with a limit, off the few real threads that also answer health checks
+    private final ExecutorService workExecutor;
     private final long effectiveTimeoutMs;
 
     @Autowired(required = false)
@@ -64,6 +76,7 @@ public class JobExecutorService {
             HttpServletRequest request,
             ResourceMonitor resourceMonitor,
             JobQueue jobQueue,
+            HeavyJobLimiter heavyJobLimiter,
             @Value("${spring.mvc.async.request-timeout:1200000}") long asyncRequestTimeoutMs,
             @Value("${server.servlet.session.timeout:30m}") String sessionTimeout) {
         this.taskManager = taskManager;
@@ -71,6 +84,12 @@ public class JobExecutorService {
         this.request = request;
         this.resourceMonitor = resourceMonitor;
         this.jobQueue = jobQueue;
+        this.heavyJobLimiter = heavyJobLimiter;
+        this.workExecutor =
+                heavyJobLimiter.isEnabled()
+                        ? Executors.newThreadPerTaskExecutor(
+                                Thread.ofPlatform().daemon().name("job-", 0).factory())
+                        : executor;
 
         long sessionTimeoutMs = parseSessionTimeout(sessionTimeout);
         this.effectiveTimeoutMs = Math.min(asyncRequestTimeoutMs, sessionTimeoutMs);
@@ -91,6 +110,7 @@ public class JobExecutorService {
             Thread.currentThread().interrupt();
             executor.shutdownNow();
         }
+        workExecutor.shutdownNow();
     }
 
     public ResponseEntity<?> runJobGeneric(boolean async, Supplier<Object> work) {
@@ -108,6 +128,19 @@ public class JobExecutorService {
             long customTimeoutMs,
             boolean queueable,
             int resourceWeight) {
+        return runJobGeneric(async, work, customTimeoutMs, queueable, resourceWeight, false);
+    }
+
+    /**
+     * @param heavy whether the job counts towards {@link HeavyJobLimiter}
+     */
+    public ResponseEntity<?> runJobGeneric(
+            boolean async,
+            Supplier<Object> work,
+            long customTimeoutMs,
+            boolean queueable,
+            int resourceWeight,
+            boolean heavy) {
         String baseJobId = UUID.randomUUID().toString();
         String scopedJobKey = getScopedJobKey(baseJobId);
 
@@ -201,7 +234,14 @@ public class JobExecutorService {
 
                                 stirling.software.common.util.JobContext.setJobId(capturedJobId);
                                 stirling.software.common.util.JobContext.setOwner(jobOwner);
-                                Object result = executeWithTimeout(() -> work.get(), timeoutToUse);
+                                Object result =
+                                        runWork(
+                                                heavy,
+                                                jobId,
+                                                jobOwner,
+                                                MAX_ASYNC_WAIT,
+                                                work,
+                                                timeoutToUse);
                                 processJobResult(capturedJobId, result);
                             } catch (TimeoutException te) {
                                 log.error("Job {} timed out after {} ms", jobId, timeoutToUse);
@@ -224,7 +264,7 @@ public class JobExecutorService {
                 log.debug("Running sync job with timeout {} ms", timeoutToUse);
 
                 stirling.software.common.util.JobContext.setJobId(jobId);
-                Object result = executeWithTimeout(() -> work.get(), timeoutToUse);
+                Object result = runWork(heavy, jobId, jobOwner, MAX_SYNC_WAIT, work, timeoutToUse);
 
                 if (result instanceof ResponseEntity) {
                     return (ResponseEntity<?>) result;
@@ -235,6 +275,11 @@ public class JobExecutorService {
                 log.error("Synchronous job timed out after {} ms", timeoutToUse);
                 return ResponseEntity.internalServerError()
                         .body(Map.of("error", "Job timed out after " + timeoutToUse + " ms"));
+            } catch (HeavyJobLimiter.ServerBusyException e) {
+                log.warn("Job {} never got its turn", jobId);
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                        .header(HttpHeaders.RETRY_AFTER, "60")
+                        .body(Map.of("error", e.getMessage()));
             } catch (RuntimeException e) {
                 Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
                 for (Throwable nested = e;
@@ -541,6 +586,28 @@ public class JobExecutorService {
         }
     }
 
+    private Object runWork(
+            boolean heavy,
+            String jobId,
+            String user,
+            Duration maxWait,
+            Supplier<Object> work,
+            long timeoutMs)
+            throws Exception {
+        if (!heavy || !heavyJobLimiter.isEnabled()) {
+            return executeWithTimeout(work, timeoutMs);
+        }
+        return heavyJobLimiter.run(
+                user,
+                maxWait,
+                () -> {
+                    if (taskManager.isComplete(jobId)) {
+                        throw new CancellationException("Job was cancelled by user");
+                    }
+                    return executeWithTimeout(work, timeoutMs);
+                });
+    }
+
     private <T> T executeWithTimeout(Supplier<T> supplier, long timeoutMs)
             throws TimeoutException, Exception {
         String currentJobId = stirling.software.common.util.JobContext.getJobId();
@@ -559,7 +626,7 @@ public class JobExecutorService {
                                 }
                             }
                         },
-                        executor);
+                        workExecutor);
 
         try {
             return future.get(timeoutMs, TimeUnit.MILLISECONDS);

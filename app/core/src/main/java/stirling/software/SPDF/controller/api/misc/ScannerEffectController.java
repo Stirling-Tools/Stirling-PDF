@@ -566,7 +566,8 @@ public class ScannerEffectController {
     @AutoJobPostMapping(
             value = "/scanner-effect",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
             summary = "Apply scanner effect to PDF",

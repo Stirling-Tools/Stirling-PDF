@@ -97,7 +97,8 @@ public class AutoRotateController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/auto-rotate-pdf",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @ToolIO(
             produces = ToolFormat.PDF,
             cases =

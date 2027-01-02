@@ -108,7 +108,8 @@ public class OCRController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/ocr-pdf",
-            resourceWeight = ResourceWeight.LARGE_WEIGHT)
+            resourceWeight = ResourceWeight.LARGE_WEIGHT,
+            heavy = true)
     @ToolIO(
             produces = ToolFormat.PDF,
             cases =

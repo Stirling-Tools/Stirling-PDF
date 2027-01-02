@@ -53,7 +53,8 @@ public class ConvertPdfToVideoController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/pdf/video",
-            resourceWeight = ResourceWeight.XLARGE_WEIGHT)
+            resourceWeight = ResourceWeight.XLARGE_WEIGHT,
+            heavy = true)
     @Operation(
             summary = "Convert PDF to Video Slideshow",
             description =

@@ -83,4 +83,10 @@ public @interface AutoJobPostMapping {
      * readers clamp the value into {@code [1, 100]}.
      */
     int resourceWeight() default Integer.MIN_VALUE;
+
+    /**
+     * Counts towards {@code system.heavyJobLimit}, sync or async. For endpoints that render pages
+     * or process images. Never for one that calls other endpoints: it would wait on its own slot.
+     */
+    boolean heavy() default false;
 }

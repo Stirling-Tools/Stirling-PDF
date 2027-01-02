@@ -53,7 +53,8 @@ public class FlattenController {
     @AutoJobPostMapping(
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             value = "/flatten",
-            resourceWeight = ResourceWeight.SMALL_WEIGHT)
+            resourceWeight = ResourceWeight.SMALL_WEIGHT,
+            heavy = true)
     @StandardPdfResponse
     @ToolIO(produces = ToolFormat.PDF)
     @Operation(
