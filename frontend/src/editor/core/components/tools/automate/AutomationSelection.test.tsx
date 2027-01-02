@@ -15,6 +15,10 @@ vi.mock("@editor/hooks/tools/automate/useSuggestedAutomations", () => ({
   useSuggestedAutomations: () => [],
 }));
 
+vi.mock("@editor/hooks/tools/automate/useServerAutomations", () => ({
+  useServerAutomations: () => ({ automations: [], loadFailed: false }),
+}));
+
 vi.mock("@editor/hooks/tools/automate/useActivityAutomations", () => ({
   useActivityAutomations: () => [
     { operations: ["compress", "flatten"], fileCount: 300, scope: "install" },
