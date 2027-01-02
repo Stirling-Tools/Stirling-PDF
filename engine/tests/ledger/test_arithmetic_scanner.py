@@ -131,3 +131,103 @@ def test_leading_negative_wrong(scanner: ArithmeticScanner) -> None:
     discrepancies = scanner.scan(page=0, text=text)
     assert len(discrepancies) == 1
     assert discrepancies[0].expected == "150"
+
+
+def test_signed_currency_before_symbol(scanner: ArithmeticScanner) -> None:
+    text = "-£100 + £250 = £150"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_signed_currency_before_symbol_wrong(scanner: ArithmeticScanner) -> None:
+    text = "-£100 + £250 = £350"
+    discrepancies = scanner.scan(page=0, text=text)
+    assert len(discrepancies) == 1
+    assert discrepancies[0].expected == "150"
+    assert discrepancies[0].stated == "350"
+
+
+def test_sign_after_currency_symbol(scanner: ArithmeticScanner) -> None:
+    text = "£-100 + £250 = £150"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_double_minus_subtracts_negative(scanner: ArithmeticScanner) -> None:
+    text = "500 - -200 = 700"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_double_minus_wrong(scanner: ArithmeticScanner) -> None:
+    text = "500 - -200 = 300"
+    discrepancies = scanner.scan(page=0, text=text)
+    assert len(discrepancies) == 1
+    assert discrepancies[0].expected == "700"
+
+
+def test_unicode_minus_expression(scanner: ArithmeticScanner) -> None:
+    text = "1,000 − 250 + 50 = 800"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_unicode_minus_wrong(scanner: ArithmeticScanner) -> None:
+    text = "1,000 − 250 + 50 = 700"
+    discrepancies = scanner.scan(page=0, text=text)
+    assert len(discrepancies) == 1
+    assert discrepancies[0].expected == "800"
+
+
+def test_unicode_minus_signed_currency(scanner: ArithmeticScanner) -> None:
+    text = "−£100 + £250 = £150"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_multiplication_precedence(scanner: ArithmeticScanner) -> None:
+    text = "2 × 100 + 50 = 250"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_multiplication_precedence_wrong(scanner: ArithmeticScanner) -> None:
+    text = "2 × 100 + 50 = 150"
+    discrepancies = scanner.scan(page=0, text=text)
+    assert len(discrepancies) == 1
+    assert discrepancies[0].expected == "250"
+
+
+def test_ascii_multiplication_precedence(scanner: ArithmeticScanner) -> None:
+    text = "2 * 100 + 50 = 250"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_rhs_expression(scanner: ArithmeticScanner) -> None:
+    text = "100 + 100 = 100 × 2"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_rhs_expression_wrong(scanner: ArithmeticScanner) -> None:
+    text = "100 + 100 = 100 × 3"
+    discrepancies = scanner.scan(page=0, text=text)
+    assert len(discrepancies) == 1
+    assert discrepancies[0].expected == "200"
+    assert discrepancies[0].stated == "300"
+
+
+def test_negative_currency_result(scanner: ArithmeticScanner) -> None:
+    text = "£300 - £500 = -£200"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_negative_currency_result_wrong(scanner: ArithmeticScanner) -> None:
+    text = "£300 - £500 = -£250"
+    discrepancies = scanner.scan(page=0, text=text)
+    assert len(discrepancies) == 1
+    assert discrepancies[0].expected == "-200"
+    assert discrepancies[0].stated == "-250"
+
+
+def test_total_then_addends_with_signed_currency(scanner: ArithmeticScanner) -> None:
+    text = "Total: £150 (-£100 + £250)"
+    assert scanner.scan(page=0, text=text) == []
+
+
+def test_total_then_addends_with_multiplication(scanner: ArithmeticScanner) -> None:
+    text = "Total: 250 (2 × 100 + 50)"
+    assert scanner.scan(page=0, text=text) == []

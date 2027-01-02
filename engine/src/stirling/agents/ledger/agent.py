@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Coroutine
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -48,8 +49,16 @@ from .prompts import (
     STATEMENT_VERIFIER_PROMPT,
     SUMMARY_PROMPT,
     TABLE_FORMULA_PROMPT,
+    TABLELESS_STATEMENT_VERIFIER_PROMPT,
 )
-from .validators import ArithmeticScanner, FigureTracker, FormulaEvaluator
+from .validators import (
+    ArithmeticScanner,
+    FigureTracker,
+    FormulaEvaluator,
+    number_rows,
+    printed_unit,
+    readings,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -91,19 +100,45 @@ class TableFormulas(BaseModel):
 
 
 class StatementCheck(BaseModel):
-    """One prose claim and its verification result."""
+    """One verified claim: a prose assertion, or a printed total on a page without tables."""
 
     claim: str = Field(description="The exact text of the claim")
     verification: str = Field(description="Type: percentage_change, comparison, ratio, trend, average, other")
     values_referenced: list[str] = Field(default_factory=list, description="Numbers used in the check")
+    # Working precedes the verdict: the model writes fields in schema order, and deciding is_valid
+    # before doing the sum is how a matching total ends up marked invalid.
+    explanation: str = Field(description="One-line working showing the calculation")
     expected_result: str = Field(description="What the calculation actually yields")
     actual_claim: str = Field(description="What the text claims")
     is_valid: bool = Field(description="True if the claim is correct within tolerance")
-    explanation: str = Field(description="One-line working showing the calculation")
+
+
+_FIGURE = re.compile(r"(?>\d(?:[\d.,]|['’](?=\d{3}))*(?<=\d))(?!%)")
+
+
+def repeats_a_tally(check: StatementCheck, tallies: list[Discrepancy]) -> bool:
+    """Whether one of the page's ``tallies`` already reports this failed statement's calculation.
+
+    Both the stated and the expected figure must match: the same number can appear in a table
+    the statement is not about, and dropping the statement then would hide a real error. The
+    expected figure may be rounded to the decimals the stated one is printed with.
+    """
+    stated, expected = _figures(check.actual_claim), _figures(check.expected_result)
+    for tally in tallies:
+        tally_stated, tally_expected = Decimal(tally.stated), abs(Decimal(tally.expected))
+        rounding = printed_unit(tally_stated) / 2
+        if abs(tally_stated) in stated and any(abs(figure - tally_expected) <= rounding for figure in expected):
+            return True
+    return False
+
+
+def _figures(text: str) -> set[Decimal]:
+    """Every number in ``text`` except percentages, unsigned: a minus may be printed as brackets or as a word."""
+    return {value for figure in _FIGURE.findall(text) for value in readings(figure)}
 
 
 class StatementsResult(BaseModel):
-    """All verifiable prose claims found on a page."""
+    """All verifiable claims found on a page."""
 
     statements: list[StatementCheck] = Field(default_factory=list)
 
@@ -148,6 +183,12 @@ class MathAuditorAgent:
             model=fast_model,
             output_type=StatementsResult,
             system_prompt=STATEMENT_VERIFIER_PROMPT,
+            model_settings=model_settings,
+        )
+        self._tableless_statement_verifier = Agent(
+            model=fast_model,
+            output_type=StatementsResult,
+            system_prompt=TABLELESS_STATEMENT_VERIFIER_PROMPT,
             model_settings=model_settings,
         )
         self._summary_agent = Agent(
@@ -329,8 +370,9 @@ class MathAuditorAgent:
                 continue
             assert isinstance(result, StatementsResult)
             stmts = result
+            tallies = [d for d in all_discrepancies if d.page == folio.page and d.kind == DiscrepancyKind.TALLY]
             for sc in stmts.statements:
-                if not sc.is_valid:
+                if not sc.is_valid and not repeats_a_tally(sc, tallies):
                     all_discrepancies.append(
                         Discrepancy(
                             page=folio.page,
@@ -374,7 +416,7 @@ class MathAuditorAgent:
             f"Verified: {len(pages_examined)} pages, {total_tables} tables "
             f"({total_formulas_checked} formulas), "
             f"{figure_tracker.entry_count} figures tracked, "
-            f"{total_statements_checked} prose claims checked."
+            f"{total_statements_checked} statements checked."
         )
 
         logger.info(
@@ -424,7 +466,7 @@ class MathAuditorAgent:
     async def _infer_formulas(self, table_csv: str) -> TableFormulas:
         """Ask the fast model to infer verifiable formulas from a CSV table."""
         try:
-            result = await self._table_analyser.run(f"CSV table:\n{table_csv}")
+            result = await self._table_analyser.run(f"CSV table:\n{number_rows(table_csv)}")
             formulas = result.output
         except AgentRunError:
             logger.warning("[math-auditor-agent] formula inference failed, skipping table", exc_info=True)
@@ -441,7 +483,7 @@ class MathAuditorAgent:
         self,
         folio: Folio,
     ) -> StatementsResult:
-        """Ask the fast model to find and verify prose claims on a page."""
+        """Ask the fast model to find and verify claims on a page, and printed totals where no table was detected."""
         text = folio.readable_text
         if not text or not text.strip():
             return StatementsResult(statements=[])
@@ -454,7 +496,8 @@ class MathAuditorAgent:
                 prompt += f"\nTable {i + 1}:\n{csv}"
 
         try:
-            result = await self._statement_verifier.run(prompt)
+            verifier = self._statement_verifier if folio.tables else self._tableless_statement_verifier
+            result = await verifier.run(prompt)
             stmts = result.output
         except AgentRunError:
             logger.warning("[math-auditor-agent] statement verification failed for page %d", folio.page, exc_info=True)

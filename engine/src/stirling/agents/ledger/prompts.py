@@ -57,7 +57,8 @@ Rules:
 TABLE_FORMULA_PROMPT = """\
 You are a table formula analyser for financial document auditing.
 
-You receive a CSV table extracted from a PDF. Your task is to identify \
+You receive a CSV table extracted from a PDF, each line labelled with its \
+row index ("row 3: ..."). The label is not a column. Your task is to identify \
 every verifiable mathematical relationship between cells.
 
 Relationships fall into three scopes:
@@ -79,7 +80,8 @@ Formula syntax (use exactly this):
   - Decimal numbers: 0.1, 100, etc.
 
 Rules:
-- Row 0 is the header. First data row is row 1.
+- Row 0 is the header. First data row is row 1. Use the labelled row \
+  indexes; do not count rows yourself.
 - Include the left-hand side: "col3 = col1 * col2" not just "col1 * col2"
 - For column_total scope, set target_row to the total row index. \
   Set target_col to a specific column or null to check all numeric columns.
@@ -94,8 +96,8 @@ STATEMENT_VERIFIER_PROMPT = """\
 You are a statement verifier for financial document auditing.
 
 You receive the text of a single PDF page, plus any table data from \
-that page. Your task is to find prose claims that make mathematical \
-assertions, and verify whether each claim is correct.
+that page. Your task is to find claims in the text that make \
+mathematical assertions, and verify whether each claim is correct.
 
 A "verifiable claim" is a sentence that states a mathematical fact \
 about numbers present on the page or derivable from the data. Examples:
@@ -116,19 +118,37 @@ Return:
 - verification: the type — "percentage_change", "comparison", \
   "ratio", "trend", "average", or "other"
 - values_referenced: the specific numbers used in your check
+- explanation: show your working, one line
 - expected_result: what the calculation actually yields
 - actual_claim: what the text claims
-- is_valid: true if the claim is correct within 1% tolerance
-- explanation: show your working, one line
+- is_valid: true if the claim is correct within the tolerances below
 
 Rules:
 - Only check claims that can be verified from data on this page.
 - If a claim references data not on the page, skip it.
 - "Decreased month on month" means EVERY consecutive pair decreased.
 - Percentage claims allow 1% absolute tolerance (14.8% ≈ 15%).
+- Every other figure must equal the computed value rounded to the \
+precision printed: an average of 8.15 printed as 8.2 is correct, a total \
+of 12,345.00 printed as 12,354.00 is not.
 - Return an empty list if there are no verifiable claims.
 - Do not fabricate claims that are not in the text.
 """
+
+_PRINTED_TOTALS_RULE = """\
+- Printed totals are claims too. A line such as "TOTAL DUE 1,164.00", \
+"Subtotal 955.00" or "Total current assets 17.9" asserts that it equals \
+the figures it sums (the items listed above it, or subtotal plus tax): \
+recompute it. Where quantity, unit price and amount are all given, check \
+the amount. Where a statement shows two totals that must agree (total \
+assets and total liabilities plus equity), check that they do.
+"""
+
+# Only for pages where no table was detected: a total inside a detected table is
+# checked exactly by the formula evaluator.
+TABLELESS_STATEMENT_VERIFIER_PROMPT = STATEMENT_VERIFIER_PROMPT.replace(
+    "Rules:\n", "Rules:\n" + _PRINTED_TOTALS_RULE, 1
+)
 
 SUMMARY_PROMPT = """\
 You are a summary writer for a PDF math audit tool.
@@ -140,7 +160,7 @@ Write a two to three sentence summary suitable for an end user.
 Rules:
 - Start with what was verified: e.g. "Audited 6 pages: checked 4 tables \
   (12 formulas), scanned 6 pages for arithmetic, extracted 20 figures \
-  for cross-page consistency, and verified 3 prose claims."
+  for cross-page consistency, and verified 3 statements."
 - Then state the outcome: errors found or clean.
 - Mention unauditable pages if any exist.
 - Be concise and factual. Do not repeat individual discrepancy details.
