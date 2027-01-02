@@ -83,22 +83,29 @@ export interface DecodedImage {
   height: number;
 }
 
-function setImageObjectMatrix(
-  m: WrappedPdfiumModule,
-  imageObjPtr: number,
+/** PDF affine matrix [a b c d e f]; an image object maps its unit square through it. */
+export type PdfMatrix = [number, number, number, number, number, number];
+
+/** The matrix that draws an image object upright, filling the given rect. */
+export function rectMatrix(
   pdfX: number,
   pdfY: number,
   drawWidth: number,
   drawHeight: number,
+): PdfMatrix {
+  return [drawWidth, 0, 0, drawHeight, pdfX, pdfY];
+}
+
+export function setImageObjectMatrix(
+  m: WrappedPdfiumModule,
+  imageObjPtr: number,
+  matrix: PdfMatrix,
 ): boolean {
   const matrixPtr = m.pdfium.wasmExports.malloc(6 * 4);
   try {
-    m.pdfium.setValue(matrixPtr, drawWidth, "float");
-    m.pdfium.setValue(matrixPtr + 4, 0, "float");
-    m.pdfium.setValue(matrixPtr + 8, 0, "float");
-    m.pdfium.setValue(matrixPtr + 12, drawHeight, "float");
-    m.pdfium.setValue(matrixPtr + 16, pdfX, "float");
-    m.pdfium.setValue(matrixPtr + 20, pdfY, "float");
+    matrix.forEach((value, i) =>
+      m.pdfium.setValue(matrixPtr + i * 4, value, "float"),
+    );
     return m.FPDFPageObj_SetMatrix(imageObjPtr, matrixPtr);
   } finally {
     m.pdfium.wasmExports.free(matrixPtr);
@@ -106,23 +113,19 @@ function setImageObjectMatrix(
 }
 
 /**
- * Create a PDFium image page object from decoded pixels.
+ * Create a PDFium image object from decoded pixels, stored Flate-compressed,
+ * with no placement yet. Returns 0 on failure.
  *
  * The caller owns the returned object until it is inserted into a page or
- * appended to an annotation. Destroy it with FPDFPageObj_Destroy on failure.
+ * appended to an annotation. Destroy it with FPDFPageObj_Destroy otherwise.
  */
-export function createBitmapImageObject(
+export function createUnplacedBitmapImageObject(
   m: WrappedPdfiumModule,
   docPtr: number,
-  pagePtr: number,
   image: DecodedImage,
-  pdfX: number,
-  pdfY: number,
-  drawWidth: number,
-  drawHeight: number,
-): number | null {
+): number {
   const bitmapPtr = m.FPDFBitmap_Create(image.width, image.height, 1);
-  if (!bitmapPtr) return null;
+  if (!bitmapPtr) return 0;
 
   try {
     const bufferPtr = m.FPDFBitmap_GetBuffer(bitmapPtr);
@@ -138,25 +141,47 @@ export function createBitmapImageObject(
     );
 
     const imageObjPtr = m.FPDFPageObj_NewImageObj(docPtr);
-    if (!imageObjPtr) return null;
+    if (!imageObjPtr) return 0;
 
-    if (!m.FPDFImageObj_SetBitmap(pagePtr, 0, imageObjPtr, bitmapPtr)) {
+    if (!m.FPDFImageObj_SetBitmap(0, 0, imageObjPtr, bitmapPtr)) {
       m.FPDFPageObj_Destroy(imageObjPtr);
-      return null;
+      return 0;
     }
-
-    if (
-      !setImageObjectMatrix(m, imageObjPtr, pdfX, pdfY, drawWidth, drawHeight)
-    ) {
-      m.FPDFPageObj_Destroy(imageObjPtr);
-      return null;
-    }
-
     return imageObjPtr;
   } finally {
     // FPDFImageObj_SetBitmap copies the bitmap data into the image object.
     m.FPDFBitmap_Destroy(bitmapPtr);
   }
+}
+
+/**
+ * Create a PDFium image page object from decoded pixels, filling the rect.
+ *
+ * The caller owns the returned object until it is inserted into a page or
+ * appended to an annotation. Destroy it with FPDFPageObj_Destroy on failure.
+ */
+export function createBitmapImageObject(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  image: DecodedImage,
+  pdfX: number,
+  pdfY: number,
+  drawWidth: number,
+  drawHeight: number,
+): number | null {
+  const imageObjPtr = createUnplacedBitmapImageObject(m, docPtr, image);
+  if (!imageObjPtr) return null;
+  if (
+    !setImageObjectMatrix(
+      m,
+      imageObjPtr,
+      rectMatrix(pdfX, pdfY, drawWidth, drawHeight),
+    )
+  ) {
+    m.FPDFPageObj_Destroy(imageObjPtr);
+    return null;
+  }
+  return imageObjPtr;
 }
 
 // Create a PDFium bitmap from decoded RGBA pixels, attach it to a new image
@@ -174,7 +199,6 @@ export function embedBitmapImageOnPage(
   const imageObjPtr = createBitmapImageObject(
     m,
     docPtr,
-    pagePtr,
     image,
     pdfX,
     pdfY,
@@ -201,17 +225,18 @@ interface JpegImageModule {
   ) => boolean;
 }
 
-// Embed `jpegBytes` as an image object WITHOUT re-encoding - the original JPEG
-// stream is stored directly (DCTDecode), so the output stays small.
-export function embedJpegImageOnPage(
+/**
+ * Create an image object holding `jpegBytes` WITHOUT re-encoding - the original
+ * JPEG stream is stored directly (DCTDecode), so the output stays small. EXIF
+ * orientation is not applied; PDF readers ignore it.
+ *
+ * Returns 0 on failure. The caller owns the object until it is inserted into a
+ * page; destroy it with FPDFPageObj_Destroy otherwise.
+ */
+export function createJpegImageObject(
   m: WrappedPdfiumModule,
   docPtr: number,
-  pagePtr: number,
   jpegBytes: Uint8Array,
-  pdfX: number,
-  pdfY: number,
-  drawWidth: number,
-  drawHeight: number,
 ): number {
   const rt = m.pdfium as unknown as JpegRuntime;
   const loadJpeg = (m as unknown as JpegImageModule)
@@ -253,21 +278,32 @@ export function embedJpegImageOnPage(
     m.FPDFPageObj_Destroy(imageObjPtr);
     return 0;
   }
+  return imageObjPtr;
+}
 
-  const matrixPtr = m.pdfium.wasmExports.malloc(6 * 4);
-  try {
-    m.pdfium.setValue(matrixPtr, drawWidth, "float");
-    m.pdfium.setValue(matrixPtr + 4, 0, "float");
-    m.pdfium.setValue(matrixPtr + 8, 0, "float");
-    m.pdfium.setValue(matrixPtr + 12, drawHeight, "float");
-    m.pdfium.setValue(matrixPtr + 16, pdfX, "float");
-    m.pdfium.setValue(matrixPtr + 20, pdfY, "float");
-    if (!m.FPDFPageObj_SetMatrix(imageObjPtr, matrixPtr)) {
-      m.FPDFPageObj_Destroy(imageObjPtr);
-      return 0;
-    }
-  } finally {
-    m.pdfium.wasmExports.free(matrixPtr);
+/** Embed `jpegBytes` as-is (see createJpegImageObject), filling the rect. */
+export function embedJpegImageOnPage(
+  m: WrappedPdfiumModule,
+  docPtr: number,
+  pagePtr: number,
+  jpegBytes: Uint8Array,
+  pdfX: number,
+  pdfY: number,
+  drawWidth: number,
+  drawHeight: number,
+): number {
+  const imageObjPtr = createJpegImageObject(m, docPtr, jpegBytes);
+  if (!imageObjPtr) return 0;
+
+  if (
+    !setImageObjectMatrix(
+      m,
+      imageObjPtr,
+      rectMatrix(pdfX, pdfY, drawWidth, drawHeight),
+    )
+  ) {
+    m.FPDFPageObj_Destroy(imageObjPtr);
+    return 0;
   }
 
   m.FPDFPage_InsertObject(pagePtr, imageObjPtr);
@@ -306,11 +342,58 @@ export function drawPlaceholderRect(
 
 /**
  * Decode an image data URL (e.g. `data:image/png;base64,...`) to raw RGBA
- * pixel data via an offscreen canvas.
+ * pixel data via a canvas.
  */
 export function decodeImageDataUrl(
   dataUrl: string,
 ): Promise<DecodedImage | null> {
+  return decodeImageElement(dataUrl);
+}
+
+/**
+ * Decode an image Blob to RGBA pixels, upright per any EXIF orientation; null
+ * when it cannot be decoded. createImageBitmap decodes off the main thread; the
+ * <img> path covers environments whose createImageBitmap lacks a codec.
+ */
+export async function decodeBlobToRgba(
+  blob: Blob,
+): Promise<DecodedImage | null> {
+  if (
+    typeof createImageBitmap === "function" &&
+    typeof OffscreenCanvas !== "undefined"
+  ) {
+    try {
+      const bitmap = await createImageBitmap(blob, {
+        imageOrientation: "from-image",
+      });
+      try {
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(bitmap, 0, 0);
+          const imageData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+          return {
+            rgba: new Uint8Array(imageData.data.buffer),
+            width: bitmap.width,
+            height: bitmap.height,
+          };
+        }
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      // Fall through to the <img> decode.
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    return await decodeImageElement(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function decodeImageElement(src: string): Promise<DecodedImage | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
@@ -335,6 +418,6 @@ export function decodeImageDataUrl(
       }
     };
     img.onerror = () => resolve(null);
-    img.src = dataUrl;
+    img.src = src;
   });
 }
