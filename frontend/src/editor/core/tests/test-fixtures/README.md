@@ -24,6 +24,11 @@ without asking for a password. Regenerate it with:
 # pdf-lib's PDFDocument.attach() and doc.catalog.set(PDFName.of("Collection"), ...)
 qpdf --encrypt "" owner 128 --use-aes=y -- portfolio.pdf portfolio-aes-empty-password.pdf
 ```
+
+## Acrobat Sign portfolio fixtures
+
+`acrobat-sign-portfolio-aes.pdf` (Creator/Producer `Acrobat Sign`, `/Collection`, AES-128, empty user password) embeds `agreementWithAttachments.pdf` (two pages) and encrypted `audit.pdf` (one page); `portfolio-member-restricted-aes.pdf` is an encrypted one-page PDF denying printing, extraction and modification. Regenerate with pdf-lib and `qpdf --encrypt "" owner 128 --use-aes=y -- in.pdf out.pdf` (adding `--print=none --extract=n --modify=none` for the restricted member).
+
 ## Restricted encrypted fixture
 
 `encrypted-restricted.pdf` is `sample.pdf` opened by `open-pass` with a different permissions (owner) password, `owner-pass`, and printing, modifying and copying restricted. Opening it does not grant the owner's rights, so the permissions password has to be verified separately. Regenerate it with qpdf:

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
 
 import {
+  flattenAcrobatSignPortfolio,
   readPortfolioMemberBytes,
   readPortfolioMembers,
 } from "@editor/utils/portfolioMembers";
@@ -12,17 +13,26 @@ const EMPTY_PASSWORD_PORTFOLIO = path.join(
   import.meta.dirname,
   "../tests/test-fixtures/portfolio-aes-empty-password.pdf",
 );
+const fixtures = path.join(import.meta.dirname, "../tests/test-fixtures");
+const SIGN_PORTFOLIO = path.join(fixtures, "acrobat-sign-portfolio-aes.pdf");
+const RESTRICTED = path.join(fixtures, "portfolio-member-restricted-aes.pdf");
 
 const buildPdf = async (options: {
   collection: boolean;
-  members?: { name: string; mimeType: string; body: string }[];
+  creator?: string;
+  producer?: string;
+  members?: { name: string; mimeType: string; body: string | Uint8Array }[];
 }): Promise<File> => {
   const doc = await PDFDocument.create();
   doc.addPage();
+  if (options.creator) doc.setCreator(options.creator);
+  if (options.producer) doc.setProducer(options.producer);
   for (const member of options.members ?? []) {
-    await doc.attach(new TextEncoder().encode(member.body), member.name, {
-      mimeType: member.mimeType,
-    });
+    const body =
+      typeof member.body === "string"
+        ? new TextEncoder().encode(member.body)
+        : member.body;
+    await doc.attach(body, member.name, { mimeType: member.mimeType });
   }
   if (options.collection) {
     doc.catalog.set(PDFName.of("Collection"), doc.context.obj({}));
@@ -39,6 +49,28 @@ const buildPdf = async (options: {
   });
   return file;
 };
+
+const memberPdf = async (...sizes: [number, number][]) => {
+  const doc = await PDFDocument.create();
+  for (const [width, height] of sizes) doc.addPage([width, height]);
+  return doc.save();
+};
+
+const pdfMember = (name: string, body: string | Uint8Array) => ({
+  name,
+  mimeType: name.endsWith(".pdf") ? "application/pdf" : "text/plain",
+  body,
+});
+
+const fixtureFile = (bytes: Uint8Array, name = "portfolio.pdf") =>
+  new File([bytes], name, { type: "application/pdf" });
+
+const pageSizes = async (file: File) => {
+  const doc = await PDFDocument.load(await file.arrayBuffer());
+  return doc.getPages().map((p) => `${p.getWidth()}x${p.getHeight()}`);
+};
+
+const expectedPages = ["200x300", "200x300", "220x400"];
 
 describe("readPortfolioMembers", () => {
   it("decodes a member's mime type rather than returning the escaped name token", async () => {
@@ -105,5 +137,110 @@ describe("readPortfolioMembers", () => {
 
     expect(new TextDecoder().decode(bytes ?? new Uint8Array())).toBe("hello");
     expect(arrayBuffer).not.toHaveBeenCalled();
+  });
+});
+
+describe("flattenAcrobatSignPortfolio", () => {
+  it("drops the cover and appends the embedded PDFs in order", async () => {
+    const agreement = await memberPdf([200, 300], [200, 300]);
+    const audit = await memberPdf([220, 400]);
+    const file = await buildPdf({
+      collection: true,
+      creator: "Acrobat Sign",
+      producer: "Acrobat Sign",
+      members: [
+        pdfMember("agreementWithAttachments.pdf", agreement),
+        pdfMember("audit.pdf", audit),
+        pdfMember("note.txt", "ignored"),
+      ],
+    });
+
+    const flattened = await flattenAcrobatSignPortfolio(file);
+    expect(flattened).toMatchObject({ complete: false });
+    expect(await pageSizes(flattened!.file)).toEqual(expectedPages);
+  });
+
+  it("flattens an encrypted Acrobat Sign portfolio with an encrypted member", async () => {
+    const bytes = new Uint8Array(await readFile(SIGN_PORTFOLIO));
+    const flattened = await flattenAcrobatSignPortfolio(fixtureFile(bytes));
+
+    expect(flattened).toMatchObject({ complete: true, encrypted: true });
+    expect(await pageSizes(flattened!.file)).toEqual(expectedPages);
+  });
+
+  it("intersects the permissions of included members", async () => {
+    const agreement = await memberPdf([200, 300]);
+    const restricted = new Uint8Array(await readFile(RESTRICTED));
+    const file = await buildPdf({
+      collection: true,
+      creator: "Acrobat Sign",
+      producer: "Acrobat Sign",
+      members: [
+        pdfMember("agreementWithAttachments.pdf", agreement),
+        pdfMember("audit.pdf", restricted),
+      ],
+    });
+
+    const flattened = await flattenAcrobatSignPortfolio(file);
+
+    expect(flattened).toMatchObject({ complete: true, encrypted: true });
+    expect(flattened!.permissions & (4 | 16 | 2048)).toBe(0);
+  });
+
+  it("leaves other portfolios for the portfolio panel", async () => {
+    const member = await memberPdf([200, 300]);
+    const file = await buildPdf({
+      collection: true,
+      creator: "Someone else",
+      producer: "Someone else",
+      members: [pdfMember("file.pdf", member)],
+    });
+
+    expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
+  });
+
+  it("caches a completed preview and aborts cleanly", async () => {
+    const bytes = new Uint8Array(await readFile(SIGN_PORTFOLIO));
+    const file = fixtureFile(bytes);
+    const first = await flattenAcrobatSignPortfolio(file);
+    expect(first).not.toBeNull();
+    expect(await flattenAcrobatSignPortfolio(file)).toBe(first);
+
+    const abortedFile = fixtureFile(bytes, "aborted.pdf");
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      flattenAcrobatSignPortfolio(abortedFile, controller.signal),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(await flattenAcrobatSignPortfolio(abortedFile)).not.toBeNull();
+  });
+
+  it("falls back when the preview budget is exceeded", async () => {
+    const large = await memberPdf(
+      ...Array.from({ length: 1001 }, (): [number, number] => [200, 300]),
+    );
+    const file = await buildPdf({
+      collection: true,
+      creator: "Acrobat Sign",
+      producer: "Acrobat Sign",
+      members: [pdfMember("agreementWithAttachments.pdf", large)],
+    });
+
+    expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
+  });
+
+  it("does not classify non-PDF agreement attachments as Acrobat Sign", async () => {
+    const audit = await memberPdf([200, 300]);
+    const file = await buildPdf({
+      collection: true,
+      creator: "Someone else",
+      producer: "Someone else",
+      members: [
+        pdfMember("agreement.txt", "terms"),
+        pdfMember("audit.pdf", audit),
+      ],
+    });
+
+    expect(await flattenAcrobatSignPortfolio(file)).toBeNull();
   });
 });

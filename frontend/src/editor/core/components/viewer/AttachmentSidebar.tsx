@@ -20,6 +20,7 @@ import type { TFunction } from "i18next";
 import { SidebarBase } from "@editor/components/viewer/SidebarBase";
 import { detectNonPdfFileType, isPdfFile } from "@editor/utils/fileUtils";
 import { readPortfolioMemberBytes } from "@editor/utils/portfolioMembers";
+import { portfolioSources } from "@editor/components/viewer/hooks/usePortfolioSession";
 import { downloadFile } from "@editor/services/downloadService";
 import "@editor/components/viewer/AttachmentSidebar.css";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
@@ -499,6 +500,10 @@ export const AttachmentSidebar = ({
           );
           return;
         }
+        const stored =
+          added?.[0] ??
+          libraryFiles.find((f) => isStirlingFile(f) && f.fileId === fileId);
+        if (stored && portfolio) portfolioSources.set(stored, portfolio.file);
         openedMembers.current.set(name, fileId);
         registerPreviewImport(null);
         setPreviewFile(null);
@@ -544,6 +549,7 @@ export const AttachmentSidebar = ({
           void saveMember(attachment);
           return;
         }
+        if (portfolio) portfolioSources.set(file, portfolio.file);
         setPreviewFile(file);
         registerPreviewImport(() => importMember(attachment));
       } catch {

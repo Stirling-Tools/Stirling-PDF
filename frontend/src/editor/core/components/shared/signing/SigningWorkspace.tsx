@@ -203,6 +203,7 @@ export default function SigningWorkspace() {
               >
                 <Viewer
                   previewFile={overlay.file}
+                  preserveSourcePages
                   signaturePreviews={overlay.signaturePreviews}
                   signaturePreviewsReadOnly={overlay.signaturePreviewsReadOnly}
                   readOnlySignaturePreviews={overlay.readOnlySignaturePreviews}
