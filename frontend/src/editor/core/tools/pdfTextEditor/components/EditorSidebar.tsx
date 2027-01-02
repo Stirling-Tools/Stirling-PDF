@@ -109,6 +109,7 @@ export const EditorSidebar = memo(function EditorSidebar({
           fileName={fileName}
           progress={state.progress}
           saving={state.saving}
+          live={false}
         />
       </Box>
     );
@@ -394,10 +395,13 @@ function DocumentHead({
       <div className="pdf-editor-sidebar-card__heading">
         <span
           className={`pdf-editor-sidebar-card__title ${privateContentClassName}`}
+          dir="auto"
         >
           {title}
         </span>
-        <span className="pdf-editor-sidebar-card__meta">{meta}</span>
+        <span className="pdf-editor-sidebar-card__meta" dir="auto">
+          {meta}
+        </span>
       </div>
     </div>
   );
@@ -442,11 +446,14 @@ function OpeningCard({
   fileName,
   progress,
   saving = false,
+  live = true,
 }: {
   fileId: FileId | null;
   fileName: string | null;
   progress: LoadProgress | null;
   saving?: boolean;
+  /** False when the busy overlay already announces this progress. */
+  live?: boolean;
 }) {
   const { t } = useTranslation();
   // Page counts arrive only after the file is parsed; until then the bar
@@ -460,7 +467,7 @@ function OpeningCard({
       className="pdf-editor-sidebar-card"
       data-testid="pdf-editor-loading"
       data-saving={saving ? "true" : undefined}
-      aria-live="polite"
+      aria-live={live ? "polite" : "off"}
       aria-busy="true"
     >
       <DocumentHead
@@ -480,12 +487,18 @@ function OpeningCard({
           />
         )}
         {pages && (
-          <span className="pdf-editor-sidebar-card__caption">
-            {t(
-              "pdfTextEditor.sidebar.pagesRead",
-              "{{current}} of {{total}} pages read",
-              { current: pages.current, total: pages.total },
-            )}
+          <span className="pdf-editor-sidebar-card__caption" dir="auto">
+            {pages.total === 1
+              ? t(
+                  "pdfTextEditor.sidebar.pageRead",
+                  "{{current}} of {{total}} page read",
+                  { current: pages.current, total: pages.total },
+                )
+              : t(
+                  "pdfTextEditor.sidebar.pagesRead",
+                  "{{current}} of {{total}} pages read",
+                  { current: pages.current, total: pages.total },
+                )}
           </span>
         )}
       </div>

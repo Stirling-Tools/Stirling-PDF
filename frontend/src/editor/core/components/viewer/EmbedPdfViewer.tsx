@@ -287,6 +287,9 @@ const EmbedPdfViewerContent = ({
     selectionActions,
     setApplyChanges,
     applyChanges: viewerApplyChanges,
+    skipNextDocumentReload,
+    skipReloadContentKeyRef,
+    documentRefreshTick,
     pdfRenderMode,
     cyclePdfRenderMode,
     setActiveFileIndex: _setActiveFileIndex,
@@ -367,9 +370,6 @@ const EmbedPdfViewerContent = ({
     expectSwap: boolean;
   } | null>(null);
   const pendingScrollSwappedRef = useRef(false);
-  // Content key of a just-saved file whose visual state the live document
-  // already shows: skip the reopen so a save cannot move the view.
-  const skipReloadContentKeyRef = useRef<string | null>(null);
   const [restoreTick, setRestoreTick] = useState(0);
   const [restorePending, setRestorePending] = useState(false);
   const hiddenScrollerRef = useRef<HTMLElement | null>(null);
@@ -1364,7 +1364,7 @@ const EmbedPdfViewerContent = ({
       // reset the scroll, so the save must not reopen it.
       const savedFile = stirlingFiles[0];
       if (savedFile) {
-        skipReloadContentKeyRef.current = getFormFillFileId(savedFile);
+        skipNextDocumentReload(getFormFillFileId(savedFile));
       }
 
       // Track the new file ID so the viewer follows it after the list reorders
@@ -1420,6 +1420,7 @@ const EmbedPdfViewerContent = ({
     setRedactionsApplied,
     confirmRedactionSave,
     rotationState.rotation,
+    skipNextDocumentReload,
     t,
   ]);
 
@@ -2241,6 +2242,7 @@ const EmbedPdfViewerContent = ({
             <LocalEmbedPDF
               key={currentFileRootId || "no-file"}
               shouldSkipBytes={shouldSkipBytes}
+              reloadToken={documentRefreshTick}
               onPageLayout={handleViewerPageLayout}
               onScrollbarWidthChange={setScrollbarWidth}
               onDocumentSwapped={handleDocumentSwapped}

@@ -8,8 +8,8 @@ import {
 import "@editor/tools/pdfTextEditor/components/EditorBusyOverlay.css";
 
 /**
- * Blocks nothing and covers everything: the page area and panel both read as
- * busy while a save (or a reload of the open document) runs.
+ * Floating status card over the workspace while a save (or a reload of the
+ * open document) runs; it does not dim or disable the surrounding editor.
  */
 export function EditorBusyOverlay() {
   const { t } = useTranslation();
@@ -34,14 +34,22 @@ export function EditorBusyOverlay() {
     >
       <div className="pdf-editor-busy-card">
         <Spinner size="lg" />
-        <span className="pdf-editor-busy-label">{label}</span>
+        <span className="pdf-editor-busy-label" dir="auto">
+          {label}
+        </span>
         {pages && (
-          <span className="pdf-editor-busy-caption">
-            {t(
-              "pdfTextEditor.sidebar.pagesRead",
-              "{{current}} of {{total}} pages read",
-              { current: pages.current, total: pages.total },
-            )}
+          <span className="pdf-editor-busy-caption" dir="auto">
+            {pages.total === 1
+              ? t(
+                  "pdfTextEditor.sidebar.pageRead",
+                  "{{current}} of {{total}} page read",
+                  { current: pages.current, total: pages.total },
+                )
+              : t(
+                  "pdfTextEditor.sidebar.pagesRead",
+                  "{{current}} of {{total}} pages read",
+                  { current: pages.current, total: pages.total },
+                )}
           </span>
         )}
       </div>

@@ -6,8 +6,6 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  background: color-mix(in srgb, var(--c-bg) 55%, transparent);
-  backdrop-filter: blur(2px);
 }
 
 .pdf-editor-busy-card {
@@ -16,9 +14,9 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-subtle);
   border-radius: var(--radius-lg);
-  background: var(--c-surface);
+  background: var(--c-modal-surface);
   box-shadow: var(--shadow-lg);
   color: var(--c-text);
 }

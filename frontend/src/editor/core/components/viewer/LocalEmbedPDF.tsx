@@ -214,6 +214,8 @@ interface LocalEmbedPDFProps {
   signatureOverlayApiRef?: React.RefObject<SignatureOverlayAPI | null>;
   /** Veto for a swap the mounted document already shows; must be stable. */
   shouldSkipBytes?: (stableKey: string) => boolean;
+  /** Bumped to reload the same file's bytes after a deferred in-place save. */
+  reloadToken?: number;
   /** Fires from the layout pass that mounts a page, before it paints. */
   onPageLayout?: () => void;
   /** Reports the width the pages' scrollbar takes, 0 while there is none. */
@@ -1089,6 +1091,7 @@ export function LocalEmbedPDF({
   onSignaturePreviewsChange,
   signatureOverlayApiRef,
   shouldSkipBytes,
+  reloadToken = 0,
   onPageLayout,
   onScrollbarWidthChange,
   onDocumentSwapped,
@@ -1267,6 +1270,7 @@ export function LocalEmbedPDF({
   const initialDocumentOpenedRef = useRef(false);
   const openedContentKeyRef = useRef<string | null>(null);
   const openedPermissionOverrideRef = useRef(false);
+  const handledReloadTokenRef = useRef(reloadToken);
   // Anchors survive deselection per annotation id, so a delete that happens
   // while no menu is open (keyboard, sidebar) still has somewhere to appear.
   const annotationAnchorsByIdRef = useRef<Map<string, AnnotationMenuAnchor>>(
@@ -1305,6 +1309,10 @@ export function LocalEmbedPDF({
   // Reads bytes on the main thread for the worker, and lands bytes plus URL in
   // one commit so the registry rebuilds once per replacement.
   useEffect(() => {
+    if (reloadToken !== handledReloadTokenRef.current) {
+      handledReloadTokenRef.current = reloadToken;
+      openedContentKeyRef.current = null;
+    }
     const sourceKey = file ? fileStableKey : (url ?? null);
     if (
       sourceKey &&
@@ -1423,6 +1431,7 @@ export function LocalEmbedPDF({
     exportFileName,
     permissionOverride,
     onDocumentLoadFailed,
+    reloadToken,
     reopenCount,
   ]);
 

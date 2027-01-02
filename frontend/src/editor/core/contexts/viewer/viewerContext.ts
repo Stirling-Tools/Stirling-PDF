@@ -162,6 +162,15 @@ export interface ViewerContextType {
   applyChanges: (() => Promise<void>) | null;
   setApplyChanges: (fn: (() => Promise<void>) | null) => void;
 
+  /** Keeps the live viewer document mounted when this content key's bytes arrive. */
+  skipNextDocumentReload: (contentKey: string | null) => void;
+  /** Pending content key whose bytes the viewer must not reopen; consumed once. */
+  skipReloadContentKeyRef: MutableRefObject<string | null>;
+  /** Reloads the current file's bytes into the live viewer document. */
+  refreshDocument: () => void;
+  /** Bumped by refreshDocument so the viewer reloads the same content key. */
+  documentRefreshTick: number;
+
   // PDF page color rendering mode (viewer-only, never modifies the PDF)
   pdfRenderMode: PdfRenderMode;
   cyclePdfRenderMode: () => void;

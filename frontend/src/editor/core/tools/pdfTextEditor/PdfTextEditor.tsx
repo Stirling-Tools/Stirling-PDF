@@ -19,6 +19,7 @@ import { useToolWorkflowActions } from "@editor/contexts/ToolWorkflowContext";
 import { useNavigationState } from "@editor/contexts/NavigationContext";
 import { createStirlingFilesAndStubs } from "@editor/services/fileStubHelpers";
 import type { FileId } from "@editor/types/file";
+import { getFormFillFileId } from "@editor/types/fileContext";
 import type { ToolId } from "@editor/types/toolId";
 import type { BaseToolProps } from "@editor/types/tool";
 import { useEditorStore } from "@editor/tools/pdfTextEditor/hooks/useEditorStore";
@@ -117,7 +118,13 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   const isMobile = useIsMobile();
   const { store, state } = useEditorStore();
   const load = useDocumentLoader(store);
-  const { activeFileId, setActiveFileId, scrollActions } = useViewer();
+  const {
+    activeFileId,
+    setActiveFileId,
+    scrollActions,
+    skipNextDocumentReload,
+    refreshDocument,
+  } = useViewer();
 
   const selection = useEditorSelection(store);
   const { reviewing, startAt, editingReadingOrder } = useReviewMode();
@@ -160,6 +167,11 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [store],
   );
   const { addFiles, consumeFiles, selectors } = useFileContext();
+  // Save skips reopening the viewer's bytes while the editor overlays stay
+  // mounted; leaving the editor then refreshes the viewer from the saved file.
+  const pendingViewerRefreshRef = useRef<string | null>(null);
+  const selectorsRef = useRef(selectors);
+  selectorsRef.current = selectors;
   const { setSelectedFiles } = useFileSelection();
   const { handleToolSelect } = useToolWorkflowActions();
   const { selectedTool, workbench } = useNavigationState();
@@ -202,6 +214,21 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   useEffect(() => {
     if (sourceFileId) setActiveFileId(sourceFileId);
   }, [sourceFileId, setActiveFileId]);
+
+  useEffect(
+    () => () => {
+      const pendingKey = pendingViewerRefreshRef.current;
+      if (!pendingKey) return;
+      pendingViewerRefreshRef.current = null;
+      const currentId = sourceFileIdRef.current;
+      const currentFile = currentId
+        ? selectorsRef.current.getFile(currentId)
+        : null;
+      if (getFormFillFileId(currentFile) !== pendingKey) return;
+      queueMicrotask(() => refreshDocument());
+    },
+    [refreshDocument],
+  );
   useOpenAtViewerText(store, sourceFileId);
 
   // Warm the Unicode fallback font so a non-Latin edit can embed it instead of
@@ -277,6 +304,11 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           assertFilesNotBlocked(policyIds);
           if (toolId === "ocr")
             assertEditorOcrAllowed(store.document, sourceId, t);
+          if (toolId === "pdfTextEditor" && stirlingFiles[0]) {
+            const savedKey = getFormFillFileId(stirlingFiles[0]);
+            skipNextDocumentReload(savedKey);
+            pendingViewerRefreshRef.current = savedKey;
+          }
           await consumeFiles([sourceId], stirlingFiles, stubs);
           // A file opened meanwhile is not the one just written.
           if (!isCurrent()) return null;
@@ -300,7 +332,16 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         setApplying(false);
       }
     },
-    [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
+    [
+      addFiles,
+      adoptFile,
+      consumeFiles,
+      selectors,
+      setSourceFile,
+      skipNextDocumentReload,
+      store,
+      t,
+    ],
   );
 
   /** Opens `stored` in place of the current document. */
@@ -378,7 +419,6 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         // The position that is about to be written out. Anything the user edits
         // while the export runs is NOT in these bytes, so it must stay dirty.
         const exported = store.savedPosition();
-        const exportedGroupingMode = store.getState().groupingMode;
         const blob = await exportToBlob(doc);
         const filename = openedFileName?.trim() || "edited.pdf";
         // Apply first and unconditionally. Gating the write-back on the browser
@@ -393,31 +433,14 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         );
         // The write-back swaps the source file id, so only the document is compared.
         if (!saved || !ownsDocument()) return null;
-        const editedDuringSave =
-          store.savedPosition() !== exported ||
-          store.getState().groupingMode !== exportedGroupingMode;
-        let result: EditorDocument | null;
-        if (editedDuringSave) {
-          // The newer edits are not in these bytes: keeping the live document
-          // leaves them dirty against the saved snapshot instead of dropping them.
-          store.markSaved(exported);
-          result = doc;
-        } else {
-          // Reload what was written so the editor holds the saved document,
-          // not its pre-save in-memory model.
-          const opened = await openStored(saved, ownsDocument);
-          if (!opened) return null;
-          result = store.document;
-          if (!result) return null;
-          if (ackedRiskRef.current?.doc === doc) {
-            ackedRiskRef.current = { ...ackedRiskRef.current, doc: result };
-          }
-        }
+        // Keep the live document: saving is not a reopen. Edits made while
+        // the export ran stay dirty against this saved position.
+        store.markSaved(exported);
         if (download) {
           assertFilesNotBlocked([sourceId ?? undefined]);
           await downloadFile({ data: saved, filename });
         }
-        return result;
+        return doc;
       } catch (err) {
         // Surface the failure instead of silently dropping it - the user
         // must not believe a broken save succeeded.
@@ -428,7 +451,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         store.setSaving(false);
       }
     },
-    [store, openedFileName, applyToWorkbench, openStored],
+    [store, openedFileName, applyToWorkbench],
   );
 
   // Which action the risk modal is currently gating.
@@ -463,27 +486,20 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [],
   );
 
-  /** Saves and resolves the document now open (the reloaded copy); throws on failure. */
-  const saveAndReload =
-    useCallback(async (): Promise<EditorDocument | null> => {
-      const doc = store.document;
-      const risks = doc && unackedRisks(doc);
-      if (risks) {
-        const save = await new Promise<boolean>((resolve) => {
-          riskAnswerRef.current = resolve;
-          setSaveRisks(risks);
-        });
-        if (!save) throw new Error("Save cancelled at the risk warning");
-      }
-      const saved = await doSave(false);
-      // doSave reports its failures in the editor; the prompt must stay open.
-      if (!saved || store.getState().dirty) throw new Error("Edits not saved");
-      return saved;
-    }, [store, doSave, unackedRisks]);
-
   const saveBeforeLeaving = useCallback(async () => {
-    await saveAndReload();
-  }, [saveAndReload]);
+    const doc = store.document;
+    const risks = doc && unackedRisks(doc);
+    if (risks) {
+      const save = await new Promise<boolean>((resolve) => {
+        riskAnswerRef.current = resolve;
+        setSaveRisks(risks);
+      });
+      if (!save) throw new Error("Save cancelled at the risk warning");
+    }
+    const saved = await doSave(false);
+    // doSave reports its failures in the editor; the prompt must stay open.
+    if (!saved || store.getState().dirty) throw new Error("Edits not saved");
+  }, [store, doSave, unackedRisks]);
 
   const handleCancelSaveRisk = useCallback(() => {
     setSaveRisks(null);
@@ -533,15 +549,14 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     if (!agreed || store.document !== doc) return false;
     if (store.getState().dirty) {
       try {
-        const saved = await saveAndReload();
-        // Saving reloads the written bytes, replacing the document accepted above.
-        if (!saved || store.document !== saved) return false;
+        await saveBeforeLeaving();
       } catch {
         return false;
       }
+      if (store.document !== doc) return false;
     }
     return embedFonts();
-  }, [store, saveAndReload, embedFonts]);
+  }, [store, saveBeforeLeaving, embedFonts]);
 
   useReviewStart({
     store,

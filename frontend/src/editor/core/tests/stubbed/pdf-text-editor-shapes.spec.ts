@@ -248,7 +248,7 @@ test.describe("PDF text editor - vector shapes survive save", () => {
     expect(drawnAt(await shapes(page), target.bounds)).toBe(true);
   });
 
-  test("a saved delete is reloaded, so undo cannot bring the shape back", async ({
+  test("undoing a delete after the save that removed it brings the shape back", async ({
     page,
   }) => {
     await openInEditor(page, TWICE_DRAWN_FORM);
@@ -258,15 +258,13 @@ test.describe("PDF text editor - vector shapes survive save", () => {
     const download = page.waitForEvent("download");
     await page.getByTestId("pdf-editor-download").click();
     await download;
-    // Saving reloads the written document, which starts without the undo
-    // history that produced it.
     await page.keyboard.press("ControlOrMeta+z");
     await expect
       .poll(async () => drawnAt(await shapes(page), target.bounds))
-      .toBe(false);
+      .toBe(true);
 
     await saveAndReopen(page);
-    expect(drawnAt(await shapes(page), target.bounds)).toBe(false);
+    expect(drawnAt(await shapes(page), target.bounds)).toBe(true);
   });
 
   test("a shape in a form whose lift would change the drawing is not deleted", async ({

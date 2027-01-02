@@ -175,6 +175,20 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
     }
   }, []);
 
+  // In-place saves whose bytes the live viewer already renders skip the
+  // replacement reopen until the tool that owns them hands the pages back.
+  const skipReloadContentKeyRef = useRef<string | null>(null);
+  const [documentRefreshTick, setDocumentRefreshTick] = useState(0);
+
+  const skipNextDocumentReload = useCallback((contentKey: string | null) => {
+    skipReloadContentKeyRef.current = contentKey;
+  }, []);
+
+  const refreshDocument = useCallback(() => {
+    skipReloadContentKeyRef.current = null;
+    setDocumentRefreshTick((tick) => tick + 1);
+  }, []);
+
   const {
     register: registerImmediateZoomUpdate,
     trigger: triggerImmediateZoomInternal,
@@ -584,6 +598,12 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
       applyChanges,
       setApplyChanges,
 
+      // In-place save reload control
+      skipNextDocumentReload,
+      skipReloadContentKeyRef,
+      refreshDocument,
+      documentRefreshTick,
+
       // PDF page rendering mode
       pdfRenderMode,
       cyclePdfRenderMode,
@@ -647,6 +667,9 @@ export const ViewerProvider: React.FC<ViewerProviderProps> = ({ children }) => {
       registerBridge,
       applyChanges,
       setApplyChanges,
+      skipNextDocumentReload,
+      refreshDocument,
+      documentRefreshTick,
       pdfRenderMode,
       cyclePdfRenderMode,
       setPdfRenderMode,

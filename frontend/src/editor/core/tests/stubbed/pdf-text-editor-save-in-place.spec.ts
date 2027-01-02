@@ -1,5 +1,8 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
-import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
+import {
+  openInTextEditor,
+  scrollToEditorPage,
+} from "@editor/tests/helpers/pdf-text-editor";
 import { downloadBytes } from "@editor/tests/stubbed/saveHelpers";
 import type { Page } from "@playwright/test";
 import path from "path";
@@ -8,19 +11,20 @@ const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",
 );
+const MANY_PAGES_PDF = path.join(
+  import.meta.dirname,
+  "../test-fixtures/many-pages-sample.pdf",
+);
 
 interface SaveTrace {
   sawSaving: boolean;
-  sawLoading: boolean;
   sawOverlay: boolean;
-  sawLoadingCard: boolean;
   sawSavingCard: boolean;
   overlayLabels: string[];
 }
 
 interface EditorState {
   saving: boolean;
-  loading: boolean;
   error: string | null;
   dirty: boolean;
   pages: Array<{ runs: Array<{ text: string }> }>;
@@ -33,16 +37,18 @@ interface EditorWindow {
     subscribe(listener: (state: EditorState) => void): () => void;
   };
   __saveTrace?: SaveTrace;
-  __saveDocBefore?: unknown;
+  __docBefore?: unknown;
+  __editorPageBefore?: Element | null;
+  __viewerPagesBefore?: Element[];
   __stopSaveTrace?: () => void;
 }
 
-async function openEditor(page: Page): Promise<void> {
+async function openEditor(page: Page, file = SAMPLE_PDF): Promise<void> {
   await page.goto("/pdf-text-editor", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("pdf-editor-root")).toBeVisible({
     timeout: 30_000,
   });
-  await openInTextEditor(page, SAMPLE_PDF);
+  await openInTextEditor(page, file);
   await expect(page.getByTestId("pdf-editor-page-0")).toBeVisible({
     timeout: 60_000,
   });
@@ -84,14 +90,18 @@ async function traceSave(page: Page): Promise<void> {
     const store = w.__editor_store;
     const trace: SaveTrace = {
       sawSaving: false,
-      sawLoading: false,
       sawOverlay: false,
-      sawLoadingCard: false,
       sawSavingCard: false,
       overlayLabels: [],
     };
     w.__saveTrace = trace;
-    w.__saveDocBefore = store.document;
+    w.__docBefore = store.document;
+    w.__editorPageBefore = document.querySelector(
+      '[data-testid="pdf-editor-page-0"]',
+    );
+    w.__viewerPagesBefore = Array.from(
+      document.querySelectorAll("[data-page-index]"),
+    );
     const noteDom = () => {
       const overlay = document.querySelector<HTMLElement>(
         '[data-testid="pdf-editor-saving"]',
@@ -106,10 +116,7 @@ async function traceSave(page: Page): Promise<void> {
       const card = document.querySelector<HTMLElement>(
         '[data-testid="pdf-editor-loading"]',
       );
-      if (card) {
-        trace.sawLoadingCard = true;
-        if (card.dataset.saving === "true") trace.sawSavingCard = true;
-      }
+      if (card?.dataset.saving === "true") trace.sawSavingCard = true;
     };
     const observer = new MutationObserver(noteDom);
     observer.observe(document.body, {
@@ -120,7 +127,6 @@ async function traceSave(page: Page): Promise<void> {
     });
     const unsubscribe = store.subscribe((state) => {
       if (state.saving) trace.sawSaving = true;
-      if (state.loading) trace.sawLoading = true;
       noteDom();
     });
     noteDom();
@@ -131,19 +137,14 @@ async function traceSave(page: Page): Promise<void> {
   });
 }
 
-async function waitForSavedReload(page: Page): Promise<SaveTrace> {
+async function waitForSaveDone(page: Page): Promise<SaveTrace> {
   await expect
     .poll(
       () =>
         page.evaluate(() => {
           const w = window as unknown as EditorWindow;
           const state = w.__editor_store.getState();
-          return (
-            !!w.__editor_store.document &&
-            w.__editor_store.document !== w.__saveDocBefore &&
-            !state.saving &&
-            !state.loading
-          );
+          return !state.saving && !state.dirty;
         }),
       { timeout: 60_000 },
     )
@@ -160,17 +161,30 @@ async function waitForSavedReload(page: Page): Promise<SaveTrace> {
   return trace!;
 }
 
-async function currentRunsText(page: Page): Promise<string> {
-  return page.evaluate(() =>
-    (window as unknown as EditorWindow).__editor_store
-      .getState()
-      .pages.flatMap((page) => page.runs.map((run) => run.text))
-      .join("\n"),
-  );
+async function expectLiveDocumentKept(page: Page): Promise<void> {
+  const state = await page.evaluate(() => {
+    const w = window as unknown as EditorWindow;
+    return {
+      sameDoc: w.__editor_store.document === w.__docBefore,
+      sameEditorPage: w.__editorPageBefore?.isConnected === true,
+      sameViewerPages: (w.__viewerPagesBefore ?? []).every(
+        (el) => el.isConnected,
+      ),
+      dirty: w.__editor_store.getState().dirty,
+      error: w.__editor_store.getState().error,
+    };
+  });
+  expect(state).toEqual({
+    sameDoc: true,
+    sameEditorPage: true,
+    sameViewerPages: true,
+    dirty: false,
+    error: null,
+  });
 }
 
-test.describe("PDF text editor - saving reloads the document", () => {
-  test("save reloads the saved bytes with visible loading", async ({
+test.describe("PDF text editor - saving in place", () => {
+  test("save shows loading and keeps the live document mounted", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -179,13 +193,9 @@ test.describe("PDF text editor - saving reloads the document", () => {
 
     await traceSave(page);
     await page.getByTestId("pdf-editor-save").click();
-    const trace = await waitForSavedReload(page);
+    const trace = await waitForSaveDone(page);
 
     expect(trace.sawSaving, "the store must enter the saving state").toBe(true);
-    expect(
-      trace.sawLoading,
-      "saving must load the saved bytes back through the loader",
-    ).toBe(true);
     expect(
       trace.sawOverlay,
       "a visible loading indicator must cover the editor while saving",
@@ -195,27 +205,94 @@ test.describe("PDF text editor - saving reloads the document", () => {
       "the loading indicator must say what it is doing",
     ).toContain("Saving document...");
     expect(
-      trace.sawLoadingCard && trace.sawSavingCard,
+      trace.sawSavingCard,
       "the sidebar must show its saving progress card while saving",
     ).toBe(true);
+    await expectLiveDocumentKept(page);
 
-    const state = await page.evaluate(() => {
-      const s = (window as unknown as EditorWindow).__editor_store.getState();
-      return { dirty: s.dirty, error: s.error, saving: s.saving };
+    // The edit survives and its undo step is still live after the save.
+    expect(
+      await page.evaluate(() =>
+        (window as unknown as EditorWindow).__editor_store
+          .getState()
+          .pages.flatMap((p) => p.runs.map((r) => r.text))
+          .join("\n"),
+      ),
+    ).toContain("ZZRELOAD");
+    await expect(page.getByTestId("pdf-editor-undo")).toBeEnabled();
+    await page.getByTestId("pdf-editor-undo").click();
+    await expect(page.getByTestId("pdf-editor-save")).toBeEnabled({
+      timeout: 15_000,
     });
-    expect(state).toEqual({ dirty: false, error: null, saving: false });
-    expect(await currentRunsText(page)).toContain("ZZRELOAD");
-    await expect(
-      page.locator('[data-testid^="pdf-editor-run-p0-"]').filter({
-        hasText: "ZZRELOAD",
-      }),
-      "the reloaded page must render the saved edit",
-    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("pdf-editor-redo")).toBeEnabled();
+    await page.getByTestId("pdf-editor-redo").click();
+    await expect(page.getByTestId("pdf-editor-save")).toBeDisabled({
+      timeout: 15_000,
+    });
+
     await expect(page.getByTestId("pdf-editor-saving")).toHaveCount(0);
     await expect(page.getByTestId("pdf-editor-loading")).toHaveCount(0);
   });
 
-  test("download also reloads the saved bytes", async ({ page }) => {
+  test("save keeps zoom, scroll and page nodes; leaving refreshes the viewer", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await openEditor(page, MANY_PAGES_PDF);
+    await editFirstRun(page, "ZZSCROLL");
+    await scrollToEditorPage(page, 2);
+    const pageTopBefore = await page
+      .locator('[data-page-index="2"]')
+      .first()
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const zoomBefore = await page
+      .getByTestId("viewer-zoom-input")
+      .first()
+      .inputValue();
+
+    await traceSave(page);
+    await page.getByTestId("pdf-editor-save").click();
+    await waitForSaveDone(page);
+    await expectLiveDocumentKept(page);
+
+    expect(
+      await page.getByTestId("viewer-zoom-input").first().inputValue(),
+    ).toBe(zoomBefore);
+    await expect
+      .poll(async () =>
+        Math.abs(
+          (await page
+            .locator('[data-page-index="2"]')
+            .first()
+            .evaluate((el) => Math.round(el.getBoundingClientRect().top))) -
+            pageTopBefore,
+        ),
+      )
+      .toBeLessThanOrEqual(2);
+
+    // Closing the editor hands the pages back to the viewer, which now reloads
+    // the saved bytes into its own live document.
+    await page
+      .getByRole("button", { name: "Ruler / Measure", exact: true })
+      .click();
+    await expect(page.getByTestId("pdf-editor-page-0")).toHaveCount(0, {
+      timeout: 15_000,
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const w = window as unknown as EditorWindow;
+          return (w.__viewerPagesBefore ?? []).every((el) => !el.isConnected)
+            ? document.querySelectorAll("[data-page-index]").length
+            : 0;
+        }),
+      )
+      .toBeGreaterThan(0);
+  });
+
+  test("download also saves in place and returns the edited PDF", async ({
+    page,
+  }) => {
     test.setTimeout(180_000);
     await openEditor(page);
     await editFirstRun(page, "ZZDOWNLOAD");
@@ -227,15 +304,17 @@ test.describe("PDF text editor - saving reloads the document", () => {
     const bytes = await downloadBytes(download);
     expect(bytes.subarray(0, 4).toString("ascii")).toBe("%PDF");
 
-    const trace = await waitForSavedReload(page);
+    const trace = await waitForSaveDone(page);
     expect(trace.sawSaving).toBe(true);
-    expect(trace.sawLoading).toBe(true);
     expect(trace.sawOverlay).toBe(true);
-    expect(await currentRunsText(page)).toContain("ZZDOWNLOAD");
-    await expect(
-      page.locator('[data-testid^="pdf-editor-run-p0-"]').filter({
-        hasText: "ZZDOWNLOAD",
-      }),
-    ).toBeVisible({ timeout: 30_000 });
+    await expectLiveDocumentKept(page);
+    expect(
+      await page.evaluate(() =>
+        (window as unknown as EditorWindow).__editor_store
+          .getState()
+          .pages.flatMap((p) => p.runs.map((r) => r.text))
+          .join("\n"),
+      ),
+    ).toContain("ZZDOWNLOAD");
   });
 });
