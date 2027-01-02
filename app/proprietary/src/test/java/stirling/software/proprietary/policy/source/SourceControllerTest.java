@@ -163,6 +163,27 @@ class SourceControllerTest {
     }
 
     @Test
+    void aWebhookIdAlwaysComesFromTheServer() {
+        Source mine = webhookController.save(webhook(null, Map.of())).getBody();
+        Source folder = sourceStore.save(folderSource());
+        Map<String, Object> chosen =
+                Map.of("webhookId", "chosen-by-the-caller", "signingSecret", "mine");
+
+        assertEquals(mine.options().get("webhookId"), savedWebhookId(mine.id(), chosen));
+        assertNotEquals("chosen-by-the-caller", savedWebhookId(folder.id(), chosen));
+        assertNotEquals("chosen-by-the-caller", savedWebhookId("not-stored-yet", chosen));
+        assertNotEquals(mine.options().get("webhookId"), savedWebhookId(mine.id(), Map.of()));
+    }
+
+    private Object savedWebhookId(String id, Map<String, Object> options) {
+        return webhookController.save(webhook(id, options)).getBody().options().get("webhookId");
+    }
+
+    private static Source webhook(String id, Map<String, Object> options) {
+        return new Source(id, "Uploads", "webhook", options, true, null, null);
+    }
+
+    @Test
     void deletingAReferencedSourceConflicts() {
         Source source = sourceStore.save(folderSource());
         policyStore.save(policyReferencing("Redact incoming", source.id()));

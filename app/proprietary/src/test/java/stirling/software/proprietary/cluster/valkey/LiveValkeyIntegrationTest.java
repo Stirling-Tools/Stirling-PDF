@@ -3,8 +3,12 @@ package stirling.software.proprietary.cluster.valkey;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -17,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -30,7 +35,12 @@ import stirling.software.common.cluster.ClusterNode;
 import stirling.software.common.cluster.DistributedLock;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.RateLimitStore.RateLimitDecision;
+import stirling.software.common.cluster.inprocess.LocalDiskFileStore;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.proprietary.policy.webhook.SharedWebhookSpool;
+import stirling.software.proprietary.policy.webhook.SharedWebhookSpool.Delivery;
+
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The {@code @EnabledIf} Docker probe must stay: without it {@code @Testcontainers} throws {@code
@@ -509,6 +519,42 @@ class LiveValkeyIntegrationTest {
         assertTrue(
                 observed >= 15,
                 "SCAN-based all() must surface every inserted job, saw " + observed);
+    }
+
+    @Test
+    void webhookDeliveryStoredOnOneNodeIsReadOnAnother(@TempDir Path dir) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        LocalDiskFileStore files = new LocalDiskFileStore(dir.toString());
+        SharedWebhookSpool a = new SharedWebhookSpool(templateA, files, mapper);
+        SharedWebhookSpool b = new SharedWebhookSpool(templateB, files, mapper);
+
+        Delivery delivery = a.store("hook", "doc.pdf", "data".getBytes());
+        assertEquals(List.of(delivery), b.list("hook"));
+        try (InputStream in = b.open(delivery)) {
+            assertEquals("data", new String(in.readAllBytes()));
+        }
+        assertTrue(templateA.getExpire("stirling:webhook:hook") > 0);
+
+        b.remove("hook", delivery);
+        assertTrue(a.list("hook").isEmpty());
+        assertThrows(IOException.class, () -> a.open(delivery));
+    }
+
+    @Test
+    void anOldWebhookDeliveryIsDroppedWithItsFile(@TempDir Path dir) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        LocalDiskFileStore files = new LocalDiskFileStore(dir.toString());
+        SharedWebhookSpool spool = new SharedWebhookSpool(templateA, files, mapper);
+        Delivery recent = spool.store("busy-hook", "new.pdf", "new".getBytes());
+        Delivery stored = spool.store("busy-hook", "old.pdf", "old".getBytes());
+        Delivery old = new Delivery(stored.name(), stored.fileId(), stored.size(), 0);
+        templateA
+                .opsForHash()
+                .put("stirling:webhook:busy-hook", old.name(), mapper.writeValueAsString(old));
+
+        assertEquals(List.of(recent), spool.list("busy-hook"));
+        assertFalse(files.exists(old.fileId()));
+        assertEquals(1, templateA.opsForHash().size("stirling:webhook:busy-hook"));
     }
 
     @Test

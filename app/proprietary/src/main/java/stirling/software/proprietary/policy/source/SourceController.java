@@ -1,5 +1,6 @@
 package stirling.software.proprietary.policy.source;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,6 +35,7 @@ import stirling.software.proprietary.policy.model.Policy;
 import stirling.software.proprietary.policy.output.PolicyOutputSink;
 import stirling.software.proprietary.policy.store.PolicyStore;
 import stirling.software.proprietary.policy.trigger.PolicyTriggerManager;
+import stirling.software.proprietary.policy.webhook.WebhookConfig;
 import stirling.software.proprietary.util.SecretMasker;
 
 /**
@@ -122,8 +124,14 @@ public class SourceController {
     public ResponseEntity<Source> save(@RequestBody Source source) {
         requireSourceEditingAllowed();
         requireNotEditor(source.id(), source.type());
-        boolean isCreate = source.id() == null || source.id().isBlank();
-        Source owned = withPreparedOptions(withStoredSecrets(resolveOwnership(source)), isCreate);
+        Source stored = storedVersionOf(source);
+        // A source that becomes a webhook gets a new id and secret too.
+        boolean isCreate = stored == null || !stored.type().equals(source.type());
+        Source owned = withStoredSecrets(resolveOwnership(source));
+        if (!isCreate) {
+            owned = withStoredWebhookId(owned, stored);
+        }
+        owned = withPreparedOptions(owned, isCreate);
         try {
             validateConfig(owned);
         } catch (FolderAccessDeniedException e) {
@@ -266,6 +274,24 @@ public class SourceController {
                 .orElseThrow(
                         () -> new IllegalArgumentException("unknown source type: " + source.type()))
                 .validate(source.toOutputSpec());
+    }
+
+    private Source storedVersionOf(Source source) {
+        String id = source.id();
+        return id == null || id.isBlank() ? null : sourceStore.get(id).orElse(null);
+    }
+
+    /** Deliveries are found by webhook id alone, so the caller never chooses one. */
+    private static Source withStoredWebhookId(Source incoming, Source stored) {
+        Object id = incoming.options().get(WebhookConfig.WEBHOOK_ID_OPTION);
+        if (!WEBHOOK_TYPE.equals(incoming.type()) || id == null || id.toString().isBlank()) {
+            return incoming; // Without an id, a new id and secret are assigned
+        }
+        Map<String, Object> options = new LinkedHashMap<>(incoming.options());
+        options.put(
+                WebhookConfig.WEBHOOK_ID_OPTION,
+                stored.options().get(WebhookConfig.WEBHOOK_ID_OPTION));
+        return withOptions(incoming, options);
     }
 
     private Source withPreparedOptions(Source source, boolean isCreate) {
