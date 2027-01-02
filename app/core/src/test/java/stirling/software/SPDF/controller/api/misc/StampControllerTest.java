@@ -48,6 +48,7 @@ class StampControllerTest {
     private Method processStampTextMethod;
     private Method processCustomDateFormatMethod;
     private Method calculateImagePositionYMethod;
+    private Method calculatePositionYMethod;
 
     @BeforeEach
     void setUp() throws NoSuchMethodException {
@@ -74,6 +75,16 @@ class StampControllerTest {
                         float.class,
                         float.class);
         calculateImagePositionYMethod.setAccessible(true);
+
+        calculatePositionYMethod =
+                StampController.class.getDeclaredMethod(
+                        "calculatePositionY",
+                        PDRectangle.class,
+                        int.class,
+                        float.class,
+                        float.class,
+                        float.class);
+        calculatePositionYMethod.setAccessible(true);
     }
 
     private float invokeCalculateImagePositionY(
@@ -82,6 +93,18 @@ class StampControllerTest {
             return (float)
                     calculateImagePositionYMethod.invoke(
                             stampController, pageSize, position, imageHeight, margin);
+        } catch (InvocationTargetException e) {
+            throw (Exception) e.getCause();
+        }
+    }
+
+    private float invokeCalculatePositionY(
+            PDRectangle pageSize, int position, float height, float firstLineAscent, float margin)
+            throws Exception {
+        try {
+            return (float)
+                    calculatePositionYMethod.invoke(
+                            stampController, pageSize, position, height, firstLineAscent, margin);
         } catch (InvocationTargetException e) {
             throw (Exception) e.getCause();
         }
@@ -144,6 +167,35 @@ class StampControllerTest {
             assertEquals(240f, yMid, 0.001f);
             float yTop = invokeCalculateImagePositionY(page, 3, 20f, 5f);
             assertEquals(375f, yTop, 0.001f);
+        }
+    }
+
+    @Nested
+    @DisplayName("Text stamp position (baseline anchor)")
+    class TextPositionYTests {
+
+        @Test
+        @DisplayName("Top row: baseline sits below top margin by the font ascent")
+        void topRowUsesUpperRightMinusMarginMinusAscent() throws Exception {
+            PDRectangle page = new PDRectangle(0, 0, 600, 800);
+            float y = invokeCalculatePositionY(page, 1, 120f, 40f, 10f);
+            assertEquals(750f, y, 0.001f);
+        }
+
+        @Test
+        @DisplayName("Middle row: text block is vertically centred")
+        void middleRowCentresTextBlock() throws Exception {
+            PDRectangle page = new PDRectangle(0, 0, 600, 800);
+            float y = invokeCalculatePositionY(page, 5, 120f, 40f, 10f);
+            assertEquals(460f, y, 0.001f);
+        }
+
+        @Test
+        @DisplayName("Bottom row: last line baseline stays above bottom margin")
+        void bottomRowUsesLowerLeftPlusMarginPlusHeight() throws Exception {
+            PDRectangle page = new PDRectangle(0, 0, 600, 800);
+            float y = invokeCalculatePositionY(page, 7, 120f, 40f, 10f);
+            assertEquals(130f, y, 0.001f);
         }
     }
 
