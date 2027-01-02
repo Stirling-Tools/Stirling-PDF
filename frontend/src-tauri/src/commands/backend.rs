@@ -426,7 +426,7 @@ fn run_stirling_pdf_jar(
 
     let mut java_options = vec![
         "-Xmx2g",
-        "-XX:+UseG1GC",
+        // G1 is the default here; naming it stops Java starting when JAVA_TOOL_OPTIONS picks another.
         "-XX:G1HeapRegionSize=4m",
         "-XX:MaxGCPauseMillis=200",
         "-XX:+ExplicitGCInvokesConcurrent",
