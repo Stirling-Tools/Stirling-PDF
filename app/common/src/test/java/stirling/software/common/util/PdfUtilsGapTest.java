@@ -8,6 +8,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.imageio.ImageIO;
 
@@ -17,6 +18,7 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.rendering.ImageType;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -271,6 +274,24 @@ class PdfUtilsGapTest {
                     assertEquals(width, box.getWidth(), 0.5f);
                     assertEquals(height, box.getHeight(), 0.5f);
                 }
+            }
+        }
+
+        @Test
+        @DisplayName("closes the new document when memory runs out")
+        void closesOnOutOfMemory() throws IOException {
+            AtomicReference<PDDocument> created = new AtomicReference<>();
+            try (PDDocument source = docWithTinyPages(1, 6f, 9f);
+                    MockedStatic<LosslessFactory> images = mockStatic(LosslessFactory.class)) {
+                images.when(() -> LosslessFactory.createFromImage(any(), any(BufferedImage.class)))
+                        .thenAnswer(
+                                call -> {
+                                    created.set(call.getArgument(0));
+                                    throw new OutOfMemoryError();
+                                });
+
+                assertThrows(OutOfMemoryError.class, () -> PdfUtils.convertPdfToPdfImage(source));
+                assertTrue(created.get().getDocument().isClosed());
             }
         }
 

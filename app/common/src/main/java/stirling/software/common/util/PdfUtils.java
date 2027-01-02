@@ -522,7 +522,8 @@ public class PdfUtils {
                 bim.flush();
             }
             return imageDocument;
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // Out of memory too, or its temp file stays on disk
             imageDocument.close();
             throw e;
         }
