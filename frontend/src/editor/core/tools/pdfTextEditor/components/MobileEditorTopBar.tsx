@@ -2,6 +2,7 @@ import { Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@editor/ui/Icon";
 import { Button } from "@editor/ui/Button";
+import { Spinner } from "@editor/ui/Spinner";
 import { EditorFileLabel } from "@editor/tools/pdfTextEditor/components/EditorFileLabel";
 import type { Controller } from "@editor/tools/pdfTextEditor/components/toolbar/toolbarShared";
 import { useEditorSession } from "@editor/tools/pdfTextEditor/store/EditorSession";
@@ -14,9 +15,15 @@ interface Props {
   controller: Controller;
   hasDocument: boolean;
   dirty: boolean;
+  saving: boolean;
 }
 
-export function MobileEditorTopBar({ controller, hasDocument, dirty }: Props) {
+export function MobileEditorTopBar({
+  controller,
+  hasDocument,
+  dirty,
+  saving,
+}: Props) {
   const { t } = useTranslation();
   const session = useEditorSession();
   const isPhone = useIsPhone();
@@ -75,6 +82,8 @@ export function MobileEditorTopBar({ controller, hasDocument, dirty }: Props) {
         accent={dirty ? "default" : "neutral"}
         onClick={() => session?.save()}
         disabled={!session || !hasDocument}
+        aria-busy={saving || undefined}
+        leftSection={saving ? <Spinner size="sm" /> : undefined}
         data-testid="pdf-editor-mobile-save"
       >
         {t("pdfTextEditor.mobile.save", "Save")}

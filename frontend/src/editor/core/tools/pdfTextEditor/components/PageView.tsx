@@ -70,6 +70,8 @@ interface PageViewProps {
   widthMode: import("@editor/tools/pdfTextEditor/types").WidthMode;
   /** Show the page rulers and alignment guides. */
   showRulers?: boolean;
+  /** Suspends text editing while the document is being replaced. */
+  readOnly?: boolean;
   selectedRunIds: string[];
   selectedImageIds: string[];
   selectedShapeIds: string[];
@@ -166,6 +168,7 @@ export const PageView = memo(function PageView({
   scale,
   widthMode,
   showRulers,
+  readOnly = false,
   selectedRunIds,
   selectedImageIds,
   selectedShapeIds,
@@ -637,7 +640,7 @@ export const PageView = memo(function PageView({
               gripLayer={reviewing ? null : gripLayer}
               selected={selectedRunIds.includes(run.id)}
               findRange={findMatch?.runId === run.id ? findMatch.range : null}
-              readOnly={reviewing}
+              readOnly={reviewing || readOnly}
               onSelect={(shiftKey) => onSelectRun(run.id, shiftKey)}
               onEdit={(nextText) => onEditRun(page.pageIndex, run.id, nextText)}
               onTextRangeChange={(range) => onSelectRunText?.(run.id, range)}

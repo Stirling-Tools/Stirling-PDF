@@ -160,6 +160,7 @@ const MobileTopBar = memo(function MobileTopBar({
       controller={controller}
       hasDocument={state.hasDocument}
       dirty={state.dirty}
+      saving={state.saving}
     />
   );
 });

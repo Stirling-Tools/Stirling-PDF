@@ -63,8 +63,10 @@ export function ReviewPanelActions({
         <Button
           className="a11y-actions__cta"
           // Live only once there is something to save, which is itself the
-          // sign of unsaved edits.
-          disabled={!ready || !state.dirty}
+          // sign of unsaved edits. Disabled again only once saving has fully
+          // settled, so the disabled state marks the end of the reload.
+          disabled={!ready || (!state.dirty && !state.saving)}
+          aria-busy={state.saving || undefined}
           onClick={() => session?.save()}
           data-testid="pdf-review-save"
         >

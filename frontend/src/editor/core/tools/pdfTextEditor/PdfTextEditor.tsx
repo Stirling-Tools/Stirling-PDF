@@ -60,6 +60,7 @@ import { useReviewTabOrderBridge } from "@editor/tools/pdfTextEditor/hooks/useRe
 import { useReviewFontEmbeddingBridge } from "@editor/tools/pdfTextEditor/hooks/useReviewFontEmbeddingBridge";
 import { ReviewErrorPortal } from "@editor/tools/pdfTextEditor/components/review/ReviewErrorPortal";
 import { EditorPanelActions } from "@editor/tools/pdfTextEditor/components/EditorPanelActions";
+import { EditorBusyOverlay } from "@editor/tools/pdfTextEditor/components/EditorBusyOverlay";
 import { ToolPanelFooter } from "@editor/components/tools/ToolPanelFooter";
 import { EditorHeaderHelp } from "@editor/tools/pdfTextEditor/components/EditorHeaderHelp";
 import "@editor/tools/pdfTextEditor/PdfTextEditor.css";
@@ -302,6 +303,27 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [addFiles, adoptFile, consumeFiles, selectors, setSourceFile, store, t],
   );
 
+  /** Opens `stored` in place of the current document. */
+  const openStored = useCallback(
+    async (stored: File | null, isCurrent: () => boolean): Promise<boolean> => {
+      if (!stored || !isCurrent()) return false;
+      setOpenedFileName(stored.name);
+      store.setReloading(true);
+      try {
+        const loading = load(stored);
+        const token = store.currentLoadToken;
+        const installed = await loading;
+        const opened =
+          installed && mountedRef.current && store.isCurrentLoad(token);
+        if (opened) pinWorkbench();
+        return opened;
+      } finally {
+        store.setReloading(false);
+      }
+    },
+    [load, pinWorkbench, setOpenedFileName, store],
+  );
+
   /** Resolves true once the rewritten file is open in the editor. */
   const reopenRewritten = useCallback(
     async (
@@ -310,17 +332,9 @@ export default function PdfTextEditor(_props: BaseToolProps) {
       isCurrent: () => boolean,
     ): Promise<boolean> => {
       const stored = await applyToWorkbench(file, file.name, toolId, isCurrent);
-      if (!stored || !isCurrent()) return false;
-      setOpenedFileName(stored.name);
-      const loading = load(stored);
-      const token = store.currentLoadToken;
-      const installed = await loading;
-      const opened =
-        installed && mountedRef.current && store.isCurrentLoad(token);
-      if (opened) pinWorkbench();
-      return opened;
+      return openStored(stored, isCurrent);
     },
-    [applyToWorkbench, load, pinWorkbench, setOpenedFileName, store],
+    [applyToWorkbench, openStored],
   );
   const applyOcrResult = useCallback(
     async (file: File, isCurrent: () => boolean) => {
@@ -341,31 +355,36 @@ export default function PdfTextEditor(_props: BaseToolProps) {
   });
 
   const doSave = useCallback(
-    async (download: boolean) => {
+    async (download: boolean): Promise<EditorDocument | null> => {
       const doc = store.document;
-      if (!doc || savingRef.current || store.getState().loading) return;
+      if (!doc || savingRef.current || store.getState().loading) return null;
       savingRef.current = true;
+      store.setSaving(true);
       store.setError(null);
       const sourceId = sourceFileIdRef.current;
       // A file switch confirmed while the export runs must not get these bytes.
       const isCurrent = () =>
         store.document === doc && sourceFileIdRef.current === sourceId;
+      // The write-back swaps the source file id, so afterwards only the
+      // document identity still tells whether this save still owns the editor.
+      const ownsDocument = () => mountedRef.current && store.document === doc;
       try {
         assertFilesNotBlocked([sourceId ?? undefined]);
         assertPdfSessionEditable(getPdfAccess(sourceId));
-        // Yield once so React can paint the disabled/saving state before the
+        // Yield once so React can paint the saving state before the
         // synchronous PDFium serialize blocks the main thread.
         await new Promise((resolve) => setTimeout(resolve, 0));
-        if (!isCurrent()) return;
+        if (!isCurrent()) return null;
         // The position that is about to be written out. Anything the user edits
         // while the export runs is NOT in these bytes, so it must stay dirty.
         const exported = store.savedPosition();
+        const exportedGroupingMode = store.getState().groupingMode;
         const blob = await exportToBlob(doc);
         const filename = openedFileName?.trim() || "edited.pdf";
         // Apply first and unconditionally. Gating the write-back on the browser
         // download dialog meant cancelling it silently discarded the save.
         assertFilesNotBlocked([sourceId ?? undefined]);
-        if (!isCurrent()) return;
+        if (!isCurrent()) return null;
         const saved = await applyToWorkbench(
           blob,
           filename,
@@ -373,21 +392,43 @@ export default function PdfTextEditor(_props: BaseToolProps) {
           isCurrent,
         );
         // The write-back swaps the source file id, so only the document is compared.
-        if (!saved || store.document !== doc) return;
-        store.markSaved(exported);
+        if (!saved || !ownsDocument()) return null;
+        const editedDuringSave =
+          store.savedPosition() !== exported ||
+          store.getState().groupingMode !== exportedGroupingMode;
+        let result: EditorDocument | null;
+        if (editedDuringSave) {
+          // The newer edits are not in these bytes: keeping the live document
+          // leaves them dirty against the saved snapshot instead of dropping them.
+          store.markSaved(exported);
+          result = doc;
+        } else {
+          // Reload what was written so the editor holds the saved document,
+          // not its pre-save in-memory model.
+          const opened = await openStored(saved, ownsDocument);
+          if (!opened) return null;
+          result = store.document;
+          if (!result) return null;
+          if (ackedRiskRef.current?.doc === doc) {
+            ackedRiskRef.current = { ...ackedRiskRef.current, doc: result };
+          }
+        }
         if (download) {
           assertFilesNotBlocked([sourceId ?? undefined]);
           await downloadFile({ data: saved, filename });
         }
+        return result;
       } catch (err) {
         // Surface the failure instead of silently dropping it - the user
         // must not believe a broken save succeeded.
         store.setError(err instanceof Error ? err.message : String(err));
+        return null;
       } finally {
         savingRef.current = false;
+        store.setSaving(false);
       }
     },
-    [store, openedFileName, applyToWorkbench],
+    [store, openedFileName, applyToWorkbench, openStored],
   );
 
   // Which action the risk modal is currently gating.
@@ -422,20 +463,27 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     [],
   );
 
+  /** Saves and resolves the document now open (the reloaded copy); throws on failure. */
+  const saveAndReload =
+    useCallback(async (): Promise<EditorDocument | null> => {
+      const doc = store.document;
+      const risks = doc && unackedRisks(doc);
+      if (risks) {
+        const save = await new Promise<boolean>((resolve) => {
+          riskAnswerRef.current = resolve;
+          setSaveRisks(risks);
+        });
+        if (!save) throw new Error("Save cancelled at the risk warning");
+      }
+      const saved = await doSave(false);
+      // doSave reports its failures in the editor; the prompt must stay open.
+      if (!saved || store.getState().dirty) throw new Error("Edits not saved");
+      return saved;
+    }, [store, doSave, unackedRisks]);
+
   const saveBeforeLeaving = useCallback(async () => {
-    const doc = store.document;
-    const risks = doc && unackedRisks(doc);
-    if (risks) {
-      const save = await new Promise<boolean>((resolve) => {
-        riskAnswerRef.current = resolve;
-        setSaveRisks(risks);
-      });
-      if (!save) throw new Error("Save cancelled at the risk warning");
-    }
-    await doSave(false);
-    // doSave reports its failures in the editor; the prompt must stay open.
-    if (store.getState().dirty) throw new Error("Edits not saved");
-  }, [store, doSave, unackedRisks]);
+    await saveAndReload();
+  }, [saveAndReload]);
 
   const handleCancelSaveRisk = useCallback(() => {
     setSaveRisks(null);
@@ -485,14 +533,15 @@ export default function PdfTextEditor(_props: BaseToolProps) {
     if (!agreed || store.document !== doc) return false;
     if (store.getState().dirty) {
       try {
-        await saveBeforeLeaving();
+        const saved = await saveAndReload();
+        // Saving reloads the written bytes, replacing the document accepted above.
+        if (!saved || store.document !== saved) return false;
       } catch {
         return false;
       }
-      if (store.document !== doc) return false;
     }
     return embedFonts();
-  }, [store, saveBeforeLeaving, embedFonts]);
+  }, [store, saveAndReload, embedFonts]);
 
   useReviewStart({
     store,
@@ -1027,6 +1076,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         </ReviewErrorPortal>
       )}
       <EditorFileInputs onPickImage={handleInsertImage} />
+      <EditorBusyOverlay />
       <HelpOverlay
         opened={state.helpOpen}
         onClose={() => store.setHelpOpen(false)}
@@ -1074,7 +1124,10 @@ export default function PdfTextEditor(_props: BaseToolProps) {
         selectedTool === "pdfTextEditor" && (
           <>
             <EditorHeaderHelp onShowHelp={onShowHelp} />
-            {state.hasDocument && workbench !== "viewer" ? (
+            {state.hasDocument &&
+            workbench !== "viewer" &&
+            !state.saving &&
+            !state.reloading ? (
               <EditorAwaySidebar
                 fileId={sourceFileId}
                 fileName={openedFileName}
@@ -1093,6 +1146,7 @@ export default function PdfTextEditor(_props: BaseToolProps) {
             store={store}
             compact={isMobile}
             dirty={state.dirty}
+            saving={state.saving}
             onSave={handleSave}
             onDownload={handleDownload}
             onOpenFind={onOpenFind}

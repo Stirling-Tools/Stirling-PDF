@@ -103,6 +103,10 @@ export interface EditorViewState {
   tabOrderFollowsStructure: boolean;
   /** Async lifecycle markers. */
   loading: boolean;
+  /** A save is in flight, including reloading the saved bytes on screen. */
+  saving: boolean;
+  /** The current document is being replaced by a load; editing is suspended. */
+  reloading: boolean;
   /** True once the first page's bitmap has actually painted in PageView. */
   firstPageRendered: boolean;
   /** Detailed progress for the loading state. */
@@ -151,6 +155,8 @@ const INITIAL: EditorViewState = {
   documentTitleComplete: false,
   tabOrderFollowsStructure: false,
   loading: false,
+  saving: false,
+  reloading: false,
   firstPageRendered: false,
   progress: null,
   error: null,
@@ -231,6 +237,16 @@ export class EditorStore {
     } else {
       this.patch({ loading: false, progress: null });
     }
+  }
+
+  setSaving(saving: boolean): void {
+    if (this.state.saving === saving) return;
+    this.patch({ saving });
+  }
+
+  setReloading(reloading: boolean): void {
+    if (this.state.reloading === reloading) return;
+    this.patch({ reloading });
   }
 
   setProgress(progress: LoadProgress | null): void {
@@ -520,7 +536,7 @@ export class EditorStore {
 
   /** Record a command the caller already applied as one undo step, re-snapshot, and notify. */
   recordApplied(cmd: Command): void {
-    if (!this.doc) return;
+    if (!this.doc || this.state.reloading) return;
     this.history.record(cmd);
     this.resnapshot();
     this.patch({ dirty: this.isDirty() });
@@ -528,7 +544,7 @@ export class EditorStore {
 
   /** Apply a command via the history stack, re-snapshot, and notify; false when the step failed and was not recorded. */
   dispatch(cmd: Command): boolean {
-    if (!this.doc) return false;
+    if (!this.doc || this.state.reloading) return false;
     const before = cmd.repaintArea?.(this.doc) ?? null;
     const fromRevision = before ? this.doc.page(before.pageIndex).revision : -1;
     takeUndrawnScriptText();
@@ -679,7 +695,7 @@ export class EditorStore {
   // Ignored while loading: a long operation is mid-way through the document,
   // and an undo would revert under it.
   undo(): void {
-    if (!this.doc || this.state.loading) return;
+    if (!this.doc || this.state.loading || this.state.reloading) return;
     try {
       this.history.undo(this.doc);
     } catch (err) {
@@ -692,7 +708,7 @@ export class EditorStore {
   }
 
   redo(): void {
-    if (!this.doc || this.state.loading) return;
+    if (!this.doc || this.state.loading || this.state.reloading) return;
     try {
       this.history.redo(this.doc);
     } catch (err) {

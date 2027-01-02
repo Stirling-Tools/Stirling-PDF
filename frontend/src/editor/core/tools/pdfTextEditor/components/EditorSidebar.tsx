@@ -101,6 +101,19 @@ export const EditorSidebar = memo(function EditorSidebar({
     );
   }
 
+  if (state.saving || state.reloading) {
+    return (
+      <Box p="md" style={{ flex: 1, overflow: "auto" }}>
+        <OpeningCard
+          fileId={fileId}
+          fileName={fileName}
+          progress={state.progress}
+          saving={state.saving}
+        />
+      </Box>
+    );
+  }
+
   const scanHint = {
     pages: state.pages,
     onRunOcr,
@@ -428,20 +441,25 @@ function OpeningCard({
   fileId,
   fileName,
   progress,
+  saving = false,
 }: {
   fileId: FileId | null;
   fileName: string | null;
   progress: LoadProgress | null;
+  saving?: boolean;
 }) {
   const { t } = useTranslation();
   // Page counts arrive only after the file is parsed; until then the bar
   // runs indeterminate rather than sitting at a misleading 0%.
   const pages = progress && progress.total > 0 ? progress : null;
-  const label = t("pdfTextEditor.sidebar.opening", "Opening document...");
+  const label = saving
+    ? t("pdfTextEditor.sidebar.saving", "Saving document...")
+    : t("pdfTextEditor.sidebar.opening", "Opening document...");
   return (
     <div
       className="pdf-editor-sidebar-card"
       data-testid="pdf-editor-loading"
+      data-saving={saving ? "true" : undefined}
       aria-live="polite"
       aria-busy="true"
     >

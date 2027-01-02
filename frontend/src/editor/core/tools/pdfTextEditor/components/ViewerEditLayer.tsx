@@ -43,6 +43,7 @@ export function ViewerEditLayer({
   // A new or closed document replaces every snapshot, so `store.document`
   // below stays current.
   const page = useEditorState(store, (s) => s.pages[pageIndex]);
+  const reloading = useEditorState(store, (s) => s.reloading);
   const document = store.document;
   const [paintedFor, setPaintedFor] = useState<EditorDocument | null>(null);
   const onPainted = useCallback(() => setPaintedFor(document), [document]);
@@ -86,6 +87,7 @@ export function ViewerEditLayer({
         page={page}
         scale={displayWidth / page.width}
         renderMode={pdfRenderMode}
+        readOnly={reloading}
         onPainted={onPainted}
       />
     </div>
@@ -98,6 +100,7 @@ function EditablePage({
   page,
   scale,
   renderMode,
+  readOnly,
   onPainted,
 }: {
   store: EditorStore;
@@ -105,6 +108,7 @@ function EditablePage({
   page: PageSnapshot;
   scale: number;
   renderMode: PdfRenderMode;
+  readOnly: boolean;
   onPainted: () => void;
 }) {
   const widthMode = useEditorState(store, (s) => s.widthMode);
@@ -133,6 +137,7 @@ function EditablePage({
       renderMode={renderMode}
       widthMode={widthMode}
       showRulers={showRulers}
+      readOnly={readOnly}
       selectedRunIds={runIds}
       selectedImageIds={imageIds}
       selectedShapeIds={shapeIds}

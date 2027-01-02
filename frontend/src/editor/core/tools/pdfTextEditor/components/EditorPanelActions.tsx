@@ -4,6 +4,7 @@ import { Tooltip } from "@editor/components/shared/Tooltip";
 import { Icon } from "@editor/ui/Icon";
 import { useTranslation } from "react-i18next";
 import { Button } from "@editor/ui/Button";
+import { Spinner } from "@editor/ui/Spinner";
 import { modShortcut } from "@editor/utils/hotkeys";
 import { ToolIconButton } from "@editor/tools/pdfTextEditor/components/ToolIconButton";
 import { useHistoryFlags } from "@editor/tools/pdfTextEditor/hooks/useToolbarController";
@@ -14,6 +15,7 @@ interface Props {
   store: EditorStore;
   compact: boolean;
   dirty: boolean;
+  saving?: boolean;
   onSave: () => void;
   onDownload: () => void;
   onOpenFind: () => void;
@@ -24,6 +26,7 @@ export const EditorPanelActions = memo(function EditorPanelActions({
   store,
   compact,
   dirty,
+  saving = false,
   onSave,
   onDownload,
   onOpenFind,
@@ -45,6 +48,7 @@ export const EditorPanelActions = memo(function EditorPanelActions({
         background: "var(--c-bg-raised)",
       }}
       data-testid="pdf-editor-panel-actions"
+      data-saving={saving ? "true" : undefined}
     >
       <Group gap="xs" wrap="nowrap">
         {/* Phones undo from their own top bar. */}
@@ -87,8 +91,11 @@ export const EditorPanelActions = memo(function EditorPanelActions({
             size="sm"
             onClick={onSave}
             // Live only once there is something to save, which is itself the
-            // sign of unsaved edits.
-            disabled={!dirty}
+            // sign of unsaved edits. Disabled again only once saving has fully
+            // settled, so the disabled state marks the end of the reload.
+            disabled={!dirty && !saving}
+            aria-busy={saving || undefined}
+            leftSection={saving ? <Spinner size="sm" /> : undefined}
             data-testid="pdf-editor-save"
             style={{ flex: 1, minWidth: 0 }}
           >
