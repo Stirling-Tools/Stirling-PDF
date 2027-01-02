@@ -376,6 +376,10 @@ public class RearrangePagesPDFController {
         while (!pending.isEmpty()) {
             COSDictionary node = pending.pop();
             if (!visited.add(node)) {
+                // A page listed twice is shared, not cyclic; releases up to 2.14.0 wrote these.
+                if (!node.containsKey(COSName.KIDS)) {
+                    continue;
+                }
                 throw pageTreeCycle();
             }
             verifyParentChain(node, verifiedParents);

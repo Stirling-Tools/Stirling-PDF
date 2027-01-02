@@ -221,6 +221,21 @@ class RearrangePagesPDFControllerTest {
         }
     }
 
+    @Test
+    void rearrangeAndDelete_acceptPageListedTwice() throws IOException {
+        for (boolean delete : new boolean[] {false, true}) {
+            MockMultipartFile file = createMockPdf();
+            try (PDDocument realDoc = buildRealPdf(2)) {
+                realDoc.getPages().add(realDoc.getPage(0));
+                when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+                runRemoval(delete, file);
+
+                assertEquals(delete ? 2 : 3, realDoc.getNumberOfPages());
+            }
+        }
+    }
+
     private void runRemoval(boolean delete, MockMultipartFile file) throws IOException {
         if (delete) {
             PDFWithPageNums request = new PDFWithPageNums();
