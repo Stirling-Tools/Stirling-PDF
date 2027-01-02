@@ -28,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class MobileScannerService {
 
-    private static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+    static final long SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
     static final long MAX_FILE_BYTES = 50L * 1024 * 1024; // 50 MB
     static final long MAX_SESSION_BYTES = 500L * 1024 * 1024; // 500 MB
     static final int MAX_FILES_PER_SESSION = 500;
@@ -470,7 +470,7 @@ public class MobileScannerService {
         return total;
     }
 
-    private void validateSessionId(String sessionId) {
+    void validateSessionId(String sessionId) {
         if (sessionId == null || sessionId.isBlank()) {
             throw new IllegalArgumentException("Session ID cannot be empty");
         }
@@ -480,7 +480,7 @@ public class MobileScannerService {
         }
     }
 
-    private String sanitizeFilename(String filename) {
+    String sanitizeFilename(String filename) {
         // Remove path traversal attempts and dangerous characters
         String sanitized = FILENAME_SANITIZE_PATTERN.matcher(filename).replaceAll("_");
         // Ensure we have a non-empty, safe filename
@@ -521,7 +521,7 @@ public class MobileScannerService {
      * @return Normalized absolute path to the file
      * @throws IOException if the resolved path escapes the session directory
      */
-    private Path getSafeFilePath(String sessionId, String filename) throws IOException {
+    Path getSafeFilePath(String sessionId, String filename) throws IOException {
         if (filename == null || filename.isBlank()) {
             throw new IOException("Filename cannot be empty");
         }
