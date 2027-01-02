@@ -6,7 +6,10 @@ import {
   shouldUseFastLocalTransport,
   fetchViaLocalProxy,
   markFastTransportUnavailable,
+  isProxyTransportError,
 } from "@editor/services/tauriLocalProxy";
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 /**
  * Tauri HTTP Client - wrapper around Tauri's native HTTP client
@@ -55,28 +58,18 @@ export interface TauriHttpError extends Error {
   toJSON: () => object;
 }
 
-type RequestInterceptor = (
-  config: TauriHttpRequestConfig,
-) => Promise<TauriHttpRequestConfig> | TauriHttpRequestConfig;
-type ResponseInterceptor<T = any> = (
-  response: TauriHttpResponse<T>,
-) => Promise<TauriHttpResponse<T>> | TauriHttpResponse<T>;
+type RequestInterceptor = (config: TauriHttpRequestConfig) => Promise<TauriHttpRequestConfig> | TauriHttpRequestConfig;
+type ResponseInterceptor<T = any> = (response: TauriHttpResponse<T>) => Promise<TauriHttpResponse<T>> | TauriHttpResponse<T>;
 type ErrorInterceptor = (error: any) => Promise<any>;
 
 interface Interceptors {
   request: {
     handlers: RequestInterceptor[];
-    use: (
-      onFulfilled: RequestInterceptor,
-      onRejected?: ErrorInterceptor,
-    ) => number;
+    use: (onFulfilled: RequestInterceptor, onRejected?: ErrorInterceptor) => number;
   };
   response: {
     handlers: { fulfilled: ResponseInterceptor; rejected?: ErrorInterceptor }[];
-    use: (
-      onFulfilled: ResponseInterceptor,
-      onRejected?: ErrorInterceptor,
-    ) => number;
+    use: (onFulfilled: ResponseInterceptor, onRejected?: ErrorInterceptor) => number;
   };
 }
 
@@ -125,20 +118,14 @@ class TauriHttpClient {
   public interceptors: Interceptors = {
     request: {
       handlers: [],
-      use: (
-        onFulfilled: RequestInterceptor,
-        _onRejected?: ErrorInterceptor,
-      ) => {
+      use: (onFulfilled: RequestInterceptor, _onRejected?: ErrorInterceptor) => {
         this.interceptors.request.handlers.push(onFulfilled);
         return this.interceptors.request.handlers.length - 1;
       },
     },
     response: {
       handlers: [],
-      use: (
-        onFulfilled: ResponseInterceptor,
-        onRejected?: ErrorInterceptor,
-      ) => {
+      use: (onFulfilled: ResponseInterceptor, onRejected?: ErrorInterceptor) => {
         this.interceptors.response.handlers.push({
           fulfilled: onFulfilled,
           rejected: onRejected,
@@ -210,13 +197,11 @@ class TauriHttpClient {
     // Add query parameters
     if (config.params && typeof config.params === "object") {
       const searchParams = new URLSearchParams();
-      Object.entries(config.params as Record<string, unknown>).forEach(
-        ([key, value]) => {
-          if (value !== null && value !== undefined) {
-            searchParams.append(key, String(value));
-          }
-        },
-      );
+      Object.entries(config.params as Record<string, unknown>).forEach(([key, value]) => {
+        if (value !== null && value !== undefined) {
+          searchParams.append(key, String(value));
+        }
+      });
       const queryString = searchParams.toString();
       if (queryString) {
         url += (url.includes("?") ? "&" : "?") + queryString;
@@ -226,9 +211,7 @@ class TauriHttpClient {
     return url;
   }
 
-  private async executeRequest<T = any>(
-    config: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  private async executeRequest<T = any>(config: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     // Merge with defaults
     const mergedConfig: TauriHttpRequestConfig = {
       ...this.defaults,
@@ -247,11 +230,7 @@ class TauriHttpClient {
 
     const url = this.buildUrl(finalConfig);
     const method = (finalConfig.method || "GET").toUpperCase();
-    const localProcessingOnly = await enforceDocumentPrivacy(
-      url,
-      method,
-      finalConfig.data,
-    );
+    const localProcessingOnly = await enforceDocumentPrivacy(url, method, finalConfig.data);
 
     // Prepare request body and headers
     let body: BodyInit | undefined;
@@ -271,13 +250,8 @@ class TauriHttpClient {
         }
       } else if (finalConfig.data instanceof URLSearchParams) {
         body = finalConfig.data.toString();
-        if (
-          !Object.keys(headers).some(
-            (key) => key.toLowerCase() === "content-type",
-          )
-        ) {
-          headers["Content-Type"] =
-            "application/x-www-form-urlencoded;charset=UTF-8";
+        if (!Object.keys(headers).some((key) => key.toLowerCase() === "content-type")) {
+          headers["Content-Type"] = "application/x-www-form-urlencoded;charset=UTF-8";
         }
       } else if (typeof finalConfig.data === "object") {
         // Serialize as JSON
@@ -292,9 +266,7 @@ class TauriHttpClient {
 
     try {
       // Convert withCredentials to fetch API's credentials option
-      const credentials: RequestCredentials = finalConfig.withCredentials
-        ? "include"
-        : "omit";
+      const credentials: RequestCredentials = finalConfig.withCredentials ? "include" : "omit";
 
       // Make the request using Tauri's native HTTP client (standard Fetch API)
       // Enable certificate bypass for HTTPS to handle missing intermediate certs and self-signed certs
@@ -308,9 +280,7 @@ class TauriHttpClient {
         method,
         // The dev webview has a Vite origin; cloud CORS accepts the packaged app origin.
         // task desktop:dev alone enables the plugin feature needed to override Origin.
-        headers: import.meta.env.DEV
-          ? { Origin: "tauri://localhost", ...headers }
-          : headers,
+        headers: import.meta.env.DEV ? { Origin: "tauri://localhost", ...headers } : headers,
         body,
         ...(localProcessingOnly ? { maxRedirections: 0 } : {}),
         credentials,
@@ -328,42 +298,27 @@ class TauriHttpClient {
         };
       }
 
-      // Fast path: for localhost PDF uploads/downloads, move the body as raw
-      // bytes via the Rust proxy instead of plugin-http's number-array IPC.
-      // Only binary localhost traffic qualifies (see shouldUseFastLocalTransport);
-      // everything else — remote requests, JSON/GET calls, anything without a
-      // PDF body — uses the unchanged plugin-http path. Falls back to plugin-http
-      // automatically if the fast path throws, so behaviour is never worse.
-      let response: Response;
-      if (
-        shouldUseFastLocalTransport(
-          url,
-          finalConfig.responseType,
-          finalConfig.data,
-        )
-      ) {
+      // Fast path: for bundled backend and configured self-hosted binary
+      // uploads/downloads, move the body as raw bytes via the Rust proxy
+      // instead of plugin-http's number-array IPC. Only transport-level proxy
+      // failures trip the circuit breaker and fall back to plugin-http; remote
+      // network errors propagate directly. Redirects are retried through
+      // plugin-http without disabling the fast path, while preserving
+      // maxRedirections: 0 for local-processing-only installs.
+      let response: Response | undefined;
+      if (shouldUseFastLocalTransport(url, finalConfig.responseType, finalConfig.data)) {
         try {
-          response = await fetchViaLocalProxy(
-            url,
-            method,
-            headers,
-            body,
-            finalConfig.signal,
-          );
+          response = await fetchViaLocalProxy(url, method, headers, body, finalConfig.signal);
         } catch (proxyError) {
-          // A deliberate abort must propagate, not silently re-issue the request.
-          if (
-            proxyError instanceof DOMException &&
-            proxyError.name === "AbortError"
-          ) {
+          if (!isProxyTransportError(proxyError)) {
             throw proxyError;
           }
-          // Fast path failed — trip the circuit breaker and fall back to plugin-http.
+          // Fast path transport is unusable — trip the circuit breaker and
+          // fall back to plugin-http.
           markFastTransportUnavailable();
-          console.warn(
-            "[TauriHttpClient] local fast-path failed; reverting to plugin-http for this session",
-            proxyError,
-          );
+          console.warn("[TauriHttpClient] local fast-path failed; reverting to plugin-http for this session", proxyError);
+        }
+        if (!response || (!localProcessingOnly && REDIRECT_STATUSES.has(response.status))) {
           response = await fetch(url, fetchOptions);
         }
       } else {
@@ -389,8 +344,7 @@ class TauriHttpClient {
         }
 
         // Create more descriptive error messages based on status code
-        let errorMessage =
-          errorBody || `Request failed with status code ${response.status}`;
+        let errorMessage = errorBody || `Request failed with status code ${response.status}`;
         let errorCode = "ERR_BAD_REQUEST";
 
         if (response.status === 401) {
@@ -400,17 +354,12 @@ class TauriHttpClient {
           errorMessage = "Access denied - Insufficient permissions";
           errorCode = "ERR_FORBIDDEN";
         } else if (response.status === 404) {
-          errorMessage =
-            "Endpoint not found - Server may not support this operation";
+          errorMessage = "Endpoint not found - Server may not support this operation";
           errorCode = "ERR_NOT_FOUND";
         } else if (response.status === 500) {
           errorMessage = "Internal server error - Please check server logs";
           errorCode = "ERR_SERVER_ERROR";
-        } else if (
-          response.status === 502 ||
-          response.status === 503 ||
-          response.status === 504
-        ) {
+        } else if (response.status === 502 || response.status === 503 || response.status === 504) {
           errorMessage = "Server unavailable or timeout - Please try again";
           errorCode = "ERR_SERVICE_UNAVAILABLE";
         }
@@ -424,23 +373,14 @@ class TauriHttpClient {
         });
 
         const errorResponse: TauriHttpResponse<T> = {
-          data: errorResponseData(
-            errorBody,
-            finalConfig.responseType,
-            response.headers.get("content-type"),
-          ) as T,
+          data: errorResponseData(errorBody, finalConfig.responseType, response.headers.get("content-type")) as T,
           status: response.status,
           statusText: response.statusText || "",
           headers: responseHeaders,
           config: finalConfig,
         };
 
-        const error = this.createError(
-          errorMessage,
-          finalConfig,
-          errorCode,
-          errorResponse,
-        );
+        const error = this.createError(errorMessage, finalConfig, errorCode, errorResponse);
 
         // Run error interceptors
         let finalError: unknown = error;
@@ -470,8 +410,7 @@ class TauriHttpClient {
         // Set it manually to match axios behavior
         const blob = await response.blob();
         if (!blob.type) {
-          const contentType =
-            response.headers.get("content-type") || "application/octet-stream";
+          const contentType = response.headers.get("content-type") || "application/octet-stream";
           data = new Blob([blob], { type: contentType }) as T;
         } else {
           data = blob as T;
@@ -493,9 +432,7 @@ class TauriHttpClient {
       // Run response interceptors
       let finalResponse = httpResponse;
       for (const handler of this.interceptors.response.handlers) {
-        finalResponse = (await Promise.resolve(
-          handler.fulfilled(finalResponse),
-        )) as TauriHttpResponse<T>;
+        finalResponse = (await Promise.resolve(handler.fulfilled(finalResponse))) as TauriHttpResponse<T>;
       }
 
       return finalResponse;
@@ -513,10 +450,7 @@ class TauriHttpClient {
         const errMsg = error.message.toLowerCase();
 
         // Connection refused - server not running or wrong port
-        if (
-          errMsg.includes("connection refused") ||
-          errMsg.includes("econnrefused")
-        ) {
+        if (errMsg.includes("connection refused") || errMsg.includes("econnrefused")) {
           errorMessage = `Unable to connect to server at ${url}. Server may not be running or port is incorrect.`;
           errorCode = "ERR_CONNECTION_REFUSED";
         }
@@ -546,11 +480,7 @@ class TauriHttpClient {
           errorCode = "ERR_SSL_ERROR";
         }
         // Protocol errors - wrong protocol (http vs https)
-        else if (
-          errMsg.includes("protocol") ||
-          errMsg.includes("https") ||
-          errMsg.includes("http")
-        ) {
+        else if (errMsg.includes("protocol") || errMsg.includes("https") || errMsg.includes("http")) {
           errorMessage = `Protocol error connecting to ${url}. Try using https:// instead of http:// or vice versa.`;
           errorCode = "ERR_PROTOCOL";
         }
@@ -576,13 +506,7 @@ class TauriHttpClient {
         console.error("[TauriHttpClient] Unknown error type:", error);
       }
 
-      const httpError = this.createError(
-        errorMessage,
-        finalConfig,
-        errorCode,
-        undefined,
-        error,
-      );
+      const httpError = this.createError(errorMessage, finalConfig, errorCode, undefined, error);
 
       // Run error interceptors
       let finalError: unknown = httpError;
@@ -599,61 +523,35 @@ class TauriHttpClient {
     }
   }
 
-  async request<T = any>(
-    config: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async request<T = any>(config: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>(config);
   }
 
-  async get<T = any>(
-    url: string,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async get<T = any>(url: string, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>({ ...config, method: "GET", url });
   }
 
-  async delete<T = any>(
-    url: string,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async delete<T = any>(url: string, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>({ ...config, method: "DELETE", url });
   }
 
-  async head<T = any>(
-    url: string,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async head<T = any>(url: string, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>({ ...config, method: "HEAD", url });
   }
 
-  async options<T = any>(
-    url: string,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async options<T = any>(url: string, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>({ ...config, method: "OPTIONS", url });
   }
 
-  async post<T = any>(
-    url: string,
-    data?: any,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async post<T = any>(url: string, data?: any, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>({ ...config, method: "POST", url, data });
   }
 
-  async put<T = any>(
-    url: string,
-    data?: any,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async put<T = any>(url: string, data?: any, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>({ ...config, method: "PUT", url, data });
   }
 
-  async patch<T = any>(
-    url: string,
-    data?: any,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async patch<T = any>(url: string, data?: any, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     return this.executeRequest<T>({ ...config, method: "PATCH", url, data });
   }
 
@@ -666,11 +564,7 @@ class TauriHttpClient {
     return this.buildUrl({ ...this.defaults, ...config });
   }
 
-  async postForm<T = any>(
-    url: string,
-    data?: any,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async postForm<T = any>(url: string, data?: any, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     const formData = data instanceof FormData ? data : new FormData();
     if (!(data instanceof FormData) && data && typeof data === "object") {
       Object.entries(data).forEach(([key, value]) => {
@@ -680,11 +574,7 @@ class TauriHttpClient {
     return this.post<T>(url, formData, config);
   }
 
-  async putForm<T = any>(
-    url: string,
-    data?: any,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async putForm<T = any>(url: string, data?: any, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     const formData = data instanceof FormData ? data : new FormData();
     if (!(data instanceof FormData) && data && typeof data === "object") {
       Object.entries(data).forEach(([key, value]) => {
@@ -694,11 +584,7 @@ class TauriHttpClient {
     return this.put<T>(url, formData, config);
   }
 
-  async patchForm<T = any>(
-    url: string,
-    data?: any,
-    config?: TauriHttpRequestConfig,
-  ): Promise<TauriHttpResponse<T>> {
+  async patchForm<T = any>(url: string, data?: any, config?: TauriHttpRequestConfig): Promise<TauriHttpResponse<T>> {
     const formData = data instanceof FormData ? data : new FormData();
     if (!(data instanceof FormData) && data && typeof data === "object") {
       Object.entries(data).forEach(([key, value]) => {
