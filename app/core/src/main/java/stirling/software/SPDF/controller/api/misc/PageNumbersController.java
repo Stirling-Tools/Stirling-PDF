@@ -106,7 +106,10 @@ public class PageNumbersController {
             GeneralUtils.requireValidPageSelection(pagesToNumber, document.getNumberOfPages());
             List<Integer> pagesToNumberList =
                     GeneralUtils.parsePageList(
-                            pagesToNumber.split(","), document.getNumberOfPages());
+                                    pagesToNumber.split(","), document.getNumberOfPages())
+                            .stream()
+                            .sorted()
+                            .toList();
 
             // Clamp position to 1..9 (1 = top-left, 9 = bottom-right)
             int pos = Math.max(1, Math.min(9, position));

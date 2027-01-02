@@ -247,6 +247,28 @@ class PageNumbersControllerTest {
         }
 
         @Test
+        @DisplayName("Pages given out of order are numbered in page order")
+        void unsortedPagesNumberedInPageOrder() throws Exception {
+            MockMultipartFile file = createPdf(3, "unsorted.pdf");
+            AddPageNumbersRequest request = baseRequest(file);
+            request.setPagesToNumber("3,1");
+            when(pdfDocumentFactory.load(file)).thenReturn(Loader.loadPDF(file.getBytes()));
+
+            ResponseEntity<Resource> response = controller.addPageNumbers(request);
+
+            List<String> stamped = new ArrayList<>();
+            try (PDDocument out = Loader.loadPDF(drainBody(response))) {
+                PDFTextStripper stripper = new PDFTextStripper();
+                for (int p = 1; p <= out.getNumberOfPages(); p++) {
+                    stripper.setStartPage(p);
+                    stripper.setEndPage(p);
+                    stamped.add(stripper.getText(out).trim());
+                }
+            }
+            assertThat(stamped).containsExactly("1", "", "2");
+        }
+
+        @Test
         @DisplayName("Range expression is accepted")
         void rangeExpression() throws Exception {
             MockMultipartFile file = createPdf(6, "range.pdf");
