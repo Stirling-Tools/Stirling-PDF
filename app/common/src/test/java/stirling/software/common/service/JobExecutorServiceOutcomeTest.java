@@ -23,6 +23,7 @@ import stirling.software.common.cluster.inprocess.InProcessClusterBackplane;
 import stirling.software.common.cluster.inprocess.InProcessJobStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResponse;
+import stirling.software.common.util.JobContext;
 
 /** What a background job tells its request about how it ended. */
 class JobExecutorServiceOutcomeTest {
@@ -90,7 +91,7 @@ class JobExecutorServiceOutcomeTest {
     }
 
     @Test
-    void waitsForTheJobAndCountsACancelledOneAsFailed() throws Exception {
+    void waitsForTheJobAndCountsACancelledOneThatStillFinished() throws Exception {
         CountDownLatch finish = new CountDownLatch(1);
         ResponseEntity<?> response =
                 service.runJobGeneric(
@@ -108,7 +109,18 @@ class JobExecutorServiceOutcomeTest {
         tasks.setError(((JobResponse<?>) response.getBody()).getJobId(), "Cancelled by user");
         finish.countDown();
 
-        assertThat(outcome().get(10, TimeUnit.SECONDS)).isFalse();
+        assertThat(outcome().get(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @Test
+    void aCancelledJobWithoutAResultFailed() throws Exception {
+        assertThat(
+                        outcomeOf(
+                                () -> {
+                                    tasks.setError(JobContext.getJobId(), "Cancelled by user");
+                                    throw new IllegalStateException("stopped");
+                                }))
+                .isFalse();
     }
 
     @Test

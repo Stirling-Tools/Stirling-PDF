@@ -291,7 +291,12 @@ public class JobExecutorService {
     private boolean succeeded(String jobId) {
         try {
             JobResult result = taskManager.getJobResult(jobId);
-            return result != null && result.isComplete() && result.getError() == null;
+            // A job cancelled while it runs still finishes and keeps its result
+            return result != null
+                    && result.isComplete()
+                    && (result.getError() == null
+                            || result.hasFiles()
+                            || result.getResult() != null);
         } catch (RuntimeException e) {
             log.warn("Could not read how job {} ended: {}", jobId, e.getMessage());
             return true;
