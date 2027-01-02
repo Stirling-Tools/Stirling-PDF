@@ -1,6 +1,7 @@
 [
   {
     "title": "Complete beginner",
+    "quick": true,
     "role": "member",
     "screen": "desktop",
     "data": "fresh",
@@ -19,7 +20,7 @@
     "role": "admin",
     "screen": "desktop",
     "data": "fresh",
-    "goal": "You use this app all day and never wait for it. Do the new task in the requirements many times, fast, with several files open at once. Use keyboard shortcuts, double-click things, press the button again before the first job finishes, switch file or tool halfway, cancel, undo, refresh, and use the browser's back button. Use big files and files with odd names. Report anything that gets stuck, runs twice, loses work, mixes up two files, shows old results, or makes you wait with no sign of progress.",
+    "goal": "You use this app all day and never wait for it. Others check whether results are correct, so go straight to breaking the flow: press twice, switch halfway, go back, refresh, cancel, undo. Do the new task in the requirements many times, fast, with several files open at once. Use keyboard shortcuts and the browser's back button. Use big files and files with odd names. Report anything that gets stuck, runs twice, loses work, mixes up two files, shows old results, or makes you wait with no sign of progress.",
     "checks": [
       "Pressing a button twice does not run the job twice or break it",
       "Switching file or tool halfway leaves nothing behind from the last one",
@@ -31,6 +32,7 @@
   },
   {
     "title": "Phone user on the move",
+    "quick": true,
     "role": "member",
     "screen": "mobile",
     "data": "fresh",
@@ -49,28 +51,28 @@
     "role": "member",
     "screen": "desktop",
     "data": "fresh",
-    "goal": "You cannot use a mouse and you see poorly. Do the whole task in the requirements with the keyboard: Tab, Shift+Tab, Enter, Space, Escape and the arrow keys. Use the mouse only to get past something you are stuck on, and report that. Do part of it in dark mode, and part with the window resized to 720 by 450, which is what a large zoom leaves you. Report any place where you cannot see what is selected, cannot reach or leave something, rely on colour alone, or meet a button with no name.",
+    "goal": "You cannot use a mouse and you see poorly. Do the whole task in the requirements with the keyboard: Tab, Shift+Tab, Enter, Space, Escape and the arrow keys. Use the mouse only to get past something you are stuck on, and report that. When the whole task is done, do it again with the window resized to 720 by 450, which is what a large zoom leaves you. Report any place where you cannot see what is selected, cannot reach or leave something, rely on colour alone, or meet a button with no name.",
     "checks": [
       "You can reach and use every control with the keyboard",
       "You can always see where you are",
       "Escape closes what you opened and returns you to where you were",
       "You never get trapped",
       "At the small size nothing overlaps or disappears",
-      "Meaning never depends on colour alone",
-      "Dark mode is as readable as light"
+      "Meaning never depends on colour alone"
     ]
   },
   {
     "title": "Regular user after an update",
+    "quick": true,
     "role": "member",
     "screen": "desktop",
     "data": "upgraded",
-    "goal": "You have used the last release for a year and the app was updated overnight. You did not read any release notes. First do your usual work around the area in the requirements on the last release, then do exactly the same on the new build. Then look for what is new. Report anything you relied on that moved, changed name, got slower, takes more steps, gives a different result or is gone, and anything new that gets in the way.",
+    "goal": "You have used the last release for a year and the app was updated overnight. You did not read any release notes. The two copies have separate addresses, so a file opened in one does not show in the other. First do your usual work around the area in the requirements on the last release, then do exactly the same on the new build. Then look for what is new. Report anything you relied on that moved, changed name, got slower, takes more steps, gives a different result or is gone, and anything new that gets in the way.",
     "checks": [
       "Everything you could do around this area before still works",
       "The same file gives the same result, or a better one",
       "It takes no more steps or time than before",
-      "Your settings, files and account are as you left them",
+      "You can still sign in, and your account looks the same",
       "Related tools nearby still work",
       "You can find the new feature and tell what it is for"
     ]

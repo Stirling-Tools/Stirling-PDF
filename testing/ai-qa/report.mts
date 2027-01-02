@@ -4,8 +4,8 @@ import type { Answer, Role } from "./lib.mts";
 import { readJson } from "./lib.mts";
 import type { Problem } from "./measure.ts";
 
-export interface Mission { title: string; role: Role; screen: "desktop" | "mobile"; data: "fresh" | "upgraded"; goal: string; checks: string[] }
-interface Finding { title: string; category: string; severity: "high" | "medium" | "low"; role: Role; screen: string; steps: string[]; expected: string; actual: string; screenshot: string; in_last_release: "yes" | "no" | "not_checked" }
+export interface Mission { title: string; role: Role; screen: "desktop" | "mobile"; data: "fresh" | "upgraded"; goal: string; checks: string[]; profile?: boolean }
+interface Finding { title: string; category: string; severity: "high" | "medium" | "low"; role: Role; screen: string; steps: string[]; expected: string; actual: string; screenshot: string; files: string[]; in_last_release: "yes" | "no" | "not_checked" }
 export interface Issue extends Finding { id: string; verdict: "confirmed" | "not_reproduced" | "intended"; reason: string; found_by: string[] }
 export interface TestResult { checked: { what: string; result: "works" | "broken" | "could_not_check" }[]; findings: Finding[] }
 export interface Fix { id: string; status: "fixed" | "skipped"; explanation: string }
@@ -44,9 +44,9 @@ export function collect(dir: string) {
   for (const t of tests.filter((t) => !t.complete)) gaps.push(`Tester "${t.mission.title}" stopped early (${t.error}).`);
   if (tests.some((t) => t.unlicensed)) gaps.push("The app did not accept the licence key, so paid features, teams and the leader role were not tested.");
   if (!confirm?.complete) gaps.push(`Findings were not fully confirmed${confirm?.output ? "" : ", so they are listed in the report unchecked"}.`);
-  if (!upgrade) gaps.push("The upgrade check did not finish.");
-  if (!speed) gaps.push("The speed check did not finish.");
-  if (!scan) gaps.push("The screen scan did not finish.");
+  if (!upgrade) gaps.push("The upgrade check was not run or did not finish.");
+  if (!speed && process.env.GITHUB_ACTIONS) gaps.push("The speed check was not run or did not finish.");
+  if (!scan) gaps.push("The screen scan was not run or did not finish.");
   if (scan?.skipped.length) gaps.push(`The screen scan could not open ${scan.skipped.length} page(s): ${scan.skipped.slice(0, 3).join("; ")}.`);
   const fixedIds = fix?.output?.fixes.filter((f) => f.status === "fixed") ?? [];
   if (fixedIds.length && !retest?.complete) gaps.push("Fixes were written but not fully retested.");
@@ -92,7 +92,7 @@ export function buildReport(dir: string, out: string) {
     ...(r.real.length ? ["| Severity | Problem | Type | Role | New? | State |", "|---|---|---|---|---|---|",
       ...r.real.map((i) => `| ${i.severity} | ${cell(i.title)} | ${i.category} | ${i.role} | ${{ no: "new", yes: "existing", not_checked: "unknown" }[i.in_last_release]} | ${cell(state(i))} |`), ""] : []),
     ...(failed.length ? ["**Failed measurements**", "", ...failed.map((c) => `- ${c.name}: ${cell(c.detail)}`), ""] : []),
-    "Screenshots, steps and full coverage are in the `ai-qa-report` download below.", "",
+    "Screenshots, steps and full coverage are in `report.html`. On GitHub, download `ai-qa-report`.", "",
   ].join("\n");
 
   const images = new Map(globSync("**/*.{png,jpeg,jpg}", { cwd: dir }).map((f) => [f.replaceAll("\\", "/"), path.join(dir, f)]));

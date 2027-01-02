@@ -1,8 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { chromium } from "playwright";
-import { OLD_PORT, NEW_PORT, ROLES, appErrors, appLog, ask, base, dropVolume, here, login, readJson, removeLeaks, sampleList, seed, startApp, stopApp, workspace, writeJson } from "./lib.mts";
+import { OLD_PORT, NEW_PORT, PHONE, ROLES, appErrors, appLog, ask, base, dropVolume, here, login, readJson, removeLeaks, sampleList, seed, size, startApp, stopApp, workspace, writeJson, writtenFiles } from "./lib.mts";
 import type { Role } from "./lib.mts";
 import { group, keyboard, measure } from "./measure.ts";
 import type { Problem } from "./measure.ts";
@@ -14,7 +16,7 @@ const FAST = "claude-sonnet-5-6";
 const NEW_IMAGE = process.env.NEW_IMAGE ?? "";
 const OLD_IMAGE = process.env.OLD_IMAGE ?? "stirlingtools/stirling-pdf:latest";
 const volumes: string[] = [];
-const newVolume = () => volumes[volumes.push(`aiqa-${Date.now()}`) - 1];
+const newVolume = () => volumes[volumes.push(`aiqa-${NEW_PORT}-${Date.now()}`) - 1];
 const requirements = () => process.env.REQUIREMENTS?.trim() || "(none given: test what the change touches)";
 
 const text = { type: "string" };
@@ -35,11 +37,16 @@ const finding = {
   expected: text,
   actual: text,
   screenshot: text,
+  files: list(text),
   in_last_release: pick("yes", "no", "not_checked"),
 };
 
-/** Turns the diff and requirements into independent missions, one runner each. */
-async function plan(repo: string, diffFile: string, testers: number, out: string) {
+/** The ready-made users, and for a bigger run also missions written from the diff and requirements. One runner each. */
+async function plan(repo: string, diffFile: string, out: string) {
+  const everyone: (Mission & { quick?: boolean })[] = readJson(path.join(here, "profiles.json"));
+  const profiles = everyone.filter((p) => p.quick || size.everyone).map(({ quick, ...p }) => ({ ...p, profile: true }));
+  const file = path.join(out, "plan.json");
+  if (!size.planned) return writeJson(file, { stage: "plan", complete: true, cost: 0, minutes: 0, output: { missions: profiles } });
   const missions = list(object({
     title: text,
     role: pick(...Object.keys(ROLES)),
@@ -51,12 +58,11 @@ async function plan(repo: string, diffFile: string, testers: number, out: string
   const answer = await ask<{ missions: Mission[] }>({
     stage: "plan", prompt: "plan.md", model: SMART, share: 0.05, cwd: path.resolve(repo),
     tools: ["Read", "Grep", "Glob"], schema: object({ missions }),
-    data: `Number of missions: ${testers}\nLicensed (teams and the leader role exist): ${Boolean(process.env.PREMIUM_KEY)}\n\n<requirements>\n${requirements()}\n</requirements>\n\n<diff>\n${readFileSync(diffFile, "utf8").slice(0, 200_000)}\n</diff>`,
+    data: `Number of missions: ${size.planned}\nLicensed (teams and the leader role exist): ${Boolean(process.env.PREMIUM_KEY)}\n\n<requirements>\n${requirements()}\n</requirements>\n\n<diff>\n${readFileSync(diffFile, "utf8").slice(0, 200_000)}\n</diff>`,
   });
   if (!answer.output?.missions.length) throw new Error(`no plan: ${answer.error}`);
-  const profiles: Mission[] = process.env.PROFILES === "true" ? readJson(path.join(here, "profiles.json")) : [];
-  answer.output.missions = [...answer.output.missions.slice(0, testers), ...profiles];
-  writeJson(path.join(out, "plan.json"), answer);
+  answer.output.missions = [...answer.output.missions.slice(0, size.planned), ...profiles];
+  writeJson(file, answer);
 }
 
 /** New build on NEW_PORT, last release on OLD_PORT. `upgraded` carries the old data into the new build. */
@@ -84,14 +90,18 @@ const MAKE_FILES = { tools: ["Read", "Write"], allow: ["Edit(./samples/**)"] };
 const appInfo = (roles: readonly Role[], other = "Last release") =>
   `New build: ${base(NEW_PORT)}\n${other}: ${base(OLD_PORT)}\nAccounts (same on both):\n${accounts(roles)}\nSample files (make other PDFs with the app itself, and text files such as CSV, HTML or JSON by writing them into samples/):\n${sampleList}`;
 
+/** A planned mission has about twice as many checks as a ready-made user, and costs twice as much. */
+const weight = (m: Mission) => (m.profile ? 1 : 2);
+
 async function test(planFile: string, index: number, out: string) {
   const { missions }: { missions: Mission[] } = readJson(planFile).output;
   const mission = missions[index];
+  const share = (0.55 * weight(mission)) / missions.reduce((sum, m) => sum + weight(m), 0);
   const roles = await bothApps(mission.data === "upgraded");
   if (!roles.includes(mission.role)) mission.role = "member";
   const cwd = workspace(path.join(out, `test-${index}`));
   const answer = await ask<TestResult>({
-    stage: `test-${index}`, prompt: "test.md", model: FAST, share: 0.4 / missions.length, cwd,
+    stage: `test-${index}`, prompt: "test.md", model: FAST, share, cwd,
     ...MAKE_FILES, browser: { mobile: mission.screen === "mobile" },
     schema: object({
       checked: list(object({ what: text, result: pick("works", "broken", "could_not_check") })),
@@ -99,7 +109,7 @@ async function test(planFile: string, index: number, out: string) {
     }),
     data: `${appInfo([mission.role])}\n\n${mission.screen === "mobile" ? "Your browser is an emulated phone. Clicks are real finger taps. Do not resize it. Of the mouse tools use only the wheel, to scroll.\n\n" : ""}<requirements>\n${requirements()}\n</requirements>\n\n<mission>\n${JSON.stringify(mission, null, 2)}\n</mission>`,
   });
-  writeJson(path.join(cwd, "result.json"), { ...answer, mission, unlicensed: Boolean(process.env.PREMIUM_KEY) && !roles.includes("leader"), appErrors: appErrors(NEW_PORT), measured: measured(cwd) });
+  writeJson(path.join(cwd, "result.json"), { ...answer, mission, unlicensed: Boolean(process.env.PREMIUM_KEY) && !roles.includes("leader"), appErrors: appErrors(NEW_PORT), measured: measured(cwd), written: writtenFiles(cwd) });
 }
 
 /** What was measured at each of the tester's screenshots. Nothing to compare with if they never opened the last release. */
@@ -117,17 +127,18 @@ async function confirm(results: string, out: string) {
   const scans: { added: object[] }[] = globSync(`${results}/**/screens.json`).map((f) => readJson(f));
   const measured = [...scans.flatMap((s) => s.added), ...tests.flatMap((t) => t.measured ?? [])].slice(0, 25);
   const logs = [...new Set(tests.flatMap((t) => t.appErrors ?? []))].slice(0, 40);
-  const cwd = workspace(path.join(out, "confirm"));
+  const written = tests.flatMap((t) => Object.entries<string>(t.written ?? {}).map(([name, content]) => [`${t.stage}/${name}`, content]));
+  const cwd = workspace(path.join(out, "confirm"), Object.fromEntries(written));
   if (!findings.length && !measured.length) return writeJson(path.join(cwd, "confirm.json"), { stage: "confirm", complete: true, cost: 0, minutes: 0, output: { issues: [] } });
   const roles = await bothApps(findings.length > 0 && findings.every((f) => f.data === "upgraded"));
   const answer = await ask<{ issues: Issue[] }>({
-    stage: "confirm", prompt: "confirm.md", model: FAST, share: 0.18, cwd, ...MAKE_FILES, browser: { mobile: false },
+    stage: "confirm", prompt: "confirm.md", model: FAST, share: 0.25, cwd, ...MAKE_FILES, browser: { mobile: false },
     schema: object({ issues: list(object({
       id: text, ...finding, verdict: pick("confirmed", "not_reproduced", "intended"), reason: text, found_by: list(text),
     })) }),
     data: `${appInfo(roles)}\n\n<requirements>\n${requirements()}\n</requirements>\n\n<findings>\n${JSON.stringify(findings, null, 2)}\n</findings>\n\n<measured>\n${JSON.stringify(measured, null, 2)}\n</measured>\n\n<app_log_errors>\n${logs.join("\n")}\n</app_log_errors>`,
   });
-  writeJson(path.join(cwd, "confirm.json"), answer);
+  writeJson(path.join(cwd, "confirm.json"), { ...answer, written: writtenFiles(cwd) });
 }
 
 const FIXABLE = ["app", "frontend/src", "frontend/public", "engine/src"];
@@ -138,7 +149,7 @@ async function fix(confirmFile: string, repo: string, out: string) {
   const cwd = path.resolve(repo);
   const answer = issues.length
     ? await ask<{ fixes: Fix[] }>({
-        stage: "fix", prompt: "fix.md", model: FAST, share: 0.25, cwd,
+        stage: "fix", prompt: "fix.md", model: FAST, share: 0.08, cwd,
         tools: ["Read", "Grep", "Glob", "Edit", "Write"],
         allow: FIXABLE.map((d) => `Edit(./${d}/**)`),
         schema: object({ fixes: list(object({ id: text, status: pick("fixed", "skipped"), explanation: text })) }),
@@ -153,12 +164,13 @@ async function fix(confirmFile: string, repo: string, out: string) {
 
 /** NEW_IMAGE is the fixed build here, and OLD_IMAGE the same branch before the fix. */
 async function retest(confirmFile: string, fixFile: string, out: string) {
-  const fixed = new Set((readJson(fixFile).output?.fixes ?? []).filter((f: Fix) => f.status === "fixed").map((f: Fix) => f.id));
-  const issues = (readJson(confirmFile).output?.issues ?? []).filter((i: Issue) => fixed.has(i.id));
+  const fixed = new Map<string, string>((readJson(fixFile).output?.fixes ?? []).filter((f: Fix) => f.status === "fixed").map((f: Fix) => [f.id, f.explanation]));
+  const confirmed: { output?: { issues: Issue[] }; written?: Record<string, string> } = readJson(confirmFile);
+  const issues = (confirmed.output?.issues ?? []).filter((i) => fixed.has(i.id)).map((i) => ({ ...i, fix: fixed.get(i.id) }));
   const roles = await bothApps(false);
-  const cwd = workspace(path.join(out, "retest"));
+  const cwd = workspace(path.join(out, "retest"), confirmed.written);
   const answer = await ask<{ results: Retest[] }>({
-    stage: "retest", prompt: "retest.md", model: FAST, share: 0.12, cwd, ...MAKE_FILES, browser: { mobile: false },
+    stage: "retest", prompt: "retest.md", model: FAST, share: 0.07, cwd, ...MAKE_FILES, browser: { mobile: false },
     schema: object({ results: list(object({ id: text, result: pick("fixed", "still_broken", "broke_something_else", "could_not_check"), note: text, screenshot: text })) }),
     data: `${appInfo(roles, "The build before the fix")}\n\n<issues>\n${JSON.stringify(issues, null, 2)}\n</issues>`,
   });
@@ -228,7 +240,7 @@ const PAGES = ["", "login", ...TOOLS, "settings/general", "settings/people", "se
 const VIEWS = {
   desktop: { viewport: { width: 1440, height: 900 }, colorScheme: "light" },
   dark: { viewport: { width: 1440, height: 900 }, colorScheme: "dark" },
-  phone: { viewport: { width: 412, height: 915 }, colorScheme: "light", isMobile: true, hasTouch: true },
+  phone: { viewport: PHONE, colorScheme: "light", isMobile: true, hasTouch: true },
 } as const;
 
 /** Opens every main page of both builds in each view and reports only what the new build made worse. No AI. */
@@ -366,9 +378,51 @@ async function speed(out: string) {
   writeJson(path.join(out, "speed.json"), checks);
 }
 
+const freePort = () => new Promise<string>((resolve) => {
+  const server = createServer().listen(0, "127.0.0.1", () => {
+    const { port } = server.address() as AddressInfo;
+    server.close(() => resolve(String(port)));
+  });
+});
+
+/** Everything up to the report on one computer. Once its starter has written fix.json, it retests instead. */
+async function local(repo: string, out: string) {
+  const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
+  const stage = async (...args: string[]) => {
+    const name = args[0] === "test" ? `test ${Number(args[2]) + 1}` : args[0];
+    const log = (what: string) => console.log(`${new Date().toLocaleTimeString()} ${name} ${what}`);
+    const env = { ...process.env, NEW_PORT: await freePort(), OLD_PORT: await freePort() };
+    log("started");
+    const ok = await new Promise((resolve) => spawn(process.execPath, [import.meta.filename, ...args], { stdio: "inherit", env }).on("close", (code) => resolve(code === 0)));
+    log(ok ? "done" : "failed");
+    return ok;
+  };
+  process.env.BRANCH ??= git("branch", "--show-current");
+  const fixes = path.join(out, "fix.json");
+  if (existsSync(fixes)) {
+    await stage("retest", path.join(out, "confirm/confirm.json"), fixes, out);
+    return void (await stage("report", out, path.join(out, "report")));
+  }
+  const diff = path.join(out, "branch.diff");
+  const plan = path.join(out, "plan.json");
+  mkdirSync(out, { recursive: true });
+  writeFileSync(diff, git("diff", git("merge-base", "origin/main", "HEAD"), "--", ".", ":!*package-lock.json", ":!*uv.lock"));
+  if (!(await stage("plan", repo, diff, out))) throw new Error("planning failed");
+  const jobs: string[][] = [...readJson(plan).output.missions.keys()].map((i: number) => ["test", plan, String(i), out]);
+  jobs.push(["upgrade", out], ["screens", out]);
+  // Each job runs two apps of up to 5 GB.
+  const memory = Number(execFileSync("docker", ["info", "--format", "{{.MemTotal}}"], { encoding: "utf8" })) / 2 ** 30;
+  const worker = async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) await stage(...job);
+  };
+  await Promise.all(memory >= 20 ? [worker(), worker()] : [worker()]);
+  await stage("confirm", out, out);
+  await stage("report", out, path.join(out, "report"));
+}
+
 const [command, ...args] = process.argv.slice(2);
 const commands: Record<string, () => unknown> = {
-  plan: () => plan(args[0], args[1], Number(args[2]), args[3]),
+  plan: () => plan(args[0], args[1], args[2]),
   test: () => test(args[0], Number(args[1]), args[2]),
   confirm: () => confirm(args[0], args[1]),
   fix: () => fix(args[0], args[1], args[2]),
@@ -376,13 +430,14 @@ const commands: Record<string, () => unknown> = {
   upgrade: () => upgrade(args[0]),
   speed: () => speed(args[0]),
   screens: () => screens(args[0]),
+  local: () => local(args[0], args[1]),
   report: () => buildReport(args[0], args[1]),
 };
 if (!commands[command]) throw new Error(`Usage: run.mts ${Object.keys(commands).join("|")}`);
 try {
   await commands[command]();
 } finally {
-  if (!["plan", "fix", "report"].includes(command)) [NEW_PORT, OLD_PORT].forEach(stopApp);
+  if (!["plan", "fix", "local", "report"].includes(command)) [NEW_PORT, OLD_PORT].forEach(stopApp);
   volumes.forEach(dropVolume);
   removeLeaks(args.at(-1)!);
 }

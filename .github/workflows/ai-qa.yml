@@ -15,22 +15,17 @@ on:
       requirements:
         description: "What it should do, and anything that needs extra attention"
         required: true
-      testers:
-        description: "How many testers with a mission written for this change"
+      size:
+        description: "quick: beginner, phone user and regular user after an update, about $3. full: 5 users and 3 planned missions, about $10. thorough: 6 missions, about $16"
         type: choice
-        options: ["3", "6", "9", "12"]
-        default: "3"
-      profiles:
-        description: "Add the five ready-made users: beginner, expert, phone, keyboard only, after an update"
-        type: boolean
-        default: true
-      budget:
-        description: "Most it may spend on AI, in dollars"
-        default: "70"
+        options: [quick, full, thorough]
+        default: quick
       fix:
-        description: "Write fixes to a separate branch and retest them"
+        description: "Also write fixes to a separate branch and retest them"
         type: boolean
-        default: true
+        default: false
+      budget:
+        description: "Most it may spend on AI, in dollars. Empty: 6 for quick, 20 for full, 30 for thorough"
 
 run-name: "AI QA: ${{ inputs.branch }}"
 
@@ -44,6 +39,7 @@ permissions:
 env:
   REQUIREMENTS: ${{ inputs.requirements }}
   BRANCH: ${{ inputs.branch }}
+  SIZE: ${{ inputs.size }}
   BUDGET: ${{ inputs.budget }}
   OLD_IMAGE: stirlingtools/stirling-pdf:latest
 
@@ -131,15 +127,13 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PREMIUM_KEY: ${{ secrets.ENTERPRISE_KEY }}
-          TESTERS: ${{ inputs.testers }}
-          PROFILES: ${{ inputs.profiles }}
         run: |
           mkdir -p out
           {
             git -C branch diff origin/main...HEAD -- . ':!*package-lock.json' ':!*uv.lock' ':!frontend/public/locales'
             git -C branch diff origin/main...HEAD -- frontend/public/locales/en-US
           } > out/branch.diff
-          node testing/ai-qa/run.mts plan branch out/branch.diff "$TESTERS" out
+          node testing/ai-qa/run.mts plan branch out/branch.diff out
           echo "missions=$(jq -c '.output.missions | keys' out/plan.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: ai-qa-plan, path: out/plan.json, retention-days: 14 }
@@ -180,7 +174,7 @@ jobs:
           path: |
             out/**/*.json
             out/**/*.png
-            out/**/*.jpeg
+            out/**/*.jp*g
             out/**/*.webm
           retention-days: 14
 
@@ -247,7 +241,7 @@ jobs:
           path: |
             out/**/*.json
             out/**/*.png
-            out/**/*.jpeg
+            out/**/*.jp*g
             out/**/*.webm
           retention-days: 14
 
@@ -388,7 +382,7 @@ jobs:
           path: |
             out/**/*.json
             out/**/*.png
-            out/**/*.jpeg
+            out/**/*.jp*g
             out/**/*.webm
           retention-days: 14
 

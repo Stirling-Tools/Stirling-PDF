@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { cpSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -172,8 +172,20 @@ const BROWSER_TOOLS = [
   "take_screenshot", "type", "wait_for",
 ].map((t) => `mcp__browser__browser_${t}`);
 
+/** What Playwright's `--mobile` gives the page. Everything that checks a phone uses the same size. */
+export const PHONE = { width: 360, height: 732 };
+
+/** How many missions are planned for the change, whether every ready-made user joins, and the default spending cap. */
+export const SIZES = {
+  quick: { planned: 0, everyone: false, budget: 6 },
+  full: { planned: 3, everyone: true, budget: 20 },
+  thorough: { planned: 6, everyone: true, budget: 30 },
+};
+export const size = SIZES[(process.env.SIZE || "quick") as keyof typeof SIZES];
+if (!size) throw new Error(`SIZE must be one of ${Object.keys(SIZES).join(", ")}`);
+
 /** The most a run may spend, in dollars. `share` of it goes to this agent, a fifth of that to recovering a cut-off one. */
-const BUDGET = Number(process.env.BUDGET || 70);
+const BUDGET = Number(process.env.BUDGET || size.budget);
 
 /** Runs one agent and always returns an answer: a crash or spent budget must show in the report, not vanish. */
 export async function ask<T>(a: Ask): Promise<Answer<T>> {
@@ -189,8 +201,8 @@ export async function ask<T>(a: Ask): Promise<Answer<T>> {
   if (a.browser) {
     const cli = path.join(path.dirname(createRequire(import.meta.url).resolve("@playwright/mcp/package.json")), "cli.js");
     const config = path.join(a.cwd, "browser.json");
-    const size = a.browser.mobile ? { width: 412, height: 915 } : { width: 1152, height: 720 };
-    const recordVideo = { dir: path.join(a.cwd, "video"), size, showActions: { cursor: "pointer" } };
+    const videoSize = a.browser.mobile ? PHONE : { width: 1152, height: 720 };
+    const recordVideo = { dir: path.join(a.cwd, "video"), size: videoSize, showActions: { cursor: "pointer" } };
     writeJson(config, { browser: { contextOptions: { recordVideo } } });
     const mcp = [cli, "--config", config, "--caps", "vision", "--headless", "--isolated", "--browser", "chromium", "--output-dir", path.join(a.cwd, "shots")];
     mcp.push(...(a.browser.mobile ? ["--mobile"] : ["--viewport-size", "1440x900"]));
@@ -222,12 +234,17 @@ export async function ask<T>(a: Ask): Promise<Answer<T>> {
   return { stage: a.stage, complete, cost, minutes: (Date.now() - started) / 60_000, error, output };
 }
 
+/** Started from a Claude Code session, agents use its program but not its settings, such as effort. Sign-in settings stay. */
+const SIGN_IN = /^CLAUDE_(CONFIG_DIR|CODE_OAUTH_TOKEN|CODE_USE_\w+)$/;
+const agentEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("CLAUDE") || SIGN_IN.test(k)));
+const bundled = path.join(here, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
+const bin = process.env.CLAUDE_BIN ?? process.env.CLAUDE_CODE_EXECPATH ?? bundled;
+
 function claude(args: string[], input: string, cwd: string): Promise<any> {
-  const bin = path.join(here, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
   return new Promise((resolve) => {
-    const child = spawn(process.env.CLAUDE_BIN ?? bin, args, {
+    const child = spawn(bin, args, {
       cwd,
-      env: { ...process.env, DISABLE_AUTOUPDATER: "1" },
+      env: { ...agentEnv(), DISABLE_AUTOUPDATER: "1" },
       timeout: 40 * 60_000,
     });
     let out = "";
@@ -256,11 +273,26 @@ const SAMPLES = {
   "signed.pdf": ["signature-one.pdf", "digitally signed"],
   "locked.pdf": ["encrypted-restricted.pdf", "opens with open-pass, owner password owner-pass"],
   "damaged.pdf": ["damaged-header.pdf", "broken file header"],
+  "picture.png": ["sample.png", "image"],
+  "picture.jpg": ["sample.jpg", "image"],
+  "picture.tiff": ["sample.tiff", "image"],
 };
-export const sampleList = [...Object.entries(SAMPLES), ["big.csv", ["", "20,000 rows, 30 columns"]] as const]
+const ACCENTS = "Name;City;Price\r\nZoë;Málaga;1,50\r\nJürgen;Köln;10,25\r\nAnaïs;Nîmes;9,75\r\n";
+/** Files an agent cannot write itself: too long, or not UTF-8. */
+const MADE: Record<string, [() => string | Buffer, string]> = {
+  "big.csv": [bigCsv, "20,000 rows, 30 columns"],
+  "long.txt": [longText, "5,000 lines numbered `row 1` and so on, with NEEDLE on lines 5, 2500 and 5000, and one line of 5,000 characters at 100"],
+  "utf16.csv": [() => Buffer.from(`\ufeff${ACCENTS}`, "utf16le"), "UTF-16, semicolons, accents, decimal commas"],
+  "windows-1252.csv": [() => Buffer.from(ACCENTS, "latin1"), "the same text in Windows-1252"],
+};
+export const sampleList = [...Object.entries(SAMPLES), ...Object.entries(MADE)]
   .map(([name, [, what]]) => `- samples/${name}: ${what}`).join("\n");
 
-/** Too long for an agent to write by hand. */
+function longText() {
+  const line = (n: number) => (n === 100 ? "long ".repeat(1000) : [5, 2500, 5000].includes(n) ? `row ${n} NEEDLE` : `row ${n}`);
+  return Array.from({ length: 5000 }, (_, i) => line(i + 1)).join("\n");
+}
+
 function bigCsv() {
   const columns = Array.from({ length: 30 }, (_, c) => c);
   const cell = (row: number, c: number) => (c % 3 === 0 ? `Item ${row}-${c}` : c % 3 === 1 ? (row * 7919 * c) % 100_003 : ((row * c) % 997) / 10);
@@ -268,10 +300,22 @@ function bigCsv() {
   return [columns.map((c) => `Column ${c + 1}`).join(","), ...rows].join("\n");
 }
 
-/** A clean folder for one agent, holding only the sample files it may upload. */
-export function workspace(dir: string) {
+/** A clean folder for one agent, holding only the files it may upload: the samples, and any that earlier agents wrote. */
+export function workspace(dir: string, written: Record<string, string> = {}) {
   mkdirSync(path.join(dir, "shots"), { recursive: true });
   for (const [name, [file]] of Object.entries(SAMPLES)) cpSync(path.join(FIXTURES, file), path.join(dir, "samples", name));
-  writeFileSync(path.join(dir, "samples", "big.csv"), bigCsv());
+  for (const [name, [make]] of Object.entries(MADE)) writeFileSync(path.join(dir, "samples", name), make());
+  for (const [name, content] of Object.entries(written)) {
+    mkdirSync(path.dirname(path.join(dir, "samples", name)), { recursive: true });
+    writeFileSync(path.join(dir, "samples", name), content);
+  }
   return path.resolve(dir);
+}
+
+/** The files agents wrote into samples/, so the next stage can repeat what they did. */
+export function writtenFiles(dir: string): Record<string, string> {
+  const samples = path.join(dir, "samples");
+  const names = readdirSync(samples, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+    .map((f) => path.relative(samples, path.join(f.parentPath, f.name)).replaceAll("\\", "/"));
+  return Object.fromEntries(names.filter((n) => !(n in SAMPLES) && !(n in MADE)).map((n) => [n, readFileSync(path.join(samples, n), "utf8")]));
 }
