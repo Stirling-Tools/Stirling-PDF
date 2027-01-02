@@ -160,6 +160,20 @@ licenses-backend: &licenses-backend
   - ".github/workflows/frontend-backend-licenses-update.yml"
   - *build
 
+licenses-rust: &licenses-rust
+  - *ci
+  - ".github/workflows/frontend-backend-licenses-update.yml"
+  - "frontend/scripts/generate-rust-licenses.mts"
+  - "frontend/src/assets/3rdPartyRustLicenses.json"
+  - "frontend/src-tauri/rust-allowed-licenses.json"
+  - ".taskfiles/desktop.yml"
+  - "frontend/src-tauri/Cargo.toml"
+  - "frontend/src-tauri/Cargo.lock"
+  - "frontend/src-tauri/provisioner/Cargo.toml"
+  - "frontend/src-tauri/provisioner/Cargo.lock"
+  - "frontend/src-tauri/thumbnail-handler/Cargo.toml"
+  - "frontend/src-tauri/thumbnail-handler/Cargo.lock"
+
 # Files that can affect premium or enterprise behaviour. Changes to any of
 # these files trigger the enterprise Playwright job for pull requests.
 proprietary: &proprietary

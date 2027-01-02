@@ -1,0 +1,4169 @@
+{
+  "dependencies": [
+    {
+      "moduleName": "adler2",
+      "moduleUrl": "https://github.com/oyvindln/adler2",
+      "moduleVersion": "2.0.1",
+      "moduleLicense": "0BSD OR MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/0BSD"
+    },
+    {
+      "moduleName": "aho-corasick",
+      "moduleUrl": "https://github.com/BurntSushi/aho-corasick",
+      "moduleVersion": "1.1.4",
+      "moduleLicense": "Unlicense OR MIT",
+      "moduleLicenseUrl": "https://unlicense.org/"
+    },
+    {
+      "moduleName": "alloc-no-stdlib",
+      "moduleUrl": "https://github.com/dropbox/rust-alloc-no-stdlib",
+      "moduleVersion": "3.0.0",
+      "moduleLicense": "BSD-3-Clause",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "alloc-stdlib",
+      "moduleUrl": "https://github.com/dropbox/rust-alloc-no-stdlib",
+      "moduleVersion": "0.3.0",
+      "moduleLicense": "BSD-3-Clause",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "android_log-sys",
+      "moduleUrl": "https://github.com/rust-mobile/android_log-sys-rs",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "android_logger",
+      "moduleUrl": "https://github.com/rust-mobile/android_logger-rs",
+      "moduleVersion": "0.15.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "android_system_properties",
+      "moduleUrl": "https://github.com/nical/android_system_properties",
+      "moduleVersion": "0.1.5",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "anyhow",
+      "moduleUrl": "https://github.com/dtolnay/anyhow",
+      "moduleVersion": "1.0.105",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ascii",
+      "moduleUrl": "https://github.com/tomprogrammer/rust-ascii",
+      "moduleVersion": "1.1.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-broadcast",
+      "moduleUrl": "https://github.com/smol-rs/async-broadcast",
+      "moduleVersion": "0.7.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "async-channel",
+      "moduleUrl": "https://github.com/smol-rs/async-channel",
+      "moduleVersion": "2.5.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-executor",
+      "moduleUrl": "https://github.com/smol-rs/async-executor",
+      "moduleVersion": "1.14.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-io",
+      "moduleUrl": "https://github.com/smol-rs/async-io",
+      "moduleVersion": "2.6.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-lock",
+      "moduleUrl": "https://github.com/smol-rs/async-lock",
+      "moduleVersion": "3.4.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-process",
+      "moduleUrl": "https://github.com/smol-rs/async-process",
+      "moduleVersion": "2.5.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-recursion",
+      "moduleUrl": "https://github.com/dcchut/async-recursion",
+      "moduleVersion": "1.1.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "async-signal",
+      "moduleUrl": "https://github.com/smol-rs/async-signal",
+      "moduleVersion": "0.2.13",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-task",
+      "moduleUrl": "https://github.com/smol-rs/async-task",
+      "moduleVersion": "4.7.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "async-trait",
+      "moduleUrl": "https://github.com/dtolnay/async-trait",
+      "moduleVersion": "0.1.89",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "atk",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "atk-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "atomic-waker",
+      "moduleUrl": "https://github.com/smol-rs/atomic-waker",
+      "moduleVersion": "1.1.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "autocfg",
+      "moduleUrl": "https://github.com/cuviper/autocfg",
+      "moduleVersion": "1.5.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "base64",
+      "moduleUrl": "https://github.com/marshallpierce/rust-base64",
+      "moduleVersion": "0.21.7",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "base64",
+      "moduleUrl": "https://github.com/marshallpierce/rust-base64",
+      "moduleVersion": "0.22.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "base64",
+      "moduleUrl": "https://github.com/marshallpierce/rust-base64",
+      "moduleVersion": "0.23.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "base64ct",
+      "moduleUrl": "https://github.com/RustCrypto/formats",
+      "moduleVersion": "1.8.3",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "bit-set",
+      "moduleUrl": "https://github.com/contain-rs/bit-vec",
+      "moduleVersion": "0.11.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "bit-vec",
+      "moduleUrl": "https://github.com/contain-rs/bit-vec",
+      "moduleVersion": "0.10.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "bitflags",
+      "moduleUrl": "https://github.com/bitflags/bitflags",
+      "moduleVersion": "2.11.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "block-buffer",
+      "moduleUrl": "https://github.com/RustCrypto/utils",
+      "moduleVersion": "0.10.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "block-buffer",
+      "moduleUrl": "https://github.com/RustCrypto/utils",
+      "moduleVersion": "0.12.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "block2",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.6.2",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "blocking",
+      "moduleUrl": "https://github.com/smol-rs/blocking",
+      "moduleVersion": "1.6.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "brotli",
+      "moduleUrl": "https://github.com/dropbox/rust-brotli",
+      "moduleVersion": "9.1.3",
+      "moduleLicense": "BSD-3-Clause AND MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "brotli-decompressor",
+      "moduleUrl": "https://github.com/dropbox/rust-brotli-decompressor",
+      "moduleVersion": "6.4.0",
+      "moduleLicense": "BSD-3-Clause/MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "bumpalo",
+      "moduleUrl": "https://github.com/fitzgen/bumpalo",
+      "moduleVersion": "3.20.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "byteorder",
+      "moduleUrl": "https://github.com/BurntSushi/byteorder",
+      "moduleVersion": "1.5.0",
+      "moduleLicense": "Unlicense OR MIT",
+      "moduleLicenseUrl": "https://unlicense.org/"
+    },
+    {
+      "moduleName": "bytes",
+      "moduleUrl": "https://github.com/tokio-rs/bytes",
+      "moduleVersion": "1.11.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cairo-rs",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cairo-sys-rs",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.9",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "camino",
+      "moduleUrl": "https://github.com/camino-rs/camino",
+      "moduleVersion": "1.2.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cargo-platform",
+      "moduleUrl": "https://github.com/rust-lang/cargo",
+      "moduleVersion": "0.3.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cargo_metadata",
+      "moduleUrl": "https://github.com/oli-obk/cargo_metadata",
+      "moduleVersion": "0.23.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cargo_toml",
+      "moduleUrl": "https://gitlab.com/lib.rs/cargo_toml",
+      "moduleVersion": "1.0.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "cc",
+      "moduleUrl": "https://github.com/rust-lang/cc-rs",
+      "moduleVersion": "1.2.56",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cesu8",
+      "moduleUrl": "https://github.com/emk/cesu8-rs",
+      "moduleVersion": "1.1.0",
+      "moduleLicense": "Apache-2.0/MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "cfb",
+      "moduleUrl": "https://github.com/mdsteele/rust-cfb",
+      "moduleVersion": "0.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cfg-expr",
+      "moduleUrl": "https://github.com/EmbarkStudios/cfg-expr",
+      "moduleVersion": "0.20.11",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cfg-if",
+      "moduleUrl": "https://github.com/rust-lang/cfg-if",
+      "moduleVersion": "1.0.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cfg_aliases",
+      "moduleUrl": "https://github.com/katharostech/cfg_aliases",
+      "moduleVersion": "0.2.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "chacha20",
+      "moduleUrl": "https://github.com/RustCrypto/stream-ciphers",
+      "moduleVersion": "0.10.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "chrono",
+      "moduleUrl": "https://github.com/chronotope/chrono",
+      "moduleVersion": "0.4.44",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "chunked_transfer",
+      "moduleUrl": "https://github.com/frewsxcv/rust-chunked-transfer",
+      "moduleVersion": "1.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "combine",
+      "moduleUrl": "https://github.com/Marwes/combine",
+      "moduleVersion": "4.6.7",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "concurrent-queue",
+      "moduleUrl": "https://github.com/smol-rs/concurrent-queue",
+      "moduleVersion": "2.5.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "const-oid",
+      "moduleUrl": "https://github.com/RustCrypto/formats",
+      "moduleVersion": "0.10.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "const-oid",
+      "moduleUrl": "https://github.com/RustCrypto/formats/tree/master/const-oid",
+      "moduleVersion": "0.9.6",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "const-random",
+      "moduleUrl": "https://github.com/tkaitchuck/constrandom",
+      "moduleVersion": "0.1.18",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "const-random-macro",
+      "moduleUrl": "https://github.com/tkaitchuck/constrandom",
+      "moduleVersion": "0.1.16",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cookie",
+      "moduleUrl": "https://github.com/SergioBenitez/cookie-rs",
+      "moduleVersion": "0.18.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cookie_store",
+      "moduleUrl": "https://github.com/pfernie/cookie_store",
+      "moduleVersion": "0.22.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "core-foundation",
+      "moduleUrl": "https://github.com/servo/core-foundation-rs",
+      "moduleVersion": "0.10.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "core-foundation",
+      "moduleUrl": "https://github.com/servo/core-foundation-rs",
+      "moduleVersion": "0.9.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "core-foundation-sys",
+      "moduleUrl": "https://github.com/servo/core-foundation-rs",
+      "moduleVersion": "0.8.7",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "core-graphics",
+      "moduleUrl": "https://github.com/servo/core-foundation-rs",
+      "moduleVersion": "0.25.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "core-graphics-types",
+      "moduleUrl": "https://github.com/servo/core-foundation-rs",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "core-services",
+      "moduleUrl": "https://github.com/kornelski/core-services",
+      "moduleVersion": "1.0.0",
+      "moduleLicense": "CC0-1.0",
+      "moduleLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "moduleName": "cpufeatures",
+      "moduleUrl": "https://github.com/RustCrypto/utils",
+      "moduleVersion": "0.2.17",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cpufeatures",
+      "moduleUrl": "https://github.com/RustCrypto/utils",
+      "moduleVersion": "0.3.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "crc32fast",
+      "moduleUrl": "https://github.com/srijs/rust-crc32fast",
+      "moduleVersion": "1.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "crossbeam-channel",
+      "moduleUrl": "https://github.com/crossbeam-rs/crossbeam",
+      "moduleVersion": "0.5.15",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "crossbeam-utils",
+      "moduleUrl": "https://github.com/crossbeam-rs/crossbeam",
+      "moduleVersion": "0.8.21",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "crunchy",
+      "moduleUrl": "https://github.com/eira-fransham/crunchy",
+      "moduleVersion": "0.2.4",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "crypto-common",
+      "moduleUrl": "https://github.com/RustCrypto/traits",
+      "moduleVersion": "0.1.7",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "crypto-common",
+      "moduleUrl": "https://github.com/RustCrypto/traits",
+      "moduleVersion": "0.2.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "cssparser",
+      "moduleUrl": "https://github.com/servo/rust-cssparser",
+      "moduleVersion": "0.38.0",
+      "moduleLicense": "MPL-2.0",
+      "moduleLicenseUrl": "https://www.mozilla.org/en-US/MPL/2.0/"
+    },
+    {
+      "moduleName": "cssparser-macros",
+      "moduleUrl": "https://github.com/servo/rust-cssparser",
+      "moduleVersion": "0.7.1",
+      "moduleLicense": "MPL-2.0",
+      "moduleLicenseUrl": "https://www.mozilla.org/en-US/MPL/2.0/"
+    },
+    {
+      "moduleName": "ctor",
+      "moduleUrl": "https://github.com/mmastrac/linktime",
+      "moduleVersion": "1.0.14",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "curve25519-dalek",
+      "moduleUrl": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek",
+      "moduleVersion": "4.1.3",
+      "moduleLicense": "BSD-3-Clause",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "curve25519-dalek-derive",
+      "moduleUrl": "https://github.com/dalek-cryptography/curve25519-dalek",
+      "moduleVersion": "0.1.1",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "darling",
+      "moduleUrl": "https://github.com/TedDriggs/darling",
+      "moduleVersion": "0.23.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "darling_core",
+      "moduleUrl": "https://github.com/TedDriggs/darling",
+      "moduleVersion": "0.23.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "darling_macro",
+      "moduleUrl": "https://github.com/TedDriggs/darling",
+      "moduleVersion": "0.23.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "data-url",
+      "moduleUrl": "https://github.com/servo/rust-url",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dbus",
+      "moduleUrl": "https://github.com/diwic/dbus-rs",
+      "moduleVersion": "0.9.12",
+      "moduleLicense": "Apache-2.0/MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "der",
+      "moduleUrl": "https://github.com/RustCrypto/formats/tree/master/der",
+      "moduleVersion": "0.7.10",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "deranged",
+      "moduleUrl": "https://github.com/jhpratt/deranged",
+      "moduleVersion": "0.5.8",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "derive_more",
+      "moduleUrl": "https://github.com/JelteF/derive_more",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "derive_more-impl",
+      "moduleUrl": "https://github.com/JelteF/derive_more",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "digest",
+      "moduleUrl": "https://github.com/RustCrypto/traits",
+      "moduleVersion": "0.10.7",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "digest",
+      "moduleUrl": "https://github.com/RustCrypto/traits",
+      "moduleVersion": "0.11.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dirs",
+      "moduleUrl": "https://codeberg.org/dirs/dirs-rs",
+      "moduleVersion": "7.0.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dirs-sys",
+      "moduleUrl": "https://github.com/dirs-dev/dirs-sys-rs",
+      "moduleVersion": "0.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dispatch2",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.1",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "displaydoc",
+      "moduleUrl": "https://github.com/yaahc/displaydoc",
+      "moduleVersion": "0.2.5",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dlopen2",
+      "moduleUrl": "https://github.com/OpenByteDev/dlopen2",
+      "moduleVersion": "0.8.2",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dlopen2_derive",
+      "moduleUrl": "https://github.com/OpenByteDev/dlopen2",
+      "moduleVersion": "0.4.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dlv-list",
+      "moduleUrl": "https://github.com/sgodwincs/dlv-list-rs",
+      "moduleVersion": "0.5.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "document-features",
+      "moduleUrl": "https://github.com/slint-ui/document-features",
+      "moduleVersion": "0.2.12",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dom_query",
+      "moduleUrl": "https://github.com/niklak/dom_query",
+      "moduleVersion": "0.30.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dpi",
+      "moduleUrl": "https://github.com/rust-windowing/winit",
+      "moduleVersion": "0.1.2",
+      "moduleLicense": "Apache-2.0 AND MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "dtoa",
+      "moduleUrl": "https://github.com/dtolnay/dtoa",
+      "moduleVersion": "1.0.11",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "dtoa-short",
+      "moduleUrl": "https://github.com/upsuper/dtoa-short",
+      "moduleVersion": "0.3.5",
+      "moduleLicense": "MPL-2.0",
+      "moduleLicenseUrl": "https://www.mozilla.org/en-US/MPL/2.0/"
+    },
+    {
+      "moduleName": "dunce",
+      "moduleUrl": "https://gitlab.com/kornelski/dunce",
+      "moduleVersion": "1.0.5",
+      "moduleLicense": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "moduleLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "moduleName": "dyn-clone",
+      "moduleUrl": "https://github.com/dtolnay/dyn-clone",
+      "moduleVersion": "1.0.20",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ed25519",
+      "moduleUrl": "https://github.com/RustCrypto/signatures/tree/master/ed25519",
+      "moduleVersion": "2.2.3",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "ed25519-dalek",
+      "moduleUrl": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek",
+      "moduleVersion": "2.2.0",
+      "moduleLicense": "BSD-3-Clause",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "embed-resource",
+      "moduleUrl": "https://github.com/nabijaczleweli/rust-embed-resource",
+      "moduleVersion": "3.0.6",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "embed_plist",
+      "moduleUrl": "https://github.com/nvzqz/embed-plist-rs",
+      "moduleVersion": "1.2.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "encoding_rs",
+      "moduleUrl": "https://github.com/hsivonen/encoding_rs",
+      "moduleVersion": "0.8.35",
+      "moduleLicense": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "endi",
+      "moduleUrl": "https://github.com/zeenix/endi",
+      "moduleVersion": "1.1.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "enumflags2",
+      "moduleUrl": "https://github.com/meithecatte/enumflags2",
+      "moduleVersion": "0.7.12",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "enumflags2_derive",
+      "moduleUrl": "https://github.com/meithecatte/enumflags2",
+      "moduleVersion": "0.7.12",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "env_filter",
+      "moduleUrl": "https://github.com/rust-cli/env_logger",
+      "moduleVersion": "0.1.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "equivalent",
+      "moduleUrl": "https://github.com/indexmap-rs/equivalent",
+      "moduleVersion": "1.0.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "erased-serde",
+      "moduleUrl": "https://github.com/dtolnay/erased-serde",
+      "moduleVersion": "0.4.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "errno",
+      "moduleUrl": "https://github.com/lambda-fairy/rust-errno",
+      "moduleVersion": "0.3.14",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "event-listener",
+      "moduleUrl": "https://github.com/smol-rs/event-listener",
+      "moduleVersion": "5.4.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "event-listener-strategy",
+      "moduleUrl": "https://github.com/smol-rs/event-listener-strategy",
+      "moduleVersion": "0.5.4",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "fastrand",
+      "moduleUrl": "https://github.com/smol-rs/fastrand",
+      "moduleVersion": "2.3.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "fdeflate",
+      "moduleUrl": "https://github.com/image-rs/fdeflate",
+      "moduleVersion": "0.3.7",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "fern",
+      "moduleUrl": "https://github.com/daboross/fern",
+      "moduleVersion": "0.7.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "fiat-crypto",
+      "moduleUrl": "https://github.com/mit-plv/fiat-crypto",
+      "moduleVersion": "0.2.9",
+      "moduleLicense": "MIT OR Apache-2.0 OR BSD-1-Clause",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "field-offset",
+      "moduleUrl": "https://github.com/Diggsey/rust-field-offset",
+      "moduleVersion": "0.3.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "filetime",
+      "moduleUrl": "https://github.com/alexcrichton/filetime",
+      "moduleVersion": "0.2.29",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "find-msvc-tools",
+      "moduleUrl": "https://github.com/rust-lang/cc-rs",
+      "moduleVersion": "0.1.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "flate2",
+      "moduleUrl": "https://github.com/rust-lang/flate2-rs",
+      "moduleVersion": "1.1.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "fnv",
+      "moduleUrl": "https://github.com/servo/rust-fnv",
+      "moduleVersion": "1.0.7",
+      "moduleLicense": "Apache-2.0 / MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "foldhash",
+      "moduleUrl": "https://github.com/orlp/foldhash",
+      "moduleVersion": "0.1.5",
+      "moduleLicense": "Zlib",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "foldhash",
+      "moduleUrl": "https://github.com/orlp/foldhash",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "Zlib",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "fontconfig-parser",
+      "moduleUrl": "https://github.com/Riey/fontconfig-parser",
+      "moduleVersion": "0.5.8",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "fontdb",
+      "moduleUrl": "https://github.com/RazrFalcon/fontdb",
+      "moduleVersion": "0.24.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "foreign-types",
+      "moduleUrl": "https://github.com/sfackler/foreign-types",
+      "moduleVersion": "0.5.0",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "foreign-types-macros",
+      "moduleUrl": "https://github.com/sfackler/foreign-types",
+      "moduleVersion": "0.2.3",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "foreign-types-shared",
+      "moduleUrl": "https://github.com/sfackler/foreign-types",
+      "moduleVersion": "0.3.1",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "form_urlencoded",
+      "moduleUrl": "https://github.com/servo/rust-url",
+      "moduleVersion": "1.2.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-channel",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-core",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-executor",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-io",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-lite",
+      "moduleUrl": "https://github.com/smol-rs/futures-lite",
+      "moduleVersion": "2.6.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "futures-macro",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-sink",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-task",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "futures-util",
+      "moduleUrl": "https://github.com/rust-lang/futures-rs",
+      "moduleVersion": "0.3.32",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gdk",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gdk-pixbuf",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gdk-pixbuf-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.9",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gdk-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gdkwayland-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gdkx11",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gdkx11-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "generic-array",
+      "moduleUrl": "https://github.com/fizyk20/generic-array",
+      "moduleVersion": "0.14.7",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "getrandom",
+      "moduleUrl": "https://github.com/rust-random/getrandom",
+      "moduleVersion": "0.2.17",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "getrandom",
+      "moduleUrl": "https://github.com/rust-random/getrandom",
+      "moduleVersion": "0.3.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "getrandom",
+      "moduleUrl": "https://github.com/rust-random/getrandom",
+      "moduleVersion": "0.4.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gio",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gio-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "glib",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "glib-macros",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "glib-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "glob",
+      "moduleUrl": "https://github.com/rust-lang/glob",
+      "moduleVersion": "0.3.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gobject-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.9",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gtk",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gtk-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "gtk3-macros",
+      "moduleUrl": "https://github.com/gtk-rs/gtk3-rs",
+      "moduleVersion": "0.19.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "h2",
+      "moduleUrl": "https://github.com/hyperium/h2",
+      "moduleVersion": "0.4.21",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hashbrown",
+      "moduleUrl": "https://github.com/rust-lang/hashbrown",
+      "moduleVersion": "0.12.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hashbrown",
+      "moduleUrl": "https://github.com/rust-lang/hashbrown",
+      "moduleVersion": "0.14.5",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hashbrown",
+      "moduleUrl": "https://github.com/rust-lang/hashbrown",
+      "moduleVersion": "0.15.5",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hashbrown",
+      "moduleUrl": "https://github.com/rust-lang/hashbrown",
+      "moduleVersion": "0.16.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "heck",
+      "moduleUrl": "https://github.com/withoutboats/heck",
+      "moduleVersion": "0.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hermit-abi",
+      "moduleUrl": "https://github.com/hermit-os/hermit-rs",
+      "moduleVersion": "0.5.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hex",
+      "moduleUrl": "https://github.com/KokaKiwi/rust-hex",
+      "moduleVersion": "0.4.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "html5ever",
+      "moduleUrl": "https://github.com/servo/html5ever",
+      "moduleVersion": "0.40.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "http",
+      "moduleUrl": "https://github.com/hyperium/http",
+      "moduleVersion": "1.4.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "http-body",
+      "moduleUrl": "https://github.com/hyperium/http-body",
+      "moduleVersion": "1.0.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "http-body-util",
+      "moduleUrl": "https://github.com/hyperium/http-body",
+      "moduleVersion": "0.1.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "httparse",
+      "moduleUrl": "https://github.com/seanmonstar/httparse",
+      "moduleVersion": "1.10.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "httpdate",
+      "moduleUrl": "https://github.com/pyfisch/httpdate",
+      "moduleVersion": "1.0.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hybrid-array",
+      "moduleUrl": "https://github.com/RustCrypto/hybrid-array",
+      "moduleVersion": "0.4.10",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hyper",
+      "moduleUrl": "https://github.com/hyperium/hyper",
+      "moduleVersion": "1.8.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "hyper-rustls",
+      "moduleUrl": "https://github.com/rustls/hyper-rustls",
+      "moduleVersion": "0.27.7",
+      "moduleLicense": "Apache-2.0 OR ISC OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "hyper-util",
+      "moduleUrl": "https://github.com/hyperium/hyper-util",
+      "moduleVersion": "0.1.20",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "iana-time-zone",
+      "moduleUrl": "https://github.com/strawlab/iana-time-zone",
+      "moduleVersion": "0.1.65",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "iana-time-zone-haiku",
+      "moduleUrl": "https://github.com/strawlab/iana-time-zone",
+      "moduleVersion": "0.1.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ico",
+      "moduleUrl": "https://github.com/mdsteele/rust-ico",
+      "moduleVersion": "0.6.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "icu_collections",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "icu_locale_core",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "icu_normalizer",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "icu_normalizer_data",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "icu_properties",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "2.1.2",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "icu_properties_data",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "2.1.2",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "icu_provider",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "id-arena",
+      "moduleUrl": "https://github.com/fitzgen/id-arena",
+      "moduleVersion": "2.3.0",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ident_case",
+      "moduleUrl": "https://github.com/TedDriggs/ident_case",
+      "moduleVersion": "1.0.1",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "idna",
+      "moduleUrl": "https://github.com/servo/rust-url/",
+      "moduleVersion": "1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "idna_adapter",
+      "moduleUrl": "https://github.com/hsivonen/idna_adapter",
+      "moduleVersion": "1.2.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "indexmap",
+      "moduleUrl": "https://github.com/bluss/indexmap",
+      "moduleVersion": "1.9.3",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "indexmap",
+      "moduleUrl": "https://github.com/indexmap-rs/indexmap",
+      "moduleVersion": "2.13.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "infer",
+      "moduleUrl": "https://github.com/bojand/infer",
+      "moduleVersion": "0.22.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "inotify",
+      "moduleUrl": "https://github.com/hannobraun/inotify-rs",
+      "moduleVersion": "0.11.5",
+      "moduleLicense": "ISC",
+      "moduleLicenseUrl": "https://opensource.org/licenses/ISC"
+    },
+    {
+      "moduleName": "inotify-sys",
+      "moduleUrl": "https://github.com/hannobraun/inotify-sys",
+      "moduleVersion": "0.1.8",
+      "moduleLicense": "ISC",
+      "moduleLicenseUrl": "https://opensource.org/licenses/ISC"
+    },
+    {
+      "moduleName": "ipnet",
+      "moduleUrl": "https://github.com/krisprice/ipnet",
+      "moduleVersion": "2.11.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "iri-string",
+      "moduleUrl": "https://github.com/lo48576/iri-string",
+      "moduleVersion": "0.7.10",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "is-docker",
+      "moduleUrl": "https://github.com/TheLarkInn/is-docker",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "is-wsl",
+      "moduleUrl": "https://github.com/TheLarkInn/is-wsl",
+      "moduleVersion": "0.4.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "itoa",
+      "moduleUrl": "https://github.com/dtolnay/itoa",
+      "moduleVersion": "1.0.17",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "javascriptcore-rs",
+      "moduleUrl": "https://github.com/tauri-apps/javascriptcore-rs",
+      "moduleVersion": "2.1.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "javascriptcore-rs-sys",
+      "moduleUrl": "https://github.com/tauri-apps/javascriptcore-rs",
+      "moduleVersion": "2.1.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "jni",
+      "moduleUrl": "https://github.com/jni-rs/jni-rs",
+      "moduleVersion": "0.21.1",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "jni-sys",
+      "moduleUrl": "https://github.com/sfackler/rust-jni-sys",
+      "moduleVersion": "0.3.0",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "js-sys",
+      "moduleUrl": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys",
+      "moduleVersion": "0.3.91",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "json-patch",
+      "moduleUrl": "https://github.com/idubrov/json-patch",
+      "moduleVersion": "5.0.0",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "jsonptr",
+      "moduleUrl": "https://github.com/chanced/jsonptr",
+      "moduleVersion": "0.8.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "keyboard-types",
+      "moduleUrl": "https://github.com/rust-windowing/keyboard-types",
+      "moduleVersion": "0.8.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "keyring",
+      "moduleUrl": "https://github.com/hwchen/keyring-rs",
+      "moduleVersion": "3.6.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "kqueue",
+      "moduleUrl": "https://gitlab.com/rust-kqueue/rust-kqueue",
+      "moduleVersion": "1.2.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "kqueue-sys",
+      "moduleUrl": "https://gitlab.com/rust-kqueue/rust-kqueue-sys",
+      "moduleVersion": "1.1.2",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "leb128fmt",
+      "moduleUrl": "https://github.com/bluk/leb128fmt",
+      "moduleVersion": "0.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "libappindicator",
+      "moduleUrl": "https://crates.io/crates/libappindicator",
+      "moduleVersion": "0.10.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "libappindicator-sys",
+      "moduleUrl": "https://crates.io/crates/libappindicator-sys",
+      "moduleVersion": "0.10.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "libc",
+      "moduleUrl": "https://github.com/rust-lang/libc",
+      "moduleVersion": "0.2.191",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "libdbus-sys",
+      "moduleUrl": "https://github.com/diwic/dbus-rs",
+      "moduleVersion": "0.2.7",
+      "moduleLicense": "Apache-2.0/MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "libloading",
+      "moduleUrl": "https://github.com/nagisa/rust_libloading/",
+      "moduleVersion": "0.9.1",
+      "moduleLicense": "ISC",
+      "moduleLicenseUrl": "https://opensource.org/licenses/ISC"
+    },
+    {
+      "moduleName": "libredox",
+      "moduleUrl": "https://gitlab.redox-os.org/redox-os/libredox",
+      "moduleVersion": "0.1.14",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "link-section",
+      "moduleUrl": "https://github.com/mmastrac/linktime",
+      "moduleVersion": "0.19.4",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "linux-raw-sys",
+      "moduleUrl": "https://github.com/sunfishcode/linux-raw-sys",
+      "moduleVersion": "0.12.1",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "litemap",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.8.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "litrs",
+      "moduleUrl": "https://github.com/LukasKalbertodt/litrs",
+      "moduleVersion": "1.0.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "lock_api",
+      "moduleUrl": "https://github.com/Amanieu/parking_lot",
+      "moduleVersion": "0.4.14",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "log",
+      "moduleUrl": "https://github.com/rust-lang/log",
+      "moduleVersion": "0.4.35",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "lru-slab",
+      "moduleUrl": "https://github.com/Ralith/lru-slab",
+      "moduleVersion": "0.1.2",
+      "moduleLicense": "MIT OR Apache-2.0 OR Zlib",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "mac-notification-sys",
+      "moduleUrl": "https://github.com/h4llow3En/mac-notification-sys",
+      "moduleVersion": "0.6.15",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "markup5ever",
+      "moduleUrl": "https://github.com/servo/html5ever",
+      "moduleVersion": "0.40.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "memchr",
+      "moduleUrl": "https://github.com/BurntSushi/memchr",
+      "moduleVersion": "2.7.6",
+      "moduleLicense": "Unlicense OR MIT",
+      "moduleLicenseUrl": "https://unlicense.org/"
+    },
+    {
+      "moduleName": "memchr",
+      "moduleUrl": "https://github.com/BurntSushi/memchr",
+      "moduleVersion": "2.8.0",
+      "moduleLicense": "Unlicense OR MIT",
+      "moduleLicenseUrl": "https://unlicense.org/"
+    },
+    {
+      "moduleName": "memmap2",
+      "moduleUrl": "https://github.com/RazrFalcon/memmap2-rs",
+      "moduleVersion": "0.9.12",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "memoffset",
+      "moduleUrl": "https://github.com/Gilnaa/memoffset",
+      "moduleVersion": "0.9.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "mime",
+      "moduleUrl": "https://github.com/hyperium/mime",
+      "moduleVersion": "0.3.17",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "minisign-verify",
+      "moduleUrl": "https://github.com/jedisct1/rust-minisign-verify",
+      "moduleVersion": "0.3.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "miniz_oxide",
+      "moduleUrl": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+      "moduleVersion": "0.8.9",
+      "moduleLicense": "MIT OR Zlib OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "mio",
+      "moduleUrl": "https://github.com/tokio-rs/mio",
+      "moduleVersion": "1.2.5",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "muda",
+      "moduleUrl": "https://github.com/tauri-apps/muda",
+      "moduleVersion": "0.22.3",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "ndk",
+      "moduleUrl": "https://github.com/rust-mobile/ndk",
+      "moduleVersion": "0.9.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ndk-context",
+      "moduleUrl": "https://github.com/rust-windowing/android-ndk-rs",
+      "moduleVersion": "0.1.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ndk-sys",
+      "moduleUrl": "https://github.com/rust-mobile/ndk",
+      "moduleVersion": "0.6.0+11769913",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "new_debug_unreachable",
+      "moduleUrl": "https://github.com/mbrubeck/rust-debug-unreachable",
+      "moduleVersion": "1.0.6",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "nix",
+      "moduleUrl": "https://github.com/nix-rust/nix",
+      "moduleVersion": "0.31.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "notify",
+      "moduleUrl": "https://github.com/notify-rs/notify",
+      "moduleVersion": "9.0.0",
+      "moduleLicense": "CC0-1.0",
+      "moduleLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "moduleName": "notify-rust",
+      "moduleUrl": "https://github.com/hoodie/notify-rust",
+      "moduleVersion": "4.18.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "notify-types",
+      "moduleUrl": "https://github.com/notify-rs/notify",
+      "moduleVersion": "2.3.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "num-conv",
+      "moduleUrl": "https://github.com/jhpratt/num-conv",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "num-traits",
+      "moduleUrl": "https://github.com/rust-num/num-traits",
+      "moduleVersion": "0.2.19",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "num_enum",
+      "moduleUrl": "https://github.com/illicitonion/num_enum",
+      "moduleVersion": "0.7.5",
+      "moduleLicense": "BSD-3-Clause OR MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "num_enum_derive",
+      "moduleUrl": "https://github.com/illicitonion/num_enum",
+      "moduleVersion": "0.7.5",
+      "moduleLicense": "BSD-3-Clause OR MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "num_threads",
+      "moduleUrl": "https://github.com/jhpratt/num_threads",
+      "moduleVersion": "0.1.7",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "objc2",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.6.4",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "objc2-app-kit",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-cloud-kit",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-data",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-foundation",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-graphics",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-image",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-location",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-services",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-text",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-core-video",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-encode",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "4.1.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "objc2-exception-helper",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.1.1",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-foundation",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "objc2-io-surface",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-osa-kit",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-pdf-kit",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-quartz-core",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-ui-kit",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-uniform-type-identifiers",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-user-notifications",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "objc2-web-kit",
+      "moduleUrl": "https://github.com/madsmtm/objc2",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "once_cell",
+      "moduleUrl": "https://github.com/matklad/once_cell",
+      "moduleVersion": "1.21.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "open",
+      "moduleUrl": "https://github.com/Byron/open-rs",
+      "moduleVersion": "5.3.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "openssl-probe",
+      "moduleUrl": "https://github.com/rustls/openssl-probe",
+      "moduleVersion": "0.2.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "option-ext",
+      "moduleUrl": "https://github.com/soc/option-ext",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "MPL-2.0",
+      "moduleLicenseUrl": "https://www.mozilla.org/en-US/MPL/2.0/"
+    },
+    {
+      "moduleName": "ordered-multimap",
+      "moduleUrl": "https://github.com/sgodwincs/ordered-multimap-rs",
+      "moduleVersion": "0.7.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ordered-stream",
+      "moduleUrl": "https://github.com/danieldg/ordered-stream",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "os_pipe",
+      "moduleUrl": "https://github.com/oconnor663/os_pipe.rs",
+      "moduleVersion": "1.2.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "osakit",
+      "moduleUrl": "https://github.com/mdevils/rust-osakit",
+      "moduleVersion": "0.3.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "pango",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.9",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "pango-sys",
+      "moduleUrl": "https://github.com/gtk-rs/gtk-rs-core",
+      "moduleVersion": "0.22.11",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "parking",
+      "moduleUrl": "https://github.com/smol-rs/parking",
+      "moduleVersion": "2.2.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "parking_lot",
+      "moduleUrl": "https://github.com/Amanieu/parking_lot",
+      "moduleVersion": "0.12.5",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "parking_lot_core",
+      "moduleUrl": "https://github.com/Amanieu/parking_lot",
+      "moduleVersion": "0.9.12",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "pathdiff",
+      "moduleUrl": "https://github.com/Manishearth/pathdiff",
+      "moduleVersion": "0.2.3",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "percent-encoding",
+      "moduleUrl": "https://github.com/servo/rust-url/",
+      "moduleVersion": "2.3.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "phf",
+      "moduleUrl": "https://github.com/rust-phf/rust-phf",
+      "moduleVersion": "0.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "phf_codegen",
+      "moduleUrl": "https://github.com/rust-phf/rust-phf",
+      "moduleVersion": "0.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "phf_generator",
+      "moduleUrl": "https://github.com/rust-phf/rust-phf",
+      "moduleVersion": "0.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "phf_macros",
+      "moduleUrl": "https://github.com/rust-phf/rust-phf",
+      "moduleVersion": "0.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "phf_shared",
+      "moduleUrl": "https://github.com/rust-phf/rust-phf",
+      "moduleVersion": "0.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "pin-project-lite",
+      "moduleUrl": "https://github.com/taiki-e/pin-project-lite",
+      "moduleVersion": "0.2.17",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "pin-utils",
+      "moduleUrl": "https://github.com/rust-lang-nursery/pin-utils",
+      "moduleVersion": "0.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "piper",
+      "moduleUrl": "https://github.com/smol-rs/piper",
+      "moduleVersion": "0.2.5",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "pkcs8",
+      "moduleUrl": "https://github.com/RustCrypto/formats/tree/master/pkcs8",
+      "moduleVersion": "0.10.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "pkg-config",
+      "moduleUrl": "https://github.com/rust-lang/pkg-config-rs",
+      "moduleVersion": "0.3.34",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "plist",
+      "moduleUrl": "https://github.com/ebarnard/rust-plist/",
+      "moduleVersion": "1.10.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "png",
+      "moduleUrl": "https://github.com/image-rs/image-png",
+      "moduleVersion": "0.18.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "polling",
+      "moduleUrl": "https://github.com/smol-rs/polling",
+      "moduleVersion": "3.11.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "potential_utf",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.1.4",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "powerfmt",
+      "moduleUrl": "https://github.com/jhpratt/powerfmt",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "precomputed-hash",
+      "moduleUrl": "https://github.com/emilio/precomputed-hash",
+      "moduleVersion": "0.1.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "prettyplease",
+      "moduleUrl": "https://github.com/dtolnay/prettyplease",
+      "moduleVersion": "0.2.37",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "proc-macro-crate",
+      "moduleUrl": "https://github.com/bkchr/proc-macro-crate",
+      "moduleVersion": "3.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "proc-macro2",
+      "moduleUrl": "https://github.com/dtolnay/proc-macro2",
+      "moduleVersion": "1.0.106",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "psl-types",
+      "moduleUrl": "https://github.com/addr-rs/psl-types",
+      "moduleVersion": "2.0.11",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "publicsuffix",
+      "moduleUrl": "https://github.com/rushmorem/publicsuffix",
+      "moduleVersion": "2.3.0",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "quick-xml",
+      "moduleUrl": "https://github.com/tafia/quick-xml",
+      "moduleVersion": "0.41.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "quinn",
+      "moduleUrl": "https://github.com/quinn-rs/quinn",
+      "moduleVersion": "0.11.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "quinn-proto",
+      "moduleUrl": "https://github.com/quinn-rs/quinn",
+      "moduleVersion": "0.11.19",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "quinn-udp",
+      "moduleUrl": "https://github.com/quinn-rs/quinn",
+      "moduleVersion": "0.5.16",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "quote",
+      "moduleUrl": "https://github.com/dtolnay/quote",
+      "moduleVersion": "1.0.44",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "quote",
+      "moduleUrl": "https://github.com/dtolnay/quote",
+      "moduleVersion": "1.0.45",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "r-efi",
+      "moduleUrl": "https://github.com/r-efi/r-efi",
+      "moduleVersion": "5.3.0",
+      "moduleLicense": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rand",
+      "moduleUrl": "https://github.com/rust-random/rand",
+      "moduleVersion": "0.10.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rand_core",
+      "moduleUrl": "https://github.com/rust-random/rand_core",
+      "moduleVersion": "0.10.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rand_core",
+      "moduleUrl": "https://github.com/rust-random/rand",
+      "moduleVersion": "0.6.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rand_pcg",
+      "moduleUrl": "https://github.com/rust-random/rngs",
+      "moduleVersion": "0.10.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "raw-window-handle",
+      "moduleUrl": "https://github.com/rust-windowing/raw-window-handle",
+      "moduleVersion": "0.6.2",
+      "moduleLicense": "MIT OR Apache-2.0 OR Zlib",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "redox_syscall",
+      "moduleUrl": "https://gitlab.redox-os.org/redox-os/syscall",
+      "moduleVersion": "0.5.18",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "redox_users",
+      "moduleUrl": "https://gitlab.redox-os.org/redox-os/users",
+      "moduleVersion": "0.5.2",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "regex",
+      "moduleUrl": "https://github.com/rust-lang/regex",
+      "moduleVersion": "1.12.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "regex-automata",
+      "moduleUrl": "https://github.com/rust-lang/regex",
+      "moduleVersion": "0.4.14",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "regex-syntax",
+      "moduleUrl": "https://github.com/rust-lang/regex",
+      "moduleVersion": "0.8.10",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "reqwest",
+      "moduleUrl": "https://github.com/seanmonstar/reqwest",
+      "moduleVersion": "0.12.28",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "reqwest",
+      "moduleUrl": "https://github.com/seanmonstar/reqwest",
+      "moduleVersion": "0.13.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rfd",
+      "moduleUrl": "https://github.com/PolyMeilex/rfd",
+      "moduleVersion": "0.18.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ring",
+      "moduleUrl": "https://github.com/briansmith/ring",
+      "moduleVersion": "0.17.14",
+      "moduleLicense": "Apache-2.0 AND ISC",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "roxmltree",
+      "moduleUrl": "https://github.com/RazrFalcon/roxmltree",
+      "moduleVersion": "0.20.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rust-ini",
+      "moduleUrl": "https://github.com/zonyitoo/rust-ini",
+      "moduleVersion": "0.21.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rustc-hash",
+      "moduleUrl": "https://github.com/rust-lang/rustc-hash",
+      "moduleVersion": "2.1.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "rustc_version",
+      "moduleUrl": "https://github.com/djc/rustc-version-rs",
+      "moduleVersion": "0.4.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rustix",
+      "moduleUrl": "https://github.com/bytecodealliance/rustix",
+      "moduleVersion": "1.1.6",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "rustls",
+      "moduleUrl": "https://github.com/rustls/rustls",
+      "moduleVersion": "0.23.46",
+      "moduleLicense": "Apache-2.0 OR ISC OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "rustls-native-certs",
+      "moduleUrl": "https://github.com/rustls/rustls-native-certs",
+      "moduleVersion": "0.8.3",
+      "moduleLicense": "Apache-2.0 OR ISC OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "rustls-pki-types",
+      "moduleUrl": "https://github.com/rustls/pki-types",
+      "moduleVersion": "1.14.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rustls-platform-verifier",
+      "moduleUrl": "https://github.com/rustls/rustls-platform-verifier",
+      "moduleVersion": "0.6.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rustls-platform-verifier-android",
+      "moduleUrl": "https://github.com/rustls/rustls-platform-verifier",
+      "moduleVersion": "0.1.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "rustls-webpki",
+      "moduleUrl": "https://github.com/rustls/webpki",
+      "moduleVersion": "0.103.16",
+      "moduleLicense": "ISC",
+      "moduleLicenseUrl": "https://opensource.org/licenses/ISC"
+    },
+    {
+      "moduleName": "rustversion",
+      "moduleUrl": "https://github.com/dtolnay/rustversion",
+      "moduleVersion": "1.0.22",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ryu",
+      "moduleUrl": "https://github.com/dtolnay/ryu",
+      "moduleVersion": "1.0.23",
+      "moduleLicense": "Apache-2.0 OR BSL-1.0",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "same-file",
+      "moduleUrl": "https://github.com/BurntSushi/same-file",
+      "moduleVersion": "1.0.6",
+      "moduleLicense": "Unlicense/MIT",
+      "moduleLicenseUrl": "https://unlicense.org/"
+    },
+    {
+      "moduleName": "schannel",
+      "moduleUrl": "https://github.com/steffengy/schannel-rs",
+      "moduleVersion": "0.1.28",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "schemars",
+      "moduleUrl": "https://github.com/GREsau/schemars",
+      "moduleVersion": "0.8.22",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "schemars_derive",
+      "moduleUrl": "https://github.com/GREsau/schemars",
+      "moduleVersion": "0.8.22",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "scopeguard",
+      "moduleUrl": "https://github.com/bluss/scopeguard",
+      "moduleVersion": "1.2.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "security-framework",
+      "moduleUrl": "https://github.com/kornelski/rust-security-framework",
+      "moduleVersion": "2.11.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "security-framework",
+      "moduleUrl": "https://github.com/kornelski/rust-security-framework",
+      "moduleVersion": "3.7.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "security-framework-sys",
+      "moduleUrl": "https://github.com/kornelski/rust-security-framework",
+      "moduleVersion": "2.17.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "selectors",
+      "moduleUrl": "https://github.com/servo/stylo",
+      "moduleVersion": "0.41.0",
+      "moduleLicense": "MPL-2.0",
+      "moduleLicenseUrl": "https://www.mozilla.org/en-US/MPL/2.0/"
+    },
+    {
+      "moduleName": "semver",
+      "moduleUrl": "https://github.com/dtolnay/semver",
+      "moduleVersion": "1.0.28",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde",
+      "moduleUrl": "https://github.com/serde-rs/serde",
+      "moduleVersion": "1.0.229",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde-untagged",
+      "moduleUrl": "https://github.com/dtolnay/serde-untagged",
+      "moduleVersion": "0.1.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_core",
+      "moduleUrl": "https://github.com/serde-rs/serde",
+      "moduleVersion": "1.0.229",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_derive",
+      "moduleUrl": "https://github.com/serde-rs/serde",
+      "moduleVersion": "1.0.229",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_derive_internals",
+      "moduleUrl": "https://github.com/serde-rs/serde",
+      "moduleVersion": "0.29.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_json",
+      "moduleUrl": "https://github.com/serde-rs/json",
+      "moduleVersion": "1.0.154",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_repr",
+      "moduleUrl": "https://github.com/dtolnay/serde-repr",
+      "moduleVersion": "0.1.20",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_spanned",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "1.1.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_urlencoded",
+      "moduleUrl": "https://github.com/nox/serde_urlencoded",
+      "moduleVersion": "0.7.1",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_with",
+      "moduleUrl": "https://github.com/jonasbb/serde_with/",
+      "moduleVersion": "3.21.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serde_with_macros",
+      "moduleUrl": "https://github.com/jonasbb/serde_with/",
+      "moduleVersion": "3.21.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serialize-to-javascript",
+      "moduleUrl": "https://github.com/chippers/serialize-to-javascript",
+      "moduleVersion": "0.1.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "serialize-to-javascript-impl",
+      "moduleUrl": "https://github.com/chippers/serialize-to-javascript",
+      "moduleVersion": "0.1.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "servo_arc",
+      "moduleUrl": "https://github.com/servo/stylo",
+      "moduleVersion": "0.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "sha2",
+      "moduleUrl": "https://github.com/RustCrypto/hashes",
+      "moduleVersion": "0.10.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "sha2",
+      "moduleUrl": "https://github.com/RustCrypto/hashes",
+      "moduleVersion": "0.11.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "shared_child",
+      "moduleUrl": "https://github.com/oconnor663/shared_child.rs",
+      "moduleVersion": "1.1.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "shlex",
+      "moduleUrl": "https://github.com/comex/rust-shlex",
+      "moduleVersion": "1.3.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "signal-hook-registry",
+      "moduleUrl": "https://github.com/vorner/signal-hook",
+      "moduleVersion": "1.4.8",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "signature",
+      "moduleUrl": "https://github.com/RustCrypto/traits/tree/master/signature",
+      "moduleVersion": "2.2.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "simd-adler32",
+      "moduleUrl": "https://github.com/mcountryman/simd-adler32",
+      "moduleVersion": "0.3.8",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "siphasher",
+      "moduleUrl": "https://github.com/jedisct1/rust-siphash",
+      "moduleVersion": "1.0.2",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "slab",
+      "moduleUrl": "https://github.com/tokio-rs/slab",
+      "moduleVersion": "0.4.12",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "slotmap",
+      "moduleUrl": "https://github.com/orlp/slotmap",
+      "moduleVersion": "1.1.1",
+      "moduleLicense": "Zlib",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "smallvec",
+      "moduleUrl": "https://github.com/servo/rust-smallvec",
+      "moduleVersion": "1.15.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "socket2",
+      "moduleUrl": "https://github.com/rust-lang/socket2",
+      "moduleVersion": "0.6.5",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "soup3",
+      "moduleUrl": "https://gitlab.gnome.org/World/Rust/soup3-rs",
+      "moduleVersion": "0.9.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "soup3-sys",
+      "moduleUrl": "https://gitlab.gnome.org/World/Rust/soup3-rs",
+      "moduleVersion": "0.9.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "spki",
+      "moduleUrl": "https://github.com/RustCrypto/formats/tree/master/spki",
+      "moduleVersion": "0.7.3",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "stable_deref_trait",
+      "moduleUrl": "https://github.com/storyyeller/stable_deref_trait",
+      "moduleVersion": "1.2.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "static_vcruntime",
+      "moduleUrl": "https://github.com/ChrisDenton/static_vcruntime",
+      "moduleVersion": "3.0.0",
+      "moduleLicense": "MIT OR Apache-2.0 OR Zlib",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "string_cache",
+      "moduleUrl": "https://github.com/servo/string-cache",
+      "moduleVersion": "0.11.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "string_cache_codegen",
+      "moduleUrl": "https://github.com/servo/string-cache",
+      "moduleVersion": "0.11.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "strsim",
+      "moduleUrl": "https://github.com/rapidfuzz/strsim-rs",
+      "moduleVersion": "0.11.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "subtle",
+      "moduleUrl": "https://github.com/dalek-cryptography/subtle",
+      "moduleVersion": "2.6.1",
+      "moduleLicense": "BSD-3-Clause",
+      "moduleLicenseUrl": "https://opensource.org/licenses/BSD-3-Clause"
+    },
+    {
+      "moduleName": "swift-rs",
+      "moduleUrl": "https://github.com/Brendonovich/swift-rs",
+      "moduleVersion": "1.0.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "syn",
+      "moduleUrl": "https://github.com/dtolnay/syn",
+      "moduleVersion": "2.0.117",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "syn",
+      "moduleUrl": "https://github.com/dtolnay/syn",
+      "moduleVersion": "3.0.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "sync_wrapper",
+      "moduleUrl": "https://github.com/Actyx/sync_wrapper",
+      "moduleVersion": "1.0.2",
+      "moduleLicense": "Apache-2.0",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "synstructure",
+      "moduleUrl": "https://github.com/mystor/synstructure",
+      "moduleVersion": "0.13.2",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "system-configuration",
+      "moduleUrl": "https://github.com/mullvad/system-configuration-rs",
+      "moduleVersion": "0.7.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "system-configuration-sys",
+      "moduleUrl": "https://github.com/mullvad/system-configuration-rs",
+      "moduleVersion": "0.6.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "system-deps",
+      "moduleUrl": "https://github.com/gdesmott/system-deps",
+      "moduleVersion": "7.0.8",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "system-deps",
+      "moduleUrl": "https://github.com/gdesmott/system-deps",
+      "moduleVersion": "9.0.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tao",
+      "moduleUrl": "https://github.com/tauri-apps/tao",
+      "moduleVersion": "0.38.0",
+      "moduleLicense": "Apache-2.0",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tao-macros",
+      "moduleUrl": "https://github.com/tauri-apps/tao",
+      "moduleVersion": "0.1.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tar",
+      "moduleUrl": "https://github.com/composefs/tar-rs",
+      "moduleVersion": "0.4.46",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "target-lexicon",
+      "moduleUrl": "https://github.com/bytecodealliance/target-lexicon",
+      "moduleVersion": "0.13.5",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.13.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-build",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.8.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-codegen",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.8.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-macros",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.8.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.8.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-deep-link",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.6.3",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-dialog",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.9.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-fs",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.8.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-http",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.10.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-log",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.10.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-notification",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.8.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-opener",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.7.3",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-shell",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.6.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-single-instance",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.5.5",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-store",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.5.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-updater",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.14.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-plugin-window-state",
+      "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
+      "moduleVersion": "2.5.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-runtime",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.13.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-runtime-wry",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.14.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-utils",
+      "moduleUrl": "https://github.com/tauri-apps/tauri",
+      "moduleVersion": "2.11.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "tauri-winres",
+      "moduleUrl": "https://github.com/tauri-apps/winres",
+      "moduleVersion": "0.3.7",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tauri-winrt-notification",
+      "moduleUrl": "https://github.com/tauri-apps/winrt-notification",
+      "moduleVersion": "0.8.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tempfile",
+      "moduleUrl": "https://github.com/Stebalien/tempfile",
+      "moduleVersion": "3.27.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tendril",
+      "moduleUrl": "https://github.com/servo/html5ever",
+      "moduleVersion": "0.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "thiserror",
+      "moduleUrl": "https://github.com/dtolnay/thiserror",
+      "moduleVersion": "1.0.69",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "thiserror",
+      "moduleUrl": "https://github.com/dtolnay/thiserror",
+      "moduleVersion": "2.0.18",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "thiserror-impl",
+      "moduleUrl": "https://github.com/dtolnay/thiserror",
+      "moduleVersion": "1.0.69",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "thiserror-impl",
+      "moduleUrl": "https://github.com/dtolnay/thiserror",
+      "moduleVersion": "2.0.18",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "time",
+      "moduleUrl": "https://github.com/time-rs/time",
+      "moduleVersion": "0.3.47",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "time-core",
+      "moduleUrl": "https://github.com/time-rs/time",
+      "moduleVersion": "0.1.8",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "time-macros",
+      "moduleUrl": "https://github.com/time-rs/time",
+      "moduleVersion": "0.2.27",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tiny-keccak",
+      "moduleUrl": "https://github.com/debris/tiny-keccak",
+      "moduleVersion": "2.0.2",
+      "moduleLicense": "CC0-1.0",
+      "moduleLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "moduleName": "tiny_http",
+      "moduleUrl": "https://github.com/tiny-http/tiny-http",
+      "moduleVersion": "0.12.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tinystr",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.8.2",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "tinyvec",
+      "moduleUrl": "https://github.com/Lokathor/tinyvec",
+      "moduleVersion": "1.10.0",
+      "moduleLicense": "Zlib OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/Zlib"
+    },
+    {
+      "moduleName": "tinyvec_macros",
+      "moduleUrl": "https://github.com/Soveu/tinyvec_macros",
+      "moduleVersion": "0.1.1",
+      "moduleLicense": "MIT OR Apache-2.0 OR Zlib",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tokio",
+      "moduleUrl": "https://github.com/tokio-rs/tokio",
+      "moduleVersion": "1.53.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tokio-macros",
+      "moduleUrl": "https://github.com/tokio-rs/tokio",
+      "moduleVersion": "2.7.2",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tokio-rustls",
+      "moduleUrl": "https://github.com/rustls/tokio-rustls",
+      "moduleVersion": "0.26.4",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tokio-util",
+      "moduleUrl": "https://github.com/tokio-rs/tokio",
+      "moduleVersion": "0.7.18",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "toml",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "0.9.12+spec-1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "toml",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "1.2.3+spec-1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "toml_datetime",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "0.7.5+spec-1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "toml_datetime",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "1.1.3+spec-1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "toml_edit",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "0.25.22+spec-1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "toml_parser",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "1.1.7+spec-1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "toml_writer",
+      "moduleUrl": "https://github.com/toml-rs/toml",
+      "moduleVersion": "1.2.0+spec-1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tower",
+      "moduleUrl": "https://github.com/tower-rs/tower",
+      "moduleVersion": "0.5.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tower-http",
+      "moduleUrl": "https://github.com/tower-rs/tower-http",
+      "moduleVersion": "0.6.8",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tower-layer",
+      "moduleUrl": "https://github.com/tower-rs/tower",
+      "moduleVersion": "0.3.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tower-service",
+      "moduleUrl": "https://github.com/tower-rs/tower",
+      "moduleVersion": "0.3.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tracing",
+      "moduleUrl": "https://github.com/tokio-rs/tracing",
+      "moduleVersion": "0.1.44",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tracing-attributes",
+      "moduleUrl": "https://github.com/tokio-rs/tracing",
+      "moduleVersion": "0.1.31",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tracing-core",
+      "moduleUrl": "https://github.com/tokio-rs/tracing",
+      "moduleVersion": "0.1.36",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "tray-icon",
+      "moduleUrl": "https://github.com/tauri-apps/tray-icon",
+      "moduleVersion": "0.27.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "try-lock",
+      "moduleUrl": "https://github.com/seanmonstar/try-lock",
+      "moduleVersion": "0.2.5",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "ttf-parser",
+      "moduleUrl": "https://github.com/harfbuzz/ttf-parser",
+      "moduleVersion": "0.25.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "typed-path",
+      "moduleUrl": "https://github.com/chipsenkbeil/typed-path",
+      "moduleVersion": "0.13.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "typeid",
+      "moduleUrl": "https://github.com/dtolnay/typeid",
+      "moduleVersion": "1.0.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "typenum",
+      "moduleUrl": "https://github.com/paholg/typenum",
+      "moduleVersion": "1.19.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "uds_windows",
+      "moduleUrl": "https://github.com/haraldh/rust_uds_windows",
+      "moduleVersion": "1.1.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "unicode-ident",
+      "moduleUrl": "https://github.com/dtolnay/unicode-ident",
+      "moduleVersion": "1.0.22",
+      "moduleLicense": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "unicode-ident",
+      "moduleUrl": "https://github.com/dtolnay/unicode-ident",
+      "moduleVersion": "1.0.24",
+      "moduleLicense": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "unicode-segmentation",
+      "moduleUrl": "https://github.com/unicode-rs/unicode-segmentation",
+      "moduleVersion": "1.12.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "unicode-xid",
+      "moduleUrl": "https://github.com/unicode-rs/unicode-xid",
+      "moduleVersion": "0.2.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "untrusted",
+      "moduleUrl": "https://github.com/briansmith/untrusted",
+      "moduleVersion": "0.9.0",
+      "moduleLicense": "ISC",
+      "moduleLicenseUrl": "https://opensource.org/licenses/ISC"
+    },
+    {
+      "moduleName": "url",
+      "moduleUrl": "https://github.com/servo/rust-url",
+      "moduleVersion": "2.5.9",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "urlencoding",
+      "moduleUrl": "https://github.com/kornelski/rust_urlencoding",
+      "moduleVersion": "2.1.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "urlpattern",
+      "moduleUrl": "https://github.com/denoland/rust-urlpattern",
+      "moduleVersion": "0.6.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "utf-8",
+      "moduleUrl": "https://github.com/SimonSapin/rust-utf8",
+      "moduleVersion": "0.7.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "utf8_iter",
+      "moduleUrl": "https://github.com/hsivonen/utf8_iter",
+      "moduleVersion": "1.0.4",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "uuid",
+      "moduleUrl": "https://github.com/uuid-rs/uuid",
+      "moduleVersion": "1.21.0",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "version-compare",
+      "moduleUrl": "https://gitlab.com/timvisee/version-compare",
+      "moduleVersion": "0.2.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "version_check",
+      "moduleUrl": "https://github.com/SergioBenitez/version_check",
+      "moduleVersion": "0.9.5",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "vswhom",
+      "moduleUrl": "https://github.com/nabijaczleweli/vswhom.rs",
+      "moduleVersion": "0.1.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "vswhom-sys",
+      "moduleUrl": "https://github.com/nabijaczleweli/vswhom-sys.rs",
+      "moduleVersion": "0.1.3",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "walkdir",
+      "moduleUrl": "https://github.com/BurntSushi/walkdir",
+      "moduleVersion": "2.5.0",
+      "moduleLicense": "Unlicense/MIT",
+      "moduleLicenseUrl": "https://unlicense.org/"
+    },
+    {
+      "moduleName": "want",
+      "moduleUrl": "https://github.com/seanmonstar/want",
+      "moduleVersion": "0.3.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wasi",
+      "moduleUrl": "https://github.com/bytecodealliance/wasi",
+      "moduleVersion": "0.11.1+wasi-snapshot-preview1",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wasip2",
+      "moduleUrl": "https://github.com/bytecodealliance/wasi-rs",
+      "moduleVersion": "1.0.2+wasi-0.2.9",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wasip3",
+      "moduleUrl": "https://github.com/bytecodealliance/wasi-rs",
+      "moduleVersion": "0.4.0+wasi-0.3.0-rc-2026-01-06",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wasm-bindgen",
+      "moduleUrl": "https://github.com/wasm-bindgen/wasm-bindgen",
+      "moduleVersion": "0.2.114",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wasm-bindgen-futures",
+      "moduleUrl": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures",
+      "moduleVersion": "0.4.64",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wasm-bindgen-macro",
+      "moduleUrl": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro",
+      "moduleVersion": "0.2.114",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wasm-bindgen-macro-support",
+      "moduleUrl": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro-support",
+      "moduleVersion": "0.2.114",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wasm-bindgen-shared",
+      "moduleUrl": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared",
+      "moduleVersion": "0.2.114",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wasm-encoder",
+      "moduleUrl": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-encoder",
+      "moduleVersion": "0.244.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wasm-metadata",
+      "moduleUrl": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-metadata",
+      "moduleVersion": "0.244.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wasm-streams",
+      "moduleUrl": "https://github.com/MattiasBuelens/wasm-streams/",
+      "moduleVersion": "0.5.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wasmparser",
+      "moduleUrl": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmparser",
+      "moduleVersion": "0.244.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "web-sys",
+      "moduleUrl": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/web-sys",
+      "moduleVersion": "0.3.91",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "web-time",
+      "moduleUrl": "https://github.com/daxpedda/web-time",
+      "moduleVersion": "1.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "web_atoms",
+      "moduleUrl": "https://github.com/servo/html5ever",
+      "moduleVersion": "0.3.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "webkit2gtk",
+      "moduleUrl": "https://github.com/tauri-apps/webkit2gtk-rs",
+      "moduleVersion": "3.1.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "webkit2gtk-sys",
+      "moduleUrl": "https://github.com/tauri-apps/webkit2gtk-rs",
+      "moduleVersion": "3.1.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "webpki-root-certs",
+      "moduleUrl": "https://github.com/rustls/webpki-roots",
+      "moduleVersion": "1.0.12",
+      "moduleLicense": "CDLA-Permissive-2.0",
+      "moduleLicenseUrl": "https://cdla.dev/permissive-2-0/"
+    },
+    {
+      "moduleName": "webpki-roots",
+      "moduleUrl": "https://github.com/rustls/webpki-roots",
+      "moduleVersion": "1.0.12",
+      "moduleLicense": "CDLA-Permissive-2.0",
+      "moduleLicenseUrl": "https://cdla.dev/permissive-2-0/"
+    },
+    {
+      "moduleName": "webview2-com",
+      "moduleUrl": "https://github.com/wravery/webview2-rs",
+      "moduleVersion": "0.39.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "webview2-com-macros",
+      "moduleUrl": "https://github.com/wravery/webview2-rs",
+      "moduleVersion": "0.8.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "webview2-com-sys",
+      "moduleUrl": "https://github.com/wravery/webview2-rs",
+      "moduleVersion": "0.39.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "winapi",
+      "moduleUrl": "https://github.com/retep998/winapi-rs",
+      "moduleVersion": "0.3.9",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "winapi-i686-pc-windows-gnu",
+      "moduleUrl": "https://github.com/retep998/winapi-rs",
+      "moduleVersion": "0.4.0",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "winapi-util",
+      "moduleUrl": "https://github.com/BurntSushi/winapi-util",
+      "moduleVersion": "0.1.11",
+      "moduleLicense": "Unlicense OR MIT",
+      "moduleLicenseUrl": "https://unlicense.org/"
+    },
+    {
+      "moduleName": "winapi-x86_64-pc-windows-gnu",
+      "moduleUrl": "https://github.com/retep998/winapi-rs",
+      "moduleVersion": "0.4.0",
+      "moduleLicense": "MIT/Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "window-vibrancy",
+      "moduleUrl": "https://github.com/tauri-apps/tauri-plugin-vibrancy",
+      "moduleVersion": "0.8.1",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "windows",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.58.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.62.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-collections",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-core",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.58.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-core",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.62.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-future",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.3.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-implement",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.58.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-implement",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.60.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-interface",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.58.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-interface",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.59.3",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-link",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.2.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-numerics",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.3.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-registry",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.6.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-result",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.2.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-result",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.4.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-strings",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.1.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-strings",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.5.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-sys",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.45.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-sys",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-sys",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.59.0",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-sys",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.60.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-sys",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.61.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-targets",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-targets",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-targets",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.5",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-threading",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.2.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows-version",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.1.7",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_aarch64_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_aarch64_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_aarch64_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_aarch64_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_aarch64_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_aarch64_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_gnu",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_gnu",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_gnu",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_i686_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_gnu",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_gnu",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_gnu",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_gnullvm",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.42.2",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.52.6",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "windows_x86_64_msvc",
+      "moduleUrl": "https://github.com/microsoft/windows-rs",
+      "moduleVersion": "0.53.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "winnow",
+      "moduleUrl": "https://github.com/winnow-rs/winnow",
+      "moduleVersion": "0.7.14",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "winnow",
+      "moduleUrl": "https://github.com/winnow-rs/winnow",
+      "moduleVersion": "1.0.5",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "winreg",
+      "moduleUrl": "https://github.com/gentoo90/winreg-rs",
+      "moduleVersion": "0.55.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "wit-bindgen",
+      "moduleUrl": "https://github.com/bytecodealliance/wit-bindgen",
+      "moduleVersion": "0.51.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wit-bindgen-core",
+      "moduleUrl": "https://github.com/bytecodealliance/wit-bindgen",
+      "moduleVersion": "0.51.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wit-bindgen-rust",
+      "moduleUrl": "https://github.com/bytecodealliance/wit-bindgen",
+      "moduleVersion": "0.51.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wit-bindgen-rust-macro",
+      "moduleUrl": "https://github.com/bytecodealliance/wit-bindgen",
+      "moduleVersion": "0.51.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wit-component",
+      "moduleUrl": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-component",
+      "moduleVersion": "0.244.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "wit-parser",
+      "moduleUrl": "https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-parser",
+      "moduleVersion": "0.244.0",
+      "moduleLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "writeable",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.6.2",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "wry",
+      "moduleUrl": "https://github.com/tauri-apps/wry",
+      "moduleVersion": "0.58.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "x11",
+      "moduleUrl": "https://github.com/AltF02/x11-rs",
+      "moduleVersion": "2.21.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "x11-dl",
+      "moduleUrl": "https://github.com/AltF02/x11-rs",
+      "moduleVersion": "2.21.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "xattr",
+      "moduleUrl": "https://github.com/Stebalien/xattr",
+      "moduleVersion": "1.6.1",
+      "moduleLicense": "MIT OR Apache-2.0",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "xxhash-rust",
+      "moduleUrl": "https://github.com/DoumanAsh/xxhash-rust",
+      "moduleVersion": "0.8.21",
+      "moduleLicense": "BSL-1.0",
+      "moduleLicenseUrl": "https://www.boost.org/LICENSE_1_0.txt"
+    },
+    {
+      "moduleName": "yoke",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.8.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "yoke-derive",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.8.1",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "zbus",
+      "moduleUrl": "https://github.com/z-galaxy/zbus/",
+      "moduleVersion": "5.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zbus_macros",
+      "moduleUrl": "https://github.com/z-galaxy/zbus/",
+      "moduleVersion": "5.14.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zbus_names",
+      "moduleUrl": "https://github.com/z-galaxy/zbus/",
+      "moduleVersion": "4.3.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zerofrom",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.1.6",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "zerofrom-derive",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.1.6",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "zeroize",
+      "moduleUrl": "https://github.com/RustCrypto/utils",
+      "moduleVersion": "1.8.2",
+      "moduleLicense": "Apache-2.0 OR MIT",
+      "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    {
+      "moduleName": "zerotrie",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.2.3",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "zerovec",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.11.5",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "zerovec-derive",
+      "moduleUrl": "https://github.com/unicode-org/icu4x",
+      "moduleVersion": "0.11.2",
+      "moduleLicense": "Unicode-3.0",
+      "moduleLicenseUrl": "https://www.unicode.org/license.txt"
+    },
+    {
+      "moduleName": "zip",
+      "moduleUrl": "https://github.com/zip-rs/zip2",
+      "moduleVersion": "9.4.1",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zmij",
+      "moduleUrl": "https://github.com/dtolnay/zmij",
+      "moduleVersion": "1.0.19",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zmij",
+      "moduleUrl": "https://github.com/dtolnay/zmij",
+      "moduleVersion": "1.0.21",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zvariant",
+      "moduleUrl": "https://github.com/z-galaxy/zbus/",
+      "moduleVersion": "5.10.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zvariant_derive",
+      "moduleUrl": "https://github.com/z-galaxy/zbus/",
+      "moduleVersion": "5.10.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    },
+    {
+      "moduleName": "zvariant_utils",
+      "moduleUrl": "https://github.com/z-galaxy/zbus/",
+      "moduleVersion": "3.3.0",
+      "moduleLicense": "MIT",
+      "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
+    }
+  ]
+}
