@@ -5,6 +5,7 @@ import { FormField } from "@editor/ui/FormField";
 import { Input } from "@editor/ui/Input";
 import { Modal } from "@editor/ui/Modal";
 import styles from "@editor/components/tools/sign/wallet/SignatureWallet.module.css";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface RenameSignatureModalProps {
@@ -66,6 +67,7 @@ export function RenameSignatureModal({
           disabled={saving}
           onChange={(event) => setName(event.currentTarget.value)}
           onKeyDown={(event) => {
+            if (isImeComposing(event)) return;
             if (event.key === "Enter") void submit();
           }}
         />

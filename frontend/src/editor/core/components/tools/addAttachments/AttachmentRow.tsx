@@ -13,6 +13,7 @@ import { Icon } from "@editor/ui/Icon";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { formatFileSize, detectFileExtension } from "@editor/utils/fileUtils";
 import { DraftRowKind } from "@editor/hooks/tools/addAttachments/useAttachmentManager";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import { PrivateContent } from "@editor/components/shared/PrivateContent";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
@@ -148,6 +149,7 @@ export const AttachmentRow = memo(function AttachmentRow({
             className={privateContentClassName}
             onChange={(e) => setEditingName(e.currentTarget.value)}
             onKeyDown={(e) => {
+              if (isImeComposing(e)) return;
               if (e.key === "Enter") {
                 handleCommitRename();
               } else if (e.key === "Escape") {

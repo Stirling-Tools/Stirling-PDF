@@ -88,6 +88,13 @@ describe("ReportTitleField", () => {
     expect(reviewDocumentTitle.get().requested?.title).toBe("Annual report");
   });
 
+  it("does not set the title on Enter while IME composition is active", () => {
+    renderField(report());
+    fireEvent.change(input(), { target: { value: "Annual report" } });
+    fireEvent.keyDown(input(), { key: "Enter", isComposing: true });
+    expect(reviewDocumentTitle.get().requested).toBeNull();
+  });
+
   it.each([
     ["unchanged", "Report"],
     ["empty", "   "],

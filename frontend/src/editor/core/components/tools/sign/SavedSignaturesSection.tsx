@@ -28,6 +28,7 @@ import {
   SavedSignatureType,
 } from "@editor/hooks/tools/sign/useSavedSignatures";
 import type { StorageType } from "@editor/services/signatureStorageService";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface SavedSignaturesSectionProps {
@@ -546,6 +547,7 @@ export const SavedSignaturesSection = ({
     event: React.KeyboardEvent<HTMLInputElement>,
     signature: SavedSignature,
   ) => {
+    if (isImeComposing(event)) return;
     if (event.key === "Enter") {
       event.currentTarget.blur();
     }

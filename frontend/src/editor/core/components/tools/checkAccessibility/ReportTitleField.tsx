@@ -4,6 +4,7 @@ import { Input } from "@editor/ui/Input";
 import { useRevealedControl } from "@editor/hooks/tools/checkAccessibility/useReportReveal";
 import type { FileId } from "@editor/types/file";
 import type { AccessibilityReport } from "@editor/types/checkAccessibility";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import {
   reviewDocumentTitle,
   useReviewDocumentTitle,
@@ -88,6 +89,7 @@ function TitleInput({
           onChange={(event) => setDraft(event.currentTarget.value)}
           onBlur={commitDraft}
           onKeyDown={(event) => {
+            if (isImeComposing(event)) return;
             if (event.key === "Enter") commitDraft();
           }}
           placeholder={label}

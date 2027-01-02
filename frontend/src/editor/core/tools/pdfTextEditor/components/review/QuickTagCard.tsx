@@ -13,6 +13,7 @@ import { Button } from "@editor/ui/Button";
 import { Checkbox } from "@editor/ui/Checkbox";
 import { Icon } from "@editor/ui/Icon";
 import { Dropdown } from "@editor/ui/Dropdown";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import {
   DESCRIBABLE_TYPES,
   isDescribableType,
@@ -600,6 +601,7 @@ function TextDescriptionQuestion({
         placeholder={descriptionPlaceholder(t, control.type)}
         onChange={(e) => setText(e.currentTarget.value)}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter" && !e.shiftKey && text.trim()) {
             e.preventDefault();
             onDescribe(text.trim());
@@ -803,6 +805,7 @@ function ImageQuestion({
         }}
         onBlur={draft.flush}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter" && !e.shiftKey && text.trim()) {
             e.preventDefault();
             draft.flush();
@@ -949,6 +952,7 @@ function EditableAnnotationQuestion({
         }}
         onBlur={draft.flush}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter" && !e.shiftKey && text.trim()) {
             e.preventDefault();
             tag();
