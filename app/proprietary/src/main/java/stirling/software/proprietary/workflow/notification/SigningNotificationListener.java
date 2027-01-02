@@ -31,6 +31,7 @@ import stirling.software.proprietary.workflow.notification.SigningEmailTemplates
 import stirling.software.proprietary.workflow.notification.SigningEmailTemplates.Summary;
 import stirling.software.proprietary.workflow.repository.WorkflowParticipantRepository;
 import stirling.software.proprietary.workflow.repository.WorkflowSessionRepository;
+import stirling.software.proprietary.workflow.service.DeviceSigningService;
 
 /**
  * Emails signing participants and the requester: an invitation when a participant is added, a
@@ -192,6 +193,7 @@ public class SigningNotificationListener {
                             to.get(),
                             summary,
                             participant.getStatus(),
+                            DeviceSigningService.omitted(session, participant),
                             link.orElse(null),
                             isGuest(participant)));
         }
@@ -211,7 +213,11 @@ public class SigningNotificationListener {
         List<String> awaiting = new ArrayList<>();
         for (WorkflowParticipant participant : session.getParticipants()) {
             switch (participant.getStatus()) {
-                case SIGNED -> signed++;
+                case SIGNED -> {
+                    if (!DeviceSigningService.omitted(session, participant)) {
+                        signed++;
+                    }
+                }
                 case DECLINED -> declined++;
                 default -> {
                     if (!participant.isExpired()) {

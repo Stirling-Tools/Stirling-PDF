@@ -225,6 +225,7 @@ class SigningEmailTemplatesTest {
                             "bob@example.com",
                             summary(3, 2, 1),
                             ParticipantStatus.SIGNED,
+                            false,
                             LINK,
                             false);
 
@@ -237,12 +238,30 @@ class SigningEmailTemplatesTest {
         }
 
         @Test
+        void signerLeftOutOnTheirDeviceIsNotToldTheirSignatureIsIncluded() {
+            String html =
+                    SigningEmailTemplates.completion(
+                                    "bob@example.com",
+                                    summary(2, 1, 0),
+                                    ParticipantStatus.SIGNED,
+                                    true,
+                                    LINK,
+                                    false)
+                            .html();
+
+            assertThat(html)
+                    .contains("your certificate signature is not included")
+                    .doesNotContain("Your signature is included.");
+        }
+
+        @Test
         void decliningParticipantIsToldTheirSignatureIsNotIncluded() {
             String html =
                     SigningEmailTemplates.completion(
                                     "bob@example.com",
                                     summary(2, 1, 1),
                                     ParticipantStatus.DECLINED,
+                                    false,
                                     LINK,
                                     false)
                             .html();
@@ -257,6 +276,7 @@ class SigningEmailTemplatesTest {
                                     "bob@example.com",
                                     summary(2, 1, 0, "Bob"),
                                     ParticipantStatus.VIEWED,
+                                    false,
                                     null,
                                     false)
                             .html();
@@ -273,6 +293,7 @@ class SigningEmailTemplatesTest {
                                     "guest@example.com",
                                     summary(2, 2, 0),
                                     ParticipantStatus.SIGNED,
+                                    false,
                                     "https://pdf.example.com/workflow/sign/token-1",
                                     true)
                             .html();
@@ -346,6 +367,7 @@ class SigningEmailTemplatesTest {
                                     "bob@example.com",
                                     summary,
                                     ParticipantStatus.SIGNED,
+                                    false,
                                     LINK,
                                     false)
                             .subject();

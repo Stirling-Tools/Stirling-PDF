@@ -4,6 +4,7 @@ import {
   defaultParameters,
   type CertSignParameters,
 } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 
 const parameters = (
   overrides: Partial<CertSignParameters>,
@@ -58,6 +59,31 @@ describe("buildSignRequestFormData", () => {
     expect(form.get("reason")).toBe("Approved");
     expect(form.get("signedByLabel")).toContain("{name}");
     expect(form.get("timeZone")).toBeTruthy();
+  });
+
+  it("sends which device key and its certificate, never a PIN", () => {
+    const form = buildSignRequestFormData(
+      parameters({
+        signMode: "DEVICE",
+        certType: "PKCS11",
+        alias: "card",
+        pkcs11LibraryPath: "C:/opensc.dll",
+        pkcs11Slot: 0,
+        password: "1234",
+      }),
+      [],
+      {
+        alias: "card",
+        source: "PKCS11",
+        certificate: "MIIB",
+      } as HardwareCertificateInfo,
+    );
+    expect(form.get("certType")).toBe("DEVICE");
+    expect(form.get("deviceCertType")).toBe("PKCS11");
+    expect(form.get("deviceCertificate")).toBe("MIIB");
+    expect(form.get("alias")).toBe("card");
+    expect(form.get("pkcs11Slot")).toBe("0");
+    expect(form.has("password")).toBe(false);
   });
 
   it("adds placed marks as page fractions", () => {

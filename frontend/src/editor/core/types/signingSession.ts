@@ -30,6 +30,8 @@ export interface SessionDetail {
   updatedAt: string;
   finalized: boolean;
   participants: ParticipantInfo[];
+  /** Participants whose signature must still come from their own device. */
+  awaitingDeviceSignatures?: number[];
 }
 
 export interface ParticipantInfo {
@@ -47,7 +49,11 @@ export interface ParticipantInfo {
   showLogo?: boolean;
   // Wet signatures (visual annotations placed by participant)
   wetSignatures?: WetSignatureMetadata[];
+  deviceSignature?: DeviceSignatureState | null;
 }
+
+/** A signature from the participant's own device: chosen, being waited for, or left out. */
+export type DeviceSignatureState = "DECLARED" | "PENDING" | "OMITTED";
 
 export interface UserSummary {
   userId: number;
@@ -92,6 +98,21 @@ export interface SignRequestDetail {
   includeSummaryPage?: boolean;
   /** Signature fields other participants already sign into. */
   claimedFields?: string[];
+  /** This participant chose a certificate on their own device. */
+  signsOnDevice?: boolean;
+  /** Finalization has applied the marks and waits only for device signatures. */
+  awaitingDevices?: boolean;
+  /** The device key to sign with while the session waits for this participant. */
+  deviceSigning?: DeviceSigningKey | null;
+}
+
+export interface DeviceSigningKey {
+  deviceCertType: "WINDOWS_STORE" | "MACOS_KEYCHAIN" | "PKCS11";
+  alias?: string;
+  pkcs11LibraryPath?: string;
+  pkcs11Slot?: number;
+  requireToken?: boolean;
+  sha256: string;
 }
 
 /** What the owner decides for every participant's stamp when requesting signatures. */
@@ -108,5 +129,5 @@ export interface SessionStampSettings {
 /** Public participant progress; contains neither certificate credentials nor share tokens. */
 export type SigningParticipantPreview = Pick<
   ParticipantInfo,
-  "id" | "name" | "status" | "wetSignatures"
+  "id" | "name" | "status" | "wetSignatures" | "deviceSignature"
 >;

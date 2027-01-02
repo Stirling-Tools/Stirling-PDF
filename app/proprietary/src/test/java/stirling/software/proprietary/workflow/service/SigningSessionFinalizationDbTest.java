@@ -3,6 +3,7 @@ package stirling.software.proprietary.workflow.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -166,6 +167,72 @@ class SigningSessionFinalizationDbTest {
         assertThat(workflows.getOriginalFile(sessionId)).containsExactly(1);
         assertThat(workflows.getProcessedFile(sessionId, owner)).containsExactly(2, 3);
         verify(storage, never()).delete("original-" + sessionId);
+    }
+
+    @Test
+    void aReaderWaitsForAReplacementAndTheOldBlobIsDeletedInItsOwnTransaction() throws Exception {
+        String replacedKey = "replaced-" + sessionId;
+        when(storage.store(any(), any())).thenReturn(stored(outputKey), stored(replacedKey));
+        when(storage.load(replacedKey)).thenReturn(new ByteArrayResource(new byte[] {4}));
+        finalization.finalizeSession(sessionId, owner);
+        User marker = new User();
+        marker.setUsername("marker-" + sessionId);
+        // The database provider deletes through JPA, so what it writes here must be committed.
+        doAnswer(
+                        inv -> {
+                            entityManager.persist(marker);
+                            return null;
+                        })
+                .when(storage)
+                .delete(outputKey);
+        CountDownLatch replaced = new CountDownLatch(1);
+        CountDownLatch commit = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var writer =
+                    executor.submit(
+                            () -> {
+                                transactions.executeWithoutResult(
+                                        status -> {
+                                            try {
+                                                workflows.replaceProcessedFile(
+                                                        workflows.lockSession(sessionId),
+                                                        new byte[] {4});
+                                                replaced.countDown();
+                                                commit.await(5, TimeUnit.SECONDS);
+                                            } catch (IOException | InterruptedException e) {
+                                                throw new IllegalStateException(e);
+                                            }
+                                        });
+                                return null;
+                            });
+            assertThat(replaced.await(5, TimeUnit.SECONDS)).isTrue();
+            var reader =
+                    executor.submit(
+                            () -> workflows.getSignRequestDocument(sessionId, pendingSigner));
+            try {
+                assertThatThrownBy(() -> reader.get(150, TimeUnit.MILLISECONDS))
+                        .isInstanceOf(TimeoutException.class);
+            } finally {
+                commit.countDown();
+            }
+            writer.get(5, TimeUnit.SECONDS);
+            assertThat(reader.get(5, TimeUnit.SECONDS)).containsExactly(4);
+        }
+        assertThat(workflows.getProcessedFile(sessionId, owner)).containsExactly(4);
+        Boolean markerSaved =
+                transactions.execute(
+                        status -> entityManager.find(User.class, marker.getId()) != null);
+        assertThat(marker.getId()).isNotNull();
+        assertThat(markerSaved).isTrue();
+    }
+
+    private static StoredObject stored(String key) {
+        return StoredObject.builder()
+                .storageKey(key)
+                .originalFilename("agreement.pdf")
+                .contentType("application/pdf")
+                .sizeBytes(1)
+                .build();
     }
 
     @Test

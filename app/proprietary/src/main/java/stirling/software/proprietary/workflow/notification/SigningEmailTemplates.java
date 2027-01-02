@@ -148,6 +148,7 @@ final class SigningEmailTemplates {
 
     /**
      * @param recipientStatus the recipient's status when the session was finalized
+     * @param deviceOmitted whether the owner finished without this recipient's device signature
      * @param link where the recipient downloads the signed PDF, or null when no base URL is
      *     configured
      * @param guestLink whether {@code link} carries the participant's share token
@@ -156,6 +157,7 @@ final class SigningEmailTemplates {
             String to,
             Summary summary,
             ParticipantStatus recipientStatus,
+            boolean deviceOmitted,
             String link,
             boolean guestLink) {
         String owner = summary.ownerName();
@@ -171,7 +173,12 @@ final class SigningEmailTemplates {
         body.append(
                 paragraph(
                         switch (recipientStatus) {
-                            case SIGNED -> "Your signature is included.";
+                            case SIGNED ->
+                                    deviceOmitted
+                                            ? "The request closed before you signed on your"
+                                                    + " device, so your certificate signature is"
+                                                    + " not included."
+                                            : "Your signature is included.";
                             case DECLINED ->
                                     "You declined this request, so your signature is not"
                                             + " included.";

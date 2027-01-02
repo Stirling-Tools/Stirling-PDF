@@ -621,3 +621,239 @@ it("discards a participant refresh that completes after leaving the request", as
   expect(result.current.view).toBe("list");
   expect(mocks.setOverlay).toHaveBeenLastCalledWith(null);
 });
+
+const ownedSession = (
+  sessionId: string,
+  overrides: Partial<SessionDetail> = {},
+): SessionDetail => ({
+  sessionId,
+  documentName: `${sessionId}.pdf`,
+  ownerEmail: "alice@example.test",
+  message: "",
+  dueDate: "",
+  createdAt: "2026-09-24",
+  updatedAt: "2026-09-24",
+  finalized: false,
+  participants: [],
+  awaitingDeviceSignatures: [],
+  ...overrides,
+});
+
+const summaryOf = (session: SessionDetail): SessionSummary => ({
+  ...request,
+  sessionId: session.sessionId,
+  documentName: session.documentName,
+  participantCount: 0,
+  signedCount: 0,
+  finalized: session.finalized,
+  participants: [],
+});
+
+// jsdom's File has no text().
+const textOf = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+
+/** The document the overlay would show after every update so far. */
+async function shownText(): Promise<string | null> {
+  let overlay: { file: File | null } | null = null;
+  for (const [update] of mocks.setOverlay.mock.calls) {
+    overlay = typeof update === "function" ? update(overlay) : update;
+  }
+  return overlay?.file ? textOf(overlay.file) : null;
+}
+
+it("shows the owner each document a session awaiting devices produces, downloading it once", async () => {
+  let session = ownedSession("one");
+  mocks.get.mockImplementation(async (url: string) => {
+    if (url.endsWith("/signed-pdf")) {
+      return { data: session.finalized ? "final" : "marked" };
+    }
+    if (url.endsWith("/pdf")) return { data: "original" };
+    return { data: session };
+  });
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSession(summaryOf(session));
+  });
+  expect(await shownText()).toBe("original");
+
+  mocks.post.mockImplementation(async () => {
+    session = ownedSession("one", { awaitingDeviceSignatures: [2] });
+    return { data: "marked", headers: { "x-awaiting-device-signatures": "1" } };
+  });
+  await act(async () => {
+    await result.current.detailData!.onFinalize();
+  });
+  expect(await shownText()).toBe("marked");
+
+  const before = mocks.get.mock.calls.length;
+  await act(async () => {
+    await result.current.detailData!.onRefresh();
+  });
+  expect(mocks.get.mock.calls.length).toBe(before + 1);
+
+  session = ownedSession("one", { finalized: true });
+  await act(async () => {
+    await result.current.detailData!.onRefresh();
+  });
+  expect(await shownText()).toBe("final");
+  expect(await textOf(result.current.detailData!.pdfFile!)).toBe("final");
+});
+
+it("keeps another session's preview when a slow finalize starts waiting for devices", async () => {
+  const sessions: Record<string, SessionDetail> = {
+    one: ownedSession("one"),
+    two: ownedSession("two"),
+  };
+  mocks.get.mockImplementation(async (url: string) => {
+    const id = url.split("/sessions/")[1].split("/")[0];
+    return { data: url.endsWith("/pdf") ? `${id} pdf` : sessions[id] };
+  });
+  let finish: (value: unknown) => void = () => {};
+  mocks.post.mockImplementation(
+    () => new Promise((resolve) => (finish = resolve)),
+  );
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSession(summaryOf(sessions.one));
+  });
+  let finalizing: Promise<void> = Promise.resolve();
+  act(() => {
+    finalizing = result.current.detailData!.onFinalize();
+  });
+  await act(async () => {
+    await result.current.openSession(summaryOf(sessions.two));
+  });
+  sessions.one = ownedSession("one", { awaitingDeviceSignatures: [2] });
+  await act(async () => {
+    finish({
+      data: "marked",
+      headers: { "x-awaiting-device-signatures": "1" },
+    });
+    await finalizing;
+  });
+  expect(await shownText()).toBe("two pdf");
+});
+
+it("shows a participant the marked document once the request waits for devices", async () => {
+  let detail: object = { ...request, canSign: false };
+  mocks.get.mockImplementation(async (url: string) => ({
+    data: url.endsWith("/document")
+      ? "awaitingDevices" in detail
+        ? "marked"
+        : "original"
+      : detail,
+  }));
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSignRequest(request);
+  });
+  detail = { ...detail, awaitingDevices: true };
+  await act(async () => {
+    await result.current.requestData!.onRefresh();
+  });
+  expect(await textOf(result.current.requestData!.pdfFile)).toBe("marked");
+});
+
+it("shows a waiting participant the document again after another device signs", async () => {
+  const people = (peer: "PENDING" | null) => [
+    { id: 2, name: "Bob", status: "SIGNED", deviceSignature: "PENDING" },
+    { id: 3, name: "Carol", status: "SIGNED", deviceSignature: peer },
+  ];
+  let detail: object = {
+    ...request,
+    awaitingDevices: true,
+    participants: people("PENDING"),
+  };
+  let document = "marked";
+  mocks.get.mockImplementation(async (url: string) => ({
+    data: url.endsWith("/document") ? document : detail,
+  }));
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSignRequest(request);
+  });
+  document = "carol signed";
+  detail = { ...detail, participants: people(null) };
+  await act(async () => {
+    await result.current.requestData!.onRefresh();
+  });
+  expect(await textOf(result.current.requestData!.pdfFile)).toBe(
+    "carol signed",
+  );
+});
+
+it("keeps the newer document when an older owner refresh finishes last", async () => {
+  let session = ownedSession("one");
+  let pdf: () => Promise<string> = async () => "original";
+  mocks.get.mockImplementation(async (url: string) => ({
+    data: url.endsWith("pdf") ? await pdf() : session,
+  }));
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSession(summaryOf(session));
+  });
+  let finishOld: (value: string) => void = () => {};
+  session = ownedSession("one", { awaitingDeviceSignatures: [2, 3] });
+  pdf = () => new Promise((resolve) => (finishOld = resolve));
+  let old: Promise<void> = Promise.resolve();
+  await act(async () => {
+    old = result.current.detailData!.onRefresh();
+  });
+  session = ownedSession("one", { awaitingDeviceSignatures: [3] });
+  pdf = async () => "newer";
+  await act(async () => {
+    await result.current.detailData!.onRefresh();
+  });
+  await act(async () => {
+    finishOld("older");
+    await old;
+  });
+  expect(await shownText()).toBe("newer");
+});
+
+it("downloads a session's signed PDF after another finalized session was shown", async () => {
+  const sessions: Record<string, SessionDetail> = {
+    one: ownedSession("one", { finalized: true }),
+    two: ownedSession("two"),
+  };
+  mocks.get.mockImplementation(async (url: string) => {
+    const [id, file] = url.split("/sessions/")[1].split("/");
+    return { data: file ? `${id} ${file}` : sessions[id] };
+  });
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSession(summaryOf(sessions.one));
+  });
+  await act(async () => {
+    await result.current.openSession(summaryOf(sessions.two));
+  });
+  sessions.two = ownedSession("two", { finalized: true });
+  await act(async () => {
+    await result.current.detailData!.onRefresh();
+  });
+  expect(await shownText()).toBe("two signed-pdf");
+});
+
+it("refreshes a request whose document was read before it was finalized", async () => {
+  let document = "marked";
+  mocks.get.mockImplementation(async (url: string) => ({
+    data: url.endsWith("/document")
+      ? document
+      : { ...request, finalized: true },
+  }));
+  const { result } = renderHook(() => useSigningSessionController(true));
+  await act(async () => {
+    await result.current.openSignRequest(request);
+  });
+  document = "final";
+  await act(async () => {
+    await result.current.requestData!.onRefresh();
+  });
+  expect(await textOf(result.current.requestData!.pdfFile)).toBe("final");
+});

@@ -102,6 +102,16 @@ function firstWidgetRef(fieldDict: PDFDict, fieldRef: PDFRef): PDFRef {
   return firstKid instanceof PDFRef ? firstKid : fieldRef;
 }
 
+/** The inverse of viewerRectToPdfBox. */
+export function pdfBoxToViewerRect(box: PdfBox, cropBox: PdfBox): PdfBox {
+  return {
+    x: box.x - cropBox.x,
+    y: cropBox.y + cropBox.height - box.y - box.height,
+    width: box.width,
+    height: box.height,
+  };
+}
+
 /**
  * Converts a viewer stamp rectangle (origin top-left of the crop box, before page rotation, in
  * PDF points) into the PDF user-space box the cert-sign endpoint takes.

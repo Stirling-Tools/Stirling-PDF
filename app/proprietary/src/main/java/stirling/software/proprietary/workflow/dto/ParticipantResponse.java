@@ -31,4 +31,7 @@ public class ParticipantResponse {
     private boolean hasCompleted;
     private boolean isExpired;
     private List<WetSignatureMetadata> wetSignatures;
+
+    /** Set while, or because, the signature comes from the participant's own device. */
+    private DeviceSignatureState deviceSignature;
 }
