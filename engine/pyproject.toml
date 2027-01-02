@@ -14,7 +14,7 @@ engine = [
     "httpx2>=2.12.0",
     "opentelemetry-sdk>=1.45.2",
     "pgvector>=0.5.1",
-    "posthog>=7.53.0",
+    "posthog>=8.14.1",
     "psycopg[binary,pool]>=3.3.6",
     "pydantic>=2.14.3",
     # Explicit extras: the `pydantic-ai` meta-package pulls all 20 providers (~230MB).
