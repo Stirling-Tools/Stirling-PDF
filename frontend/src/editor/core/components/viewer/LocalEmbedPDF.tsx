@@ -1259,6 +1259,11 @@ export function LocalEmbedPDF({
     password?: string;
     honorOwnerPasswords?: boolean;
   } | null>(null);
+  // The file behind the open document; a replacement only takes over once it opens
+  const [openedSourceFile, setOpenedSourceFile] = useState<File | Blob>();
+  const stagedSourceRef = useRef<{ fileKey: string; file: File | Blob } | null>(
+    null,
+  );
   // Held outside state so it can be dropped once the worker has its own copy;
   // otherwise a whole-file buffer stays on the main thread for the viewer's life.
   const initialBytesRef = useRef<ArrayBuffer | null>(null);
@@ -1266,6 +1271,8 @@ export function LocalEmbedPDF({
   const [reopenCount, setReopenCount] = useState(0);
   const initialDocumentOpenedRef = useRef(false);
   const openedContentKeyRef = useRef<string | null>(null);
+  // Key of the document actually open, restored when a replacement fails
+  const activeContentKeyRef = useRef<string | null>(null);
   const openedPermissionOverrideRef = useRef(false);
   // Anchors survive deselection per annotation id, so a delete that happens
   // while no menu is open (keyboard, sidebar) still has somewhere to appear.
@@ -1315,6 +1322,8 @@ export function LocalEmbedPDF({
       // The live document already shows this save; swapping the bytes would
       // reopen it and lose the scroll position for no visual gain.
       openedContentKeyRef.current = sourceKey;
+      activeContentKeyRef.current = sourceKey;
+      if (file) setOpenedSourceFile(file);
       setProtectedShownKey((shown) => (shown === null ? null : sourceKey));
       return;
     }
@@ -1324,6 +1333,7 @@ export function LocalEmbedPDF({
       buffer: ArrayBuffer,
       name: string,
       contentKey: string | null,
+      source?: File | Blob,
     ) => {
       // A repeat run for the same content (a rename, a FileContext churn) must
       // not reopen the document.
@@ -1331,12 +1341,16 @@ export function LocalEmbedPDF({
         !contentKey ||
         (openedContentKeyRef.current === contentKey &&
           openedPermissionOverrideRef.current === permissionOverride)
-      )
+      ) {
+        if (contentKey && source) setOpenedSourceFile(source);
         return;
+      }
       openedPermissionOverrideRef.current = permissionOverride;
       openedContentKeyRef.current = contentKey;
       if (!initialDocumentOpenedRef.current) {
         initialDocumentOpenedRef.current = true;
+        activeContentKeyRef.current = contentKey;
+        if (source) setOpenedSourceFile(source);
         initialBytesRef.current = buffer;
         setInitialDocument({
           name,
@@ -1347,6 +1361,8 @@ export function LocalEmbedPDF({
         });
         return;
       }
+      if (source)
+        stagedSourceRef.current = { fileKey: contentKey, file: source };
       setPendingDocument({
         buffer,
         name,
@@ -1374,7 +1390,7 @@ export function LocalEmbedPDF({
           objectUrl = URL.createObjectURL(file);
           const previous = publishedObjectUrlRef.current;
           publishedObjectUrlRef.current = objectUrl;
-          openDocument(buf, exportFileName, fileStableKey);
+          openDocument(buf, exportFileName, fileStableKey, file);
           setPdfUrl(objectUrl);
           if (previous && previous !== objectUrl) {
             URL.revokeObjectURL(previous);
@@ -1403,9 +1419,12 @@ export function LocalEmbedPDF({
     } else {
       initialDocumentOpenedRef.current = false;
       openedContentKeyRef.current = null;
+      activeContentKeyRef.current = null;
       initialBytesRef.current = null;
       setInitialDocument(null);
       setPendingDocument(null);
+      setOpenedSourceFile(undefined);
+      stagedSourceRef.current = null;
       setPdfUrl(null);
     }
     return () => {
@@ -1480,6 +1499,11 @@ export function LocalEmbedPDF({
   const handleDocumentSwapped = useCallback(
     (documentId: string, fileKey: string) => {
       settleUrlSource(fileKey, true);
+      activeContentKeyRef.current = fileKey;
+      if (stagedSourceRef.current?.fileKey === fileKey) {
+        setOpenedSourceFile(stagedSourceRef.current.file);
+        stagedSourceRef.current = null;
+      }
       noteShown(fileKey);
       onDocumentReady?.(fileKey);
       onDocumentSwapped?.(documentId);
@@ -1499,6 +1523,12 @@ export function LocalEmbedPDF({
         error,
       );
       settleUrlSource(fileKey, false);
+      if (stagedSourceRef.current?.fileKey === fileKey) {
+        stagedSourceRef.current = null;
+      }
+      if (openedContentKeyRef.current === fileKey) {
+        openedContentKeyRef.current = activeContentKeyRef.current;
+      }
       onDocumentLoadFailed?.(fileKey, error);
       if (fileKey === fileStableKey) onDocumentSwapFailed?.(error);
       setPendingDocument((pending) =>
@@ -1963,6 +1993,7 @@ export function LocalEmbedPDF({
             originalFile={
               exportOriginal ?? exportOriginalFile(pdfAccess, file, urlSource)
             }
+            sourceFile={file ? openedSourceFile : (urlSource ?? undefined)}
             disabled={
               pendingDocument !== null ||
               protectedOutgoing ||
