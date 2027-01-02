@@ -698,6 +698,11 @@ export function TextRunOverlay({
   // True between compositionstart and compositionend (IME). While composing
   // onInput must not dispatch per-keystroke edits; we commit once on end.
   const composingRef = useRef(false);
+  // Mirrors composingRef for rendering. Nothing is committed until
+  // compositionend, so the page bitmap still holds the text from before the
+  // composition: without this the run stays `is-pristine` (transparent) and the
+  // pre-edit string and its inline candidates are invisible while typing.
+  const [composing, setComposing] = useState(false);
   // Text content captured when the box gains focus, so blur can tell whether
   // the user actually edited it (and a Wrap reflow is warranted).
   const focusTextRef = useRef<string>("");
@@ -736,6 +741,12 @@ export function TextRunOverlay({
   // Content width the typed text needs beyond the laid-out box, in CSS px,
   // until the next wrap or focus change.
   const [fitWidthPx, setFitWidthPx] = useState<number | null>(null);
+  // Width growth that exists only while an IME composition is open: it follows
+  // the pre-edit DOM text and is dropped when the composition ends, so a
+  // cancelled composition cannot leave the box wider than the committed text.
+  const [compositionWidthPx, setCompositionWidthPx] = useState<number | null>(
+    null,
+  );
   const unwrappedLineRef = useRef<{ index: number; width: number } | null>(
     null,
   );
@@ -995,7 +1006,7 @@ export function TextRunOverlay({
   const flowLeft = anchor.x * scale;
 
   const invisible = run.renderMode === RENDER_MODE_INVISIBLE;
-  const showsGlyphs = (dragging || stalled) && !invisible;
+  const showsGlyphs = (dragging || stalled || composing) && !invisible;
 
   const singleLine = (run.paragraphLineCount ?? 1) <= 1;
   const fit =
@@ -1099,8 +1110,11 @@ export function TextRunOverlay({
           : grownWidth,
         userWidthPx,
       );
-  const width =
-    fitWidthPx === null ? laidOutWidth : Math.max(laidOutWidth, fitWidthPx);
+  const width = Math.max(
+    laidOutWidth,
+    fitWidthPx ?? 0,
+    compositionWidthPx ?? 0,
+  );
   const height = exact ? exact.heightPx : flowHeight;
   // An exact layout is never wrapped - its lines are the PDF's own. Only the
   // plain-text fallback, where CSS flow genuinely owns the layout, may wrap.
@@ -1248,6 +1262,16 @@ export function TextRunOverlay({
     const contentLeft = box.left + BOX_PADDING_PX;
     if (caretX <= box.right - BOX_PADDING_PX + fontSizePx * 0.5) return;
     setFitWidthPx(Math.ceil(caretX - contentLeft) + 1);
+  }
+
+  // During an IME composition nothing is committed, so the box still has the
+  // width of the text from before it started. Follow the live DOM text so the
+  // pre-edit tail and the caret stay inside the box, which clips.
+  function fitComposingText(el: HTMLDivElement): void {
+    const needed =
+      Math.ceil(measureMaxLineWidth(readOverlayText(el), font)) + fontSizePx;
+    if (needed > Math.max(laidOutWidth, fitWidthPx ?? 0))
+      setCompositionWidthPx(needed);
   }
 
   // Which dictionary the browser should load. "auto" falls back to the
@@ -1514,6 +1538,7 @@ export function TextRunOverlay({
         focusTextRef.current = readOverlayText(el);
         setGrowBlocked(false);
         setFitWidthPx(null);
+        setCompositionWidthPx(null);
         unwrappedLineRef.current = null;
         focusWidestRef.current = Math.max(
           0,
@@ -1533,8 +1558,13 @@ export function TextRunOverlay({
         }
       }}
       onBlur={(e) => {
+        // A blur can end a composition without a compositionend (switching
+        // window mid-composition does it), which would otherwise leave the
+        // overlay's glyphs on top of the page's own ink.
+        setComposing(false);
         setTouched(false);
         setFitWidthPx(null);
+        setCompositionWidthPx(null);
         setMaskColor(null);
         setFocused(false);
         // WebKit routes keystrokes to the SELECTION even when the element has
@@ -1583,9 +1613,14 @@ export function TextRunOverlay({
       }}
       onCompositionStart={() => {
         composingRef.current = true;
+        setComposing(true);
       }}
       onCompositionEnd={(e) => {
         composingRef.current = false;
+        setComposing(false);
+        // Drop composition-only width growth, including a cancelled
+        // composition, before committing the final string.
+        setCompositionWidthPx(null);
         // Commit the composed string once, like onInput's non-IME path.
         const el = e.currentTarget;
         commitTypedText(el, readOverlayText(el));
@@ -1595,7 +1630,10 @@ export function TextRunOverlay({
         setEditTick((n) => n + 1);
         editedAtRevisionRef.current = pageRevision ?? -1;
         // Skip intermediate IME steps; compositionend commits the result.
-        if (composingRef.current || e.nativeEvent.isComposing) return;
+        if (composingRef.current || e.nativeEvent.isComposing) {
+          fitComposingText(e.currentTarget);
+          return;
+        }
         const el = e.currentTarget;
         // Always read hard breaks only - never synthesise newlines from browser
         // soft-wraps.
