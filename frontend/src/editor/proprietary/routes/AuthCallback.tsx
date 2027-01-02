@@ -73,7 +73,6 @@ export default function AuthCallback() {
         }
 
         localStorage.setItem("stirling_jwt", token);
-        window.dispatchEvent(new CustomEvent("jwt-available"));
 
         const { data, error } = await springAuth.getSession();
         if (error || !data.session) {
@@ -96,6 +95,11 @@ export default function AuthCallback() {
 
         await handleAuthCallbackSuccess(token);
         resetSsoAutoLoginCounts();
+        // Notify config/folder providers only after the token is validated. On a
+        // full-page OAuth redirect this child effect can run before the parent
+        // provider's jwt-available listener has mounted, so dispatching before
+        // the awaited validation could lose the event and leave the library empty.
+        window.dispatchEvent(new CustomEvent("jwt-available"));
 
         // Wait for all context providers to process jwt-available event
         // This prevents infinite render loop when coming from cross-domain SAML redirect
