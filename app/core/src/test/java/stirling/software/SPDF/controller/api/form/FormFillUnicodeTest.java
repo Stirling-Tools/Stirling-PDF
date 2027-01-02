@@ -1,15 +1,25 @@
 package stirling.software.SPDF.controller.api.form;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.contentstream.operator.OperatorName;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSString;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
@@ -18,7 +28,10 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.PDXObject;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 import org.junit.jupiter.api.Test;
@@ -179,6 +192,158 @@ class FormFillUnicodeTest {
             assertThat(kid.getWidgets().getFirst().getCOSObject().getString(COSName.DA))
                     .isEqualTo("/" + font + " 18 Tf 1 0 0 rg");
         }
+    }
+
+    @Test
+    void rtlTextDrawsInVisualOrderWhileKeepingLogicalValue() throws IOException {
+        Map<String, String> expectedVisual =
+                Map.of(
+                        "محمد", "دمحم",
+                        "مرحبا", "ابحرم",
+                        "שלום", "םולש",
+                        "محمد 123", "123 دمحم");
+        for (Map.Entry<String, String> entry : expectedVisual.entrySet()) {
+            String logical = entry.getKey();
+            String visual = entry.getValue();
+            byte[] filled = fill(Map.of("name", logical));
+
+            try (PDDocument reopened = Loader.loadPDF(filled)) {
+                PDAcroForm acroForm = reopened.getDocumentCatalog().getAcroForm();
+                PDTextField name = (PDTextField) acroForm.getField("name");
+                assertThat(name.getValueAsString()).isEqualTo(logical);
+                assertThat(drawnAppearanceLines(acroForm, name)).containsExactly(visual);
+            }
+        }
+    }
+
+    @Test
+    void multilineRtlTextDrawsEachLineInVisualOrder() throws IOException {
+        byte[] filled;
+        try (PDDocument document = helveticaForm()) {
+            PDTextField name =
+                    (PDTextField) document.getDocumentCatalog().getAcroForm().getField("name");
+            name.setMultiline(true);
+            name.getWidgets().getFirst().setRectangle(new PDRectangle(72, 640, 328, 60));
+            FormUtils.applyFieldValues(document, Map.of("name", "محمد\nعلي"), false, true);
+            filled = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(filled)) {
+            PDAcroForm acroForm = reopened.getDocumentCatalog().getAcroForm();
+            PDTextField name = (PDTextField) acroForm.getField("name");
+            assertThat(name.getValueAsString()).isEqualTo("محمد\nعلي");
+            assertThat(drawnAppearanceLines(acroForm, name)).containsExactly("دمحم", "يلع");
+        }
+    }
+
+    @Test
+    void flattenedRtlFieldDrawsInVisualOrder() throws IOException {
+        byte[] flattened;
+        try (PDDocument document = helveticaForm()) {
+            FormUtils.applyFieldValues(document, Map.of("name", "محمد"), true, true);
+            flattened = save(document);
+        }
+
+        try (PDDocument reopened = Loader.loadPDF(flattened)) {
+            PDPage page = reopened.getPage(0);
+            List<String> drawn =
+                    decodeDrawnLines(new PDFStreamParser(page).parse(), page.getResources(), null);
+            assertThat(drawn).contains("دمحم");
+        }
+    }
+
+    @Test
+    void failedBidiFillInNonStrictModeDoesNotRevertToPreviousValue() throws IOException {
+        try (PDDocument document = helveticaForm()) {
+            FormUtils.applyFieldValues(document, Map.of("name", "old"), false, true);
+            assertThatThrownBy(
+                            () ->
+                                    FormUtils.applyFieldValues(
+                                            document, Map.of("name", "שלום 中文"), false, false))
+                    .isInstanceOf(IllegalArgumentException.class);
+            PDTextField name =
+                    (PDTextField) document.getDocumentCatalog().getAcroForm().getField("name");
+            assertThat(name.getValueAsString()).isEqualTo("שלום 中文");
+        }
+    }
+
+    private static List<String> drawnAppearanceLines(PDAcroForm acroForm, PDTextField field)
+            throws IOException {
+        PDAnnotationWidget widget = field.getWidgets().getFirst();
+        PDAppearanceStream appearance =
+                widget.getAppearance().getNormalAppearance().getAppearanceStream();
+        List<Object> tokens = new PDFStreamParser(appearance).parse();
+        return decodeDrawnLines(tokens, appearance.getResources(), acroForm.getDefaultResources());
+    }
+
+    private static List<String> decodeDrawnLines(
+            List<Object> tokens, PDResources primaryResources, PDResources fallbackResources)
+            throws IOException {
+        List<String> lines = new ArrayList<>();
+        PDFont currentFont = null;
+        for (int i = 0; i < tokens.size(); i++) {
+            Object token = tokens.get(i);
+            if (!(token instanceof Operator op)) {
+                continue;
+            }
+            String opName = op.getName();
+            if (OperatorName.SET_FONT_AND_SIZE.equals(opName)
+                    && i >= 2
+                    && tokens.get(i - 2) instanceof COSName fontName) {
+                currentFont = primaryResources != null ? primaryResources.getFont(fontName) : null;
+                if (currentFont == null && fallbackResources != null) {
+                    currentFont = fallbackResources.getFont(fontName);
+                }
+            } else if (OperatorName.SHOW_TEXT.equals(opName)
+                    && i >= 1
+                    && tokens.get(i - 1) instanceof COSString cosString
+                    && currentFont != null) {
+                lines.add(decodeCosString(currentFont, cosString));
+            } else if (OperatorName.SHOW_TEXT_ADJUSTED.equals(opName)
+                    && i >= 1
+                    && tokens.get(i - 1) instanceof COSArray array
+                    && currentFont != null) {
+                StringBuilder sb = new StringBuilder();
+                for (COSBase item : array) {
+                    if (item instanceof COSString cosString) {
+                        sb.append(decodeCosString(currentFont, cosString));
+                    }
+                }
+                lines.add(sb.toString());
+            } else if (OperatorName.DRAW_OBJECT.equals(opName)
+                    && i >= 1
+                    && tokens.get(i - 1) instanceof COSName xobjName) {
+                PDXObject xobj =
+                        primaryResources != null ? primaryResources.getXObject(xobjName) : null;
+                if (xobj == null && fallbackResources != null) {
+                    xobj = fallbackResources.getXObject(xobjName);
+                }
+                if (xobj instanceof PDFormXObject formXObject) {
+                    lines.addAll(
+                            decodeDrawnLines(
+                                    new PDFStreamParser(formXObject).parse(),
+                                    formXObject.getResources(),
+                                    primaryResources != null
+                                            ? primaryResources
+                                            : fallbackResources));
+                }
+            }
+        }
+        return lines;
+    }
+
+    private static String decodeCosString(PDFont font, COSString cosString) throws IOException {
+        StringBuilder out = new StringBuilder();
+        try (InputStream in = new ByteArrayInputStream(cosString.getBytes())) {
+            while (in.available() > 0) {
+                int code = font.readCode(in);
+                String unicode = font.toUnicode(code);
+                if (unicode != null) {
+                    out.append(unicode);
+                }
+            }
+        }
+        return out.toString();
     }
 
     private static byte[] fill(Map<String, String> values) throws IOException {
