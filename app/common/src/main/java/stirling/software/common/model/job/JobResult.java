@@ -1,5 +1,6 @@
 package stirling.software.common.model.job;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,6 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import io.micrometer.core.instrument.Metrics;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -79,9 +82,8 @@ public class JobResult {
      * @param result The result object
      */
     public void completeWithResult(Object result) {
-        this.complete = true;
         this.result = result;
-        this.completedAt = LocalDateTime.now();
+        finish("success");
     }
 
     /**
@@ -90,9 +92,8 @@ public class JobResult {
      * @param error The error message
      */
     public void failWithError(String error) {
-        this.complete = true;
         this.error = error;
-        this.completedAt = LocalDateTime.now();
+        finish("error");
     }
 
     /**
@@ -101,9 +102,19 @@ public class JobResult {
      * @param resultFiles The list of result files
      */
     public void completeWithFiles(List<ResultFile> resultFiles) {
-        this.complete = true;
         this.resultFiles = new ArrayList<>(resultFiles);
-        this.completedAt = LocalDateTime.now();
+        finish("success");
+    }
+
+    private void finish(String outcome) {
+        boolean first = !complete;
+        complete = true;
+        completedAt = LocalDateTime.now();
+        // A background job answers 200 before it runs, so only this shows how it ended
+        if (first && createdAt != null) {
+            Metrics.timer("stirling.jobs.finished", "outcome", outcome)
+                    .record(Duration.between(createdAt, completedAt));
+        }
     }
 
     /**

@@ -229,6 +229,10 @@ public class JobQueue implements SmartLifecycle {
         }
     }
 
+    public int getQueuedJobCount() {
+        return jobQueue.size();
+    }
+
     /**
      * Gets the current capacity of the job queue.
      *

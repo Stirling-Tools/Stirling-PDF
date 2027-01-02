@@ -1,5 +1,7 @@
 package stirling.software.common.service;
 
+import static org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -22,8 +24,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.filter.ServerHttpObservationFilter;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+
+import io.micrometer.core.instrument.Metrics;
 
 import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
@@ -32,6 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.model.job.JobResponse;
 import stirling.software.common.util.ExecutorFactory;
+import stirling.software.common.util.FailureReason;
 import stirling.software.common.util.RegexPatternUtils;
 
 /** Service for executing jobs asynchronously or synchronously */
@@ -118,6 +124,11 @@ public class JobExecutorService {
         }
 
         String jobId = scopedJobKey;
+        // The declared path, as in the uri tag of the HTTP metrics
+        String endpoint =
+                request == null
+                        ? "UNKNOWN"
+                        : String.valueOf(request.getAttribute(BEST_MATCHING_PATTERN_ATTRIBUTE));
 
         final String jobOwner =
                 jobOwnershipService != null
@@ -157,7 +168,7 @@ public class JobExecutorService {
                                     capturedJobIdForQueue);
                             stirling.software.common.util.JobContext.setOwner(jobOwner);
                             Object result = work.get();
-                            processJobResult(capturedJobIdForQueue, result);
+                            processJobResult(capturedJobIdForQueue, endpoint, result);
                             return result;
                         } catch (Exception e) {
                             log.error(
@@ -165,7 +176,7 @@ public class JobExecutorService {
                                     capturedJobIdForQueue,
                                     e.getMessage(),
                                     e);
-                            taskManager.setError(capturedJobIdForQueue, e.getMessage());
+                            failJob(jobId, endpoint, FailureReason.of(e), e.getMessage());
                             throw e;
                         } finally {
                             stirling.software.common.util.JobContext.clear();
@@ -179,7 +190,8 @@ public class JobExecutorService {
             future.whenComplete(
                     (ignored, failure) -> {
                         if (failure instanceof RejectedExecutionException) {
-                            taskManager.setError(capturedJobIdForQueue, failure.getMessage());
+                            String error = failure.getMessage();
+                            failJob(jobId, endpoint, FailureReason.UNAVAILABLE, error);
                         }
                     });
 
@@ -202,20 +214,21 @@ public class JobExecutorService {
                                 stirling.software.common.util.JobContext.setJobId(capturedJobId);
                                 stirling.software.common.util.JobContext.setOwner(jobOwner);
                                 Object result = executeWithTimeout(() -> work.get(), timeoutToUse);
-                                processJobResult(capturedJobId, result);
+                                processJobResult(capturedJobId, endpoint, result);
                             } catch (TimeoutException te) {
                                 log.error("Job {} timed out after {} ms", jobId, timeoutToUse);
-                                taskManager.setError(jobId, "Job timed out");
+                                failJob(jobId, endpoint, FailureReason.TIMEOUT, "Job timed out");
                             } catch (Exception e) {
                                 log.error("Error executing job {}: {}", jobId, e.getMessage(), e);
-                                taskManager.setError(jobId, e.getMessage());
+                                failJob(jobId, endpoint, FailureReason.of(e), e.getMessage());
                             } finally {
                                 stirling.software.common.util.JobContext.clear();
                             }
                         });
             } catch (RejectedExecutionException e) {
                 // Executor shut down: fail the task so its input copies are cleaned up.
-                taskManager.setError(capturedJobId, "Job rejected: " + e.getMessage());
+                String error = "Job rejected: " + e.getMessage();
+                failJob(jobId, endpoint, FailureReason.UNAVAILABLE, error);
             }
 
             return ResponseEntity.ok().body(new JobResponse<>(true, jobId, null));
@@ -233,6 +246,7 @@ public class JobExecutorService {
                 return handleResultForSyncJob(result);
             } catch (TimeoutException te) {
                 log.error("Synchronous job timed out after {} ms", timeoutToUse);
+                noteFailure(te);
                 return ResponseEntity.internalServerError()
                         .body(Map.of("error", "Job timed out after " + timeoutToUse + " ms"));
             } catch (RuntimeException e) {
@@ -256,10 +270,12 @@ public class JobExecutorService {
                     throw e;
                 }
                 log.error("Error executing synchronous job: {}", e.getMessage(), e);
+                noteFailure(e);
                 return ResponseEntity.internalServerError()
                         .body(Map.of("error", "Job failed: " + e.getMessage()));
             } catch (Exception e) {
                 log.error("Error executing synchronous job: {}", e.getMessage(), e);
+                noteFailure(e);
                 return ResponseEntity.internalServerError()
                         .body(Map.of("error", "Job failed: " + e.getMessage()));
             } finally {
@@ -268,7 +284,21 @@ public class JobExecutorService {
         }
     }
 
-    private void processJobResult(String jobId, Object result) {
+    private void failJob(String jobId, String endpoint, FailureReason reason, String error) {
+        Metrics.counter("stirling.jobs.failed", "uri", endpoint, "reason", reason.tag())
+                .increment();
+        taskManager.setError(jobId, error);
+    }
+
+    /** Tells the HTTP metrics about an exception that is answered here instead of thrown. */
+    private void noteFailure(Exception failure) {
+        if (request != null) {
+            ServerHttpObservationFilter.findObservationContext(request)
+                    .ifPresent(context -> context.setError(failure));
+        }
+    }
+
+    private void processJobResult(String jobId, String endpoint, Object result) {
         try {
             if (result instanceof byte[]) {
                 String fileId = fileStorage.storeBytes((byte[]) result, "result.pdf");
@@ -288,7 +318,8 @@ public class JobExecutorService {
                     } else if (response.getHeaders().getLocation() != null) {
                         error += " at " + response.getHeaders().getLocation();
                     }
-                    taskManager.setError(jobId, error);
+                    int status = response.getStatusCode().value();
+                    failJob(jobId, endpoint, FailureReason.ofStatus(status), error);
                     return;
                 }
 
@@ -420,7 +451,8 @@ public class JobExecutorService {
             taskManager.setComplete(jobId);
         } catch (Exception e) {
             log.error("Error processing job result: {}", e.getMessage(), e);
-            taskManager.setError(jobId, "Error processing result: " + e.getMessage());
+            String error = "Error processing result: " + e.getMessage();
+            failJob(jobId, endpoint, FailureReason.of(e), error);
         }
     }
 

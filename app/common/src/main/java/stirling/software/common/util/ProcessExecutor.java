@@ -49,6 +49,12 @@ public class ProcessExecutor {
         this.timeoutDuration = timeout;
     }
 
+    /** Runs of this tool waiting for a slot; 0 if it was never used. */
+    public static int waiting(Processes processType) {
+        ProcessExecutor executor = instances.get(processType);
+        return executor == null ? 0 : executor.semaphore.getQueueLength();
+    }
+
     public static ProcessExecutor getInstance(Processes processType) {
         return getInstance(processType, true);
     }

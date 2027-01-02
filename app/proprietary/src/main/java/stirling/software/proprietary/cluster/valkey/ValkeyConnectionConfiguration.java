@@ -29,6 +29,10 @@ import io.lettuce.core.SslVerifyMode;
 import io.lettuce.core.api.StatefulConnection;
 import io.lettuce.core.cluster.ClusterClientOptions;
 import io.lettuce.core.cluster.ClusterTopologyRefreshOptions;
+import io.lettuce.core.metrics.MicrometerCommandLatencyRecorder;
+import io.lettuce.core.metrics.MicrometerOptions;
+import io.lettuce.core.resource.ClientResources;
+import io.micrometer.core.instrument.Metrics;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -352,6 +356,13 @@ public class ValkeyConnectionConfiguration {
         if (clientName != null) {
             clientBuilder.clientName(clientName);
         }
+        // Times every command, so a slow or failing Valkey shows up in the metrics.
+        clientBuilder.clientResources(
+                ClientResources.builder()
+                        .commandLatencyRecorder(
+                                new MicrometerCommandLatencyRecorder(
+                                        Metrics.globalRegistry, MicrometerOptions.create()))
+                        .build());
         if (mode == Valkey.ValkeyMode.CLUSTER) {
             // Must be ClusterClientOptions: spring-data filters on that type, and anything else
             // is dropped along with our topology refresh settings.

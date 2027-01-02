@@ -204,10 +204,11 @@ public class GlobalExceptionHandler {
                     "AbortedException",
                     "ClientAbortException",
                     "EofException",
+                    "HttpEofException",
                     "AsyncRequestNotUsableException");
 
     // Broken pipe, reset or mid-write idle timeout: no point serialising a body to a closed socket.
-    private static Throwable clientDisconnectCause(IOException ex) {
+    public static Throwable clientDisconnectCause(Throwable ex) {
         // Walk the causal chain - Jetty/Tomcat may wrap the low-level SocketException
         Throwable current = ex;
         // Bounded so a cyclic cause chain cannot spin forever
