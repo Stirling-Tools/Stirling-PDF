@@ -351,4 +351,58 @@ test.describe("PDF text editor - tables", () => {
       page.locator('[data-testid^="pdf-editor-recognized-table-select-"]'),
     ).toHaveCount(1);
   });
+
+  test("adding a row moves the content below the table down", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openInTextEditor(
+      page,
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures",
+        "table-with-content-below.pdf",
+      ),
+    );
+    await page.waitForFunction(() => {
+      const state = (
+        window as unknown as { __editor_store: EditorStore }
+      ).__editor_store.getState();
+      return state.firstPageRendered && !state.loading;
+    });
+    const heights = () =>
+      page.evaluate(() => {
+        const { runs, images } = (
+          window as unknown as { __editor_store: EditorStore }
+        ).__editor_store.getState().pages[0];
+        const textAt = (start: string) =>
+          runs.find((run) => run.text.startsWith(start))!.bounds.y;
+        return {
+          note: textAt("All prices"),
+          boxed: textAt("Delivery"),
+          picture: images[0].bounds.y,
+          beside: textAt("Line five"),
+          farBelow: textAt("Questions"),
+        };
+      });
+    const before = await heights();
+
+    await editRecognizedTable(page);
+    await page.locator('[data-testid^="pdf-editor-table-add-row-"]').click();
+
+    const rowHeight = 20;
+    await expect
+      .poll(async () => before.note - (await heights()).note)
+      .toBeCloseTo(rowHeight, 1);
+    const after = await heights();
+    expect(before.boxed - after.boxed).toBeCloseTo(rowHeight, 1);
+    expect(before.picture - after.picture).toBeCloseTo(rowHeight, 1);
+    expect(after.beside).toBe(before.beside);
+    expect(after.farBelow).toBe(before.farBelow);
+
+    await page.keyboard.press("Control+z");
+    await expect
+      .poll(async () => (await heights()).note)
+      .toBeCloseTo(before.note, 3);
+  });
 });
