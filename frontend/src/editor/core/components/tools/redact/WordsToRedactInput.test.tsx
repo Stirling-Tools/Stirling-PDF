@@ -70,6 +70,31 @@ describe("WordsToRedactInput", () => {
     expect(mockOnAddWord).toHaveBeenCalledWith("TestWord");
   });
 
+  test("ignores Enter while IME composition is active", () => {
+    render(
+      <TestWrapper>
+        <WordsToRedactInput
+          wordsToRedact={[]}
+          onAddWord={mockOnAddWord}
+          onRemoveWord={mockOnRemoveWord}
+        />
+      </TestWrapper>,
+    );
+
+    const input = screen.getByPlaceholderText("Enter a word");
+    fireEvent.change(input, { target: { value: "TestWord" } });
+
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(mockOnAddWord).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(mockOnAddWord).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: "Enter", isComposing: false });
+    expect(mockOnAddWord).toHaveBeenCalledTimes(1);
+    expect(mockOnAddWord).toHaveBeenCalledWith("TestWord");
+  });
+
   test("should not add empty word", () => {
     render(
       <TestWrapper>

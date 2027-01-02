@@ -7,6 +7,7 @@ import {
   ILLEGAL_FILE_NAME_CHARS,
   splitFileName,
 } from "@editor/utils/fileUtils";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface RenameFileDialogProps {
@@ -96,6 +97,7 @@ export function RenameFileDialog({
           onChange={(e) => setValue(e.currentTarget.value)}
           onFocus={(e) => e.currentTarget.select()}
           onKeyDown={(e) => {
+            if (isImeComposing(e)) return;
             if (e.key === "Enter") {
               e.preventDefault();
               void submit();

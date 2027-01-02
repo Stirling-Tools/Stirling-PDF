@@ -5,6 +5,7 @@ import { Button } from "@editor/ui/Button";
 import { ActionIcon } from "@editor/ui/ActionIcon";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 import { ToolInfoTooltip } from "@editor/components/tools/shared/ToolInfoTooltip";
+import { isImeComposing } from "@editor/utils/imeComposition";
 
 interface WordsToRedactInputProps {
   wordsToRedact: string[];
@@ -30,6 +31,7 @@ export default function WordsToRedactInput({
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (isImeComposing(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       addWord();

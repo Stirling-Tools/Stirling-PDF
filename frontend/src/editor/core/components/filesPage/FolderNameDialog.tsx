@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Group, Modal, Stack, TextInput } from "@mantine/core";
 import { Icon } from "@editor/ui/Icon";
 import { Button } from "@editor/ui/Button";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
 
 interface FolderNameDialogProps {
@@ -78,6 +79,7 @@ export function FolderNameDialog({
           onChange={(e) => setValue(e.currentTarget.value)}
           placeholder={t("filesPage.folderName.placeholder", "Folder name")}
           onKeyDown={(e) => {
+            if (isImeComposing(e)) return;
             if (e.key === "Enter") {
               e.preventDefault();
               void submit();

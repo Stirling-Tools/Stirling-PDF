@@ -7,6 +7,7 @@ import {
   ILLEGAL_FILE_NAME_CHARS,
   splitFileName,
 } from "@editor/utils/fileUtils";
+import { isImeComposing } from "@editor/utils/imeComposition";
 
 interface FileNameInputProps {
   name: string;
@@ -116,6 +117,7 @@ export function FileNameInput({
         onClick={keepInField}
         onDoubleClick={keepInField}
         onKeyDown={(event) => {
+          if (isImeComposing(event)) return;
           if (event.key === "Enter") {
             event.preventDefault();
             void commit();

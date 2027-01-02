@@ -47,6 +47,7 @@ import {
   toCommentCsvThreads,
 } from "@editor/utils/commentsCsv";
 import { downloadTextAsFile } from "@editor/utils/downloadUtils";
+import { isImeComposing } from "@editor/utils/imeComposition";
 import { SidebarBase } from "@editor/components/viewer/SidebarBase";
 
 /** PDF subtypes that are inherently standalone comment annotations (not linked to other annotations). */
@@ -578,6 +579,7 @@ function CommentComposer({ value, onChange, onSubmit }: CommentComposerProps) {
         maxRows={6}
         value={value}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter" && !e.shiftKey && canSubmit) {
             e.preventDefault();
             onSubmit();
@@ -733,6 +735,7 @@ function ReplyComposer({ value, onChange, onSubmit }: ReplyComposerProps) {
         size="sm"
         value={value}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter" && canSubmit) {
             e.preventDefault();
             onSubmit();
