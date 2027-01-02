@@ -26,6 +26,10 @@ interface EditorWindow {
         links: () => { annotation: number; holder: string | null }[];
         linkContents: (annotation: number) => string | null;
         setLinkContents: (annotation: number, contents: string | null) => void;
+        comments: {
+          all: () => { annotation: number; position: number }[];
+          held: (annotation: number) => boolean;
+        };
       };
     };
     state: {
@@ -36,6 +40,17 @@ interface EditorWindow {
     };
   };
   __prev_document?: unknown;
+}
+
+interface BlockTypeWindow {
+  __editor_store: {
+    state: { pages: { runs: { id: string; mcid?: number }[] }[] };
+    document: {
+      structure: (pageIndex: number) => {
+        block: (mcid: number) => { type: string | null } | null;
+      };
+    };
+  };
 }
 
 const FIRST_IMAGE = () =>
@@ -129,6 +144,41 @@ test.describe("PDF accessibility review", () => {
       image.mcid!,
     );
     expect(alt).toBe("Revenue by region, third quarter");
+  });
+
+  test("tags a highlight clicked on the text it covers", async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFixture(page);
+    await page.getByTestId("viewer-review-accessibility").click();
+    const card = page.getByTestId("pdf-editor-quick-tag");
+    await expect(card).toBeVisible({ timeout: 15_000 });
+
+    // The fixture's highlight, fifth in page 2's /Annots, over "Revenue rose 18%".
+    const position = 4;
+    await page.getByTestId("pdf-editor-page-1").scrollIntoViewIfNeeded();
+    const outline = page.getByTestId(`pdf-editor-annot-p1-annot-${position}`);
+    await expect(outline).toBeVisible({ timeout: 30_000 });
+    const box = (await outline.boundingBox())!;
+    // The mouse, not the locator: a press lands on whatever is on top there.
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+    await expect(
+      card.getByTestId("pdf-editor-quick-tag-annotation-description"),
+    ).toHaveValue("Confirm this figure with finance before release.");
+    await card.getByTestId("pdf-editor-quick-tag-annotation").click();
+    await expect
+      .poll(() =>
+        page.evaluate((position) => {
+          const comments = (
+            window as unknown as EditorWindow
+          ).__editor_store.document.structure(1).comments;
+          const highlight = comments
+            .all()
+            .find((comment) => comment.position === position)!;
+          return comments.held(highlight.annotation);
+        }, position),
+      )
+      .toBe(true);
   });
 
   test("tags an image of an equation as a Formula, keeping its description", async ({
@@ -282,6 +332,45 @@ test.describe("PDF accessibility review", () => {
         ),
       )
       .toBe("a is the rate");
+  });
+
+  test("tags text as a heading level the chips leave out, from More", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFixture(page);
+    await page.getByTestId("viewer-review-accessibility").click();
+    const card = page.getByTestId("pdf-editor-quick-tag");
+    await expect(card).toBeVisible({ timeout: 15_000 });
+
+    const runId = await page.evaluate(
+      () =>
+        (
+          window as unknown as EditorWindow
+        ).__editor_store.state.pages[0].runs.find(
+          (run) => run.text.trim().length >= 8,
+        )!.id,
+    );
+    const more = card.getByTestId("pdf-editor-quick-tag-more");
+    await expect(async () => {
+      await page
+        .getByTestId(`pdf-editor-run-${runId}`)
+        .click({ timeout: 2_000 });
+      await expect(more).toBeEnabled({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await more.click();
+    await page.getByRole("menuitem", { name: "Heading 5" }).click();
+
+    const blockType = () =>
+      page.evaluate((id) => {
+        const store = (window as unknown as BlockTypeWindow).__editor_store;
+        const mcid = store.state.pages[0].runs.find(
+          (run) => run.id === id,
+        )?.mcid;
+        if (mcid === undefined) return null;
+        return store.document.structure(0).block(mcid)?.type ?? null;
+      }, runId);
+    await expect.poll(blockType).toBe("H5");
   });
 
   test("sets the language of a selected block from the card", async ({

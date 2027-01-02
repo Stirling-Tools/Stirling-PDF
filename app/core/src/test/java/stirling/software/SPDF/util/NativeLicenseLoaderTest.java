@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.FileOutputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -52,8 +53,13 @@ class NativeLicenseLoaderTest {
         for (int i = 0; i < jars.length; i++) {
             urls[i] = jars[i].toUri().toURL();
         }
+        // A cached connection keeps the jar open, and Windows cannot delete an open file.
+        boolean cached = URLConnection.getDefaultUseCaches("jar");
+        URLConnection.setDefaultUseCaches("jar", false);
         try (URLClassLoader both = new URLClassLoader(urls, null)) {
             return NativeLicenseLoader.loadNativeLicenses(both);
+        } finally {
+            URLConnection.setDefaultUseCaches("jar", cached);
         }
     }
 

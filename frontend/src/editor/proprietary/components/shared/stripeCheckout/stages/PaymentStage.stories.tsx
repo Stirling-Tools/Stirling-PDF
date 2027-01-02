@@ -38,5 +38,7 @@ export const Redirecting: Story = {
   args: {
     clientSecret: "demo-client-secret-xxxx",
     selectedPlan: serverPlan,
+    // With a key, the live Stripe script rejects the demo secret.
+    stripeKey: "",
   },
 };

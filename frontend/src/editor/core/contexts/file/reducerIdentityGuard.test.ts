@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, type MockInstance, afterEach } from "vitest";
 import { withReducerIdentityGuard } from "@editor/contexts/file/FileReducer";
 import type {
   FileContextState,
@@ -25,7 +25,7 @@ function baseState(): FileContextState {
   };
 }
 
-const guardErrors = (spy: ReturnType<typeof vi.spyOn>) =>
+const guardErrors = (spy: MockInstance<(...args: unknown[]) => void>) =>
   spy.mock.calls.filter((a) => String(a[0]).includes("[FileReducer]"));
 
 afterEach(() => vi.restoreAllMocks());

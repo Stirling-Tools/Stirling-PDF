@@ -1,18 +1,17 @@
 name: Check TOML Translation Files on PR
 
-# This workflow validates TOML translation files
+# This workflow validates TOML translation files, and reports through the translation
+# check commit status.
+# workflow_run so a fork's PR is checked by the default branch's code with a write token.
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-    paths:
-      - "frontend/public/locales/*/translation.toml"
-      - ".github/scripts/check_language_toml.py"
-      - ".github/workflows/check_toml.yml"
+  workflow_run:
+    workflows: ["Check TOML Translation Files trigger"]
+    types: [completed]
 
 # cancel in-progress jobs if a new job is triggered
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 permissions:
@@ -20,12 +19,13 @@ permissions:
 
 jobs:
   check-files:
-    if: github.event_name == 'pull_request_target'
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read # Checkout, and read translation files via the contents API
       issues: write # Allow posting comments on issues/PRs
       pull-requests: write # Allow writing to pull requests
+      statuses: write # the translation check status
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -45,7 +45,17 @@ jobs:
             const path = require("path");
 
             const { owner, repo } = context.repo;
-            const pr = context.payload.pull_request;
+            const headSha = context.payload.workflow_run.head_sha;
+            const { pullRequestsAtHead } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/github.ts`);
+            const [number] = await pullRequestsAtHead(github, context.repo, context.payload.workflow_run, ["OPEN"]);
+            if (number === undefined) {
+              console.log(`No open PR has ${headSha} at its head.`);
+              core.setOutput("has_files", "false");
+              return;
+            }
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            core.setOutput("pr_number", pr.number);
+            core.setOutput("pr_author", pr.user.login);
             const LOCALE_FILE = /^frontend\/public\/locales\/[a-zA-Z-]+\/translation\.toml$/;
             const REFERENCE_FILE = "frontend/public/locales/en-US/translation.toml";
 
@@ -67,7 +77,7 @@ jobs:
             const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
               owner,
               repo,
-              basehead: `${pr.base.sha}...${pr.head.sha}`,
+              basehead: `${pr.base.sha}...${headSha}`,
             });
             const mergeBase = comparison.merge_base_commit.sha;
 
@@ -84,10 +94,10 @@ jobs:
               fs.writeFileSync(destination, Buffer.from(data));
             };
 
-            await download(REFERENCE_FILE, pr.head.sha, path.join("pr-head", REFERENCE_FILE));
+            await download(REFERENCE_FILE, headSha, path.join("pr-head", REFERENCE_FILE));
             await download(REFERENCE_FILE, mergeBase, path.join("pr-base", REFERENCE_FILE));
             for (const file of changedFiles) {
-              await download(file.filename, pr.head.sha, path.join("pr-head", file.filename));
+              await download(file.filename, headSha, path.join("pr-head", file.filename));
               if (file.status !== "added") {
                 await download(file.previous_filename ?? file.filename, mergeBase, path.join("pr-base", file.filename));
               }
@@ -115,7 +125,7 @@ jobs:
         id: run-check
         if: steps.fetch-files.outputs.has_files == 'true'
         env:
-          PR_ACTOR: ${{ github.event.pull_request.user.login }}
+          PR_ACTOR: ${{ steps.fetch-files.outputs.pr_author }}
         run: |
           set -o pipefail
           uv run --project engine --locked --group tools python .github/scripts/check_language_toml.py check \
@@ -130,10 +140,23 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           CHECK_FAILED: ${{ steps.run-check.outcome == 'failure' }}
+          PR_NUMBER: ${{ steps.fetch-files.outputs.pr_number }}
         with:
           github-token: ${{ github.token }}
           script: |
             const fs = require("fs");
+            const { owner, repo } = context.repo;
+
+            const failed = process.env.CHECK_FAILED === "true";
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: context.payload.workflow_run.head_sha,
+              state: failed ? "failure" : "success",
+              context: "Translation check",
+              description: failed ? "Translation files have errors" : "Translation files are valid",
+              target_url: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+            });
 
             // Empty when the script crashed rather than reporting; the failed step's log has the traceback.
             const report = fs.existsSync("report.md") ? fs.readFileSync("report.md", "utf8").trim() : "";
@@ -150,8 +173,7 @@ jobs:
               body = body.slice(0, MAX_COMMENT_LENGTH - truncationNote.length) + truncationNote;
             }
 
-            const { owner, repo } = context.repo;
-            const issue_number = context.payload.pull_request.number;
+            const issue_number = Number(process.env.PR_NUMBER);
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner,
               repo,
@@ -164,11 +186,7 @@ jobs:
             if (existing) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
               console.log("Updated existing comment.");
-            } else if (process.env.CHECK_FAILED === "true") {
+            } else if (failed) {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
               console.log("Created new comment.");
             }
-
-      - name: Fail job if errors found
-        if: steps.run-check.outcome == 'failure'
-        run: exit 1

@@ -56,6 +56,7 @@ export function useFileSources(onPickComputer?: () => void) {
   const openComputerFiles = async () => {
     const files = await openFilesFromDisk({
       multiple: true,
+      supportedFormats: selectedTool?.supportedFormats,
       onFallbackOpen: () => fileInputRef.current?.click(),
     });
     if (files.length > 0) void onFileUpload(files);

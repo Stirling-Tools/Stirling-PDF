@@ -1,0 +1,29 @@
+name: PR conflict labeler trigger
+
+# Only triggers pr-conflict-labeler.yml, which labels the PR from the default branch's
+# code with a write token. A pull_request run from a fork gets neither, and
+# pull_request_target is blocked on public repositories by default.
+# pr-conflict-labeler.yml finds this workflow by its name.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pr-conflict-labeler-trigger-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  trigger:
+    name: Trigger the conflict check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Hand over to pr-conflict-labeler.yml
+        run: echo "pr-conflict-labeler.yml labels this PR once this run completes."

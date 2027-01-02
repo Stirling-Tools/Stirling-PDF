@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -364,6 +365,15 @@ describe("fontCanBeCompleted", () => {
     expect(fontCanBeCompleted(documentNaming("ArialMT"), "pdf:34:Arial")).toBe(
       true,
     );
+  });
+
+  it("takes a font whose name ends in a colon and a standard font's name", () => {
+    expect(
+      fontCanBeCompleted(
+        documentNaming("Acme:Helvetica"),
+        "pdf:35:Acme:Helvetica",
+      ),
+    ).toBe(true);
   });
 
   it("is never true for a font that is not the document's own", () => {

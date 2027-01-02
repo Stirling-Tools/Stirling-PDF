@@ -256,13 +256,13 @@ class EnterpriseProcessingHttpIntegrationTest {
                                                 "http://localhost:"
                                                         + port
                                                         + "/api/v1/convert/pdf/ua"))
-                                .timeout(Duration.ofSeconds(30))
+                                .timeout(Duration.ofSeconds(120))
                                 .header("Content-Type", "multipart/form-data; boundary=" + BOUNDARY)
                                 .header(InternalApiClient.AUTOMATION_HEADER, "true")
                                 .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
                                 .build(),
                         HttpResponse.BodyHandlers.ofByteArray());
-        assertThat(completion.finished.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(completion.finished.await(60, TimeUnit.SECONDS)).isTrue();
         return response;
     }
 

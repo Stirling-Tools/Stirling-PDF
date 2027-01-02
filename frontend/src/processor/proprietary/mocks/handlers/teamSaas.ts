@@ -26,6 +26,7 @@ interface TeamMemberDTO {
   email: string;
   role: string;
   joinedAt: string;
+  lastSignInAt: string | null;
 }
 
 interface InvitationDTO {
@@ -40,6 +41,11 @@ interface InvitationDTO {
 
 const TEAM_ID = 1;
 const TEAM_NAME = "Acme";
+const INVITATION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+
+function invitationExpiry(): string {
+  return new Date(Date.now() + INVITATION_EXPIRY_MS).toISOString();
+}
 
 interface Store {
   teamName: string;
@@ -61,6 +67,7 @@ function seed(): Store {
         email: "leader@acme.com",
         role: "LEADER",
         joinedAt: "2026-01-05T09:00:00Z",
+        lastSignInAt: "2026-12-15T08:40:00Z",
       },
       {
         id: 2,
@@ -68,6 +75,7 @@ function seed(): Store {
         email: "priya@acme.com",
         role: "MEMBER",
         joinedAt: "2026-02-11T09:00:00Z",
+        lastSignInAt: "2026-11-28T16:05:00Z",
       },
       {
         id: 3,
@@ -75,6 +83,7 @@ function seed(): Store {
         email: "marcus@acme.com",
         role: "MEMBER",
         joinedAt: "2026-03-02T09:00:00Z",
+        lastSignInAt: null,
       },
     ],
     invitations: [
@@ -85,7 +94,7 @@ function seed(): Store {
         inviteeEmail: "sam.lee@acme.com",
         invitationToken: "tok-sam",
         status: "PENDING",
-        expiresAt: "2026-12-31T00:00:00Z",
+        expiresAt: invitationExpiry(),
       },
     ],
     nextInvitationId: 102,
@@ -138,7 +147,7 @@ export const teamSaasHandlers = [
       inviteeEmail: body.email,
       invitationToken: `tok-${body.email}`,
       status: "PENDING",
-      expiresAt: "2026-12-31T00:00:00Z",
+      expiresAt: invitationExpiry(),
     };
     store.invitations.push(invitation);
     return HttpResponse.json(invitation);

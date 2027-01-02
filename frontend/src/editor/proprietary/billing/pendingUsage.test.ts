@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { estimatedBillWithPending } from "@editor/billing/pendingUsage";
 import { subscribedWallet } from "@editor/billing/walletFixtures";

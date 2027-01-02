@@ -1,0 +1,26 @@
+name: PR Deployment cleanup trigger
+
+# Only triggers PR-Demo-cleanup.yml, which tears closed PRs' previews down with the
+# deployment secrets. A pull_request run from a fork gets none, and pull_request_target
+# is blocked on public repositories by default.
+# PR-Demo-cleanup.yml finds this workflow by its name.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Trigger the deployment cleanup
+    if: contains(github.event.pull_request.labels.*.name, 'pr-deployed')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          egress-policy: audit
+
+      - name: Hand over to PR-Demo-cleanup.yml
+        run: echo "PR-Demo-cleanup.yml tears this PR's preview down once this run completes."

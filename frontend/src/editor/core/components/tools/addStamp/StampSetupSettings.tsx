@@ -30,7 +30,7 @@ const STAMP_TEMPLATES = [
     id: "page-numbers",
     name: "Page Numbers",
     text: "Page @page_number of @total_pages",
-    position: 2, // bottom center
+    position: 8, // bottom center
   },
   {
     id: "draft",
@@ -42,25 +42,25 @@ const STAMP_TEMPLATES = [
     id: "doc-info",
     name: "Document Info",
     text: "@filename\nCreated: @date{dd MMM yyyy}",
-    position: 7, // top left
+    position: 7, // bottom left
   },
   {
     id: "legal-footer",
     name: "Legal Footer",
     text: "© @year - All Rights Reserved\n@filename - Page @page_number",
-    position: 2, // bottom center
+    position: 8, // bottom center
   },
   {
     id: "european-date",
     name: "European Date (DD/MM/YYYY)",
     text: "@date{dd/MM/yyyy}",
-    position: 9, // top right
+    position: 9, // bottom right
   },
   {
     id: "timestamp",
     name: "Timestamp",
     text: "@date{dd/MM/yyyy HH:mm}",
-    position: 9, // top right
+    position: 9, // bottom right
   },
 ];
 

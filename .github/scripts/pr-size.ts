@@ -1,28 +1,30 @@
-// Holds a PR from someone outside the team to MAX_LINES. pr-size-limit.yml runs it as
-// the PR changes, and the daily triage runs it on every open PR, then closes one that
-// has been too-large for CLOSE_AFTER_WARNING_DAYS. An oversized PR fails the check, is
-// labelled too-large and gets one comment saying why, kept up to date as the PR changes;
-// the label's age is the warning's. Anyone who can push, bots and PRs labelled
-// large-pr-approved are exempt. This file owns too-large and no other label.
+// Holds a PR from someone outside the team to MAX_LINES. pr-size-limit-enforce.yml runs
+// it as the PR changes, and the daily triage runs it on every open PR, then closes one
+// that has been too-large for CLOSE_AFTER_WARNING_DAYS. An oversized PR fails the PR size
+// status, is labelled too-large and gets one comment saying why, kept up to date as the
+// PR changes; the label's age is the warning's. Anyone who can push, bots and PRs
+// labelled large-pr-approved are exempt. This file owns too-large and no other label.
 
 import {
+  allPages,
   CLOSE_AFTER_WARNING_DAYS,
   type CanPush,
   type Core,
   type GitHubClient,
   type IssueRef,
   LABELS,
+  PER_PAGE,
+  pullRequestsAtHead,
   pushAccessChecker,
   type Repo,
   removeLabel,
+  type TriggeringRun,
 } from "./github.ts";
 
 export const MAX_LINES = 1000;
 
 // Translations arrive from the community in bulk, and lockfiles are generated.
 const UNCOUNTED = [/\/locales\//, /(^|\/)messages_[\w-]+\.properties$/, /(^|\/)package-lock\.json$/, /\.lock$/, /\.lockfile$/];
-
-const PER_PAGE = 100;
 
 // Identifies the check's own comment, so each PR gets one that is edited, not a new one per push.
 const COMMENT_MARKER = "<!-- pr-size-limit -->";
@@ -33,10 +35,12 @@ export interface ChangedFile {
   deletions: number;
 }
 
-/** The parts of a github-script `context.payload.pull_request` the check reads. */
+/** The commit status the check posts on a PR's head. */
+export const STATUS_CONTEXT = "PR size";
+
+/** The parts of an open pull request the check reads. */
 export interface SizedPullRequest {
   number: number;
-  state: string;
   additions: number;
   deletions: number;
   user: { login: string; type: string };
@@ -81,15 +85,6 @@ export function oversizedComment(login: string, lines: number) {
 const LIFTED = `${COMMENT_MARKER}\nThis PR is no longer marked as too large`;
 
 export const liftedComment = (reason: string) => `${LIFTED}, because ${reason}.`;
-
-async function allPages<T>(fetchPage: (page: number) => Promise<{ data: T[] }>) {
-  const items: T[] = [];
-  for (let page = 1; ; page += 1) {
-    const { data } = await fetchPage(page);
-    items.push(...data);
-    if (data.length < PER_PAGE) return items;
-  }
-}
 
 async function findOwnComment(github: GitHubClient, issue: IssueRef) {
   const comments = await allPages((page) => github.rest.issues.listComments({ ...issue, per_page: PER_PAGE, page }));
@@ -153,28 +148,81 @@ export async function enforceSizeLimit(
   };
 }
 
+interface PullRequestSizeNode {
+  number: number;
+  additions: number;
+  deletions: number;
+  author: { login: string; __typename: string } | null;
+  labels: { nodes: { name: string }[] };
+}
+
+const PULL_REQUEST_SIZE = `
+  query($owner: String!, $repo: String!, $number: Int!) {
+    repository(owner: $owner, name: $repo) {
+      pullRequest(number: $number) { number additions deletions author { login __typename } labels(first: 100) { nodes { name } } }
+    }
+  }`;
+
+const sizedPullRequest = (pr: PullRequestSizeNode): SizedPullRequest => ({
+  number: pr.number,
+  additions: pr.additions,
+  deletions: pr.deletions,
+  user: { login: pr.author?.login ?? "ghost", type: pr.author?.__typename === "Bot" ? "Bot" : "User" },
+  labels: pr.labels.nodes,
+});
+
+async function fetchSizedPullRequest(github: GitHubClient, repo: Repo, number: number): Promise<SizedPullRequest> {
+  const { repository } = await github.graphql<{ repository: { pullRequest: PullRequestSizeNode } }>(PULL_REQUEST_SIZE, { ...repo, number });
+  return sizedPullRequest(repository.pullRequest);
+}
+
+function sizeStatus(held: boolean, live: boolean): { state: "success" | "failure"; description: string } {
+  if (!held) return { state: "success", description: "Within the size limit" };
+  if (!live) return { state: "success", description: `Over the ${MAX_LINES}-line limit, which is not enforced yet` };
+  return { state: "failure", description: `Over the ${MAX_LINES}-line limit for contributors outside the team` };
+}
+
 /**
- * pr-size-limit.yml's entry point: fails the check while the PR is over the limit. Until
- * `live`, it only warns, so the check can run before the limit is enforced.
+ * pr-size-limit-enforce.yml's entry point. Checks every open PR whose head is the
+ * triggering run's commit and posts the verdict on that commit as the PR size status,
+ * failing it only when `live`. Reads each PR from the API, never from the run, which a
+ * fork's PR controls.
  */
-export async function checkPullRequestSize({
+export async function checkPullRequestsAtHead({
   github,
   context,
   core,
   live,
 }: {
   github: GitHubClient;
-  context: { repo: Repo; payload: { pull_request: SizedPullRequest } };
-  core: Pick<Core, "info" | "warning" | "setFailed">;
+  context: { repo: Repo; serverUrl: string; runId: number; payload: { workflow_run: TriggeringRun } };
+  core: Pick<Core, "info" | "warning">;
   live: boolean;
 }) {
-  const pr = context.payload.pull_request;
-  if (pr.state !== "open") {
-    core.info("The PR is closed.");
+  const run = context.payload.workflow_run;
+  const numbers = await pullRequestsAtHead(github, context.repo, run, ["OPEN"]);
+  if (numbers.length === 0) {
+    core.info(`No open PR has ${run.head_sha} at its head.`);
     return;
   }
-  const verdict = await enforceSizeLimit(github, context.repo, pr, live, pushAccessChecker(github, context.repo));
-  if (!verdict.held) core.info(verdict.summary);
-  else if (live) core.setFailed(verdict.summary);
-  else core.warning(`Not enforced yet: ${verdict.summary}`);
+
+  const status = {
+    ...context.repo,
+    sha: run.head_sha,
+    context: STATUS_CONTEXT,
+    target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+  };
+  // An earlier verdict on this commit must not outlive a check that fails partway.
+  await github.rest.repos.createCommitStatus({ ...status, state: "pending", description: "Checking the size" });
+
+  const canPush = pushAccessChecker(github, context.repo);
+  let held = false;
+  for (const number of numbers) {
+    const pr = await fetchSizedPullRequest(github, context.repo, number);
+    const verdict = await enforceSizeLimit(github, context.repo, pr, live, canPush);
+    held ||= verdict.held;
+    if (verdict.held && !live) core.warning(`Not enforced yet on #${pr.number}: ${verdict.summary}`);
+    else core.info(`#${pr.number}: ${verdict.summary}`);
+  }
+  await github.rest.repos.createCommitStatus({ ...status, ...sizeStatus(held, live) });
 }
