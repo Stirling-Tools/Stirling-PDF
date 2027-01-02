@@ -4062,6 +4062,7 @@ dependencies = [
  "ttf-parser",
  "url",
  "urlencoding",
+ "webkit2gtk-sys",
  "webview2-com",
  "windows",
  "windows-core",
