@@ -6,6 +6,8 @@ import {
   expectPageViewChecked,
 } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 const THREE_PAGE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/annotations_out_of_order.pdf",

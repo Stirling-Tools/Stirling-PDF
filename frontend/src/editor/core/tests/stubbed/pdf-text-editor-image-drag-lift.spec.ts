@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { Page } from "@playwright/test";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 // While an image is dragged, the page under its old spot shows what will be
 // there after the drop, never the image itself and never a blank patch.
 

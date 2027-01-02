@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",

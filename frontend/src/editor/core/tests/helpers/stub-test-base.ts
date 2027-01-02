@@ -16,20 +16,18 @@ import { suppressNativeFilePicker } from "@editor/tests/helpers/ui-helpers";
  *   2. Has onboarding flags set in localStorage (modal never renders)
  *   3. Has all bootstrap API endpoints stubbed via `mockAppApis()`
  *   4. Gets an empty 500 for any other `/api/v1` call, never the dev proxy
- *   5. Has already navigated to `/` by default (set `autoGoto: false` to skip)
+ *   5. Has already navigated to `/editor` by default (set `autoGoto: false` to skip)
  *
  * Usage:
  *   import { test, expect } from "@editor/tests/helpers/stub-test-base";
  *
  *   test("something", async ({ page }) => {
- *     // page is already at `/` with stubs installed
+ *     // page is already at `/editor` with stubs installed
  *     await page.getByRole("button", { name: "Merge" }).click();
  *   });
  *
- * To start somewhere other than `/`, navigate inside the test — Playwright
- * replaces the prior navigation, so the auto-goto is effectively free.
- *
- * To skip the auto-goto entirely (e.g. inspecting cold mount):
+ * A spec whose every test navigates first (`page.goto`, `openInTextEditor`)
+ * skips the auto-goto, or each test boots the app twice:
  *   test.use({ autoGoto: false });
  *
  * To override the stub options (enable login, change user, …):
@@ -82,11 +80,6 @@ export const test = base.extend<StubFixtures>({
       await page.addInitScript((token) => {
         localStorage.setItem("stirling_jwt", token);
       }, STUB_JWT);
-    }
-    if (filesViewMode) {
-      await page.addInitScript((mode) => {
-        localStorage.setItem("stirling.filesPageViewMode", mode);
-      }, filesViewMode);
     }
     if (filesViewMode) {
       await page.addInitScript((mode) => {

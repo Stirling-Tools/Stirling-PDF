@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // The canvas renders with FPDF_ANNOT but the editor model walks page objects
 // only, so FreeText/widget/stamp text is visible and completely uneditable.
 // It must at least be outlined and explained.

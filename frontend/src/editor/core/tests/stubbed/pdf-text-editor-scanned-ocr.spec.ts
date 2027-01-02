@@ -11,6 +11,8 @@ import {
   waitForReopenedPage,
 } from "@editor/tests/stubbed/saveHelpers";
 
+test.use({ autoGoto: false });
+
 // Editing OCR text on a scanned page. OCR adds invisible text (Tr 3) under or
 // over the scan image, so re-emitting it invisibly changed nothing on screen.
 // The edit must cover the changed words' scanned glyphs and draw the new text

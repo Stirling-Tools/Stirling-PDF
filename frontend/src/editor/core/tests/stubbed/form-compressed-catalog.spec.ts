@@ -5,6 +5,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 import path from "node:path";
 
+test.use({ autoGoto: false });
+
 const FIXTURE = path.join(
   import.meta.dirname,
   "../test-fixtures/signed-compressed-catalog.pdf",

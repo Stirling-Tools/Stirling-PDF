@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 
+test.use({ autoGoto: false });
+
 // Guards focus theft after an edit. A window selection outlives the blur that
 // ends an edit, and putting a range back into a contenteditable FOCUSES it, so
 // an unconditional caret restore hands the cursor back to a run the user has

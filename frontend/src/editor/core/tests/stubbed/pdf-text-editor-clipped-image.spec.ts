@@ -6,6 +6,8 @@ import {
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 // A picture cropped the way Word and PowerPoint crop one: a 200pt image drawn
 // through a 100pt window. What the user can grab is the window, never the
 // hidden rest of the image.

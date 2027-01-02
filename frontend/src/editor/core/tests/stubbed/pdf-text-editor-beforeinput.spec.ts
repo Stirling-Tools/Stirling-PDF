@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Rewriting the editing host inside a `beforeinput` handler makes WebKit
 // abandon the pending insertion: `input` never fires and the DOM never
 // changes, so every edit is silently dropped. Chromium tolerates it, so this

@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // The editable overlay has to stay in register with the page bitmap, line for
 // line. A painted line block IS one line of the PDF - one text object at one
 // pen origin - and the page has no such thing as a soft break.

@@ -4,6 +4,8 @@ import path from "path";
 import { selectWrapWidthMode } from "@editor/tests/stubbed/widthModeHelpers";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 // Typing on past the right edge of a box has to break the line on the
 // keystroke that crosses it, while the user keeps typing: text never slides
 // sideways inside the box, never hides past its edge, and the caret follows

@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Two ways the editor's selection covered less than the user asked for:
 //
 //   * The loader only reads text for the first EAGER_PAGE_LIMIT (5) pages;

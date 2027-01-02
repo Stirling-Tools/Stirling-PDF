@@ -4,6 +4,8 @@ import path from "path";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 import { viewInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 // 4.2 "Active file selection does not work while in the editor". Three defects:
 // the editor re-pinned its own workbench view on EVERY navigation change; the
 // Active Files view trims a multi-file selection to its last entry, which the

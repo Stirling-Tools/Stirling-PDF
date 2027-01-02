@@ -8,6 +8,8 @@ import {
   saveAndDownload,
 } from "@editor/tests/stubbed/saveHelpers";
 
+test.use({ autoGoto: false });
+
 // Bold on words selected inside a text box makes those words bold on the page,
 // and only them, the way a word processor does.
 

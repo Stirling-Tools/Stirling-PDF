@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // A line created with Enter came out in Helvetica while the paragraph around it
 // kept the document's own face. Two things had to be true for that:
 //

@@ -4,6 +4,8 @@ import path from "path";
 import { uploadFiles } from "@editor/tests/helpers/ui-helpers";
 import { fileRows, viewFileRow } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",

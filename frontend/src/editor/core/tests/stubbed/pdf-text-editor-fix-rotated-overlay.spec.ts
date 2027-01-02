@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // A rotated run's editable box was axis-aligned while its glyphs were not, so
 // the box covered only part of the text it was supposed to be. Everything that
 // depends on that box - clicking into the run, the hover ring, marquee hit

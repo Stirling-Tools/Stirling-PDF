@@ -1,5 +1,7 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
+test.use({ autoGoto: false });
+
 test.describe("6. Split Tool", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/split");

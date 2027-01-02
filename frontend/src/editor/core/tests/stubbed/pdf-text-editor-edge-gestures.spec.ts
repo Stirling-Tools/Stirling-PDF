@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 
+test.use({ autoGoto: false });
+
 /**
  * Direct manipulation: grab a box's frame to move it, or its right edge to
  * re-wrap it to a new width.

@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Transforming an object without its clip path leaves the clip behind, so
 // moved clipped content gets sliced by a stale rectangle. Driven through the
 // real Ctrl+drag gesture and the exposed store: CI serves a production build,

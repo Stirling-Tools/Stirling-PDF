@@ -7,6 +7,8 @@ import type {
   EditorTestWindow,
 } from "@editor/tests/stubbed/editorTestTypes";
 
+test.use({ autoGoto: false });
+
 // Combined-feature regression suite: the new editor features AND their
 // interaction with the 12 bug fixes.
 const SAMPLE = path.join(

@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Editing text in a tagged PDF must keep it in the structure tree. The editor
 // re-creates the objects it edits, and an object created without the original's
 // marked-content ID is text assistive technology can no longer reach, while the

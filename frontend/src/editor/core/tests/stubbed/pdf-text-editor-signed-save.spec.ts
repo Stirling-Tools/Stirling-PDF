@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import fs from "fs";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 const SIGNED = path.join(
   import.meta.dirname,
   "../test-fixtures/signed-sample.pdf",

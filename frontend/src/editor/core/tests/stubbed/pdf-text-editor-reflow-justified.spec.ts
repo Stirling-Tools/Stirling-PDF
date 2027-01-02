@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Blur reflows an edited paragraph back to its locked width. Rebuilding the
 // lines used ONE median space width for the whole paragraph - but justified
 // text stretches its spaces line by line, so every line that had been set

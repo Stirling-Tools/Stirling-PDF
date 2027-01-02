@@ -8,6 +8,8 @@ import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 import { waitForEditorReady } from "@editor/tests/stubbed/editorReady";
 
+test.use({ autoGoto: false });
+
 /**
  * Layout coverage for the properties-inspector panel.
  *

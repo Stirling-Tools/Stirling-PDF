@@ -13,6 +13,8 @@ import {
   saveAndDownload,
 } from "@editor/tests/stubbed/saveHelpers";
 
+test.use({ autoGoto: false });
+
 // REGRESSION suite for the 12 issues found by the QA sweep of the PDF text
 // editor - all since fixed.
 const SAMPLE = path.join(

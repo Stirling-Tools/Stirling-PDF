@@ -5,6 +5,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Visual zoom / render-scale suite.
 //
 // Every test here asserts on PIXELS sampled out of the page <canvas> (the

@@ -1,5 +1,7 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
+test.use({ autoGoto: false });
+
 test.describe("4. PDF Tool Pages - Common Patterns", () => {
   test.describe("4.1 Tool Page - File Upload Required Before Processing", () => {
     test("should require file upload before processing on merge tool", async ({

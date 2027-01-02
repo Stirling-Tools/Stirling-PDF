@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // A caret parked at the overlay CONTAINER's end (rather than inside the last
 // painted line block) makes Firefox insert typed text as a bare sibling of the
 // line div. innerText then joins the two as separate blocks, so the model gains

@@ -5,6 +5,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Selecting text set in an embedded or subset face left the font picker showing
 // its "Font family" placeholder: the editor knew the run was NotoSubset and told
 // the user nothing. Worse, the blank box reads as "no font", inviting a pick that

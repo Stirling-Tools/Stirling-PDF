@@ -8,6 +8,8 @@ import {
 } from "@editor/tests/stubbed/saveHelpers";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 
+test.use({ autoGoto: false });
+
 // Grow widens a box up to the page edge. On a page of two columns the text
 // beside a left-column line is an edge too: typing past the end of that line
 // wraps it inside its column instead of drawing over the column on its right.

@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import type { EditorStore } from "@editor/tools/pdfTextEditor/store/EditorStore";
 
+test.use({ autoGoto: false });
+
 const FIXTURES = path.join(import.meta.dirname, "../test-fixtures");
 const RESTRICTED = path.join(FIXTURES, "owner-only-restricted.pdf");
 

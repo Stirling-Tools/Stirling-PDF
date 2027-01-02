@@ -5,6 +5,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // ADD-TEXT, judged on the PAGE BITMAP rather than on the store.
 //
 // Inserting a text box is the one editor gesture whose whole job is to produce

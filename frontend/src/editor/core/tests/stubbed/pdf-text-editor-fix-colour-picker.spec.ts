@@ -7,6 +7,8 @@ import {
 import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 
+test.use({ autoGoto: false });
+
 // The fill colour picker (ColorInput, testid pdf-editor-colour) had three faults that
 // all trace back to Mantine driving onChange from its own dropdown lifecycle:
 //

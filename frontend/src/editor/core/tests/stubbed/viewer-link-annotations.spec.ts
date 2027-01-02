@@ -1,6 +1,8 @@
 import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
+test.use({ autoGoto: false });
+
 const LINK_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/link-annotations-sample.pdf",

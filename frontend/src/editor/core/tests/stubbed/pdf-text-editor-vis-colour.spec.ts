@@ -6,6 +6,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Colour, judged on the page BITMAP rather than on the model.
 //
 // A run's glyphs are painted by PDFium into the page <canvas>; the contentEditable

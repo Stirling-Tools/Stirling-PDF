@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 
+test.use({ autoGoto: false });
+
 /** Regression coverage for three user-reported issues: 1. */
 const SAMPLE = path.join(
   import.meta.dirname,

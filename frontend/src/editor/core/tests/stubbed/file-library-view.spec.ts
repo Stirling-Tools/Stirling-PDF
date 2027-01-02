@@ -5,6 +5,8 @@ import {
   uploadFiles,
 } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 const SAMPLE_PDF = path.join(
   import.meta.dirname,
   "../test-fixtures/sample.pdf",

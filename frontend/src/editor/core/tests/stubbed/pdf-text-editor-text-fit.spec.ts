@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 
+test.use({ autoGoto: false });
+
 const FIXTURES = ["sample", "subset-font-sample", "mushroom-life"];
 
 const MAX_DRIFT_PX = 1.5;

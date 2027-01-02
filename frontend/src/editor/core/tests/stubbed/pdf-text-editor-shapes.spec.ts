@@ -7,6 +7,8 @@ import {
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 
+test.use({ autoGoto: false });
+
 /**
  * Vector shapes: what a delete or move leaves in the SAVED file, not just on
  * screen. PDFium does not write back a form XObject child's new position, so

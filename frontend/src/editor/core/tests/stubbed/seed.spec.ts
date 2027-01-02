@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import * as path from "path";
 import * as fs from "fs";
 
+test.use({ autoGoto: false });
+
 /**
  * Seed test for Stirling-PDF E2E tests.
  * This file is copied into generated tests by the Playwright Test Agents.

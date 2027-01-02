@@ -5,6 +5,8 @@ import {
 } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Font size and font family, judged on the PIXELS PDFium paints - not on the
 // numbers in the store. Every test here reads the page <canvas> back and
 // measures the glyph ink: its bounding box, its area, its per-row profile.

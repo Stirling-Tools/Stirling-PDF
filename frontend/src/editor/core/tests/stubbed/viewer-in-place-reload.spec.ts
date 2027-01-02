@@ -3,6 +3,8 @@ import path from "path";
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { toggleViewerPanel } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 interface SwapSamplerState {
   swapMs: number;
   swapAt: number;

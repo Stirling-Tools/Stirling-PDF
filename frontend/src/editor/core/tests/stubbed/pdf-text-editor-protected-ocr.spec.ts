@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { waitForEditorReady } from "@editor/tests/stubbed/editorReady";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // qpdf --encrypt scan-password scan-password 256 -- scanned-no-ocr.pdf scanned-no-ocr-encrypted.pdf
 const SCAN = path.join(
   import.meta.dirname,

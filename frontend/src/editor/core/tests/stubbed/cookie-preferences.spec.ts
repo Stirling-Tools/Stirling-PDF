@@ -4,6 +4,8 @@ import {
   expandSettingsGroups,
 } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 test.describe("18. Cookie Preferences", () => {
   test.use({ stubOptions: { enableAnalytics: true } });
   test.describe("18.1 Cookie Banner", () => {

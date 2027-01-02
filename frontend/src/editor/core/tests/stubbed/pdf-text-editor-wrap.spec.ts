@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 import { selectWrapWidthMode } from "@editor/tests/stubbed/widthModeHelpers";
 
+test.use({ autoGoto: false });
+
 // Wrap never happened. On blur the overlay asked ReflowWrapCommand to wrap at
 // `width / scale`, but with an exact layout `width` is the width the BOX had
 // grown to while the user typed - so the command's own overflow check

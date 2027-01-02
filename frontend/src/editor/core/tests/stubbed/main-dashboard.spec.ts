@@ -5,6 +5,8 @@ import {
   revealInPicker,
 } from "@editor/tests/helpers/ui-helpers";
 
+test.use({ autoGoto: false });
+
 test.describe("2. Main Dashboard / Home Page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/editor");

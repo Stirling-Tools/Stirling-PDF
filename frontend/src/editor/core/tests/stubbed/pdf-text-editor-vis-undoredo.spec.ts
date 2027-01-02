@@ -6,6 +6,8 @@ import {
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Undo/redo, judged on the PAGE BITMAP rather than on history counters.
 //
 // The editor paints nothing itself: every run overlay is transparent text over

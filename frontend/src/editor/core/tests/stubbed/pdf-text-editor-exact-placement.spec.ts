@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 import path from "path";
 import type { EditorTestWindow } from "@editor/tests/stubbed/editorTestTypes";
 
+test.use({ autoGoto: false });
+
 /** Focusing a run must not slide its words off the glyphs underneath. */
 const SAMPLE = path.join(
   import.meta.dirname,

@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 import type { Page } from "@playwright/test";
 
+test.use({ autoGoto: false });
+
 // PDFium's generator cannot emit Type 3 glyph procedures, so an edited run
 // cannot keep its original face. It is NOT lost: the edit path substitutes a
 // standard font, so the characters survive.

@@ -1,5 +1,7 @@
 import { test, expect } from "@editor/tests/helpers/stub-test-base";
 
+test.use({ autoGoto: false });
+
 test.describe("26. Workspace Features", () => {
   test.beforeEach(async ({ page }) => {
     // Straight to the page: the rail's settings cog is gone, settings is

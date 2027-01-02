@@ -2,6 +2,8 @@ import { test, expect } from "@editor/tests/helpers/stub-test-base";
 import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Editing a document twice is not the same as editing it once. The second edit
 // starts from a REGENERATED page, so anything the generator dropped or reshaped
 // on the first save is what the second edit builds on. These pin that a second

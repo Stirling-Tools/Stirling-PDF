@@ -3,6 +3,8 @@ import { openInTextEditor } from "@editor/tests/helpers/pdf-text-editor";
 import type { Page } from "@playwright/test";
 import path from "path";
 
+test.use({ autoGoto: false });
+
 // Undoing a mid-word edit used to leave the edited glyphs on the page next to
 // the restored ones. Typing "QQ" into "Heading in a bigger size" and pressing
 // undo once gave a page reading "Heading in a Qbigger bigger sizesize" - the
