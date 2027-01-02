@@ -126,10 +126,11 @@ class AddPasswordParams(ApiModel):
     key_length: KeyLength = Field(KeyLength.integer_256, description="The length of the encryption key")
     owner_password: SecretStr | None = Field(
         None,
-        description="Password needed to change the prevent* restrictions. Must differ from password for them to hold.",
+        description="The owner password opens the PDF with full owner access, bypassing the prevent* restrictions. It must differ from password for the restrictions to hold.",
     )
     password: SecretStr | None = Field(
-        None, description="Password needed to open the PDF. Leave empty to only add restrictions."
+        None,
+        description="Password needed to open the PDF, which is what password protecting a file usually means. Leave empty to only add restrictions.",
     )
     preserve_existing: bool = Field(
         False,

@@ -216,6 +216,11 @@ def test_passwords_stay_masked_outside_the_response(render: Callable[[EditPlanRe
     assert not [secret for secret in SECRETS if secret in rendered]
 
 
+def _password_draft(model: type[AddPasswordParams | RemovePasswordParams], password: str) -> str:
+    fields = dict.fromkeys(model.model_json_schema(by_alias=True)["properties"])
+    return json.dumps({**fields, "password": password})
+
+
 def _answering(text: str) -> tuple[FunctionModel, list[str]]:
     """A model that always gives one answer, and the prompts it was sent."""
     prompts: list[str] = []
@@ -232,7 +237,7 @@ async def test_passwords_are_masked_in_the_parameter_prompt_and_debug_logs(
     runtime: AppRuntime, caplog: pytest.LogCaptureFixture
 ) -> None:
     selector = PdfEditParameterSelector(runtime)
-    model, _ = _answering(json.dumps({"password": OPENING}))
+    model, _ = _answering(_password_draft(AddPasswordParams, OPENING))
     with caplog.at_level(logging.DEBUG, logger="stirling"), selector.agent.override(model=model):
         selected = await selector.select(
             PdfEditRequest(user_message="protect it"), [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS
@@ -260,7 +265,7 @@ async def test_saved_agent_prompt_does_not_contain_the_passwords(runtime: AppRun
 @pytest.mark.anyio
 async def test_earlier_steps_show_nothing_in_place_of_a_password(runtime: AppRuntime) -> None:
     selector = PdfEditParameterSelector(runtime)
-    model, prompts = _answering(json.dumps({"password": OPENING}))
+    model, prompts = _answering(_password_draft(AddPasswordParams, OPENING))
     with selector.agent.override(model=model):
         await selector.select(
             PdfEditRequest(user_message="relock it"), [ToolEndpoint.ADD_PASSWORD], 0, generated_steps=STEPS
@@ -277,7 +282,7 @@ async def test_earlier_steps_show_nothing_in_place_of_a_password(runtime: AppRun
 async def test_ten_asterisks_are_an_ordinary_password(runtime: AppRuntime) -> None:
     """The original bug left files whose real password is exactly that."""
     selector = PdfEditParameterSelector(runtime)
-    model, _ = _answering(json.dumps({"password": MASK}))
+    model, _ = _answering(_password_draft(RemovePasswordParams, MASK))
     with selector.agent.override(model=model):
         selected = await selector.select(
             PdfEditRequest(user_message=f"unlock it, the password is {MASK}"),
