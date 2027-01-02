@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
 import { UIProvider, useUI } from "@editor/portal/contexts/UIContext";

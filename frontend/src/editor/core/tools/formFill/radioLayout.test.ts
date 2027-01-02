@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { radioOptionRects } from "@editor/tools/formFill/formCoordinateUtils";
 

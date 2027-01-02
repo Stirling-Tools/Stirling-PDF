@@ -80,7 +80,11 @@ const GetPdfInfoReportView: React.FC<GetPdfInfoReportViewProps> = ({
       compliance: raw.Compliancy ?? raw.Compliance ?? null,
       encryption: raw.Encryption ?? null,
       permissions: raw.Permissions ?? null,
-      toc: raw["Bookmarks/Outline/TOC"] ?? raw["Table of Contents"] ?? null,
+      toc:
+        raw.Other?.["Bookmarks/Outline/TOC"] ??
+        raw["Bookmarks/Outline/TOC"] ??
+        raw["Table of Contents"] ??
+        null,
       other: raw.Other ?? null,
       perPage: raw.PerPageInfo ?? raw["Per Page Info"] ?? null,
       summaryData: raw.SummaryData ?? null,

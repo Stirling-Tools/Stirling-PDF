@@ -30,7 +30,7 @@ export const MobileEditorSheets = memo(function MobileEditorSheets(
     selection.runIds.length > 0 ||
     selection.imageIds.length > 0 ||
     selection.shapeIds.length > 0 ||
-    selection.formFieldId !== null;
+    selection.annotationId !== null;
 
   useEffect(() => {
     if (sheet === "style" && !controller.hasRunSelection) {

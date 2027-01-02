@@ -43,15 +43,41 @@ async function readSourceVersion(
   }
 }
 
+/** Re-protects exports when protect is set, else serves the original bytes when given. */
+function exportBridgeApi(
+  exportApi: ExportAPIWrapper | null,
+  originalFile: Blob | undefined,
+  protect: ((bytes: ArrayBuffer) => Promise<ArrayBuffer>) | undefined,
+) {
+  if (protect && exportApi) {
+    return {
+      saveAsCopy: () => ({
+        toPromise: async () =>
+          protect(await exportApi.saveAsCopy().toPromise()),
+      }),
+    };
+  }
+  if (originalFile) {
+    return {
+      saveAsCopy: () => ({
+        toPromise: () => originalFile.arrayBuffer(),
+      }),
+    };
+  }
+  return exportApi!;
+}
+
 /** Supply originalFile for read-only documents whose bytes must survive export: native export can remove encryption and invalidates signatures. */
 export function ExportAPIBridge({
   disabled = false,
   originalFile,
   sourceFile,
+  protect,
 }: {
   disabled?: boolean;
   originalFile?: Blob;
   sourceFile?: Blob;
+  protect?: (bytes: ArrayBuffer) => Promise<ArrayBuffer>;
 }) {
   const { provides: exportApi } = useExportCapability();
   const { registerBridge } = useViewer();
@@ -66,20 +92,26 @@ export function ExportAPIBridge({
     if (documentReady && !disabled && (originalFile || exportApi)) {
       registerBridge("export", {
         state: { canExport: true },
-        api: originalFile
-          ? {
-              saveAsCopy: () => ({
-                toPromise: () => originalFile.arrayBuffer(),
-              }),
-            }
-          : keepingSourceVersion(exportApi!, () => sourceFileRef.current),
+        api: exportBridgeApi(
+          exportApi &&
+            keepingSourceVersion(exportApi, () => sourceFileRef.current),
+          originalFile,
+          protect,
+        ),
       });
     }
 
     return () => {
       registerBridge("export", null);
     };
-  }, [exportApi, documentReady, registerBridge, disabled, originalFile]);
+  }, [
+    exportApi,
+    documentReady,
+    registerBridge,
+    disabled,
+    originalFile,
+    protect,
+  ]);
 
   return null;
 }

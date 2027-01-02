@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import stirling.software.common.model.enumeration.TeamRole;
@@ -137,5 +138,40 @@ class TeamSecurityExpressionsTest {
                 .when(membershipRepository.findByTeamIdAndUserId(TEAM_ID, USER_ID))
                 .thenReturn(Optional.of(membershipWithRole(TeamRole.LEADER)));
         assertFalse(expressions().isCurrentUserTeamLeader());
+    }
+
+    @Test
+    void leaderCanSeeMemberActivity() {
+        authenticateAsUserWithTeam(true);
+        when(membershipRepository.findByTeamIdAndUserId(TEAM_ID, USER_ID))
+                .thenReturn(Optional.of(membershipWithRole(TeamRole.LEADER)));
+        assertTrue(expressions().canSeeMemberActivity(TEAM_ID));
+    }
+
+    @Test
+    void memberCannotSeeMemberActivity() {
+        authenticateAsUserWithTeam(true);
+        when(membershipRepository.findByTeamIdAndUserId(TEAM_ID, USER_ID))
+                .thenReturn(Optional.of(membershipWithRole(TeamRole.MEMBER)));
+        assertFalse(expressions().canSeeMemberActivity(TEAM_ID));
+    }
+
+    @Test
+    void serverAdminCanSeeMemberActivityWithoutMembership() {
+        User admin = new User();
+        admin.setId(USER_ID);
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        new UsernamePasswordAuthenticationToken(
+                                admin, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        lenient()
+                .when(membershipRepository.findByTeamIdAndUserId(TEAM_ID, USER_ID))
+                .thenReturn(Optional.empty());
+        assertTrue(expressions().canSeeMemberActivity(TEAM_ID));
+    }
+
+    @Test
+    void unauthenticatedCannotSeeMemberActivity() {
+        assertFalse(expressions().canSeeMemberActivity(TEAM_ID));
     }
 }

@@ -136,9 +136,20 @@ export async function viewInTextEditor(
 ): Promise<void> {
   const row = fileRows(page, name).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
-  if (!(await row.evaluate((el) => el.classList.contains("viewed")))) {
-    await viewFileRow(row);
-  }
+  // Polled rather than checked once: the app can show the file itself (after an
+  // unlock, say) between the check and the click, and the click then closes it.
+  await expect
+    .poll(
+      async () => {
+        if (await row.evaluate((el) => el.classList.contains("viewed"))) {
+          return true;
+        }
+        await viewFileRow(row);
+        return false;
+      },
+      { timeout: 30_000, intervals: [500, 1_000, 2_000] },
+    )
+    .toBe(true);
 }
 
 /**

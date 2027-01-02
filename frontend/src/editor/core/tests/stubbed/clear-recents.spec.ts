@@ -79,14 +79,20 @@ test("clearing the open file with unsaved changes asks nothing and leaves no pro
   await openInViewer(page);
   // A highlight is the cheapest way to leave the viewer with unsaved changes.
   const firstPage = page.locator('[data-page-index="0"]').first();
-  const box = await firstPage.boundingBox();
-  if (!box) throw new Error("Page wrapper has no bounding box");
-  const y = box.y + box.height * 0.105;
-  await page.mouse.move(box.x + box.width * 0.15, y);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 15 });
-  await page.mouse.up();
-  await page.getByRole("button", { name: "Highlight" }).first().click();
+  const highlight = page.getByRole("button", { name: "Highlight" }).first();
+  // The selection layer attaches before its text is laid out and the page
+  // settles its fit-to-width zoom, so an early drag can select nothing.
+  await expect(async () => {
+    const box = await firstPage.boundingBox();
+    if (!box) throw new Error("Page wrapper has no bounding box");
+    const y = box.y + box.height * 0.105;
+    await page.mouse.move(box.x + box.width * 0.15, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, y, { steps: 15 });
+    await page.mouse.up();
+    await expect(highlight).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await highlight.click();
 
   await openClearDialog(page);
   await confirmClear(page);

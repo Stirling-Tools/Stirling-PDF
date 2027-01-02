@@ -20,10 +20,8 @@ import { toCssHex } from "@editor/tools/pdfTextEditor/model/Color";
 import type { DisplayTransform } from "@editor/tools/pdfTextEditor/model/DisplayTransform";
 import { embeddedFaceFamily } from "@editor/tools/pdfTextEditor/util/embeddedFace";
 import { useFontEpoch } from "@editor/tools/pdfTextEditor/hooks/useFontEpoch";
-import {
-  isDeviceFontId,
-  nearestStandardFont,
-} from "@editor/tools/pdfTextEditor/util/fontFamily";
+import { standardFontFor } from "@editor/tools/pdfTextEditor/util/documentFontStyle";
+import { isDeviceFontId } from "@editor/tools/pdfTextEditor/util/fontFamily";
 import {
   fitTextToWidth,
   NO_FIT,
@@ -94,14 +92,14 @@ function cssFontFamilyFor(fontId: string): string {
   // An edit that outgrew a subset now re-emits in an installed or server face
   // (`device:Calibri`), so the page really is Calibri. Naming it first keeps
   // the overlay measuring and drawing what the page renders; without it
-  // nearestStandardFont collapses it to Helvetica and every advance the
+  // standardFontFor collapses it to Helvetica and every advance the
   // overlay predicts is a different font's.
   if (isDeviceFontId(fontId)) {
     const server = serverFontCssFamily(family);
     const served = server ? `"${server}", ` : "";
     return `${served}"${family}", ${own}"Liberation Sans", "Helvetica Neue", Helvetica, Arial, sans-serif`;
   }
-  const standard = nearestStandardFont(family);
+  const standard = standardFontFor(fontId);
   if (standard.startsWith("Times")) {
     return `${own}"Liberation Serif", "Times New Roman", Times, serif`;
   }

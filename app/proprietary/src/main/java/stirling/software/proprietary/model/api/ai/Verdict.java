@@ -15,9 +15,9 @@ import java.util.List;
  * @param roundsTaken How many negotiation rounds were needed (1–3).
  * @param summary One or two sentences suitable for the end user.
  * @param clean {@code true} iff no errors were found (warnings are tolerated).
- * @param unauditablePages Pages that could not be audited — typically image-only pages for which
- *     OCR was requested but is not yet wired. The client should indicate that these pages were not
- *     checked.
+ * @param unauditablePages Pages that could not be audited: image-only pages for which OCR was
+ *     requested but is not yet wired, or pages whose tables could not be read. The client should
+ *     indicate that these pages were not checked.
  */
 public record Verdict(
         String type,

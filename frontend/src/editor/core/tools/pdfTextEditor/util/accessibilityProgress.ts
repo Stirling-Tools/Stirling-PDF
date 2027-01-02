@@ -1,10 +1,18 @@
 import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDocument";
+import {
+  isCommentBox,
+  type AnnotationBox,
+} from "@editor/tools/pdfTextEditor/model/AnnotationBox";
 import type {
   PageRect,
   PageSnapshot,
   TextRunSnapshot,
 } from "@editor/tools/pdfTextEditor/types";
 import { describableTextBlock } from "@editor/tools/pdfTextEditor/util/accessibilityReview";
+import {
+  annotationAccessibility,
+  type AnnotationAccessibility,
+} from "@editor/tools/pdfTextEditor/util/annotationAccessibility";
 import {
   textTag,
   type TextTag,
@@ -14,17 +22,33 @@ import {
   imageAccessibility,
   type ImageAccessibility,
 } from "@editor/tools/pdfTextEditor/util/imageAccessibility";
+import {
+  graphicFigures,
+  shapeGroups,
+} from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 
 /** Where an item stands for a screen reader. */
 export type ReviewStatus = "done" | "todo";
 
-/** A block of text or an image that a screen reader has to be told about. */
+/**
+ * A block of text, an image, a graphic drawn with shapes, a form field or a
+ * comment that a screen reader has to be told about. A form field's or
+ * comment's id is its AnnotationBox's.
+ */
 export interface ReviewItem {
-  kind: "text" | "image";
+  kind: "text" | "image" | "graphic" | "formField" | "comment";
+  /** For a graphic, its first shape's. */
   id: string;
   pageIndex: number;
   bounds: PageRect;
   status: ReviewStatus;
+  /** A graphic's shapes, which selecting it selects. */
+  shapeIds?: string[];
+  /**
+   * How a graphic's shapes are tagged: as a figure or formula, not at all,
+   * or as artifacts.
+   */
+  graphicTag?: "figure" | "untagged" | "decorative";
 }
 
 export interface AccessibilityProgress {
@@ -60,6 +84,16 @@ export function imageStatus(
   return attentionFor(accessibility) === null ? "done" : "todo";
 }
 
+/** A form field or comment is done once tagged and described; blocked ones are left out. */
+export function annotationStatus(
+  accessibility: AnnotationAccessibility,
+): ReviewStatus | null {
+  if (accessibility.kind === "blocked") return null;
+  return accessibility.tagged && accessibility.description?.trim()
+    ? "done"
+    : "todo";
+}
+
 /** A figure or formula drawn as text is done only once described, as an image is. */
 function runStatus(
   doc: EditorDocument,
@@ -84,6 +118,27 @@ export function reviewItems(
       const status = imageStatus(imageAccessibility(doc, image));
       if (status) items.push(item("image", image, status));
     }
+    for (const figure of graphicFigures(doc, page)) {
+      const done = figure.decorative || figure.described;
+      items.push({
+        ...item("graphic", figure, done ? "done" : "todo"),
+        shapeIds: figure.shapeIds,
+        graphicTag: figure.decorative ? "decorative" : "figure",
+      });
+    }
+    for (const group of shapeGroups(doc, page)) {
+      items.push({
+        ...item("graphic", group, group.decorative ? "done" : "todo"),
+        shapeIds: group.shapeIds,
+        graphicTag: group.decorative ? "decorative" : "untagged",
+      });
+    }
+    for (const box of page.annotations ?? []) {
+      const status = annotationStatus(
+        annotationAccessibility(doc, page.pageIndex, box),
+      );
+      if (status) items.push(annotationItem(page.pageIndex, box, status));
+    }
     return items.sort(readingOrder);
   });
 }
@@ -105,6 +160,23 @@ export function accessibilityProgress(
  * The first item still to do after `currentId`, wrapping round (from the start when
  * it is null or absent). Null once every item is done.
  */
+/**
+ * The graphic holding any of `shapeIds`, so Next and Previous step on from a
+ * graphic picked by only some of its shapes.
+ */
+export function graphicHolding(
+  items: readonly ReviewItem[],
+  shapeIds: readonly string[],
+): ReviewItem | null {
+  if (shapeIds.length === 0) return null;
+  const chosen = new Set(shapeIds);
+  return (
+    items.find(
+      (i) => i.kind === "graphic" && i.shapeIds?.some((s) => chosen.has(s)),
+    ) ?? null
+  );
+}
+
 export function nextTodo(
   items: readonly ReviewItem[],
   currentId: string | null,
@@ -143,6 +215,20 @@ function item(
     id: object.id,
     pageIndex: object.pageIndex,
     bounds: object.bounds,
+    status,
+  };
+}
+
+function annotationItem(
+  pageIndex: number,
+  box: AnnotationBox,
+  status: ReviewStatus,
+): ReviewItem {
+  return {
+    kind: isCommentBox(box) ? "comment" : "formField",
+    id: box.id,
+    pageIndex,
+    bounds: box.rect,
     status,
   };
 }

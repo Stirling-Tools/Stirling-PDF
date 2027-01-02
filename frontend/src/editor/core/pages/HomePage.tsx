@@ -46,6 +46,7 @@ import { QuickNavHostBridge } from "@editor/components/shared/quickNav/QuickNavH
 import type { QuickNavToolReasons } from "@editor/contexts/QuickNavHostContext";
 import { useQuickNavHost } from "@editor/contexts/QuickNavHostContext";
 import { SignMenu } from "@editor/components/shared/signing/SignMenu";
+import { useSignMenuEmpty } from "@editor/components/shared/signing/useSignMenuEmpty";
 import { useOpenSigning } from "@editor/hooks/signing/useOpenSigning";
 import { usePreferences } from "@editor/contexts/PreferencesContext";
 import {
@@ -158,6 +159,7 @@ export default function HomePage() {
   const navigationState = useNavigationState();
   const { requestNavigation } = useNavigationGuard();
   const quickNavHost = useQuickNavHost();
+  const signMenuEmpty = useSignMenuEmpty(quickNavHost?.hiddenTools);
   const openSigning = useOpenSigning();
   const [mobileSignOpen, setMobileSignOpen] = useState(false);
 
@@ -211,7 +213,10 @@ export default function HomePage() {
       if (preferences.defaultStartupView === "read") {
         if (location.pathname !== READER_PATH) navigate(READER_PATH);
         setReaderMode(true);
-      } else if (preferences.defaultStartupView === "automate")
+      } else if (
+        preferences.defaultStartupView === "automate" &&
+        !toolRegistry.automate?.hiddenFromToolList
+      )
         handleToolSelect("automate");
     });
   }, [
@@ -221,6 +226,7 @@ export default function HomePage() {
     navigate,
     setReaderMode,
     handleToolSelect,
+    toolRegistry,
   ]);
 
   // Reconcile route and workspace only on transitions, or the old route can undo a view change.
@@ -568,42 +574,45 @@ export default function HomePage() {
 
   const mobileNavigation = (
     <div className="mobile-bottom-bar">
-      <SignMenu
-        opened={mobileSignOpen}
-        onClose={() => setMobileSignOpen(false)}
-        reasons={quickNavHost?.toolReasons ?? {}}
-        items={quickNavHost?.signingItems ?? []}
-        onOpenSigning={openSigning}
-        onSelect={(tool) => {
-          handleToolSelect(tool);
-          setActiveMobileView("tools");
-        }}
-      >
-        <Button
-          variant="tertiary"
-          className="mobile-bottom-button"
-          aria-label={
-            quickNavHost?.signingBadge
-              ? t(
-                  "signMenu.triggerUnreadCount",
-                  "Sign · {{count}} unread sessions",
-                  { count: quickNavHost.signingBadge },
-                )
-              : t("signMenu.title", "Sign")
-          }
-          onClick={() => setMobileSignOpen((open) => !open)}
+      {!signMenuEmpty && (
+        <SignMenu
+          opened={mobileSignOpen}
+          onClose={() => setMobileSignOpen(false)}
+          reasons={quickNavHost?.toolReasons ?? {}}
+          hidden={quickNavHost?.hiddenTools}
+          items={quickNavHost?.signingItems ?? []}
+          onOpenSigning={openSigning}
+          onSelect={(tool) => {
+            handleToolSelect(tool);
+            setActiveMobileView("tools");
+          }}
         >
-          <Icon name="pen-tool" size="1.5rem" />
-          {quickNavHost && quickNavHost.signingBadge > 0 && (
-            <span className="sign-menu__trigger-badge" aria-hidden>
-              {quickNavHost.signingBadge}
+          <Button
+            variant="tertiary"
+            className="mobile-bottom-button"
+            aria-label={
+              quickNavHost?.signingBadge
+                ? t(
+                    "signMenu.triggerUnreadCount",
+                    "Sign · {{count}} unread sessions",
+                    { count: quickNavHost.signingBadge },
+                  )
+                : t("signMenu.title", "Sign")
+            }
+            onClick={() => setMobileSignOpen((open) => !open)}
+          >
+            <Icon name="pen-tool" size="1.5rem" />
+            {quickNavHost && quickNavHost.signingBadge > 0 && (
+              <span className="sign-menu__trigger-badge" aria-hidden>
+                {quickNavHost.signingBadge}
+              </span>
+            )}
+            <span className="mobile-bottom-button-label">
+              {t("signMenu.title", "Sign")}
             </span>
-          )}
-          <span className="mobile-bottom-button-label">
-            {t("signMenu.title", "Sign")}
-          </span>
-        </Button>
-      </SignMenu>
+          </Button>
+        </SignMenu>
+      )}
       <Button
         variant="tertiary"
         className="mobile-bottom-button"
@@ -621,25 +630,26 @@ export default function HomePage() {
           {t("quickAccess.allTools", "Tools")}
         </span>
       </Button>
-      {toolAvailability["automate"]?.available !== false && (
-        <Button
-          variant="tertiary"
-          className="mobile-bottom-button"
-          aria-label={t("quickAccess.automate", "Automate")}
-          onClick={() => {
-            leaveMyFiles();
-            handleToolSelect("automate");
-            if (isMobile) {
-              setActiveMobileView("tools");
-            }
-          }}
-        >
-          <Icon name="git-branch" size="1.5rem" />
-          <span className="mobile-bottom-button-label">
-            {t("quickAccess.automate", "Automate")}
-          </span>
-        </Button>
-      )}
+      {toolAvailability["automate"]?.available !== false &&
+        !toolRegistry.automate?.hiddenFromToolList && (
+          <Button
+            variant="tertiary"
+            className="mobile-bottom-button"
+            aria-label={t("quickAccess.automate", "Automate")}
+            onClick={() => {
+              leaveMyFiles();
+              handleToolSelect("automate");
+              if (isMobile) {
+                setActiveMobileView("tools");
+              }
+            }}
+          >
+            <Icon name="git-branch" size="1.5rem" />
+            <span className="mobile-bottom-button-label">
+              {t("quickAccess.automate", "Automate")}
+            </span>
+          </Button>
+        )}
       <Button
         variant="tertiary"
         className="mobile-bottom-button"

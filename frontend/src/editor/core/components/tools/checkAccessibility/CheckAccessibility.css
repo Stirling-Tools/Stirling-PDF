@@ -310,6 +310,20 @@
   gap: 0.5rem;
 }
 
+/* In line with the issue's title, past its chevron. */
+.a11y-issue__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.625rem;
+  padding-left: 1.375rem;
+}
+
+.a11y-issue__actions:empty {
+  display: none;
+}
+
 .a11y-issue__body {
   display: flex;
   flex-direction: column;
