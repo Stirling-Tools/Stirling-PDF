@@ -248,7 +248,8 @@ public class PolicyController {
                 .filter(run -> ownedByCurrentUser(run.getRunId()))
                 .forEach(run -> byRunId.put(run.getRunId(), PolicyRunView.of(run)));
         // Then runs from other nodes, read from the shared job store.
-        for (JobStoreEntry entry : jobStore.all()) {
+        String ownPrefix = jobOwnershipService.createScopedJobKey("");
+        for (JobStoreEntry entry : jobStore.findByIdPrefix(ownPrefix)) {
             if (byRunId.containsKey(entry.jobId())) {
                 continue;
             }
