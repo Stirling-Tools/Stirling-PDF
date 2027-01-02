@@ -36,6 +36,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
+import stirling.software.common.configuration.SchedulingConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.mcp.McpAnalytics;
 import stirling.software.proprietary.mcp.McpServerController;
@@ -327,6 +328,7 @@ class McpBuiltinOAuthIntegrationTest {
         McpServerController.class,
         McpWidget.class,
         McpAnalytics.class,
+        SchedulingConfig.class,
         DescribeOperationTool.class,
         StirlingConvertTool.class,
         StirlingPagesTool.class,
