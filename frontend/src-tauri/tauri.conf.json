@@ -34,11 +34,12 @@
     ],
     "linux": {
       "deb": {
-        "desktopTemplate": "stirling-pdf.desktop"
+        "desktopTemplate": "stirling-pdf.desktop",
+        "compression": { "type": "xz", "level": 9 }
       },
       "rpm": {
         "desktopTemplate": "stirling-pdf.desktop",
-        "compression": { "type": "zstd", "level": 3 }
+        "compression": { "type": "zstd", "level": 19 }
       },
       "appimage": {
         "bundleMediaFramework": false
