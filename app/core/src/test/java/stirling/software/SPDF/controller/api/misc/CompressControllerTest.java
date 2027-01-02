@@ -25,6 +25,8 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
+import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +51,8 @@ import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.misc.OptimizePdfRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.LineArtConversionService;
+import stirling.software.common.service.PdfMetadataService;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
@@ -285,6 +289,54 @@ class CompressControllerTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(drain(response)).isNotEmpty();
+        }
+
+        private OptimizePdfRequest requestFor(byte[] pdf) throws Exception {
+            CustomPDFDocumentFactory real =
+                    new CustomPDFDocumentFactory(mock(PdfMetadataService.class));
+            when(pdfDocumentFactory.load(any(File.class)))
+                    .thenAnswer(inv -> real.load(inv.<File>getArgument(0)));
+            OptimizePdfRequest request = new OptimizePdfRequest();
+            request.setFileInput(multipart(pdf));
+            request.setOptimizeLevel(5);
+            return request;
+        }
+
+        private byte[] encryptedPdfBytes(String userPassword) throws IOException {
+            try (PDDocument doc = Loader.loadPDF(textOnlyPdfBytes())) {
+                doc.protect(
+                        new StandardProtectionPolicy(
+                                "owner", userPassword, new AccessPermission()));
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                doc.save(out);
+                return out.toByteArray();
+            }
+        }
+
+        @Test
+        @DisplayName("a damaged file is reported, not returned as is")
+        void damagedFile_throws() throws Exception {
+            OptimizePdfRequest request = requestFor("%PDF-1.4\ngarbage".repeat(50).getBytes());
+
+            assertThatThrownBy(() -> controller.optimizePdf(request))
+                    .isInstanceOf(ExceptionUtils.PdfCorruptedException.class);
+        }
+
+        @Test
+        @DisplayName("a file locked with a password is reported, not returned as is")
+        void lockedFile_throws() throws Exception {
+            OptimizePdfRequest request = requestFor(encryptedPdfBytes("secret"));
+
+            assertThatThrownBy(() -> controller.optimizePdf(request))
+                    .isInstanceOf(ExceptionUtils.PdfPasswordException.class);
+        }
+
+        @Test
+        @DisplayName("a file anyone can open but not edit still returns OK")
+        void restrictedFile_returnsOk() throws Exception {
+            OptimizePdfRequest request = requestFor(encryptedPdfBytes(""));
+
+            assertThat(controller.optimizePdf(request).getStatusCode()).isEqualTo(HttpStatus.OK);
         }
 
         @Test

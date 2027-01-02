@@ -2,6 +2,7 @@ package stirling.software.SPDF.controller.api.converters;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -16,10 +17,12 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
 import stirling.software.SPDF.model.api.converters.ConvertToPdfRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.PdfUtils;
 import stirling.software.common.util.TempFileManager;
@@ -177,5 +180,23 @@ class ConvertImgPDFControllerTest {
     @Test
     void controllerIsConstructed() {
         assertNotNull(controller);
+    }
+
+    @Test
+    void aRequestWithoutAFileIsRefused() {
+        assertThrows(
+                ExceptionUtils.FileValidationException.class,
+                () -> controller.convertToPdf(new ConvertToPdfRequest()));
+    }
+
+    @Test
+    void anEmptyFileIsRefused() {
+        ConvertToPdfRequest request = new ConvertToPdfRequest();
+        request.setFileInput(
+                new MultipartFile[] {new MockMultipartFile("fileInput", "", null, new byte[0])});
+
+        assertThrows(
+                ExceptionUtils.FileValidationException.class,
+                () -> controller.convertToPdf(request));
     }
 }

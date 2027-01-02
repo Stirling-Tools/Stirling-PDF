@@ -27,6 +27,7 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.service.JobOwnershipService;
+import stirling.software.common.util.ExceptionUtils;
 
 @Aspect
 @Component
@@ -270,8 +271,13 @@ public class AutoJobAspect {
             Object arg = originalArgs[i];
 
             if (arg instanceof PDFFile pdfFile) {
+                boolean noUpload =
+                        pdfFile.getFileInput() == null || pdfFile.getFileInput().isEmpty();
+                if (noUpload && (pdfFile.getFileId() == null || pdfFile.getFileId().isBlank())) {
+                    throw ExceptionUtils.createFileNullOrEmptyException();
+                }
                 // Case 1: fileId is provided but no fileInput
-                if (pdfFile.getFileInput() == null && pdfFile.getFileId() != null) {
+                if (noUpload) {
                     try {
                         log.debug("Using fileId {} to get file content", pdfFile.getFileId());
                         MultipartFile file = fileStorage.retrieveFile(pdfFile.getFileId());
@@ -290,7 +296,7 @@ public class AutoJobAspect {
                     }
                 }
                 // Case 2: For async requests, we need to make a copy of the MultipartFile
-                else if (async && pdfFile.getFileInput() != null) {
+                else if (async) {
                     try {
                         log.debug("Making persistent copy of uploaded file for async processing");
                         MultipartFile originalFile = pdfFile.getFileInput();

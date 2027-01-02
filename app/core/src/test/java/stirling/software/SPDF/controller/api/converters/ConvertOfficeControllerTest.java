@@ -39,6 +39,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import stirling.software.SPDF.service.OfficeToPdfService;
 import stirling.software.common.model.api.GeneralFile;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.OfficeDocumentSanitizer;
 import stirling.software.common.util.ProcessExecutor;
@@ -381,5 +382,11 @@ class ConvertOfficeControllerTest {
             assertThat(Files.readString(pdf.toPath())).isEqualTo("%PDF in process");
             deleteWorkdir(pdf);
         }
+    }
+
+    @Test
+    void aRequestWithoutAFileIsRefused() {
+        assertThatThrownBy(() -> controller.processFileToPDF(new GeneralFile()))
+                .isInstanceOf(ExceptionUtils.FileValidationException.class);
     }
 }

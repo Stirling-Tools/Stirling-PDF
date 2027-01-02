@@ -24,12 +24,15 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -40,6 +43,7 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.service.FileStorage;
 import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.service.JobOwnershipService;
+import stirling.software.common.util.ExceptionUtils;
 
 @ExtendWith(MockitoExtension.class)
 class AutoJobPostMappingIntegrationTest {
@@ -122,9 +126,31 @@ class AutoJobPostMappingIntegrationTest {
                         eq(JobExecutorService.PENDING_INPUT_FILE_IDS_ATTR), eq(List.of("copy-id")));
     }
 
-    @Test
-    void syncFileIdInputReadsStoredFileWithoutCopy() throws Throwable {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aRequestWithoutAFileIsRefusedBeforeAnyJobStarts(boolean emptyPart) {
+        PDFFile noFile = new PDFFile();
+        if (emptyPart) {
+            noFile.setFileInput(new MockMultipartFile("fileInput", new byte[0]));
+        }
+        noFile.setFileId(" ");
+        when(joinPoint.getArgs()).thenReturn(new Object[] {noFile});
+        when(request.getParameter("async")).thenReturn("true");
+
+        assertThrows(
+                ExceptionUtils.FileValidationException.class,
+                () -> autoJobAspect.wrapWithJobExecution(joinPoint, autoJobPostMapping));
+
+        verifyNoInteractions(jobExecutorService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void syncFileIdInputReadsStoredFileWithoutCopy(boolean emptyPart) throws Throwable {
         PDFFile pdfFile = new PDFFile();
+        if (emptyPart) {
+            pdfFile.setFileInput(new MockMultipartFile("fileInput", new byte[0]));
+        }
         pdfFile.setFileId("test-file-id");
         when(joinPoint.getArgs()).thenReturn(new Object[] {pdfFile});
         when(request.getParameter("async")).thenReturn("false");

@@ -7,6 +7,7 @@ import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -280,6 +281,11 @@ public class ConvertImgPDFController {
     public ResponseEntity<byte[]> convertToPdf(@ModelAttribute ConvertToPdfRequest request)
             throws IOException {
         MultipartFile[] file = request.getFileInput();
+        if (file == null
+                || file.length == 0
+                || Arrays.stream(file).anyMatch(MultipartFile::isEmpty)) {
+            throw ExceptionUtils.createFileNullOrEmptyException();
+        }
         String fitOption = request.getFitOption();
         String colorType = request.getColorType();
         boolean autoRotate = Boolean.TRUE.equals(request.getAutoRotate());

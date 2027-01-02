@@ -72,6 +72,9 @@ public class ExtractImageScansController {
     public ResponseEntity<Resource> extractImageScans(
             @ModelAttribute ExtractImageScansRequest request) throws IOException {
         MultipartFile inputFile = request.getFileInput();
+        if (inputFile == null || inputFile.isEmpty()) {
+            throw ExceptionUtils.createFileNullOrEmptyException();
+        }
 
         String fileName = inputFile.getOriginalFilename();
         String extension = fileName.substring(fileName.lastIndexOf('.') + 1);
