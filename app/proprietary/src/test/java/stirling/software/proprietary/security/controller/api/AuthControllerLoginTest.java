@@ -1,5 +1,6 @@
 package stirling.software.proprietary.security.controller.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -27,6 +28,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import stirling.software.common.model.ApplicationProperties;
@@ -147,14 +149,18 @@ class AuthControllerLoginTest {
         when(userService.isPasswordCorrect(user, "pw")).thenReturn(true);
         when(mfaService.isMfaEnabled(user)).thenReturn(true);
 
-        mockMvc.perform(
-                        post("/api/v1/auth/login")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(payload)))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.error").value("mfa_required"));
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/v1/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(payload)))
+                        .andExpect(status().isUnauthorized())
+                        .andExpect(jsonPath("$.error").value("mfa_required"))
+                        .andReturn();
 
         verify(loginAttemptService, never()).loginSucceeded(any());
+        assertThat(AuditContext.secondFactorRequired(result.getRequest())).isTrue();
+        assertThat(AuditContext.subject(result.getRequest())).isNull();
     }
 
     @Test
@@ -211,6 +217,65 @@ class AuthControllerLoginTest {
                 .andExpect(jsonPath("$.user.loginLandingView").value("editor"));
 
         verify(loginAttemptService).loginSucceeded("user@example.com");
+    }
+
+    @Test
+    void failedLoginDoesNotClaimTheAttemptedUserAsTheAuditActor() throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        User user = buildUser();
+        when(userDetailsService.loadUserByUsername("user@example.com")).thenReturn(user);
+        when(userService.isPasswordCorrect(user, "pw")).thenReturn(false);
+
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/v1/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(payload)))
+                        .andExpect(status().isUnauthorized())
+                        .andReturn();
+
+        assertThat(AuditContext.subject(result.getRequest())).isNull();
+        assertThat(AuditContext.attemptedSubject(result.getRequest()))
+                .isEqualTo("user@example.com");
+        assertThat(AuditContext.secondFactorRequired(result.getRequest())).isFalse();
+    }
+
+    @Test
+    void emptyPasswordStillRecordsAttemptedUsername() throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        payload.setPassword("");
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/v1/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(payload)))
+                        .andExpect(status().isBadRequest())
+                        .andReturn();
+        assertThat(AuditContext.attemptedSubject(result.getRequest()))
+                .isEqualTo("user@example.com");
+        assertThat(AuditContext.subject(result.getRequest())).isNull();
+        verify(userDetailsService, never()).loadUserByUsername(any());
+    }
+
+    @Test
+    void successfulLoginRecordsTheAuditActor() throws Exception {
+        UsernameAndPassMfa payload = buildPayload(null);
+        User user = buildUser();
+        when(userDetailsService.loadUserByUsername("user@example.com")).thenReturn(user);
+        when(userService.isPasswordCorrect(user, "pw")).thenReturn(true);
+        when(mfaService.isMfaEnabled(user)).thenReturn(false);
+        when(jwtService.generateToken(eq("user@example.com"), any(Map.class)))
+                .thenReturn("token-123");
+
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/v1/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(objectMapper.writeValueAsString(payload)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        assertThat(AuditContext.subject(result.getRequest())).isEqualTo("user@example.com");
     }
 
     @Test

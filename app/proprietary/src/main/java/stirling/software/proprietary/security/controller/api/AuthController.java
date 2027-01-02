@@ -106,6 +106,9 @@ public class AuthController {
                         .body(Map.of("error", "Username is required"));
             }
 
+            String username = request.getUsername().trim();
+            AuditContext.setAttemptedSubject(httpRequest, username);
+
             if (request.getPassword() == null || request.getPassword().isEmpty()) {
                 log.warn(
                         "Login attempt with null or empty password for user: {}",
@@ -114,7 +117,6 @@ public class AuthController {
                         .body(Map.of("error", "Password is required"));
             }
 
-            String username = request.getUsername().trim();
             // Unauthenticated input: only a well-formed name may become the audit principal.
             if (UsernameRules.isValid(username)) {
                 httpRequest.setAttribute(AuditContext.REQ_ATTR_PRINCIPAL, username);
@@ -154,6 +156,7 @@ public class AuthController {
                             username,
                             ip);
                     // loginAttemptService.loginFailed(username);
+                    AuditContext.markSecondFactorRequired(httpRequest);
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                             .body(
                                     Map.of(
@@ -186,6 +189,8 @@ public class AuthController {
                                             "message", "Invalid two-factor code"));
                 }
             }
+
+            AuditContext.setSubject(httpRequest, username);
 
             Map<String, Object> claims = new HashMap<>();
             claims.put("authType", AuthenticationType.WEB.toString());

@@ -1,6 +1,7 @@
 package stirling.software.proprietary.audit;
 
 import java.lang.reflect.Method;
+import java.net.URI;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -9,6 +10,7 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -32,6 +34,9 @@ import stirling.software.proprietary.util.SecretMasker;
 @org.springframework.core.annotation.Order(
         10) // Lower precedence (higher number) - executes after AutoJobAspect
 public class AuditAspect {
+
+    private static final String SYSTEM_PRINCIPAL = "system";
+    private static final String ANONYMOUS_PRINCIPAL = "anonymousUser";
 
     private final AuditService auditService;
     private final AuditConfigurationProperties auditConfig;
@@ -119,7 +124,11 @@ public class AuditAspect {
                 auditData.put("statusCode", entity.getStatusCode().value());
                 failed = entity.getStatusCode().isError();
             }
-            auditData.put("status", failed ? "failure" : "success");
+            if (AuditContext.secondFactorRequired(req)) {
+                auditData.put("status", AuditContext.STATUS_CHALLENGED);
+            } else {
+                auditData.put("status", failed ? "failure" : "success");
+            }
 
             // Add result only if requested in annotation AND operation result capture is enabled
             boolean includeResult =
@@ -153,6 +162,17 @@ public class AuditAspect {
             // Merge controller-set policy context + the internal-automation marker onto the event.
             auditService.addAutomationContext(auditData, req);
 
+            String subject = AuditContext.subject(req);
+            String actor =
+                    subject != null
+                            ? subject
+                            : auditService.resolveEventPrincipal(capturedPrincipal, req);
+            auditData.put("principal", actor);
+            String attempted = AuditContext.attemptedSubject(req);
+            if (attempted != null) {
+                auditData.put("attemptedUsername", attempted);
+            }
+
             // Resolve the event type based on annotation and context
             String httpMethod = null;
             String path = null;
@@ -168,17 +188,26 @@ public class AuditAspect {
                             path,
                             httpMethod,
                             auditedAnnotation);
+            if (eventType == AuditEventType.USER_LOGIN
+                    && "success".equals(auditData.get("status"))
+                    && redirectsBackToSignIn(resp)) {
+                auditData.put("status", "failure");
+            }
+            eventType = signInOutcomeType(eventType, auditData);
+            // SSO failure handlers run before the anonymous filter, so the empty security context
+            // falls back to "system" and would credit a stranger's failed sign-in to the server.
+            if (eventType == AuditEventType.USER_FAILED_LOGIN
+                    && attrs != null
+                    && SYSTEM_PRINCIPAL.equals(actor)) {
+                actor = ANONYMOUS_PRINCIPAL;
+                auditData.put("principal", actor);
+            }
 
-            capturedPrincipal = auditService.resolveEventPrincipal(capturedPrincipal, req);
-            // Keep the stored details in step with the event's principal.
-            auditData.put("principal", capturedPrincipal);
-
-            // Check if we should use string type instead
             String typeString = auditedAnnotation.typeString();
             if (eventType == AuditEventType.HTTP_REQUEST && StringUtils.isNotEmpty(typeString)) {
                 // Use the string type with early-captured values
                 auditService.audit(
-                        capturedPrincipal,
+                        actor,
                         capturedOrigin,
                         capturedIp,
                         typeString,
@@ -187,7 +216,7 @@ public class AuditAspect {
             } else {
                 // Use the enum type with early-captured values
                 auditService.audit(
-                        capturedPrincipal,
+                        actor,
                         capturedOrigin,
                         capturedIp,
                         eventType,
@@ -195,5 +224,39 @@ public class AuditAspect {
                         auditedAnnotation.level());
             }
         }
+    }
+
+    private static boolean redirectsBackToSignIn(HttpServletResponse response) {
+        String location = response != null ? response.getHeader(HttpHeaders.LOCATION) : null;
+        if (location == null) {
+            return false;
+        }
+        try {
+            URI target = URI.create(location);
+            // A token means it succeeded, even when the caller asked to land on /login.
+            if (target.getRawFragment() != null
+                    && target.getRawFragment().startsWith("access_token=")) {
+                return false;
+            }
+            String path = target.getPath();
+            return path != null && (path.endsWith("/login") || path.endsWith("/logout"));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * A rejected sign-in is a failed login, whichever handler recorded it: the password endpoint
+     * returns its rejection from a USER_LOGIN method, and the SSO failure handlers return normally.
+     */
+    private static AuditEventType signInOutcomeType(
+            AuditEventType eventType, Map<String, Object> auditData) {
+        if (eventType == AuditEventType.USER_LOGIN && "failure".equals(auditData.get("status"))) {
+            return AuditEventType.USER_FAILED_LOGIN;
+        }
+        if (eventType == AuditEventType.USER_FAILED_LOGIN) {
+            auditData.put("status", "failure");
+        }
+        return eventType;
     }
 }
