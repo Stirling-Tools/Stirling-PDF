@@ -79,6 +79,18 @@ dnf search -C tesseract-langpack-
 rpm -qa | grep tesseract-langpack | sed 's/tesseract-langpack-//g'
 ```
 
+For Arch Linux (and derivatives):
+
+```bash
+# All languages (accept the default to select the entire group)
+# sudo pacman -S tesseract-data
+
+# Find languages:
+pacman -Ss tesseract-data
+```
+
+Note that on Arch Linux (and the AUR package of Stirling-PDF), the tessdata files are installed to `/usr/share/tessdata`, which differs from the Debian/Ubuntu default location `/usr/share/tesseract-ocr/5/tessdata`.
+
 For Windows:
 
 You must ensure tesseract is installed
@@ -97,4 +109,33 @@ You must then edit your ``/configs/settings.yml`` and change the system.tessdata
 system:
  tessdataDir: C:/Program Files/Tesseract-OCR/tessdata # path to the directory containing the Tessdata files. This setting is relevant for Windows systems. For Windows users, this path should be adjusted to point to the appropriate directory where the Tessdata files are stored.
 ```
-  
+
+### Custom tessdata location
+
+If your `.traineddata` files are not in the default location for your distribution (for example on Arch Linux, where the default is `/usr/share/tessdata` instead of `/usr/share/tesseract-ocr/5/tessdata`), you can point Stirling-PDF at the correct directory in either of the following ways:
+
+1. Set `TESSDATA_PREFIX` when starting the AUR server manually.
+
+   ```bash
+   TESSDATA_PREFIX=/usr/share/tessdata stirling-pdf-server
+   ```
+
+   When using systemd, run `sudo systemctl edit stirling-pdf-server.service` and add a service override.
+
+   ```ini
+   [Service]
+   Environment=TESSDATA_PREFIX=/usr/share/tessdata
+   ```
+
+   Restart the service with `sudo systemctl restart stirling-pdf-server.service`.
+
+2. Set `system.tessdataDir` in `settings.yml`. With the default settings path,
+   the AUR service reads `/var/lib/stirling-pdf-server/configs/settings.yml`.
+   In Docker, edit `settings.yml` in the directory mounted at `/configs`.
+
+   ```yaml
+   system:
+    tessdataDir: /usr/share/tessdata # path to the directory containing the Tessdata files
+   ```
+
+The configuration priority is: `system.tessdataDir` setting > `TESSDATA_PREFIX` environment variable > default path.
