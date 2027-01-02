@@ -3,6 +3,7 @@ import React, {
   useContext,
   useReducer,
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
 } from "react";
@@ -50,12 +51,20 @@ const navigationReducer = (
 ): NavigationContextState => {
   switch (action.type) {
     case "SET_WORKBENCH":
+      if (state.workbench === action.payload.workbench) return state;
       return { ...state, workbench: action.payload.workbench };
 
     case "SET_SELECTED_TOOL":
+      if (state.selectedTool === action.payload.toolId) return state;
       return { ...state, selectedTool: action.payload.toolId };
 
     case "SET_TOOL_AND_WORKBENCH":
+      if (
+        state.selectedTool === action.payload.toolId &&
+        state.workbench === action.payload.workbench
+      ) {
+        return state;
+      }
       return {
         ...state,
         selectedTool: action.payload.toolId,
@@ -136,6 +145,14 @@ export interface NavigationContextActionsValue {
   actions: NavigationContextActions;
 }
 
+export interface NavigationWorkbenchContextValue {
+  workbench: WorkbenchType;
+}
+
+export const NavigationWorkbenchContext = createContext<
+  NavigationWorkbenchContextValue | undefined
+>(undefined);
+
 // Create contexts
 const NavigationStateContext = createContext<
   NavigationContextStateValue | undefined
@@ -165,14 +182,22 @@ export const NavigationProvider: React.FC<{
     null,
   );
 
+  const stateRef = useRef(state);
+  // Commit-safe: assigning during render leaks abandoned concurrent renders
+  // into the stable callbacks below.
+  useLayoutEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
   // Memoize individual callbacks
   const setWorkbench = useCallback(
     (workbench: WorkbenchType) => {
+      const currentState = stateRef.current;
       // Check for unsaved changes using registered checkers or state
       const hasUnsavedChanges =
-        checkersReportChanges() || state.hasUnsavedChanges;
+        checkersReportChanges() || currentState.hasUnsavedChanges;
       console.log("[NavigationContext] setWorkbench:", {
-        from: state.workbench,
+        from: currentState.workbench,
         to: workbench,
         hasChecker: unsavedChangesCheckersRef.current.size > 0,
         hasUnsavedChanges,
@@ -180,19 +205,23 @@ export const NavigationProvider: React.FC<{
 
       // If we're leaving pageEditor, viewer, or custom workbench and have unsaved changes, request navigation
       const leavingWorkbenchWithChanges =
-        (state.workbench === "pageEditor" &&
+        (currentState.workbench === "pageEditor" &&
           workbench !== "pageEditor" &&
           hasUnsavedChanges) ||
-        ((state.workbench === "viewer" || state.workbench === "signing") &&
-          workbench !== state.workbench &&
+        ((currentState.workbench === "viewer" ||
+          currentState.workbench === "signing") &&
+          workbench !== currentState.workbench &&
           hasUnsavedChanges) ||
-        (state.workbench.startsWith("custom:") &&
-          workbench !== state.workbench &&
+        (currentState.workbench.startsWith("custom:") &&
+          workbench !== currentState.workbench &&
           hasUnsavedChanges);
 
+      // A same-value call still dispatches: two calls in one event must both land
+      // (stateRef only mirrors committed state) and the reducer already returns
+      // the same state for a no-op.
       if (leavingWorkbenchWithChanges) {
         // Update state to reflect unsaved changes so modal knows
-        if (!state.hasUnsavedChanges) {
+        if (!currentState.hasUnsavedChanges) {
           dispatch({
             type: "SET_UNSAVED_CHANGES",
             payload: { hasChanges: true },
@@ -201,11 +230,11 @@ export const NavigationProvider: React.FC<{
         const performWorkbenchChange = () => {
           // When leaving a custom workbench, clear the selected tool
           console.log("[NavigationContext] performWorkbenchChange executing", {
-            from: state.workbench,
+            from: currentState.workbench,
             to: workbench,
-            isCustom: state.workbench.startsWith("custom:"),
+            isCustom: currentState.workbench.startsWith("custom:"),
           });
-          if (state.workbench.startsWith("custom:")) {
+          if (currentState.workbench.startsWith("custom:")) {
             console.log(
               "[NavigationContext] Clearing tool and changing workbench to:",
               workbench,
@@ -231,7 +260,7 @@ export const NavigationProvider: React.FC<{
         dispatch({ type: "SET_WORKBENCH", payload: { workbench } });
       }
     },
-    [checkersReportChanges, state.workbench, state.hasUnsavedChanges],
+    [checkersReportChanges],
   );
 
   const restoreWorkbench = useCallback((workbench: WorkbenchType) => {
@@ -244,22 +273,25 @@ export const NavigationProvider: React.FC<{
 
   const setToolAndWorkbench = useCallback(
     (toolId: ToolId | null, workbench: WorkbenchType) => {
+      const currentState = stateRef.current;
       // Check for unsaved changes using registered checkers or state
       const hasUnsavedChanges =
-        checkersReportChanges() || state.hasUnsavedChanges;
+        checkersReportChanges() || currentState.hasUnsavedChanges;
 
       // If we're leaving pageEditor, viewer, or custom workbench and have unsaved changes, request navigation
       const leavingWorkbenchWithChanges =
-        (state.workbench === "pageEditor" &&
+        (currentState.workbench === "pageEditor" &&
           workbench !== "pageEditor" &&
           hasUnsavedChanges) ||
-        ((state.workbench === "viewer" || state.workbench === "signing") &&
-          workbench !== state.workbench &&
+        ((currentState.workbench === "viewer" ||
+          currentState.workbench === "signing") &&
+          workbench !== currentState.workbench &&
           hasUnsavedChanges) ||
-        (state.workbench.startsWith("custom:") &&
-          workbench !== state.workbench &&
+        (currentState.workbench.startsWith("custom:") &&
+          workbench !== currentState.workbench &&
           hasUnsavedChanges);
 
+      // No same-value early return here for the same reason as setWorkbench.
       if (leavingWorkbenchWithChanges) {
         const performWorkbenchChange = () => {
           dispatch({
@@ -279,7 +311,7 @@ export const NavigationProvider: React.FC<{
         });
       }
     },
-    [checkersReportChanges, state.workbench, state.hasUnsavedChanges],
+    [checkersReportChanges],
   );
 
   const setHasUnsavedChanges = useCallback((hasChanges: boolean) => {
@@ -292,9 +324,9 @@ export const NavigationProvider: React.FC<{
   React.useEffect(
     () =>
       registerUnsavedWorkChecker(
-        () => checkersReportChanges() || state.hasUnsavedChanges,
+        () => checkersReportChanges() || stateRef.current.hasUnsavedChanges,
       ),
-    [checkersReportChanges, state.hasUnsavedChanges],
+    [checkersReportChanges],
   );
 
   const registerUnsavedChangesChecker = useCallback(
@@ -329,7 +361,7 @@ export const NavigationProvider: React.FC<{
   const requestNavigation = useCallback(
     (navigationFn: () => void) => {
       const hasUnsavedChanges =
-        checkersReportChanges() || state.hasUnsavedChanges;
+        checkersReportChanges() || stateRef.current.hasUnsavedChanges;
       if (!hasUnsavedChanges) {
         navigationFn();
         return;
@@ -339,17 +371,18 @@ export const NavigationProvider: React.FC<{
       dispatch({ type: "SET_PENDING_NAVIGATION", payload: { navigationFn } });
       dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show: true } });
     },
-    [checkersReportChanges, state.hasUnsavedChanges],
+    [checkersReportChanges],
   );
 
   const confirmNavigation = useCallback(() => {
+    const currentState = stateRef.current;
     console.log("[NavigationContext] confirmNavigation called", {
-      hasPendingNav: !!state.pendingNavigation,
-      currentWorkbench: state.workbench,
-      currentTool: state.selectedTool,
+      hasPendingNav: !!currentState.pendingNavigation,
+      currentWorkbench: currentState.workbench,
+      currentTool: currentState.selectedTool,
     });
-    if (state.pendingNavigation) {
-      state.pendingNavigation();
+    if (currentState.pendingNavigation) {
+      currentState.pendingNavigation();
     }
 
     dispatch({
@@ -358,7 +391,7 @@ export const NavigationProvider: React.FC<{
     });
     dispatch({ type: "SHOW_NAVIGATION_WARNING", payload: { show: false } });
     console.log("[NavigationContext] confirmNavigation completed");
-  }, [state.pendingNavigation, state.workbench, state.selectedTool]);
+  }, []);
 
   const cancelNavigation = useCallback(() => {
     dispatch({
@@ -377,6 +410,7 @@ export const NavigationProvider: React.FC<{
 
   const handleToolSelect = useCallback(
     (toolId: string) => {
+      const currentState = stateRef.current;
       const performToolSelect = () => {
         if (toolId === "allTools") {
           dispatch({
@@ -399,7 +433,7 @@ export const NavigationProvider: React.FC<{
         // opening a tool doesn't unexpectedly switch the user to the viewer.
         const tool = isValidToolId(toolId) ? toolRegistry[toolId] : null;
         const workbench =
-          tool && tool.workbench ? tool.workbench : state.workbench;
+          tool && tool.workbench ? tool.workbench : currentState.workbench;
 
         // Validate toolId and convert to ToolId type
         const validToolId = isValidToolId(toolId) ? toolId : null;
@@ -411,13 +445,13 @@ export const NavigationProvider: React.FC<{
 
       // Check for unsaved changes using registered checkers or state
       const hasUnsavedChanges =
-        checkersReportChanges() || state.hasUnsavedChanges;
+        checkersReportChanges() || currentState.hasUnsavedChanges;
 
       // If switching away from current tool and have unsaved changes, show warning
       if (
         hasUnsavedChanges &&
-        state.selectedTool &&
-        state.selectedTool !== toolId
+        currentState.selectedTool &&
+        currentState.selectedTool !== toolId
       ) {
         dispatch({
           type: "SET_PENDING_NAVIGATION",
@@ -428,12 +462,7 @@ export const NavigationProvider: React.FC<{
         performToolSelect();
       }
     },
-    [
-      checkersReportChanges,
-      toolRegistry,
-      state.hasUnsavedChanges,
-      state.selectedTool,
-    ],
+    [checkersReportChanges, toolRegistry],
   );
 
   // Memoize the actions object to prevent unnecessary context updates
@@ -477,13 +506,22 @@ export const NavigationProvider: React.FC<{
     ],
   );
 
-  const stateValue: NavigationContextStateValue = {
-    workbench: state.workbench,
-    selectedTool: state.selectedTool,
-    hasUnsavedChanges: state.hasUnsavedChanges,
-    pendingNavigation: state.pendingNavigation,
-    showNavigationWarning: state.showNavigationWarning,
-  };
+  const stateValue: NavigationContextStateValue = useMemo(
+    () => ({
+      workbench: state.workbench,
+      selectedTool: state.selectedTool,
+      hasUnsavedChanges: state.hasUnsavedChanges,
+      pendingNavigation: state.pendingNavigation,
+      showNavigationWarning: state.showNavigationWarning,
+    }),
+    [
+      state.workbench,
+      state.selectedTool,
+      state.hasUnsavedChanges,
+      state.pendingNavigation,
+      state.showNavigationWarning,
+    ],
+  );
 
   // Also memoize the context value to prevent unnecessary re-renders
   const actionsValue: NavigationContextActionsValue = useMemo(
@@ -493,16 +531,35 @@ export const NavigationProvider: React.FC<{
     [actions],
   );
 
+  const workbenchValue: NavigationWorkbenchContextValue = useMemo(
+    () => ({
+      workbench: state.workbench,
+    }),
+    [state.workbench],
+  );
+
   return (
-    <NavigationStateContext.Provider value={stateValue}>
-      <NavigationActionsContext.Provider value={actionsValue}>
-        {children}
-      </NavigationActionsContext.Provider>
-    </NavigationStateContext.Provider>
+    <NavigationWorkbenchContext.Provider value={workbenchValue}>
+      <NavigationStateContext.Provider value={stateValue}>
+        <NavigationActionsContext.Provider value={actionsValue}>
+          {children}
+        </NavigationActionsContext.Provider>
+      </NavigationStateContext.Provider>
+    </NavigationWorkbenchContext.Provider>
   );
 };
 
 // Navigation hooks
+export const useNavigationWorkbench = () => {
+  const context = useContext(NavigationWorkbenchContext);
+  if (context === undefined) {
+    throw new Error(
+      "useNavigationWorkbench must be used within NavigationProvider",
+    );
+  }
+  return context.workbench;
+};
+
 export const useNavigationState = () => {
   const context = useContext(NavigationStateContext);
   if (context === undefined) {
