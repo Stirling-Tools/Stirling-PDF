@@ -66,7 +66,8 @@ public class JobController {
     public ResponseEntity<?> getJobStatus(@PathVariable("jobId") String jobId) {
         // Sticky-410 must run before user-auth: a 403 here would leak job existence and defeat
         // LB re-routing. The owner node is where the real auth check should happen.
-        Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
+        JobResult result = findJob(jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardUnlessShared(result, jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
         }
@@ -77,7 +78,6 @@ public class JobController {
                     .body(Map.of("message", "You are not authorized to access this job"));
         }
 
-        JobResult result = taskManager.getJobResult(jobId);
         if (result == null) {
             return ResponseEntity.notFound().build();
         }
@@ -99,7 +99,8 @@ public class JobController {
     @GetMapping("/job/{jobId}/result")
     @Operation(summary = "Get job result")
     public ResponseEntity<?> getJobResult(@PathVariable("jobId") String jobId) {
-        Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
+        JobResult result = findJob(jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardUnlessShared(result, jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
         }
@@ -110,7 +111,6 @@ public class JobController {
                     .body(Map.of("message", "You are not authorized to access this job"));
         }
 
-        JobResult result = taskManager.getJobResult(jobId);
         if (result == null) {
             return ResponseEntity.notFound().build();
         }
@@ -248,7 +248,8 @@ public class JobController {
     @GetMapping("/job/{jobId}/result/files")
     @Operation(summary = "Get job result files")
     public ResponseEntity<?> getJobFiles(@PathVariable("jobId") String jobId) {
-        Optional<ResponseEntity<?>> peerOwned = guardNonOwner(jobId);
+        JobResult result = findJob(jobId);
+        Optional<ResponseEntity<?>> peerOwned = guardUnlessShared(result, jobId);
         if (peerOwned.isPresent()) {
             return peerOwned.get();
         }
@@ -259,7 +260,6 @@ public class JobController {
                     .body(Map.of("message", "You are not authorized to access this job"));
         }
 
-        JobResult result = taskManager.getJobResult(jobId);
         if (result == null) {
             return ResponseEntity.notFound().build();
         }
@@ -294,7 +294,8 @@ public class JobController {
                 return ResponseEntity.notFound().build();
             }
 
-            Optional<ResponseEntity<?>> notOwner = guardNonOwner(jobKey);
+            JobResult job = findJob(jobKey);
+            Optional<ResponseEntity<?>> notOwner = guardUnlessShared(job, jobKey);
             if (notOwner.isPresent()) {
                 return notOwner.get();
             }
@@ -305,7 +306,7 @@ public class JobController {
                         .body(Map.of("message", "You are not authorized to access this file"));
             }
 
-            ResultFile resultFile = taskManager.findResultFileByFileId(fileId);
+            ResultFile resultFile = findFile(job, fileId);
 
             if (resultFile != null) {
                 return ResponseEntity.ok(resultFile);
@@ -351,7 +352,8 @@ public class JobController {
                 return ResponseEntity.notFound().build();
             }
 
-            Optional<ResponseEntity<?>> notOwner = guardNonOwner(jobKey);
+            JobResult job = findJob(jobKey);
+            Optional<ResponseEntity<?>> notOwner = guardUnlessShared(job, jobKey);
             if (notOwner.isPresent()) {
                 return notOwner.get();
             }
@@ -362,7 +364,7 @@ public class JobController {
                         .body(Map.of("message", "You are not authorized to access this file"));
             }
 
-            ResultFile resultFile = taskManager.findResultFileByFileId(fileId);
+            ResultFile resultFile = findFile(job, fileId);
 
             String fileName = resultFile != null ? resultFile.getFileName() : "download";
             String contentType =
@@ -383,6 +385,46 @@ public class JobController {
 
     private boolean isSecurityEnabled() {
         return jobOwnershipService != null;
+    }
+
+    /** The job held here, or as shared by the node that ran it; null if neither. */
+    private JobResult findJob(String jobId) {
+        JobResult local = taskManager.getJobResult(jobId);
+        if (local != null || !fileStorage.isShared()) {
+            return local;
+        }
+        try {
+            return jobStore.get(jobId)
+                    .filter(JobStoreEntry::isServable)
+                    .filter(entry -> !isForgotten(entry))
+                    .map(JobStoreEntry::toJobResult)
+                    .orElse(null);
+        } catch (RuntimeException e) {
+            log.warn("Shared lookup failed for jobId={}: {}", jobId, e.getMessage());
+            return null;
+        }
+    }
+
+    /** A restart that keeps its node id loses its running jobs, so they will never finish. */
+    private boolean isForgotten(JobStoreEntry entry) {
+        return entry.completedAt() == null
+                && clusterBackplane.localNodeId().equals(entry.owningNodeId());
+    }
+
+    private ResultFile findFile(JobResult job, String fileId) {
+        ResultFile local = taskManager.findResultFileByFileId(fileId);
+        if (local != null || job == null) {
+            return local;
+        }
+        return job.getAllResultFiles().stream()
+                .filter(file -> fileId.equals(file.getFileId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Optional<ResponseEntity<?>> guardUnlessShared(JobResult found, String jobId) {
+        boolean shared = found != null && taskManager.getJobResult(jobId) == null;
+        return shared ? Optional.empty() : guardNonOwner(jobId);
     }
 
     /**
@@ -413,7 +455,10 @@ public class JobController {
                         ex.getMessage());
                 return Optional.empty();
             }
-            ownershipCache.put(jobId, entry);
+            // A shared result can be large, and this cache keeps what it holds
+            if (entry.map(JobStoreEntry::shared).isEmpty()) {
+                ownershipCache.put(jobId, entry);
+            }
         }
         if (entry.isEmpty()) {
             return Optional.empty();

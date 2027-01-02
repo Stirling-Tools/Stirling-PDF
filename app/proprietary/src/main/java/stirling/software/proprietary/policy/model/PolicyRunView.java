@@ -30,6 +30,9 @@ public record PolicyRunView(
         String fileName,
         boolean externalOutput) {
 
+    public static final String ERROR_CODE = "errorCode";
+    public static final String ERROR_SUBSCRIBED = "errorSubscribed";
+
     public static PolicyRunView of(PolicyRun run) {
         return new PolicyRunView(
                 run.getRunId(),
@@ -68,12 +71,7 @@ public record PolicyRunView(
                     case FAILED -> PolicyRunStatus.FAILED;
                     case RUNNING, PENDING -> PolicyRunStatus.RUNNING;
                 };
-        List<ResultFile> outputs =
-                entry.fileIds() == null
-                        ? List.of()
-                        : entry.fileIds().stream()
-                                .map(id -> ResultFile.builder().fileId(id).build())
-                                .toList();
+        String subscribed = meta.get(ERROR_SUBSCRIBED);
         long createdAt = entry.createdAt() == null ? 0L : entry.createdAt().toEpochMilli();
         return new PolicyRunView(
                 entry.jobId(),
@@ -82,11 +80,21 @@ public record PolicyRunView(
                 0,
                 0,
                 entry.error(),
-                null,
-                null,
-                outputs,
+                meta.get(ERROR_CODE),
+                subscribed == null ? null : Boolean.valueOf(subscribed),
+                outputsOf(entry),
                 createdAt,
                 null,
                 Boolean.parseBoolean(meta.get("externalOutput")));
+    }
+
+    private static List<ResultFile> outputsOf(JobStoreEntry entry) {
+        if (entry.shared() != null) {
+            return entry.shared().files();
+        }
+        if (entry.fileIds() == null) {
+            return List.of();
+        }
+        return entry.fileIds().stream().map(id -> ResultFile.builder().fileId(id).build()).toList();
     }
 }

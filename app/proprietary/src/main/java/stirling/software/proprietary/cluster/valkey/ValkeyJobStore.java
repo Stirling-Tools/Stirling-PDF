@@ -24,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
+import stirling.software.common.cluster.JobStoreEntry.SharedResult;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -41,6 +42,9 @@ public class ValkeyJobStore implements JobStore {
 
     private static final String JOB_PREFIX = "stirling:job:";
     private static final String FILE_INDEX_PREFIX = "stirling:file2job:";
+
+    // A larger result stays on the node that made it, as listing jobs reads every entry whole
+    private static final int MAX_SHARED_CHARS = 64 * 1024;
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final TypeReference<List<String>> LIST_STRING =
@@ -133,6 +137,9 @@ public class ValkeyJobStore implements JobStore {
         fields.put(
                 "resultMeta",
                 writeJson(entry.resultMeta() == null ? Map.of() : entry.resultMeta()));
+        if (entry.shared() != null) {
+            fields.put("shared", writeShared(entry.shared()));
+        }
 
         List<String> indexKeys = new ArrayList<>();
         if (entry.fileIds() != null) {
@@ -252,7 +259,8 @@ public class ValkeyJobStore implements JobStore {
                         completedAt,
                         error,
                         fileIds,
-                        resultMeta));
+                        resultMeta,
+                        parseShared(entries.get("shared"), key)));
     }
 
     private Instant parseInstant(Object v, String key, String field) {
@@ -290,6 +298,32 @@ public class ValkeyJobStore implements JobStore {
                     key,
                     v);
             return new HashMap<>();
+        }
+    }
+
+    private static String writeShared(SharedResult shared) {
+        if (shared.result() != null) {
+            try {
+                String json = MAPPER.writeValueAsString(shared);
+                if (json.length() <= MAX_SHARED_CHARS) {
+                    return json;
+                }
+            } catch (JacksonException e) {
+                log.debug("Job result cannot be shared with other nodes", e);
+            }
+        }
+        return writeJson(new SharedResult(shared.files(), null, shared.notes()));
+    }
+
+    private SharedResult parseShared(Object v, String key) {
+        if (v == null) {
+            return null;
+        }
+        try {
+            return MAPPER.readValue(v.toString(), SharedResult.class);
+        } catch (JacksonException e) {
+            log.warn("JobStore {} field 'shared' is not valid JSON - treating as missing", key);
+            return null;
         }
     }
 

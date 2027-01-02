@@ -36,6 +36,7 @@ import stirling.software.common.cluster.ClusterBackplane;
 import stirling.software.common.cluster.JobStore;
 import stirling.software.common.cluster.JobStoreEntry;
 import stirling.software.common.cluster.JobStoreEntry.JobState;
+import stirling.software.common.cluster.JobStoreEntry.SharedResult;
 import stirling.software.common.model.job.JobResult;
 import stirling.software.common.model.job.JobStats;
 import stirling.software.common.model.job.ResultFile;
@@ -447,13 +448,17 @@ public class TaskManager {
 
     /** Mirror the in-memory {@code JobResult} into the cluster-visible {@link JobStore}. */
     private void writeThrough(String jobId, JobResult result) {
-        if (jobStore == null) {
+        if (jobStore == null || jobResults.get(jobId) != result) {
             return;
         }
         try {
             jobStore.put(toEntry(jobId, result), Duration.ofMinutes(jobResultExpiryMinutes));
         } catch (RuntimeException ex) {
             log.warn("JobStore write-through failed for job {}: {}", jobId, ex.getMessage());
+            if (result.isComplete() && !cleanupExecutor.isShutdown()) {
+                // Until it succeeds, other nodes still see this job as running
+                cleanupExecutor.schedule(() -> writeThrough(jobId, result), 5, TimeUnit.SECONDS);
+            }
         }
     }
 
@@ -485,7 +490,11 @@ public class TaskManager {
                 completedAt,
                 result.getError(),
                 fileIds,
-                meta);
+                meta,
+                fileStorage.isShared()
+                        ? new SharedResult(
+                                result.getAllResultFiles(), result.getResult(), result.getNotes())
+                        : null);
     }
 
     private Instant toInstant(LocalDateTime ldt) {

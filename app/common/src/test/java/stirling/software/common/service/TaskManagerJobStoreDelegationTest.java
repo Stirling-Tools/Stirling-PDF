@@ -1,12 +1,19 @@
 package stirling.software.common.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +28,7 @@ import stirling.software.common.cluster.inprocess.InProcessClusterBackplane;
 import stirling.software.common.cluster.inprocess.InProcessJobStore;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.job.JobResult;
+import stirling.software.common.model.job.ResultFile;
 
 class TaskManagerJobStoreDelegationTest {
 
@@ -109,6 +117,44 @@ class TaskManagerJobStoreDelegationTest {
         ageJobPastExpiry(taskManager, "job-5");
         taskManager.cleanupOldJobs();
         verify(jobStore).delete("job-5");
+    }
+
+    @Test
+    void jobsAreOnlySharedWhenNodesShareTheirFiles() {
+        taskManager.setResult("local", "ok");
+        assertNull(jobStore.get("local").orElseThrow().shared());
+        assertFalse(jobStore.get("local").orElseThrow().isServable());
+    }
+
+    @Test
+    void aSharedJobIsTheSameOnAnotherNode() {
+        when(fileStorage.isShared()).thenReturn(true);
+        taskManager.createTask("json");
+        taskManager.addNote("json", "started");
+        taskManager.putMetadata("json", "k", "v");
+        taskManager.setResult("json", Map.of("pages", 3));
+        JobResult json = jobStore.get("json").orElseThrow().toJobResult();
+        assertEquals(Map.of("pages", 3), json.getResult());
+        assertEquals(List.of("started"), json.getNotes());
+        assertEquals("v", json.getMetadata().get("k"));
+
+        List<ResultFile> files = List.of(new ResultFile("f", "a.pdf", "application/pdf", 9));
+        taskManager.setMultipleFileResults("files", files);
+        assertEquals(files, jobStore.get("files").orElseThrow().toJobResult().getAllResultFiles());
+    }
+
+    @Test
+    void aResultFinishedWhileTheStoreWasDownIsWrittenLater() {
+        taskManager.createTask("missed");
+        doThrow(new IllegalStateException("down"))
+                .doCallRealMethod()
+                .when(jobStore)
+                .put(any(), any());
+        taskManager.setResult("missed", "ok");
+        assertEquals(JobState.PENDING, jobStore.get("missed").orElseThrow().state());
+
+        verify(jobStore, timeout(10_000).times(3)).put(any(), any());
+        assertEquals(JobState.COMPLETE, jobStore.get("missed").orElseThrow().state());
     }
 
     @SuppressWarnings("unchecked")

@@ -36,6 +36,11 @@ public class FileStorage {
     private final FileStore fileStore;
     private final Optional<JobOwnershipService> jobOwnershipService;
 
+    /** Whether every node of a cluster can read these files. */
+    public boolean isShared() {
+        return fileStore.isShared();
+    }
+
     public String storeFile(MultipartFile file) throws IOException {
         String owner = resolveOwner();
         // Fast path: when Spring buffered the multipart to disk (typical for large uploads), the
