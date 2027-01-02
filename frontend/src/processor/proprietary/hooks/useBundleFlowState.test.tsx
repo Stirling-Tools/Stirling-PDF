@@ -25,6 +25,7 @@ const baseQuote: LatestBundleQuote = {
   priceMinor: 480000,
   currency: "usd",
   consentedAt: null,
+  eulaVersion: null,
   stripeQuoteId: "qt_1",
   stripeQuoteNumber: "QT-0007",
   stripeRef: null,

@@ -1,6 +1,6 @@
 {
-  "subprocessorUrl": "https://www.stirlingpdf.com/legal/subprocessors",
-  "eulaUrl": "https://www.stirlingpdf.com/legal/eula",
+  "subprocessorUrl": "https://www.stirling.com/legal/subprocessors",
+  "eulaUrl": "https://www.stirling.com/legal/eula",
   "documents": {
     "enterprise-agreement": {
       "label": "SEA",
@@ -13,9 +13,9 @@
     "eula": {
       "label": "EULA",
       "displayName": "Stirling EULA & Commercial Terms",
-      "version": "1.0.0",
-      "effectiveDate": "2026-07-10",
-      "status": "draft",
+      "version": "1.1.0",
+      "effectiveDate": "2026-12-24",
+      "status": "final",
       "parts": ["eula.md"]
     },
     "sla": {
@@ -29,9 +29,9 @@
     "subprocessors": {
       "label": "SUBP",
       "displayName": "Stirling Subprocessors",
-      "version": "1.0.0",
-      "effectiveDate": "2026-07-10",
-      "status": "draft",
+      "version": "1.5.0",
+      "effectiveDate": "2026-12-24",
+      "status": "final",
       "parts": ["subprocessors.md"]
     }
   }
