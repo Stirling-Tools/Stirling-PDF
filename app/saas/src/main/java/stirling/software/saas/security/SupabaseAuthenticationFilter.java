@@ -55,6 +55,7 @@ import stirling.software.saas.model.exception.AuthenticationFailureException;
 import stirling.software.saas.model.exception.UserNotFoundException;
 import stirling.software.saas.service.SaasTeamService;
 import stirling.software.saas.service.SupabaseUserService;
+import stirling.software.saas.sso.CompanySsoClaims;
 import stirling.software.saas.sso.CompanySsoException;
 import stirling.software.saas.sso.CompanySsoPolicy;
 import stirling.software.saas.util.LogRedactionUtils;
@@ -212,11 +213,7 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
                 throw new InvalidBearerTokenException("Invalid JWT: missing required claims");
             }
 
-            User user =
-                    companySsoPolicy == null
-                            ? getOrCreateUser(jwt)
-                            : companySsoPolicy.resolve(jwt).orElseGet(() -> getOrCreateUser(jwt));
-            if (companySsoPolicy != null) companySsoPolicy.assertAccess(user, jwt);
+            User user = findOrdinaryUser(jwt).orElseGet(() -> resolveUser(jwt));
 
             // Full accounts carry the resolved User as principal for shared
             // instanceof-User authorization; anonymous sessions keep the raw Jwt.
@@ -242,6 +239,32 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
         } catch (JwtException e) {
             throw new InvalidBearerTokenException("Invalid JWT", e);
         }
+    }
+
+    /** Settles an existing account outside company sign-in with a single statement. */
+    private Optional<User> findOrdinaryUser(Jwt jwt) {
+        if (companySsoPolicy == null || isAnonymous(jwt) || isCompanySignIn(jwt)) {
+            return Optional.empty();
+        }
+        return supabaseUserService
+                .findLinkedUserOutsideCompanySso(UUID.fromString(jwt.getSubject()))
+                .filter(u -> !ANONYMOUS.toString().equalsIgnoreCase(u.getAuthenticationType()));
+    }
+
+    /** Every check, for new, upgrading, anonymous and company sign-in accounts. */
+    private User resolveUser(Jwt jwt) {
+        if (companySsoPolicy == null) {
+            return getOrCreateUser(jwt);
+        }
+        User user = companySsoPolicy.resolve(jwt).orElseGet(() -> getOrCreateUser(jwt));
+        companySsoPolicy.assertAccess(user, jwt);
+        return user;
+    }
+
+    private static boolean isCompanySignIn(Jwt jwt) {
+        Map<String, Object> app = jwt.getClaimAsMap("app_metadata");
+        return CompanySsoClaims.isSaml(jwt)
+                || (app != null && String.valueOf(app.get("provider")).startsWith("sso:"));
     }
 
     private boolean validateRequiredClaims(Jwt jwt) {

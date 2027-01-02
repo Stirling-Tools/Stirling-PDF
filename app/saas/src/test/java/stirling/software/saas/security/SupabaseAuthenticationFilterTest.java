@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -42,6 +46,8 @@ import stirling.software.proprietary.security.service.UserService;
 import stirling.software.saas.model.SupabaseUser;
 import stirling.software.saas.model.exception.UserNotFoundException;
 import stirling.software.saas.service.SupabaseUserService;
+import stirling.software.saas.sso.CompanySsoException;
+import stirling.software.saas.sso.CompanySsoPolicy;
 
 /** Unit tests for the saas-mode JWT filter. */
 @ExtendWith(MockitoExtension.class)
@@ -405,6 +411,47 @@ class SupabaseAuthenticationFilterTest {
         assertThat(response.getContentAsString()).contains("COMPANY_SSO_REQUIRED");
         assertThat(chain.getRequest()).isNull();
         org.mockito.Mockito.verifyNoInteractions(saasTeamService, userService, supabaseUserService);
+    }
+
+    @Test
+    void anOrdinaryAccountNeedsOneLookup() throws Exception {
+        CompanySsoPolicy policy = mock(CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        UUID id = UUID.randomUUID();
+        User user = newUser("alice@example.com");
+        when(supabaseUserService.findLinkedUserOutsideCompanySso(id)).thenReturn(Optional.of(user));
+
+        signIn(jwtFor(id, "alice@example.com", false, "email"));
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
+                .isSameAs(user);
+        verifyNoInteractions(policy, saasTeamService, userService);
+        verifyNoMoreInteractions(supabaseUserService);
+    }
+
+    @Test
+    void anAccountTheOneLookupDoesNotSettleGetsEveryCheck() throws Exception {
+        CompanySsoPolicy policy = mock(CompanySsoPolicy.class);
+        filter.withCompanySsoPolicy(policy);
+        UUID id = UUID.randomUUID();
+        User user = newUser("alice@example.com");
+        Jwt jwt = jwtFor(id, "alice@example.com", false, "email");
+        when(supabaseUserService.findLinkedUserOutsideCompanySso(id)).thenReturn(Optional.empty());
+        when(policy.resolve(jwt)).thenReturn(Optional.of(user));
+        doThrow(new CompanySsoException("COMPANY_SSO_REQUIRED", "Sign in"))
+                .when(policy)
+                .assertAccess(user, jwt);
+
+        signIn(jwt);
+
+        assertThat(response.getStatus()).isEqualTo(403);
+    }
+
+    private void signIn(Jwt jwt) throws Exception {
+        when(jwtDecoder.decode("token")).thenReturn(jwt);
+        request.setRequestURI("/api/v1/team/my");
+        request.addHeader("Authorization", "Bearer token");
+        filter.doFilter(request, response, chain);
     }
 
     private User newUser(String username) {

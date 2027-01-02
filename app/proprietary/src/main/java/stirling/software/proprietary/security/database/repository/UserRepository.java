@@ -23,16 +23,22 @@ public interface UserRepository extends JpaRepository<User, Long>, UserRepositor
             "SELECT u FROM User u JOIN u.authorities a WHERE a.authority = 'ROLE_ADMIN' AND (u.enabled IS NULL OR u.enabled = true) ORDER BY u.id ASC")
     List<User> findEnabledAdminsByIdAsc();
 
+    @EntityGraph(attributePaths = {"team", "authorities"})
     Optional<User> findByUsernameIgnoreCase(String username);
 
     boolean existsByUsernameIgnoreCaseAndIdNot(String username, Long id);
 
-    @Query("FROM User u LEFT JOIN FETCH u.settings where upper(u.username) = upper(:username)")
+    @Query(
+            "FROM User u LEFT JOIN FETCH u.settings LEFT JOIN FETCH u.team"
+                    + " LEFT JOIN FETCH u.authorities where upper(u.username) = upper(:username)")
     Optional<User> findByUsernameIgnoreCaseWithSettings(@Param("username") String username);
 
-    @Query("FROM User u LEFT JOIN FETCH u.settings where u.id = :id")
+    @Query(
+            "FROM User u LEFT JOIN FETCH u.settings LEFT JOIN FETCH u.team"
+                    + " LEFT JOIN FETCH u.authorities where u.id = :id")
     Optional<User> findByIdWithSettings(@Param("id") Long id);
 
+    @EntityGraph(attributePaths = {"team", "authorities"})
     Optional<User> findByUsername(String username);
 
     Optional<User> findByApiKey(String apiKey);
