@@ -256,6 +256,25 @@ test("a box with its text, a hairline and a picture go down with it, and come ba
   expect(drops(before, doc)).toEqual(expected);
 });
 
+test("a box drawn against the table's bottom line moves, whether or not the last row is shaded", async () => {
+  for (const gap of [0, 1, 2])
+    for (const shading of [[], [box(LEFT, TABLE_BOTTOM, 3 * COL_WIDTH, ROW)]]) {
+      const y = TABLE_BOTTOM - gap - 18;
+      const doc = await open(
+        pagePdf([...shading, drawnTable(LEFT, TOP), box(LEFT, y, 200, 18)]),
+      );
+      const model = editDrawnTable(doc);
+      const under = doc
+        .page(0)
+        .shapes.find((shape) => Math.abs(shape.bounds.width - 200) < 1)!;
+      const before = heights(doc);
+
+      addRow(doc, model);
+
+      expect(drops(before, doc)).toEqual(new Map([[under.id, ROW]]));
+    }
+});
+
 test("a wider table below moves whole, lines and text together", async () => {
   const doc = await open(pagePdf([drawnTable(30, 606, 180, 60)]));
   const page = doc.page(0);

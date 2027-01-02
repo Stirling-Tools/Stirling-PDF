@@ -12,12 +12,18 @@ import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TableModel } from "@editor/tools/pdfTextEditor/model/TableModel";
 import type { TextRun } from "@editor/tools/pdfTextEditor/model/TextRun";
 import { unionRect } from "@editor/tools/pdfTextEditor/model/affine";
-import type { PageRect } from "@editor/tools/pdfTextEditor/types";
+import type {
+  PageRect,
+  ShapeObjectSnapshot,
+} from "@editor/tools/pdfTextEditor/types";
 import { touching } from "@editor/tools/pdfTextEditor/util/graphicAccessibility";
 import { visibleImageBounds } from "@editor/tools/pdfTextEditor/util/imageClip";
 
 // A hairline is thinner than the overlap text is allowed, so at its own size nothing would ever count as landing on it.
 const MIN_EXTENT_PT = 2;
+
+// A line along the table's bottom edge reaches past it by half its thickness.
+const EDGE_SLACK_PT = 2;
 
 interface MovableGraphic extends Graphic {
   moves(dy: number): Command[];
@@ -41,7 +47,7 @@ export function movesBelowTable(
   const ownRuns = new Set(cells.flatMap((cell) => cell.runIds));
   const graphics: MovableGraphic[] = [
     ...imagesOn(page),
-    ...drawingsOn(page),
+    ...drawingsOn(page, oldBottom),
     ...page.tables
       .filter((other) => other !== model)
       .map((other) => ({
@@ -107,27 +113,32 @@ function imagesOn(page: Page): MovableGraphic[] {
   }));
 }
 
-function drawingsOn(page: Page): MovableGraphic[] {
+// What ends at the table's bottom edge or higher is grouped apart from the rest: a box drawn right under the table touches its lines and shading, and would otherwise count as part of them and stay.
+function drawingsOn(page: Page, oldBottom: number): MovableGraphic[] {
   const shapes = page.shapes.map((shape) => shape.snapshot());
+  const endsAbove = ({ bounds }: ShapeObjectSnapshot) =>
+    bounds.y >= oldBottom - EDGE_SLACK_PT;
   const largeArea = (page.width * page.height) / 4;
-  return touching(shapes, largeArea, () => null).map((parts) => ({
-    id: parts[0].id,
-    bounds: atLeast(
-      parts.map((part) => part.bounds).reduce(unionRect),
-      MIN_EXTENT_PT,
-    ),
-    fixed: parts.some((part) => !part.movable),
-    moves: (dy) =>
-      parts.map(
-        (part) =>
-          new MoveShapeCommand({
-            pageIndex: page.index,
-            shapeId: part.id,
-            dx: 0,
-            dy,
-          }),
+  return [shapes.filter(endsAbove), shapes.filter((shape) => !endsAbove(shape))]
+    .flatMap((group) => touching(group, largeArea, () => null))
+    .map((parts) => ({
+      id: parts[0].id,
+      bounds: atLeast(
+        parts.map((part) => part.bounds).reduce(unionRect),
+        MIN_EXTENT_PT,
       ),
-  }));
+      fixed: parts.some((part) => !part.movable),
+      moves: (dy) =>
+        parts.map(
+          (part) =>
+            new MoveShapeCommand({
+              pageIndex: page.index,
+              shapeId: part.id,
+              dx: 0,
+              dy,
+            }),
+        ),
+    }));
 }
 
 function atLeast(rect: PageRect, extent: number): PageRect {
