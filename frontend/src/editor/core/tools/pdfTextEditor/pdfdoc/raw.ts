@@ -84,6 +84,8 @@ interface ObjectSource {
   body?: string;
 }
 
+const parseCache = new WeakMap<Uint8Array, Promise<RawPdf | null>>();
+
 export class RawPdf {
   readonly bytes: Uint8Array;
   readonly src: string;
@@ -132,7 +134,21 @@ export class RawPdf {
     this.objects = init.objects;
   }
 
-  static async parse(bytes: Uint8Array): Promise<RawPdf | null> {
+  /** Reuses the object index when several passes inspect the same buffer. */
+  static parse(bytes: Uint8Array): Promise<RawPdf | null> {
+    const cached = parseCache.get(bytes);
+    if (cached) return cached;
+    const pending = RawPdf.parseUncached(bytes).catch((error: unknown) => {
+      parseCache.delete(bytes);
+      throw error;
+    });
+    parseCache.set(bytes, pending);
+    return pending;
+  }
+
+  private static async parseUncached(
+    bytes: Uint8Array,
+  ): Promise<RawPdf | null> {
     const src = toLatin1(bytes);
     if (!src.startsWith("%PDF-") && src.indexOf("%PDF-") > 1024) return null;
 

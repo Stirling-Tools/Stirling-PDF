@@ -299,6 +299,12 @@ export default function PdfTextEditor(_props: BaseToolProps) {
             [edited],
             parentStub,
             toolId,
+            undefined,
+            {
+              // A text edit keeps the page geometry, so re-parsing the saved
+              // bytes for a thumbnail only stalls the save.
+              reuseParentMetadata: toolId === "pdfTextEditor" && !rightsManaged,
+            },
           );
           if (!isCurrent()) return null;
           assertFilesNotBlocked(policyIds);

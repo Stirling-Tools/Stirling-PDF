@@ -52,6 +52,14 @@ describe("RawPdf.parse", () => {
     expect(await RawPdf.parse(fromLatin1("not a pdf at all"))).toBeNull();
   });
 
+  it("reuses the parsed object index for the same buffer", async () => {
+    const bytes = singleContentPdf();
+    const first = await RawPdf.parse(bytes);
+    expect(first).not.toBeNull();
+    expect(await RawPdf.parse(bytes)).toBe(first);
+    expect(await RawPdf.parse(singleContentPdf())).not.toBe(first);
+  });
+
   it("takes the last definition of an object, so an appended revision wins", async () => {
     const base = toLatin1(singleContentPdf());
     const updated = fromLatin1(

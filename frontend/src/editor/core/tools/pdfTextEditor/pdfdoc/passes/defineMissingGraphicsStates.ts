@@ -47,6 +47,7 @@ export async function defineMissingGraphicsStates(
   pages: number[],
   opacityAt: OpacityAt,
 ): Promise<Uint8Array> {
+  if (pages.length === 0) return bytes;
   const pdf = await RawPdf.parse(bytes);
   if (!pdf || pdf.encrypted) return bytes;
   const edited = new Map<number, string>();
