@@ -58,7 +58,7 @@ jobs:
           - { browser: chromium, project: stubbed-desktop, group: disk-link, shard: 1/1, suite: desktop }
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - name: Checkout repository
