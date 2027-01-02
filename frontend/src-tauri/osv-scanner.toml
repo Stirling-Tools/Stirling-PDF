@@ -1,8 +1,4 @@
-# Informational "unmaintained" notices and an unsoundness with no fixed 0.18 release.
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2024-0429"
-reason = "glib 0.18: pinned by the gtk3 stack in tauri; we never iterate glib::VariantStrIter"
+# Informational "unmaintained" notices.
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
@@ -11,10 +7,6 @@ reason = "chrono unmaintained notice; no vulnerability"
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0441"
 reason = "pin-utils unmaintained notice; no vulnerability"
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2024-0370"
-reason = "proc-macro-error unmaintained notice; build-time only"
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0192"

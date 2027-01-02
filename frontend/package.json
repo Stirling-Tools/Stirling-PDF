@@ -60,7 +60,7 @@
     "@tauri-apps/plugin-shell": "~2.6.0",
     "@userback/widget": "^0.3.12",
     "autoprefixer": "^10.4.21",
-    "axios": "^1.20.0",
+    "axios": "^1.23.0",
     "d3": "^7.9.0",
     "harfbuzzjs": "^1.6.4",
     "i18next": "^26.3.6",
@@ -78,11 +78,11 @@
     "react-i18next": "^17.0.11",
     "react-markdown": "^9.0.3",
     "react-rnd": "^10.5.2",
-    "react-router-dom": "^7.9.1",
+    "react-router-dom": "^7.18.8",
     "recharts": "^3.7.0",
     "remark-gfm": "^4.0.1",
     "signature_pad": "^5.0.4",
-    "smol-toml": "^1.7.1",
+    "smol-toml": "^1.9.1",
     "tailwindcss": "^4.1.13",
     "use-sync-external-store": "^1.6.0"
   },
@@ -168,6 +168,7 @@
   },
   "overrides": {
     "devalue": "^5.9.4",
+    "glob": "^15.0.21",
     "pako": "^2.2.0",
     "tsconfck": {
       "typescript": "$typescript"
