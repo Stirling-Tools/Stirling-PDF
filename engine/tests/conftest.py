@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from pydantic_ai.models.test import TestModel
 
 from stirling.config import AppSettings, DocumentsBackend, load_settings
 from stirling.services import build_runtime
@@ -58,4 +59,6 @@ def app_settings() -> AppSettings:
 
 @pytest.fixture
 def runtime(app_settings: AppSettings) -> AppRuntime:
-    return build_runtime(app_settings)
+    # Supports json schema, like the models the engine normally runs on
+    model = TestModel(profile={"supports_json_schema_output": True})
+    return build_runtime(app_settings, fast_model=model, smart_model=model)

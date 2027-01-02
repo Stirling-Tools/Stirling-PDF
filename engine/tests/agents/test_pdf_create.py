@@ -55,7 +55,8 @@ _NATIVE_PROFILE = ModelProfile(supports_json_schema_output=True)
 
 @pytest.fixture
 def runtime() -> AppRuntime:
-    return build_runtime(build_app_settings())
+    model = TestModel(profile=_NATIVE_PROFILE)
+    return build_runtime(build_app_settings(), fast_model=model, smart_model=model)
 
 
 @pytest.fixture

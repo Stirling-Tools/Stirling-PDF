@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, assert_never
 
 import httpx2
+from anthropic import AsyncAnthropicFoundry, AsyncAnthropicVertex
 from pydantic_ai import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse
 from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, infer_model
@@ -75,6 +76,10 @@ def _anthropic_provider(explicit_key: str | None = None) -> AnthropicProvider:
             "(admin AI settings / config push)."
         )
     return AnthropicProvider(api_key=_UNCONFIGURED_ANTHROPIC_KEY, http_client=http_client)
+
+
+# Claude hosted by other clouds. Each client reads its own environment variables; AWS is `bedrock:`.
+_HOSTED_CLAUDE = {"anthropic-vertex": AsyncAnthropicVertex, "anthropic-foundry": AsyncAnthropicFoundry}
 
 
 class _NullContentCoercingTransport(httpx2.AsyncHTTPTransport):
@@ -171,8 +176,8 @@ def validate_structured_output_support(model: Model, model_name: str) -> None:
     # but we still use it in unit tests as a non-production stand-in.
     if model_name == "test":
         return
-    if not model.profile.get("supports_json_schema_output", False):
-        raise ValueError(f"Unsupported model {model_name}. This model does not support structured outputs.")
+    if not (model.profile.get("supports_json_schema_output", False) or model.profile.get("supports_tools", True)):
+        raise ValueError(f"Unsupported model {model_name}. This model supports neither structured outputs nor tools.")
 
 
 def _build_document_store(settings: AppSettings) -> DocumentStore:
@@ -251,6 +256,21 @@ def _build_model(
         if model_name.startswith("anthropic:"):
             bare_name = model_name.removeprefix("anthropic:")
             return AnthropicModel(bare_name, provider=_anthropic_provider())
+        host, _, hosted_name = model_name.partition(":")
+        if hosted_client := _HOSTED_CLAUDE.get(host):
+            client = hosted_client(http_client=_build_anthropic_http_client())
+            return AnthropicModel(hosted_name, provider=AnthropicProvider(anthropic_client=client))
+        if host == "ollama":
+            ollama_url = os.environ.get("OLLAMA_BASE_URL", "").strip()
+            if not ollama_url:
+                raise ValueError(f"Model {model_name} needs OLLAMA_BASE_URL, the address of the Ollama server.")
+            # Same handling as an Ollama server set in the admin settings
+            return _build_model(
+                hosted_name,
+                provider="ollama",
+                api_key=os.environ.get("OLLAMA_API_KEY"),
+                base_url=ollama_url,
+            )
         if model_name.startswith("openai:"):
             # pydantic-ai maps `openai:` to the Responses API; the config-push path below runs
             # OpenAI on Chat Completions, and both paths should send the same requests.

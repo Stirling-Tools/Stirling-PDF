@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from pydantic_ai import Agent
-from pydantic_ai.output import NativeOutput
 
+from stirling.agents.output_mode import structured_output
 from stirling.agents.pdf_edit import PdfEditAgent
 from stirling.contracts import (
     AgentDraft,
@@ -36,7 +36,7 @@ class UserSpecAgent:
         self.pdf_edit_agent = PdfEditAgent(runtime)
         self.agent = Agent(
             model=runtime.smart_model,
-            output_type=NativeOutput(UserSpecMetadata),
+            output_type=structured_output([UserSpecMetadata], model=runtime.smart_model),
             system_prompt=(
                 "Create or revise a saved agent draft from the provided request and edit plan. "
                 "Return a concise name, description, and objective. "
