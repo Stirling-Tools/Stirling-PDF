@@ -45,6 +45,7 @@ const CONVERSION_ROUTES = [
   ["html", "pdf", "html/pdf", "html-to-pdf"],
   ["zip", "pdf", "html/pdf", "html-to-pdf"],
   ["md", "pdf", "markdown/pdf", "markdown-to-pdf"],
+  ["markdown", "pdf", "markdown/pdf", "markdown-to-pdf"],
   ["eml", "pdf", "eml/pdf", "eml-to-pdf"],
   ["msg", "pdf", "eml/pdf", "eml-to-pdf"],
   ["epub", "pdf", "ebook/pdf", "ebook-to-pdf"],

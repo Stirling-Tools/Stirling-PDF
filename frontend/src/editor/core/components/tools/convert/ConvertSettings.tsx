@@ -6,6 +6,7 @@ import {
   isImageFormat,
   isWebFormat,
   getAvailableToExtensions as defaultGetAvailableToExtensions,
+  getConversionStatusKey,
   getEndpointName,
 } from "@editor/utils/convertUtils";
 import { getConversionEndpoints } from "@editor/data/toolsTaxonomy";
@@ -96,7 +97,7 @@ const ConvertSettings = ({
   const conversionStatus = useConversionCloudStatus();
 
   const isConversionAvailable = (fromExt: string, toExt: string): boolean => {
-    const conversionKey = `${fromExt}-${toExt}`;
+    const conversionKey = getConversionStatusKey(fromExt, toExt);
 
     // In desktop SaaS mode, check combined availability (local OR SaaS)
     if (conversionStatus.availability[conversionKey] !== undefined) {
@@ -104,7 +105,7 @@ const ConvertSettings = ({
     }
 
     // Fallback to local-only check (web mode or desktop non-SaaS mode)
-    const endpointKey = EXTENSION_TO_ENDPOINT[fromExt]?.[toExt];
+    const endpointKey = getEndpointName(fromExt, toExt);
     if (!endpointKey) return false;
 
     const isAvailable = endpointStatus[endpointKey] === true;
@@ -112,7 +113,10 @@ const ConvertSettings = ({
   };
 
   const doesConversionUseCloud = (fromExt: string, toExt: string): boolean => {
-    return conversionStatus.cloudStatus[`${fromExt}-${toExt}`] || false;
+    return (
+      conversionStatus.cloudStatus[getConversionStatusKey(fromExt, toExt)] ||
+      false
+    );
   };
 
   // Enhanced FROM options with endpoint availability

@@ -27,6 +27,19 @@ export const getEndpointName = (
 };
 
 /**
+ * Key of a conversion in the ConversionStatus tables. Those list only explicitly
+ * mapped pairs, so a source that falls back to file-to-pdf reads the "any" entry.
+ */
+export const getConversionStatusKey = (
+  fromExtension: string,
+  toExtension: string,
+): string => {
+  const usesFallback =
+    toExtension === "pdf" && !EXTENSION_TO_ENDPOINT[fromExtension]?.pdf;
+  return `${usesFallback ? "any" : fromExtension}-${toExtension}`;
+};
+
+/**
  * Resolves the full endpoint URL for a given conversion
  */
 export const getEndpointUrl = (
@@ -59,7 +72,7 @@ export const isConversionSupported = (
  * Checks if the given extension is an image format
  */
 export const isImageFormat = (extension: string): boolean => {
-  return ["png", "jpg", "jpeg", "gif", "tiff", "bmp", "webp"].includes(
+  return ["png", "jpg", "jpeg", "gif", "tiff", "tif", "bmp", "webp"].includes(
     extension.toLowerCase(),
   );
 };

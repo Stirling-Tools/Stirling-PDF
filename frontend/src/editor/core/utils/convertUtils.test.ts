@@ -4,6 +4,7 @@
 
 import { describe, test, expect } from "vitest";
 import {
+  getConversionStatusKey,
   getEndpointName,
   getEndpointUrl,
   isConversionSupported,
@@ -69,6 +70,7 @@ describe("convertUtils", () => {
 
       // Markdown to PDF
       expect(getEndpointName("md", "pdf")).toBe("markdown-to-pdf");
+      expect(getEndpointName("markdown", "pdf")).toBe("markdown-to-pdf");
 
       // Text formats to PDF
       expect(getEndpointName("txt", "pdf")).toBe("file-to-pdf");
@@ -90,6 +92,17 @@ describe("convertUtils", () => {
       expect(getEndpointName("pdf", "")).toBe("");
       expect(getEndpointName("", "pdf")).toBe("");
       expect(getEndpointName("nonexistent", "alsononexistent")).toBe("");
+    });
+  });
+
+  describe("getConversionStatusKey", () => {
+    test("keeps the pair for a mapped conversion", () => {
+      expect(getConversionStatusKey("docx", "pdf")).toBe("docx-pdf");
+      expect(getConversionStatusKey("pdf", "png")).toBe("pdf-png");
+    });
+
+    test("reads the file-to-pdf entry for a source without its own mapping", () => {
+      expect(getConversionStatusKey("file-vsdx", "pdf")).toBe("any-pdf");
     });
   });
 
@@ -148,6 +161,7 @@ describe("convertUtils", () => {
       expect(getEndpointUrl("gif", "pdf")).toBe("/api/v1/convert/img/pdf");
       expect(getEndpointUrl("bmp", "pdf")).toBe("/api/v1/convert/img/pdf");
       expect(getEndpointUrl("tiff", "pdf")).toBe("/api/v1/convert/img/pdf");
+      expect(getEndpointUrl("tif", "pdf")).toBe("/api/v1/convert/img/pdf");
       expect(getEndpointUrl("webp", "pdf")).toBe("/api/v1/convert/img/pdf");
 
       // Web formats to PDF
@@ -270,6 +284,7 @@ describe("convertUtils", () => {
       expect(isImageFormat("jpeg")).toBe(true);
       expect(isImageFormat("gif")).toBe(true);
       expect(isImageFormat("tiff")).toBe(true);
+      expect(isImageFormat("tif")).toBe(true);
       expect(isImageFormat("bmp")).toBe(true);
       expect(isImageFormat("webp")).toBe(true);
     });
