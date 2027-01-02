@@ -99,6 +99,7 @@
       "protocol": "saml",
       "attributes": {
         "saml.force.post.binding": "true",
+        "saml_single_logout_service_url_post": "http://localhost:8080/logout/saml2/slo",
         "saml.multivalued.roles": "false",
         "saml.encrypt": "false",
         "saml.server.signature": "true",

@@ -26,8 +26,10 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.saml2.provider.service.authentication.OpenSaml5AuthenticationProvider;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
 import org.springframework.security.saml2.provider.service.web.authentication.OpenSaml5AuthenticationRequestResolver;
+import org.springframework.security.saml2.provider.service.web.authentication.logout.Saml2LogoutResponseFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
 import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
@@ -57,12 +59,16 @@ import stirling.software.proprietary.security.oauth2.TauriAuthorizationRequestRe
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationFailureHandler;
 import stirling.software.proprietary.security.saml2.CustomSaml2AuthenticationSuccessHandler;
 import stirling.software.proprietary.security.saml2.CustomSaml2ResponseAuthenticationConverter;
+import stirling.software.proprietary.security.saml2.LegacySamlLogoutResponseFilter;
+import stirling.software.proprietary.security.saml2.Saml2Configuration;
+import stirling.software.proprietary.security.saml2.SamlLogoutRequestStore;
 import stirling.software.proprietary.security.scim.ScimTokenFilter;
 import stirling.software.proprietary.security.service.ApiKeyAuthenticationService;
 import stirling.software.proprietary.security.service.CustomOAuth2UserService;
 import stirling.software.proprietary.security.service.CustomUserDetailsService;
 import stirling.software.proprietary.security.service.JwtServiceInterface;
 import stirling.software.proprietary.security.service.LoginAttemptService;
+import stirling.software.proprietary.security.service.SsoLogoutService;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.session.SessionPersistentRegistry;
 
@@ -93,6 +99,8 @@ public class SecurityConfiguration {
     private final GrantedAuthoritiesMapper oAuth2userAuthoritiesMapper;
     private final RelyingPartyRegistrationRepository saml2RelyingPartyRegistrations;
     private final OpenSaml5AuthenticationRequestResolver saml2AuthenticationRequestResolver;
+    private final SamlLogoutRequestStore samlLogoutRequestStore;
+    private final SsoLogoutService ssoLogoutService;
     private final stirling.software.proprietary.service.UserLicenseSettingsService
             licenseSettingsService;
     private final ClientRegistrationRepository clientRegistrationRepository;
@@ -117,6 +125,8 @@ public class SecurityConfiguration {
                     RelyingPartyRegistrationRepository saml2RelyingPartyRegistrations,
             @Autowired(required = false)
                     OpenSaml5AuthenticationRequestResolver saml2AuthenticationRequestResolver,
+            @Autowired(required = false) SamlLogoutRequestStore samlLogoutRequestStore,
+            @Autowired(required = false) SsoLogoutService ssoLogoutService,
             @Autowired(required = false) ClientRegistrationRepository clientRegistrationRepository,
             stirling.software.proprietary.service.UserLicenseSettingsService licenseSettingsService,
             PasswordEncoder passwordEncoder,
@@ -136,6 +146,8 @@ public class SecurityConfiguration {
         this.oAuth2userAuthoritiesMapper = oAuth2userAuthoritiesMapper;
         this.saml2RelyingPartyRegistrations = saml2RelyingPartyRegistrations;
         this.saml2AuthenticationRequestResolver = saml2AuthenticationRequestResolver;
+        this.samlLogoutRequestStore = samlLogoutRequestStore;
+        this.ssoLogoutService = ssoLogoutService;
         this.clientRegistrationRepository = clientRegistrationRepository;
         this.licenseSettingsService = licenseSettingsService;
         this.passwordEncoder = passwordEncoder;
@@ -331,7 +343,8 @@ public class SecurityConfiguration {
                                                     securityProperties,
                                                     jwtService,
                                                     aiUserDataService,
-                                                    applicationProperties))
+                                                    applicationProperties,
+                                                    ssoLogoutService))
                                     .clearAuthentication(true)
                                     .invalidateHttpSession(true)
                                     .deleteCookies("JSESSIONID", "remember-me", "stirling_jwt"));
@@ -468,6 +481,17 @@ public class SecurityConfiguration {
                                     }
                                 })
                         .saml2Metadata(metadata -> {});
+                if (samlLogoutRequestStore != null && ssoLogoutService != null) {
+                    Saml2LogoutResponseFilter sloResponseFilter =
+                            Saml2Configuration.logoutResponseFilter(
+                                    saml2RelyingPartyRegistrations,
+                                    samlLogoutRequestStore,
+                                    ssoLogoutService);
+                    http.addFilterBefore(sloResponseFilter, LogoutFilter.class)
+                            .addFilterBefore(
+                                    new LegacySamlLogoutResponseFilter(ssoLogoutService),
+                                    LogoutFilter.class);
+                }
             }
         } else {
             log.debug("Login is not enabled.");

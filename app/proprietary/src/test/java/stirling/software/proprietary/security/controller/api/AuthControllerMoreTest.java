@@ -1,6 +1,8 @@
 package stirling.software.proprietary.security.controller.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -20,9 +22,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -42,6 +46,7 @@ import stirling.software.proprietary.security.service.LoginAttemptService;
 import stirling.software.proprietary.security.service.LoginLandingService;
 import stirling.software.proprietary.security.service.MfaService;
 import stirling.software.proprietary.security.service.RefreshRateLimitService;
+import stirling.software.proprietary.security.service.SsoLogoutService;
 import stirling.software.proprietary.security.service.TotpService;
 import stirling.software.proprietary.security.service.UserService;
 
@@ -67,6 +72,7 @@ class AuthControllerMoreTest {
     @Mock private ResourceAccessService resourceAccessService;
     @Mock private TeamLeadLookup teamLeadLookup;
     @Mock private LoginLandingService loginLandingService;
+    @Mock private SsoLogoutService ssoLogoutService;
 
     @BeforeEach
     void setUp() {
@@ -94,7 +100,8 @@ class AuthControllerMoreTest {
                         teamLeadLookup,
                         org.mockito.Mockito.mock(
                                 stirling.software.proprietary.service.OrgOwnerService.class),
-                        loginLandingService);
+                        loginLandingService,
+                        ssoLogoutService);
         lenient()
                 .when(loginLandingService.getLandingView(any()))
                 .thenReturn(LoginLandingView.EDITOR);
@@ -265,6 +272,47 @@ class AuthControllerMoreTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.message").value("Logged out successfully"));
         }
+
+        @Test
+        @DisplayName("invalidates the server session so a SAML JSESSIONID can't be reused")
+        void logoutInvalidatesSession() throws Exception {
+            when(jwtService.extractUsernameFromRequestAllowExpired(any())).thenReturn(null);
+            MockHttpSession session = new MockHttpSession();
+
+            mockMvc.perform(post("/api/v1/auth/logout").session(session))
+                    .andExpect(status().isOk());
+
+            assertThat(session.isInvalid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("returns the IdP logout URL for SSO users so the browser can end that session")
+        void logoutReturnsIdpLogoutUrl() throws Exception {
+            Map<String, Object> slo = Map.of("type", "oidc", "registrationId", "keycloak");
+            when(jwtService.extractUsernameFromRequestAllowExpired(any())).thenReturn(null);
+            when(jwtService.extractToken(any())).thenReturn("jwt");
+            when(jwtService.extractClaimsAllowExpired("jwt"))
+                    .thenReturn(Map.of(SsoLogoutService.SLO_CLAIM, slo));
+            when(ssoLogoutService.idpLogoutUrl(any(), eq(slo)))
+                    .thenReturn(Optional.of("https://idp.example.com/logout?x=1"));
+
+            mockMvc.perform(post("/api/v1/auth/logout"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.logoutUrl").value("https://idp.example.com/logout?x=1"));
+        }
+
+        @Test
+        @DisplayName("omits logoutUrl for local accounts")
+        void logoutWithoutSsoHasNoLogoutUrl() throws Exception {
+            when(jwtService.extractUsernameFromRequestAllowExpired(any())).thenReturn(null);
+            when(jwtService.extractToken(any())).thenReturn("jwt");
+            when(jwtService.extractClaimsAllowExpired("jwt")).thenReturn(Map.of("sub", "bob"));
+            when(ssoLogoutService.idpLogoutUrl(any(), any())).thenReturn(Optional.empty());
+
+            mockMvc.perform(post("/api/v1/auth/logout"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.logoutUrl").doesNotExist());
+        }
     }
 
     @Nested
@@ -311,6 +359,27 @@ class AuthControllerMoreTest {
             mockMvc.perform(post("/api/v1/auth/refresh"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.error").value("Token refresh failed"));
+        }
+
+        @Test
+        @DisplayName("keeps the SSO logout claim so IdP logout still works after a refresh")
+        @SuppressWarnings("unchecked")
+        void refreshKeepsSloClaim() throws Exception {
+            Map<String, Object> slo = Map.of("type", "oidc", "registrationId", "keycloak");
+            when(jwtService.extractToken(any())).thenReturn("old");
+            Map<String, Object> claims = new HashMap<>();
+            claims.put("sub", "user@example.com");
+            claims.put("exp", new Date(System.currentTimeMillis() + 60_000));
+            claims.put(SsoLogoutService.SLO_CLAIM, slo);
+            when(jwtService.extractClaimsAllowExpired("old")).thenReturn(claims);
+            when(userDetailsService.loadUserByUsername("user@example.com")).thenReturn(webUser());
+            ArgumentCaptor<Map<String, Object>> newClaims = ArgumentCaptor.forClass(Map.class);
+            when(jwtService.generateToken(eq("user@example.com"), newClaims.capture()))
+                    .thenReturn("new");
+
+            mockMvc.perform(post("/api/v1/auth/refresh"));
+
+            assertThat(newClaims.getValue()).containsEntry(SsoLogoutService.SLO_CLAIM, slo);
         }
 
         private void stubLiveToken() {

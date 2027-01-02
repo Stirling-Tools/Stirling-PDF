@@ -8,6 +8,7 @@ import {
   springAuth,
 } from "@editor/auth/spring/springAuthClient";
 import { startOAuthNavigation } from "@editor/extensions/oauthNavigation";
+import { takePendingIdpLogout } from "@editor/auth/spring/idpLogout";
 import apiClient from "@editor/services/apiClient";
 // Side-effect: configures the shared Spring engine with the (mocked) apiClient
 // + oauthNavigation seam, so springAuth routes through the mocks below.
@@ -266,6 +267,32 @@ describe("SpringAuthClient", () => {
       expect(localStorage.getItem("stirling.portalSaasOwner")).toBeNull();
       expect(sessionStorage.getItem("stirling.portalConnect")).toBeNull();
       expect(result.error).toBeTruthy();
+      expect(takePendingIdpLogout()).toBeNull();
+    });
+
+    it("keeps the IdP logout URL the backend returns for SSO users", async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({
+        status: 200,
+        data: { logoutUrl: "https://idp.example.com/logout?client_id=x" },
+      });
+
+      await springAuth.signOut();
+
+      expect(takePendingIdpLogout()).toBe(
+        "https://idp.example.com/logout?client_id=x",
+      );
+      expect(takePendingIdpLogout()).toBeNull();
+    });
+
+    it("ignores a logout URL that is not http(s)", async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({
+        status: 200,
+        data: { logoutUrl: "javascript:alert(1)" },
+      });
+
+      await springAuth.signOut();
+
+      expect(takePendingIdpLogout()).toBeNull();
     });
   });
 

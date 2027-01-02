@@ -11,6 +11,7 @@ import org.opensaml.saml.saml2.core.Assertion;
 import org.opensaml.saml.saml2.core.Attribute;
 import org.opensaml.saml.saml2.core.AttributeStatement;
 import org.opensaml.saml.saml2.core.AuthnStatement;
+import org.opensaml.saml.saml2.core.NameID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -102,13 +103,18 @@ public class CustomSaml2ResponseAuthenticationConverter
             sessionIndexes.add(authnStatement.getSessionIndex());
         }
 
+        NameID subjectNameId =
+                assertion.getSubject() != null ? assertion.getSubject().getNameID() : null;
+
         CustomSaml2AuthenticatedPrincipal principal =
                 new CustomSaml2AuthenticatedPrincipal(
                         userIdentifier,
                         attributes,
                         userIdentifier,
                         sessionIndexes,
-                        responseToken.getToken().getSaml2Response());
+                        responseToken.getToken().getSaml2Response(),
+                        subjectNameId != null ? subjectNameId.getValue() : null,
+                        subjectNameId != null ? subjectNameId.getFormat() : null);
 
         return new Saml2Authentication(
                 principal,

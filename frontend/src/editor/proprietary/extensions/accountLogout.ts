@@ -1,5 +1,6 @@
 import { clearNotificationReadState } from "@editor/hooks/useNotifications";
 import { suspendWorkbenchSession } from "@editor/services/workbenchSession";
+import { takePendingIdpLogout } from "@editor/auth/spring/idpLogout";
 
 type SignOutFn = () => Promise<void>;
 
@@ -9,14 +10,15 @@ interface AccountLogoutDeps {
 }
 
 /**
- * Default (web/proprietary) logout handler: sign out and redirect to /login.
- * Desktop builds override this file via path resolution.
+ * Default (web/proprietary) logout handler: sign out, then go to the IdP's logout page for SSO
+ * users or to /login otherwise. Desktop builds override this file via path resolution.
  */
 export function useAccountLogout() {
   return async ({
     signOut,
     redirectToLogin,
   }: AccountLogoutDeps): Promise<void> => {
+    let idpLogoutUrl: string | null = null;
     try {
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem(
@@ -31,8 +33,14 @@ export function useAccountLogout() {
       // Same reason: the next person's own failures must not arrive pre-read.
       clearNotificationReadState();
       await signOut();
+      idpLogoutUrl = takePendingIdpLogout();
     } finally {
-      redirectToLogin();
+      // A full navigation, not a fetch: the IdP must see its own session cookie
+      if (idpLogoutUrl) {
+        window.location.assign(idpLogoutUrl);
+      } else {
+        redirectToLogin();
+      }
     }
   };
 }

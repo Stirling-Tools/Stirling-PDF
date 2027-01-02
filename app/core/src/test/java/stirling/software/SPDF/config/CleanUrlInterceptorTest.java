@@ -83,6 +83,15 @@ class CleanUrlInterceptorTest {
     }
 
     @Test
+    void samlLogoutKeepsItsRelayState() throws Exception {
+        // Stripping RelayState sent SAML logout users to a 400 instead of the IdP
+        when(request.getContextPath()).thenReturn("");
+        when(request.getRequestURI()).thenReturn("/saml2/logout/send");
+        when(request.getQueryString()).thenReturn("RelayState=cecca662-01d0-46a6");
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+    }
+
+    @Test
     void preHandleRedirectsWhenDisallowedParamsPresent() throws Exception {
         when(request.getRequestURI()).thenReturn("/some-page");
         when(request.getContextPath()).thenReturn("");
