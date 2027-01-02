@@ -59,6 +59,20 @@
         "phone": ["+1987654321"],
         "organization": ["Test Corp IT"]
       }
+    },
+    {
+      "username": "noemailuser",
+      "firstName": "NoEmail",
+      "lastName": "TestUser",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "noemailpassword",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["user"]
     }
   ],
   "roles": {

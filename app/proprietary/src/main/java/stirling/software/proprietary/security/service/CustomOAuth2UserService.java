@@ -113,13 +113,15 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
             // Extract SSO provider information
             String ssoProviderId = user.getSubject(); // Standard OIDC 'sub' claim
             Object usernameClaim = user.getAttributes().get(usernameAttributeKey);
+            if (usernameClaim == null) {
+                throw missingUsernameClaim(usernameAttributeKey);
+            }
             // Blank or non-string claims otherwise surface as a 500 or a ClassCastException
             if (!(usernameClaim instanceof String username) || username.isBlank()) {
                 log.warn(
                         "OAuth2 claim '{}' is empty or not a string, cannot use it as a username",
                         usernameAttributeKey);
-                // Message doubles as the errorOAuth code shown on the login page
-                throw new IllegalArgumentException("invalidUsername");
+                throw new OAuth2AuthenticationException(new OAuth2Error("invalidUsername"));
             }
 
             log.debug(
@@ -138,9 +140,11 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                                     + internalUsername
                                     + " has been locked due to too many failed login attempts.");
                 }
+                // The success handler's saved-request path skips its own local-password check
                 if (userService.hasPassword(internalUsername)
                         && !userService.isSsoAuthenticationTypeByUsername(internalUsername)) {
-                    throw new IllegalArgumentException("Password must not be null");
+                    throw new OAuth2AuthenticationException(
+                            new OAuth2Error("userAlreadyExistsWeb"));
                 }
             }
 
@@ -171,9 +175,17 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                                 : userRequest.getIdToken().getClaims(),
                         true);
             }
+            // Spring's own user builder throws this when the configured claim is absent.
+            if (usernameAttributeKey != null
+                    && (userRequest.getIdToken() == null
+                            || userRequest.getIdToken().getClaim(usernameAttributeKey) == null)) {
+                throw missingUsernameClaim(usernameAttributeKey);
+            }
             throw new OAuth2AuthenticationException(new OAuth2Error(e.getMessage()), e);
+        } catch (LockedException e) {
+            throw new OAuth2AuthenticationException(new OAuth2Error("locked"), e.getMessage(), e);
         } catch (Exception e) {
-            log.error("Unexpected error loading OIDC user", e);
+            log.error("Error loading OIDC user", e);
             if (debugLogging && usernameAttributeKey != null && userRequest.getIdToken() != null) {
                 logClaimDump(
                         "OAuth2/OIDC login FAILED (unexpected error) - dumping ID token claims",
@@ -184,8 +196,21 @@ public class CustomOAuth2UserService implements OAuth2UserService<OidcUserReques
                         userRequest.getIdToken().getClaims(),
                         true);
             }
+            if (e instanceof OAuth2AuthenticationException providerError) {
+                throw providerError;
+            }
             throw new OAuth2AuthenticationException("Unexpected error during authentication");
         }
+    }
+
+    private static OAuth2AuthenticationException missingUsernameClaim(String claim) {
+        return new OAuth2AuthenticationException(
+                new OAuth2Error(
+                        "missingUsernameClaim",
+                        "The provider sent no '"
+                                + claim
+                                + "' claim, which security.oauth2.useAsUsername selects",
+                        null));
     }
 
     /**
