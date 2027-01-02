@@ -2,8 +2,10 @@ package stirling.software.SPDF.controller.api.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -22,6 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -126,6 +130,14 @@ class RedactControllerMoreTest {
         lenient()
                 .when(pdfDocumentFactory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(pdfBytes));
+        lenient()
+                .when(pdfDocumentFactory.load(any(File.class), eq(true)))
+                .thenAnswer(inv -> Loader.loadPDF(inv.<File>getArgument(0)));
+        lenient()
+                .when(
+                        pdfDocumentFactory.createNewDocumentBasedOnOldDocument(
+                                any(PDDocument.class), any(MemoryUsageSetting.class)))
+                .thenAnswer(inv -> new PDDocument());
     }
 
     private PDFont helvetica(PDDocument doc) throws IOException {
@@ -450,6 +462,39 @@ class RedactControllerMoreTest {
 
             assertThat(response.getStatusCode().value()).isEqualTo(200);
             assertThat(drainBody(response).length).isGreaterThan(0);
+        }
+
+        @Test
+        @DisplayName("convert-to-image keeps a page size set for the whole document")
+        void convertToImageKeepsInheritedPageSize() throws IOException {
+            PDRectangle size = new PDRectangle(595.28f, 841.89f);
+            byte[] bytes = withInheritedPageSize(singlePageTextPdf("redact SECRET please"), size);
+            factoryReturns(bytes);
+
+            RedactPdfRequest request = new RedactPdfRequest();
+            request.setFileInput(pdfFile(bytes));
+            request.setListOfText("SECRET");
+            request.setRedactColor("#000000");
+            request.setConvertPDFToImage(true);
+
+            byte[] redacted = drainBody(controller.redactPdf(request));
+
+            try (PDDocument result = Loader.loadPDF(redacted)) {
+                PDRectangle actual = result.getPage(0).getMediaBox();
+                assertThat(actual.getWidth()).isCloseTo(size.getWidth(), within(0.1f));
+                assertThat(actual.getHeight()).isCloseTo(size.getHeight(), within(0.1f));
+            }
+            assertThat(pdfText(redacted)).isBlank();
+        }
+
+        private byte[] withInheritedPageSize(byte[] pdf, PDRectangle size) throws IOException {
+            try (PDDocument document = Loader.loadPDF(pdf);
+                    ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                document.getPages().getCOSObject().setItem(COSName.MEDIA_BOX, size);
+                document.getPage(0).getCOSObject().removeItem(COSName.MEDIA_BOX);
+                document.save(out);
+                return out.toByteArray();
+            }
         }
 
         @Test

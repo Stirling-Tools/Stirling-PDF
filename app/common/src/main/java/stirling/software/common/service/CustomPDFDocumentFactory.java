@@ -351,7 +351,16 @@ public class CustomPDFDocumentFactory {
 
     public PDDocument createNewDocumentBasedOnOldDocument(PDDocument oldDocument)
             throws IOException {
-        PDDocument document = createNewDocument();
+        return copyMetadata(oldDocument, createNewDocument());
+    }
+
+    public PDDocument createNewDocumentBasedOnOldDocument(
+            PDDocument oldDocument, MemoryUsageSetting settings) throws IOException {
+        return copyMetadata(oldDocument, createNewDocument(settings));
+    }
+
+    private PDDocument copyMetadata(PDDocument oldDocument, PDDocument document)
+            throws IOException {
         try {
             pdfMetadataService.setMetadataToPdf(
                     document, pdfMetadataService.extractMetadataFromPdf(oldDocument), true);
