@@ -9,6 +9,12 @@ vi.mock("@editor-core/hooks/useOpenFeedback", () => ({
   useOpenFeedback: () => openFeedbackPage,
 }));
 
+const report = { appVersion: "3.6.1", serverVersion: "3.6.0" };
+
+vi.mock("@editor/hooks/useFeedbackReport", () => ({
+  useFeedbackReport: () => report,
+}));
+
 // The token is read at module load, so import only after stubbing it.
 async function loadWithToken(token: string) {
   vi.stubEnv("VITE_USERBACK_TOKEN", token);
@@ -37,18 +43,21 @@ describe("useOpenFeedback (saas)", () => {
     expect(result.current).toBe(openFeedbackPage);
   });
 
-  it("opens the Userback form once Userback has loaded", async () => {
+  it("opens the Userback form, with the report attached, once it has loaded", async () => {
     const { useOpenFeedback, setUserbackInstance } =
       await loadWithToken("token");
     const open = vi.fn();
+    const setData = vi.fn();
     const { result } = renderHook(() => useOpenFeedback());
 
     act(() => {
-      setUserbackInstance({ open } as unknown as UserbackWidget);
+      setUserbackInstance({ open, setData } as unknown as UserbackWidget);
     });
     result.current?.();
 
+    expect(setData).toHaveBeenCalledWith(report);
     expect(open).toHaveBeenCalledOnce();
+    expect(setData).toHaveBeenCalledBefore(open);
     expect(openFeedbackPage).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,12 @@ declare module "*.js";
 declare module "*.module.css";
 
 declare global {
+  /**
+   * The release this frontend was built from, injected by the build configs. The
+   * server reports its own version, and the two differ when deployed apart.
+   */
+  const __APP_VERSION__: string;
+
   interface Window {
     __STIRLING_PDF_BASE_URL__?: string;
     STIRLING_PDF_API_BASE_URL?: string;

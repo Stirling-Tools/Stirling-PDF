@@ -4,6 +4,7 @@ import Userback, { getUserback } from "@userback/widget";
 import { AuthShell } from "@editor/auth/ui/AuthShell";
 import { Button } from "@editor/ui/Button";
 import { Logo } from "@editor/ui/Logo";
+import { readFeedbackReport } from "@editor/utils/feedbackReport";
 import styles from "@editor/pages/FeedbackPage.module.css";
 
 const USERBACK_TOKEN = import.meta.env.VITE_USERBACK_TOKEN;
@@ -29,6 +30,7 @@ export default function FeedbackPage() {
 
     Userback(USERBACK_TOKEN, {
       autohide: true,
+      custom_data: readFeedbackReport(window.location.search),
       // Not on resolve: the loader resolves at init, before the form can open.
       on_load: () => getUserback()?.open(),
       after_send: () => setStage("sent"),
