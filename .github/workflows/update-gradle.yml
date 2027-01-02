@@ -12,6 +12,7 @@ concurrency:
 jobs:
   update-gradle:
     name: Update Gradle and Docker images
+    environment: bot-identity
     permissions:
       contents: read
     runs-on: ubuntu-latest

@@ -21,6 +21,7 @@ jobs:
     permissions:
       contents: read
     name: Update ${{ matrix.name }}
+    environment: bot-identity
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
