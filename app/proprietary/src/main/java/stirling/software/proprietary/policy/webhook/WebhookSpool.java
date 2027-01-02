@@ -22,11 +22,20 @@ public class WebhookSpool {
 
     // The config folder is writable and kept on every install; the app folder may be neither
     public WebhookSpool() {
-        this(Path.of(InstallationPathConfig.getConfigPath(), SPOOL_DIR));
+        this(
+                chooseRoot(
+                        Path.of(InstallationPathConfig.getPath()),
+                        Path.of(InstallationPathConfig.getConfigPath())));
     }
 
     public WebhookSpool(Path spoolRoot) {
         this.spoolRoot = spoolRoot.toAbsolutePath().normalize();
+    }
+
+    // An install that already has deliveries in the app folder keeps using it, or they are lost
+    static Path chooseRoot(Path appFolder, Path configFolder) {
+        Path existing = appFolder.resolve(SPOOL_DIR);
+        return Files.isDirectory(existing) ? existing : configFolder.resolve(SPOOL_DIR);
     }
 
     public Path dirFor(String webhookId) {
