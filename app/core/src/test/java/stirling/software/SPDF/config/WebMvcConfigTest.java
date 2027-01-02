@@ -67,6 +67,20 @@ import stirling.software.common.model.ApplicationProperties;
 @DisplayName("WebMvcConfig")
 class WebMvcConfigTest {
 
+    private static Path createTestSymlink(Path link, Path target) throws java.io.IOException {
+        try {
+            return Files.createSymbolicLink(link, target);
+        } catch (UnsupportedOperationException e) {
+            return org.junit.jupiter.api.Assumptions.abort("Symbolic links are unsupported");
+        } catch (java.nio.file.FileSystemException e) {
+            if (e.getClass() != java.nio.file.FileSystemException.class) {
+                throw e;
+            }
+            return org.junit.jupiter.api.Assumptions.abort(
+                    "Cannot create symbolic link: " + e.getMessage());
+        }
+    }
+
     private static final String TAURI_PROP = "STIRLING_PDF_TAURI_MODE";
 
     @Mock private EndpointInterceptor endpointInterceptor;
@@ -195,7 +209,7 @@ class WebMvcConfigTest {
         void customFontsStayPrivate(@TempDir Path root, @TempDir Path outside) throws Exception {
             Path fonts = Files.createDirectories(root.resolve("fonts"));
             Files.writeString(fonts.resolve("Custom.ttf"), "custom");
-            Files.createSymbolicLink(
+            createTestSymlink(
                     fonts.resolve("leak.ttf"),
                     Files.writeString(outside.resolve("target.ttf"), "outside"));
             Files.writeString(root.resolve("favicon.ico"), "custom-icon");
@@ -222,7 +236,7 @@ class WebMvcConfigTest {
             Files.writeString(fonts.resolve("Custom.ttf"), "custom");
             for (String alias : FOLDER_ALIASES) {
                 if (!Files.exists(root.resolve(alias))) {
-                    Files.createSymbolicLink(root.resolve(alias), fonts);
+                    createTestSymlink(root.resolve(alias), fonts);
                 }
             }
 

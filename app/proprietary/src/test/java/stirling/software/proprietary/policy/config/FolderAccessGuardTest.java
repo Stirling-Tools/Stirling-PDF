@@ -30,6 +30,20 @@ import stirling.software.proprietary.policy.source.SourceStore;
  */
 class FolderAccessGuardTest {
 
+    private static Path createTestSymlink(Path link, Path target) throws java.io.IOException {
+        try {
+            return Files.createSymbolicLink(link, target);
+        } catch (UnsupportedOperationException e) {
+            return org.junit.jupiter.api.Assumptions.abort("Symbolic links are unsupported");
+        } catch (java.nio.file.FileSystemException e) {
+            if (e.getClass() != java.nio.file.FileSystemException.class) {
+                throw e;
+            }
+            return org.junit.jupiter.api.Assumptions.abort(
+                    "Cannot create symbolic link: " + e.getMessage());
+        }
+    }
+
     private static final String TAURI_MODE_PROPERTY = "STIRLING_PDF_TAURI_MODE";
 
     @TempDir Path tempDir;
@@ -274,7 +288,7 @@ class FolderAccessGuardTest {
     void rejectsASymlinkInsideAnAllowedRootThatPointsIntoAProtectedRoot() throws Exception {
         Path watched = Files.createDirectories(tempDir.resolve("watched"));
         Path allowed = Files.createDirectories(tempDir.resolve("allowed"));
-        Path link = Files.createSymbolicLink(allowed.resolve("link"), watched);
+        Path link = createTestSymlink(allowed.resolve("link"), watched);
         FolderAccessGuard guard =
                 guardWithWatchedFolder(watched.toString(), List.of(allowed.toString()));
 
