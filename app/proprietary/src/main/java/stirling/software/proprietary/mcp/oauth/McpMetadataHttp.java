@@ -8,9 +8,9 @@ import java.net.URI;
 import java.net.UnknownHostException;
 import java.net.http.HttpHeaders;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -96,7 +96,7 @@ final class McpMetadataHttp {
     /** The body owns the per-request client; closing aborts unread data instead of draining it. */
     static Response response(CloseableHttpClient client, ClassicHttpResponse response)
             throws IOException {
-        Map<String, List<String>> headers = new LinkedHashMap<>();
+        Map<String, List<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (var header : response.getHeaders()) {
             headers.computeIfAbsent(header.getName(), key -> new ArrayList<>())
                     .add(header.getValue());
