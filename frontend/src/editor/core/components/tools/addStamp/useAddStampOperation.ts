@@ -80,13 +80,18 @@ export const addStampFromApiParams = (
 export const buildAddStampFormData = (
   parameters: AddStampParameters,
   file: File,
-): FormData =>
-  objectToFormData(
-    addStampToApiParams(parameters),
-    parameters.stampType === "image" && parameters.stampImage
-      ? { fileInput: file, stampImage: parameters.stampImage }
-      : { fileInput: file },
-  );
+): FormData => {
+  const files: Record<string, File> = { fileInput: file };
+  if (parameters.stampType === "image" && parameters.stampImage) {
+    files.stampImage = parameters.stampImage;
+  } else if (
+    (parameters.stampType ?? "text") === "text" &&
+    parameters.customFont
+  ) {
+    files.customFont = parameters.customFont;
+  }
+  return objectToFormData(addStampToApiParams(parameters), files);
+};
 
 export const addStampOperationConfig = defineSingleFileTool({
   validateParams: validateAddStampParameters,

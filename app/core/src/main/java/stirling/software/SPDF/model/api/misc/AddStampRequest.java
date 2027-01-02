@@ -66,6 +66,12 @@ public class AddStampRequest extends PDFWithPageNums {
 
     @Schema(
             description =
+                    "Optional custom TrueType (.ttf) font file for text stamps."
+                            + " Overrides alphabet when provided.")
+    private MultipartFile customFont;
+
+    @Schema(
+            description =
                     "X in PDF user-space points. When both overrides are nonnegative, replaces"
                             + " position. Image and QR positions are clamped to the media box using"
                             + " the unrotated stamp size; text positions are not clamped. -1 = not set.",

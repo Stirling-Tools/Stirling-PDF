@@ -9,6 +9,7 @@ export interface AddStampParameters extends BaseParameters {
   stampText: string;
   stampImage?: File;
   alphabet: "roman" | "arabic" | "japanese" | "korean" | "chinese" | "thai";
+  customFont?: File;
   fontSize: number;
   rotation: number;
   opacity: number;

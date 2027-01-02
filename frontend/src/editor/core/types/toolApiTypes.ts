@@ -1932,7 +1932,7 @@ export const TOOL_FILE_FIELDS = {
   "/api/v1/general/overlay-pdfs": ["overlayFiles"],
   "/api/v1/misc/add-attachments": ["attachments"],
   "/api/v1/misc/add-image": ["imageFile"],
-  "/api/v1/misc/add-stamp": ["stampImage"],
+  "/api/v1/misc/add-stamp": ["stampImage", "customFont"],
   "/api/v1/misc/batch-process-attachments": ["attachments"],
   "/api/v1/misc/create-portfolio": ["files"],
   "/api/v1/security/add-watermark": ["watermarkImage"],

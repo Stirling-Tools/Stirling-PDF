@@ -20,6 +20,7 @@ class AddStampRequestTest {
         void documentedDefaults() {
             AddStampRequest req = new AddStampRequest();
             assertThat(req.getAlphabet()).isEqualTo("roman");
+            assertThat(req.getCustomFont()).isNull();
             assertThat(req.getStampType()).isNull();
             assertThat(req.getStampText()).isNull();
             assertThat(req.getStampImage()).isNull();
@@ -44,9 +45,12 @@ class AddStampRequestTest {
             AddStampRequest req = new AddStampRequest();
             MultipartFile image =
                     new MockMultipartFile("stampImage", "s.png", "image/png", new byte[] {9});
+            MultipartFile font =
+                    new MockMultipartFile("customFont", "f.ttf", "font/ttf", new byte[] {1, 2});
             req.setStampType("image");
             req.setStampText("Confidential");
             req.setStampImage(image);
+            req.setCustomFont(font);
             req.setAlphabet("arabic");
             req.setFontSize(40f);
             req.setRotation(45f);
@@ -60,6 +64,7 @@ class AddStampRequestTest {
             assertThat(req.getStampType()).isEqualTo("image");
             assertThat(req.getStampText()).isEqualTo("Confidential");
             assertThat(req.getStampImage()).isSameAs(image);
+            assertThat(req.getCustomFont()).isSameAs(font);
             assertThat(req.getAlphabet()).isEqualTo("arabic");
             assertThat(req.getFontSize()).isEqualTo(40f);
             assertThat(req.getRotation()).isEqualTo(45f);

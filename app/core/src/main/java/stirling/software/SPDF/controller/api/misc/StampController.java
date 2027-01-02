@@ -83,6 +83,7 @@ public class StampController {
     // MAX_QR_CONTENT_BYTES in the frontend's useAddStampParameters.ts.
     private static final int MAX_QR_CONTENT_BYTES = 1000;
     private static final int QR_QUIET_ZONE_MODULES = 4;
+    private static final long MAX_CUSTOM_FONT_BYTES = 20L * 1024 * 1024;
 
     /**
      * Initialize data binder for multipart file uploads. This method registers a custom editor for
@@ -122,11 +123,17 @@ public class StampController {
 
         String stampText = request.getStampText();
         MultipartFile stampImage = request.getStampImage();
+        MultipartFile customFont = request.getCustomFont();
         String stampType = resolveStampType(request.getStampType(), stampImage);
-        if ("text".equalsIgnoreCase(stampType) && (stampText == null || stampText.isBlank())) {
-            throw ExceptionUtils.createIllegalArgumentException(
-                    "error.stamp.text.required",
-                    "Stamp text must be provided when stamp type is 'text'");
+        if ("text".equalsIgnoreCase(stampType)) {
+            if (stampText == null || stampText.isBlank()) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.stamp.text.required",
+                        "Stamp text must be provided when stamp type is 'text'");
+            }
+            if (customFont != null && !customFont.isEmpty()) {
+                validateCustomFont(customFont);
+            }
         }
         if ("image".equalsIgnoreCase(stampType)) {
             if ((stampImage == null || stampImage.isEmpty())) {
@@ -169,9 +176,12 @@ public class StampController {
         try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
 
             List<Integer> pageNumbers = request.getPageNumbersList(document, true);
-            // CJK fonts are several MB, so load once per document rather than per page.
+            // CJK and custom fonts can be several MB, so load once per document rather than per
+            // page.
             PDFont stampFont =
-                    "text".equalsIgnoreCase(stampType) ? loadStampFont(document, alphabet) : null;
+                    "text".equalsIgnoreCase(stampType)
+                            ? loadStampFont(document, alphabet, customFont)
+                            : null;
 
             for (int pageIndex : pageNumbers) {
                 int zeroBasedIndex = pageIndex - 1;
@@ -274,9 +284,57 @@ public class StampController {
         return stampType;
     }
 
-    private PDFont loadStampFont(PDDocument document, String alphabet) throws IOException {
+    private static void validateCustomFont(MultipartFile customFont) {
+        String fontName = customFont.getOriginalFilename();
+        if (fontName == null
+                || fontName.isBlank()
+                || fontName.contains("..")
+                || fontName.startsWith("/")
+                || fontName.contains("\\")) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidFormat",
+                    "Invalid {0} format: {1}",
+                    "custom font file path",
+                    fontName);
+        }
+        String lowerName = fontName.toLowerCase(Locale.ROOT);
+        if (!lowerName.endsWith(".ttf")) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidFormat",
+                    "Invalid {0} format: {1}",
+                    "custom font file (expected .ttf)",
+                    fontName);
+        }
+        if (customFont.getSize() > MAX_CUSTOM_FONT_BYTES) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.stamp.font.tooLarge",
+                    "Custom font file exceeds the maximum allowed size of {0} MB",
+                    MAX_CUSTOM_FONT_BYTES / (1024 * 1024));
+        }
+    }
+
+    private PDFont loadStampFont(PDDocument document, String alphabet, MultipartFile customFont)
+            throws IOException {
+        if (customFont != null && !customFont.isEmpty()) {
+            String fontName = customFont.getOriginalFilename();
+            String fileExtension = fontName.substring(fontName.lastIndexOf('.'));
+            try (TempFile tempFileWrapper = new TempFile(tempFileManager, fileExtension)) {
+                File tempFile = tempFileWrapper.getFile();
+                try (InputStream is = customFont.getInputStream();
+                        FileOutputStream os = new FileOutputStream(tempFile)) {
+                    IOUtils.copy(is, os);
+                }
+                return PDType0Font.load(document, tempFile);
+            } catch (IOException e) {
+                throw ExceptionUtils.createIllegalArgumentException(
+                        "error.stamp.font.invalid",
+                        "Failed to load custom font file: {0}",
+                        fontName);
+            }
+        }
+        String effectiveAlphabet = alphabet != null ? alphabet : "roman";
         String resourceDir =
-                switch (alphabet) {
+                switch (effectiveAlphabet) {
                     case "arabic" -> "static/fonts/NotoSansArabic-Regular.ttf";
                     case "japanese" -> "static/fonts/NotoSansJP-Regular.ttf";
                     case "korean" -> "static/fonts/NotoSansKR-Regular.ttf";
