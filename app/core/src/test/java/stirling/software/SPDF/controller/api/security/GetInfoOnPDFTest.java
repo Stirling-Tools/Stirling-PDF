@@ -12,6 +12,9 @@ import java.util.GregorianCalendar;
 import java.util.List;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.pdmodel.*;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification;
@@ -25,6 +28,10 @@ import org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionLaunch;
 import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
+import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDListBox;
+import org.apache.pdfbox.pdmodel.interactive.form.PDNonTerminalField;
+import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -479,6 +486,60 @@ class GetInfoOnPDFTest {
             Assertions.assertEquals(0, formFields.size());
 
             loadedDoc.close();
+        }
+
+        @Test
+        @DisplayName("Should decode UTF-8 inherited text values and choice selections")
+        void testFormFields_Utf8InheritedAndChoiceValues() throws IOException {
+            PDDocument document = new PDDocument();
+            document.addPage(new PDPage());
+            PDAcroForm form = new PDAcroForm(document);
+            document.getDocumentCatalog().setAcroForm(form);
+            PDNonTerminalField parent = new PDNonTerminalField(form);
+            parent.setPartialName("parent");
+            parent.getCOSObject().setItem(COSName.V, utf8("Grüße"));
+            PDTextField child = new PDTextField(form);
+            child.setPartialName("name");
+            child.getCOSObject().setItem(COSName.PARENT, parent.getCOSObject());
+            parent.setChildren(List.of(child));
+            PDListBox choice = new PDListBox(form);
+            choice.setPartialName("choice");
+            COSArray selected = new COSArray();
+            selected.add(utf8("Ä"));
+            selected.add(utf8("ö"));
+            choice.getCOSObject().setItem(COSName.V, selected);
+            form.setFields(List.of(parent, choice));
+            MockMultipartFile mockFile = documentToMultipartFile(document, "utf8-forms.pdf");
+
+            PDFFile request = new PDFFile();
+            request.setFileInput(mockFile);
+            PDDocument loadedDoc = Loader.loadPDF(mockFile.getBytes());
+            Mockito.when(
+                            pdfDocumentFactory.load(
+                                    ArgumentMatchers.any(MultipartFile.class),
+                                    ArgumentMatchers.anyBoolean()))
+                    .thenReturn(loadedDoc);
+
+            ResponseEntity<byte[]> response = getInfoOnPDF.getPdfInfo(request);
+
+            JsonNode formFields =
+                    objectMapper
+                            .readTree(new String(response.getBody(), StandardCharsets.UTF_8))
+                            .get("FormFields");
+            Assertions.assertEquals("Grüße", formFields.get("parent.name").asText());
+            Assertions.assertEquals("[Ä, ö]", formFields.get("choice").asText());
+
+            loadedDoc.close();
+        }
+
+        private static COSString utf8(String text) {
+            byte[] body = text.getBytes(StandardCharsets.UTF_8);
+            byte[] bytes = new byte[body.length + 3];
+            bytes[0] = (byte) 0xEF;
+            bytes[1] = (byte) 0xBB;
+            bytes[2] = (byte) 0xBF;
+            System.arraycopy(body, 0, bytes, 3, body.length);
+            return new COSString(bytes);
         }
     }
 

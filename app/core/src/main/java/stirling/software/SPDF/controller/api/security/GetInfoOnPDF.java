@@ -10,9 +10,12 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
 import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSInputStream;
 import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.cos.COSString;
 import org.apache.pdfbox.pdmodel.*;
 import org.apache.pdfbox.pdmodel.common.PDMetadata;
@@ -38,7 +41,9 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode;
 import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
+import org.apache.pdfbox.pdmodel.interactive.form.PDChoice;
 import org.apache.pdfbox.pdmodel.interactive.form.PDField;
+import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.xml.XmpParsingException;
@@ -62,6 +67,7 @@ import stirling.software.common.model.api.PDFFile;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.PdfTextStrings;
 import stirling.software.common.util.RegexPatternUtils;
 import stirling.software.common.util.WebResponseUtils;
 import stirling.software.common.util.XmpUtils;
@@ -99,7 +105,7 @@ public class GetInfoOnPDF {
         }
 
         ObjectNode outlineNode = objectMapper.createObjectNode();
-        outlineNode.put("Title", outline.getTitle());
+        outlineNode.put("Title", PdfTextStrings.decode(outline.getCOSObject(), COSName.TITLE));
         arrayNode.add(outlineNode);
 
         for (PDOutlineItem child : outline.children()) {
@@ -267,7 +273,7 @@ public class GetInfoOnPDF {
 
         for (Object item : structureElement.getKids()) {
             if (item instanceof COSString cosString) {
-                contentBuilder.append(cosString.getString());
+                contentBuilder.append(PdfTextStrings.decode(cosString));
             } else if (item instanceof PDStructureElement pdstructureelement) {
                 contentBuilder.append(getContent(pdstructureelement, visited));
             }
@@ -327,12 +333,12 @@ public class GetInfoOnPDF {
         try {
             PDDocumentInformation info = document.getDocumentInformation();
             if (info != null) {
-                if (info.getTitle() != null) metadata.put("Title", info.getTitle());
-                if (info.getAuthor() != null) metadata.put("Author", info.getAuthor());
-                if (info.getSubject() != null) metadata.put("Subject", info.getSubject());
-                if (info.getKeywords() != null) metadata.put("Keywords", info.getKeywords());
-                if (info.getProducer() != null) metadata.put("Producer", info.getProducer());
-                if (info.getCreator() != null) metadata.put("Creator", info.getCreator());
+                COSDictionary infoDict = info.getCOSObject();
+                for (String key :
+                        List.of("Title", "Author", "Subject", "Keywords", "Producer", "Creator")) {
+                    String value = PdfTextStrings.decode(infoDict, COSName.getPDFName(key));
+                    if (value != null) metadata.put(key, value);
+                }
 
                 String creationDate =
                         formatDate(
@@ -358,7 +364,8 @@ public class GetInfoOnPDF {
                     if (STANDARD_INFO_KEYS.contains(key)) {
                         continue;
                     }
-                    String value = info.getCustomMetadataValue(key);
+                    String value =
+                            PdfTextStrings.decode(info.getCOSObject(), COSName.getPDFName(key));
                     if (value != null && !value.isBlank()) {
                         metadata.put(key, value);
                     }
@@ -560,7 +567,10 @@ public class GetInfoOnPDF {
             PDAcroForm acroForm = document.getDocumentCatalog().getAcroForm();
             if (acroForm != null) {
                 for (PDField field : acroForm.getFieldTree()) {
-                    formFieldsNode.put(field.getFullyQualifiedName(), field.getValueAsString());
+                    String value = decodedFieldValue(field);
+                    formFieldsNode.put(
+                            field.getFullyQualifiedName(),
+                            value != null ? value : field.getValueAsString());
                 }
             }
         } catch (Exception e) {
@@ -568,6 +578,44 @@ public class GetInfoOnPDF {
         }
 
         return formFieldsNode;
+    }
+
+    // Mirrors PDFBox's text and choice /V formatting, decoding UTF-8 strings it misreads.
+    private static String decodedFieldValue(PDField field) {
+        if (!(field instanceof PDTextField) && !(field instanceof PDChoice)) {
+            return null;
+        }
+        COSBase raw = inheritedValue(field.getCOSObject());
+        if (field instanceof PDTextField) {
+            return raw instanceof COSString text ? PdfTextStrings.decode(text) : null;
+        }
+        List<String> choices = new ArrayList<>();
+        if (raw instanceof COSString text) {
+            choices.add(PdfTextStrings.decode(text));
+        } else if (raw instanceof COSArray array) {
+            for (COSBase item : array) {
+                if (item instanceof COSObject ref) {
+                    item = ref.getObject();
+                }
+                if (item instanceof COSString text) {
+                    choices.add(PdfTextStrings.decode(text));
+                }
+            }
+        }
+        return choices.toString();
+    }
+
+    private static COSBase inheritedValue(COSDictionary dictionary) {
+        Set<COSDictionary> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (COSDictionary node = dictionary;
+                node != null && seen.add(node);
+                node = node.getCOSDictionary(COSName.PARENT)) {
+            COSBase value = node.getDictionaryObject(COSName.V);
+            if (value != null) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private static ObjectNode extractOtherInfo(PDDocument document) {
@@ -684,7 +732,10 @@ public class GetInfoOnPDF {
                     if (annotation instanceof PDAnnotationFileAttachment fileAttachmentAnnotation) {
                         ObjectNode attachmentNode = objectMapper.createObjectNode();
                         attachmentNode.put("Name", fileAttachmentAnnotation.getAttachmentName());
-                        attachmentNode.put("Description", fileAttachmentAnnotation.getContents());
+                        attachmentNode.put(
+                                "Description",
+                                PdfTextStrings.decode(
+                                        fileAttachmentAnnotation.getCOSObject(), COSName.CONTENTS));
 
                         // Try to get file size
                         try {
@@ -1069,7 +1120,9 @@ public class GetInfoOnPDF {
             if ("RichMedia".equals(annotation.getSubtype())) {
                 ObjectNode multimediaNode = objectMapper.createObjectNode();
                 multimediaNode.put("Subtype", annotation.getSubtype());
-                multimediaNode.put("Contents", annotation.getContents());
+                multimediaNode.put(
+                        "Contents",
+                        PdfTextStrings.decode(annotation.getCOSObject(), COSName.CONTENTS));
                 multimediaArray.add(multimediaNode);
             }
         }
