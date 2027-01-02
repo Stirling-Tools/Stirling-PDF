@@ -75,9 +75,8 @@ public class S3FileStore implements FileStore, AutoCloseable {
         Path tempFile = Files.createTempFile("s3-upload-", ".bin");
         long size;
         try {
-            try (InputStream src = in) {
-                Files.copy(src, tempFile, StandardCopyOption.REPLACE_EXISTING);
-            }
+            // The caller owns the stream: ZIP extraction stores one entry after another from it.
+            Files.copy(in, tempFile, StandardCopyOption.REPLACE_EXISTING);
             size = Files.size(tempFile);
             PutObjectRequest.Builder builder =
                     PutObjectRequest.builder().bucket(bucket).key(resolveKey(fileId));
