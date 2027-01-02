@@ -3,7 +3,9 @@ name = "engine"
 version = "0.1.0"
 description = "Stirling PDF Python projects"
 requires-python = ">=3.13,<3.14"
-dependencies = []
+dependencies = [
+    "gunicorn>=27.0.1",
+]
 
 [dependency-groups]
 # Runtime dependencies for the AI document engine service.
