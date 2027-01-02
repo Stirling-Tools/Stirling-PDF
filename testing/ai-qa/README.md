@@ -18,7 +18,7 @@ Pick a size with `-f size=...`, and add `-f fix=true` to have fixes written too:
 | `full` | All five ready-made users and 3 missions written for the change | about $10 with fixes | A big feature |
 | `thorough` | The same with 6 missions | about $16 with fixes | A release or a risky change |
 
-Small fixes rarely need it. In Claude Code, `/ai-qa` does the same on your own computer.
+Small fixes rarely need it. In Claude Code, `/ai-qa-remote` starts a run here, or reads a finished one and lists what is not fixed. `/ai-qa-local` does the same work on your own computer.
 
 The run page shows the summary. The `ai-qa-report` download has screenshots, steps and everything that was checked. Each `ai-qa-test-*` download has that tester's video.
 
@@ -51,7 +51,7 @@ Planning uses Opus. Testing, confirming, fixing and retesting use Sonnet.
 
 ## Run it locally
 
-`/ai-qa` in Claude Code builds your working copy, runs everything and offers to fix what it finds. By hand, with Docker and a signed-in `claude` or `ANTHROPIC_API_KEY`:
+`/ai-qa-local` in Claude Code builds your working copy, runs everything and offers to fix what it finds. By hand, with Docker and a signed-in `claude` or `ANTHROPIC_API_KEY`:
 
 ```
 cd testing/ai-qa && npm ci && npx playwright install chromium

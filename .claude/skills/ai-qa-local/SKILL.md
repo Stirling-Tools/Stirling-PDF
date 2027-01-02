@@ -1,12 +1,13 @@
 ---
-name: ai-qa
+name: ai-qa-local
 description: >-
   Test the checked-out branch like real users, on this computer. Builds the app, lets
   AI testers use it in real browsers next to the last release, has another agent
   confirm each problem, and shows one report with screenshots. Then offers to fix what
   was confirmed and retests the fixes. Use when asked to QA, user-test or try out a
   branch or feature, to find UI, usability, phone or upgrade problems before a PR, or
-  for "ai qa". Not for unit tests or code review. Sizes: quick (default), full, thorough.
+  for "ai qa" on this machine. To run it on GitHub, or to read a GitHub run, use
+  ai-qa-remote. Not for unit tests or code review. Sizes: quick (default), full, thorough.
 argument-hint: "[quick|full|thorough] [what to pay attention to]"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
@@ -21,7 +22,7 @@ Runs the same scripts as the **AI QA** GitHub workflow. `testing/ai-qa/README.md
 | `full` | All five users and 3 planned missions | about $9 | about 1 hour |
 | `thorough` | The same with 6 missions | about $14 | about 90 min |
 
-Times are estimates with two testers at once, which needs 20 GB of Docker memory. With less, one runs at a time and it takes nearly twice as long. For `full` and `thorough`, suggest the GitHub workflow: it runs them all at once and leaves this computer free.
+Times are estimates with two testers at once, which needs 20 GB of Docker memory. With less, one runs at a time and it takes nearly twice as long. For `full` and `thorough`, suggest `/ai-qa-remote`: GitHub runs them all at once and leaves this computer free.
 
 ## 1. Check
 
