@@ -52,6 +52,7 @@ export interface AutoMergeClient {
       listCommits(params: Repo & { pull_number: number } & Paged): Promise<{
         data: {
           author: { login?: string } | null;
+          committer: { login?: string } | null;
           parents: unknown[];
           commit: { message: string; verification?: { verified: boolean } };
         }[];
@@ -85,12 +86,12 @@ const PULL_QUERY = `
     viewer { login }
     repository(owner: $owner, name: $repo) {
       pullRequest(number: $number) {
-        id number title url state isDraft isCrossRepository isInMergeQueue mergeable
+        id number title body url state isDraft isCrossRepository isInMergeQueue mergeable
         baseRefName headRefName headRefOid
         author { login }
         labels(first: 50) { nodes { name } }
         commits(last: 1) { nodes { commit { committedDate } } }
-        latestOpinionatedReviews(first: 100) { nodes { state author { login } commit { oid } } }
+        latestOpinionatedReviews(first: 100) { nodes { id state author { login } commit { oid } } }
         reviews(last: 100) { nodes { id state author { login __typename } commit { oid } } }
         comments(last: 100) { nodes { body createdAt author { login } editor { login } } }
       }
@@ -98,12 +99,13 @@ const PULL_QUERY = `
   }`;
 
 const APPROVE = `mutation($id: ID!, $head: GitObjectID!) {
-  addPullRequestReview(input: { pullRequestId: $id, commitOID: $head, event: APPROVE }) { clientMutationId }
+  addPullRequestReview(input: { pullRequestId: $id, commitOID: $head, event: APPROVE }) { pullRequestReview { id pullRequest { headRefOid } } }
 }`;
 // expectedHeadOid refuses a commit pushed since the rules ran.
 const ENQUEUE = `mutation($id: ID!, $head: GitObjectID!) {
   enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $head }) { clientMutationId }
 }`;
+const DISMISS_MESSAGE = "This PR no longer meets the auto-approval rules.";
 const DISMISS = `mutation($review: ID!, $message: String!) {
   dismissPullRequestReview(input: { pullRequestReviewId: $review, message: $message }) { clientMutationId }
 }`;
@@ -112,17 +114,22 @@ const COMMENT = `mutation($id: ID!, $body: String!) {
 }`;
 const CLOSE = `mutation($id: ID!) { closePullRequest(input: { pullRequestId: $id }) { clientMutationId } }`;
 
-interface ReviewNode {
+interface Approval {
   id: string;
   state: string;
-  author: { login: string; __typename: string } | null;
+  author: { login: string } | null;
   commit: { oid: string } | null;
+}
+
+interface ReviewNode extends Approval {
+  author: { login: string; __typename: string } | null;
 }
 
 export interface PullNode {
   id: string;
   number: number;
   title: string;
+  body: string;
   url: string;
   state: "OPEN" | "CLOSED" | "MERGED";
   isDraft: boolean;
@@ -135,7 +142,7 @@ export interface PullNode {
   author: { login: string } | null;
   labels: { nodes: { name: string }[] };
   commits: { nodes: { commit: { committedDate: string } }[] };
-  latestOpinionatedReviews: { nodes: { state: string; author: { login: string } | null; commit: { oid: string } | null }[] };
+  latestOpinionatedReviews: { nodes: Approval[] };
   reviews: { nodes: ReviewNode[] };
   comments: { nodes: { body: string; createdAt: string; author: { login: string } | null; editor: { login: string } | null }[] };
 }
@@ -193,8 +200,9 @@ export function codeRabbitReview(reviews: ReviewNode[], head: string): ReviewSta
   return latest.state === "APPROVED" ? "approved" : "commented";
 }
 
-const asCommit = ({ author, parents, commit }: Awaited<ReturnType<AutoMergeClient["rest"]["pulls"]["listCommits"]>>["data"][number]): Commit => ({
+const asCommit = ({ author, committer, parents, commit }: Awaited<ReturnType<AutoMergeClient["rest"]["pulls"]["listCommits"]>>["data"][number]): Commit => ({
   author: author?.login ?? null,
+  committer: committer?.login ?? null,
   verified: commit.verification?.verified ?? false,
   isMerge: parents.length > 1,
   message: commit.message,
@@ -207,7 +215,9 @@ async function fetchPull(github: AutoMergeClient, repo: Repo, number: number) {
   });
   const node = repository.pullRequest;
   const me = plainLogin(viewer.login);
-  const approvals = node.reviews.nodes.filter(({ author, state }) => author?.login === me && state === "APPROVED");
+  // `reviews` is cut off at 100, so an older approval may only be among the latest opinions.
+  const mine = [...node.reviews.nodes, ...node.latestOpinionatedReviews.nodes].filter(({ author, state }) => author?.login === me && state === "APPROVED");
+  const approvals = [...new Map(mine.map((review) => [review.id, review])).values()];
   return { node, me, approvals };
 }
 
@@ -233,6 +243,7 @@ async function decideAutomated(github: AutoMergeClient, repo: Repo, node: PullNo
     isInMergeQueue: node.isInMergeQueue,
     mergeable: node.mergeable,
     labels: node.labels.nodes.map(({ name }) => name),
+    body: node.body,
     commits: commits.map(asCommit),
     files: files.map(({ filename, previous_filename, patch }) => ({ filename, previousFilename: previous_filename, patch })),
     ci,
@@ -287,9 +298,14 @@ export function readGitHubFolder(root: string) {
   return files;
 }
 
-async function apply(github: AutoMergeClient, { id, headRefOid: head }: PullNode, approvals: ReviewNode[], { action, reason }: BotDecision) {
+async function apply(github: AutoMergeClient, { id, headRefOid: head }: PullNode, approvals: Approval[], { action, reason }: BotDecision) {
   const approve = async () => {
-    if (!approvals.some(({ commit }) => commit?.oid === head)) await github.graphql(APPROVE, { id, head });
+    if (approvals.some(({ commit }) => commit?.oid === head)) return;
+    type Approved = { addPullRequestReview: { pullRequestReview: { id: string; pullRequest: { headRefOid: string } } } };
+    const { pullRequestReview: review } = (await github.graphql<Approved>(APPROVE, { id, head })).addPullRequestReview;
+    if (review.pullRequest.headRefOid === head) return;
+    await github.graphql(DISMISS, { review: review.id, message: DISMISS_MESSAGE });
+    throw new Error("changed while it was being approved");
   };
   switch (action) {
     case "approve":
@@ -313,10 +329,10 @@ async function apply(github: AutoMergeClient, { id, headRefOid: head }: PullNode
 }
 
 /** Main keeps approvals after a push, so this bot takes its own back once it no longer stands behind them. */
-async function dismissStale(github: AutoMergeClient, { headRefOid: head }: PullNode, approvals: ReviewNode[], { action }: BotDecision) {
+async function dismissStale(github: AutoMergeClient, { headRefOid: head }: PullNode, approvals: Approval[], { action }: BotDecision) {
   for (const { id, commit } of approvals) {
     if (commit?.oid === head && action !== "hold") continue;
-    await github.graphql(DISMISS, { review: id, message: "This PR no longer meets the auto-approval rules." });
+    await github.graphql(DISMISS, { review: id, message: DISMISS_MESSAGE });
   }
 }
 

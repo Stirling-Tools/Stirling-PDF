@@ -7,6 +7,7 @@ export const REQUIRED_CHECK = "All checks passed";
 
 /** Put on by frontend-backend-licenses-update.yml when a licence needs a person. */
 const LICENCE_WARNING_LABEL = "license-review-required";
+const LICENCE_WARNING_HEADING = "License Compatibility Warnings";
 
 const DEPENDABOT = "dependabot";
 const OWN_BOT = "stirlingbot";
@@ -15,6 +16,7 @@ export const AUTO_MERGE_AUTHORS = [DEPENDABOT, OWN_BOT];
 export interface Commit {
   /** REST login, so a bot ends in "[bot]". Null when GitHub knows no account for the email. */
   author: string | null;
+  committer: string | null;
   verified: boolean;
   isMerge: boolean;
   message: string;
@@ -39,6 +41,7 @@ export interface AutomatedPullRequest {
   isInMergeQueue: boolean;
   mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
   labels: string[];
+  body: string;
   commits: Commit[];
   files: ChangedFile[];
   ci: CheckState;
@@ -65,6 +68,8 @@ export interface Decision {
 }
 
 export interface VersionChange {
+  /** The dependency's name, where Dependabot gives one. */
+  name?: string;
   from: string;
   to: string;
 }
@@ -122,15 +127,19 @@ const SOURCES: Source[] = [
   {
     author: OWN_BOT,
     branch: /^automation\/update-gradle$/,
-    files: [/^docker\/(.+\/)?Dockerfile[\w.-]*$/, /^gradle\/wrapper\/gradle-wrapper\.(jar|properties)$/, /^gradlew(\.bat)?$/],
+    files: [/^docker\/(.+\/)?Dockerfile[\w.-]*$/, /^gradle\/wrapper\/gradle-wrapper\.properties$/, /^gradlew(\.bat)?$/],
     versions: (pr) => toolVersions(pr.files),
   },
 ];
 
 const DEPENDENCY_NAME = /^- dependency-name: (.+)$/gm;
-const BUMP = /^(?:Bumps|Updates) \S+ from `?([^\s`]+?)`? to `?([^\s`]+?)`?\.?$/gm;
+const BUMP = /^(?:Bumps|Updates) [`[]?([^\s`\]]+)\S* from `?([^\s`]+?)`? to `?([^\s`]+?)`?\.?$/gm;
 
-const byBot = (pr: AutomatedPullRequest, commit: Commit) => commit.verified && commit.author === `${pr.author}[bot]`;
+// A signature proves the committer; anyone can set the author. GitHub commits for its own bots.
+const GITHUB_COMMITTER = "web-flow";
+
+const byBot = (pr: AutomatedPullRequest, commit: Commit) =>
+  commit.verified && commit.committer === GITHUB_COMMITTER && commit.author === `${pr.author}[bot]`;
 
 const botMatches = (pr: AutomatedPullRequest, pattern: RegExp) =>
   pr.commits.filter((commit) => byBot(pr, commit)).flatMap(({ message }) => [...message.matchAll(pattern)]);
@@ -142,7 +151,7 @@ const dependencyNames = (pr: AutomatedPullRequest) => botMatches(pr, DEPENDENCY_
  * title and body are editable. Null unless every dependency it lists has one.
  */
 export function dependabotVersions(pr: AutomatedPullRequest): VersionChange[] | null {
-  const changes = botMatches(pr, BUMP).map((match) => ({ from: match[1]!, to: match[2]! }));
+  const changes = botMatches(pr, BUMP).map((match) => ({ name: match[1]!, from: match[2]!, to: match[3]! }));
   const expected = dependencyNames(pr).length;
   return expected > 0 && changes.length >= expected ? changes : null;
 }
@@ -186,6 +195,8 @@ function isAtLeast(version: string, minimum: string) {
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const names = (line: string, name: string) => new RegExp(`(?<![\\w./@-])${escapeRegExp(name)}(?![\\w/-])`).test(line);
+
 /** Matches `line` with any version in place of `from`, and any pinned digest. */
 function lineWithAnyVersion(line: string, from: string) {
   const pattern = escapeRegExp(line.trim())
@@ -201,13 +212,13 @@ function lineWithAnyVersion(line: string, from: string) {
 export function alreadyOnMain(pr: AutomatedPullRequest, main: MainBranch) {
   const changes = dependabotVersions(pr);
   if (changes === null || changes.some(({ from, to }) => isDigest(from) || isDigest(to))) return false;
-  return changes.every(({ from, to }) => {
+  return changes.every(({ name, from, to }) => {
     const found = pr.files
       .filter(({ filename }) => !LOCK_FILE.test(filename))
       .flatMap(({ filename, patch }) =>
         (patch ?? "")
           .split("\n")
-          .filter((line) => line.startsWith("-") && line.includes(from))
+          .filter((line) => line.startsWith("-") && line.includes(from) && names(line, name!))
           .flatMap((line) => [...(main.files.get(filename) ?? "").matchAll(lineWithAnyVersion(line.slice(1), from))].map((match) => match[1]!)),
       );
     return found.length > 0 && found.every((version) => isAtLeast(version, to));
@@ -234,6 +245,8 @@ export function decide(pr: AutomatedPullRequest, main: MainBranch): Decision {
   for (const label of [LABELS.onHold, LICENCE_WARNING_LABEL]) {
     if (pr.labels.includes(label)) return hold(`labelled ${label}`);
   }
+  // The licence workflow labels a PR only when it opens it, but rewrites the body every time.
+  if (pr.body.includes(LICENCE_WARNING_HEADING)) return hold("has licence warnings");
 
   const outside = pr.files.flatMap(({ filename, previousFilename }) => [filename, previousFilename ?? filename]).find(
     (path) => !source.files.some((allowed) => allowed.test(path)),
@@ -271,7 +284,12 @@ export function decide(pr: AutomatedPullRequest, main: MainBranch): Decision {
 }
 
 const USES = /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm;
-const usesIn = (text: string) => [...text.matchAll(USES)].map((match) => match[1]!);
+// A step that only runs on main proves nothing in a PR's CI.
+const usesIn = (text: string) =>
+  text
+    .split(/^(?=\s*- )/m)
+    .filter((step) => !step.includes("github.ref == 'refs/heads/main'"))
+    .flatMap((step) => [...step.matchAll(USES)].map((match) => match[1]!));
 
 /** Workflows PR CI never runs whose breakage only delays a report or a label. */
 const HARMLESS_WORKFLOWS = ["scorecards.yml", "stale.yml", "manage-label.yml"].map((name) => `.github/workflows/${name}`);

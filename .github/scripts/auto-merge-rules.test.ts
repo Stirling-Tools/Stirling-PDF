@@ -7,10 +7,10 @@ const BUILD = ".github/workflows/build.yml";
 
 function bump(name: string, from: string, to: string, extra: Partial<Commit> = {}): Commit {
   const message = `build(deps): bump ${name}\n\nBumps [${name}](https://github.com/x/y) from ${from} to ${to}.\n\n---\nupdated-dependencies:\n- dependency-name: ${name}\n  dependency-version: ${to}\n...`;
-  return { author: "dependabot[bot]", verified: true, isMerge: false, message, ...extra };
+  return { author: "dependabot[bot]", committer: "web-flow", verified: true, isMerge: false, message, ...extra };
 }
 
-const MERGE_OF_MAIN: Commit = { author: "maintainer", verified: true, isMerge: true, message: "Merge branch 'main'" };
+const MERGE_OF_MAIN: Commit = { author: "maintainer", committer: "web-flow", verified: true, isMerge: true, message: "Merge branch 'main'" };
 
 function pullRequest(overrides: Partial<AutomatedPullRequest> = {}): AutomatedPullRequest {
   return {
@@ -22,6 +22,7 @@ function pullRequest(overrides: Partial<AutomatedPullRequest> = {}): AutomatedPu
     isInMergeQueue: false,
     mergeable: "MERGEABLE",
     labels: [],
+    body: "",
     commits: [bump("ws", "8.23.1", "8.23.4")],
     files: [{ filename: "frontend/package-lock.json" }],
     ci: "passed",
@@ -51,6 +52,7 @@ describe("who and what", () => {
     "a code file renamed to a lock file": { files: [{ filename: "x/uv.lock", previousFilename: "app/Main.java" }] },
     "a commit by a person": { commits: [bump("ws", "8.23.1", "8.23.4"), { ...MERGE_OF_MAIN, isMerge: false }] },
     "an unsigned commit in the bot's name": { commits: [bump("ws", "8.23.1", "8.23.4", { verified: false })] },
+    "a person's signed commit in the bot's name": { commits: [bump("ws", "8.23.1", "8.23.4", { committer: "maintainer" })] },
   })) {
     it(`holds ${name}`, () => assert.equal(actionFor(overrides), "hold"));
   }
@@ -113,7 +115,7 @@ describe("our own PRs", () => {
   const own = (headRefName: string, filename: string, patch?: string): Partial<AutomatedPullRequest> => ({
     author: "stirlingbot",
     headRefName,
-    commits: [{ author: "stirlingbot[bot]", verified: true, isMerge: false, message: "update" }],
+    commits: [{ author: "stirlingbot[bot]", committer: "web-flow", verified: true, isMerge: false, message: "update" }],
     files: [{ filename, patch }],
   });
   const licences = own("update-frontend-3rd-party-licenses", "frontend/src/assets/3rdPartyLicenses.json");
@@ -122,10 +124,16 @@ describe("our own PRs", () => {
   it("merges licence updates unless one carries a warning", () => {
     assert.equal(actionFor(licences), "merge");
     assert.equal(actionFor({ ...licences, labels: ["license-review-required"] }), "hold");
+    assert.equal(actionFor({ ...licences, body: "## ⚠️ License Compatibility Warnings" }), "hold");
   });
   it("merges minor tool updates only", () => {
     assert.equal(actionFor(qpdf("12.4.4")), "merge");
     assert.equal(actionFor(qpdf("13.0.0")), "hold");
+  });
+  it("leaves a new wrapper jar, which nobody can read, to a person", () => {
+    const wrapper = (file: string) => own("automation/update-gradle", `gradle/wrapper/${file}`, "-distributionUrl=x/gradle-9.7.1-bin\n+distributionUrl=x/gradle-9.9.4-bin");
+    assert.equal(actionFor(wrapper("gradle-wrapper.properties")), "merge");
+    assert.equal(actionFor(wrapper("gradle-wrapper.jar")), "hold");
   });
   it("holds translations", () => assert.equal(actionFor(own("sync_readme_v2", "frontend/public/locales/de-DE/translation.toml")), "hold"));
   it("waits for its workflow to rebuild a conflicting one", () => assert.equal(actionFor({ ...licences, mergeable: "CONFLICTING" }), "wait"));
@@ -140,7 +148,7 @@ describe("GitHub Actions updates", () => {
   const actions = safeActions(
     new Map([
       [BUILD, "jobs:\n  a:\n    uses: ./.github/workflows/tests.yml\n"],
-      [".github/workflows/tests.yml", "      - uses: ./.github/actions/java\n      - name: x\n        uses: actions/checkout@abc # v1\n"],
+      [".github/workflows/tests.yml", "      - uses: ./.github/actions/java\n      - name: x\n        uses: actions/checkout@abc # v1\n      - if: ${{ github.ref == 'refs/heads/main' }}\n        uses: digicert/ssm-code-signing@abc\n      - run: x\n"],
       [".github/actions/java/action.yml", "    - uses: actions/setup-java@abc\n"],
       [".github/workflows/scorecards.yml", "      - uses: ossf/scorecard-action@abc\n"],
       [".github/workflows/multiOSReleases.yml", "      - uses: softprops/action-gh-release@abc\n"],
@@ -179,6 +187,11 @@ describe("conflicts", () => {
     const commit = bump("gradle", "9.7.1-jdk25", "9.8.1-jdk25");
     assert.equal(actionFor(conflicting([commit, MERGE_OF_MAIN]), on("9.7.1")), "recreate");
     assert.equal(actionFor(conflicting([commit, { ...MERGE_OF_MAIN, isMerge: false }]), on("9.7.1")), "hold");
+  });
+  it("does not mistake one dependency's version for another's", () => {
+    const message = "Updates `a` from 1.0.0 to 1.1.0\nUpdates `b` from 1.0.0 to 1.0.1\n- dependency-name: a\n- dependency-name: b\n";
+    const pr = pullRequest({ commits: [bump("a", "1", "1", { message })], files: [{ filename: "package.json", patch: '-    "a": "1.0.0",' }] });
+    assert.equal(alreadyOnMain(pr, main({ "package.json": '    "a": "1.1.0",' })), false);
   });
   it("does not guess from a lock file", () => {
     const pr = pullRequest({ files: [{ filename: "frontend/package-lock.json", patch: '-      "version": "8.23.1",' }] });

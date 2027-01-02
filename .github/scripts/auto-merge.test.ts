@@ -26,6 +26,7 @@ function pull(number: number, overrides: Partial<PullNode> = {}): PullNode {
     id: `PR_${number}`,
     number,
     title: "bump ws",
+    body: "",
     url: "https://example.test",
     state: "OPEN",
     isDraft: false,
@@ -50,9 +51,11 @@ interface Options {
   conclusion?: string;
   failOn?: string;
   checkApp?: string;
+  /** The head by the time an approval lands, if someone pushed meanwhile. */
+  pushed?: string;
 }
 
-async function run(pulls: PullNode[], { live = true, conclusion = "success", failOn, checkApp = "github-actions" }: Options = {}) {
+async function run(pulls: PullNode[], { live = true, conclusion = "success", failOn, checkApp = "github-actions", pushed }: Options = {}) {
   const writes: string[] = [];
   const failed: string[] = [];
   const github: AutoMergeClient = {
@@ -61,7 +64,8 @@ async function run(pulls: PullNode[], { live = true, conclusion = "success", fai
         const name = /\{\s*(\w+)\(/.exec(query)![1]!;
         writes.push([name, variables.id ?? variables.review, variables.body].filter(Boolean).join(" "));
         if (name === failOn) throw new Error("refused");
-        return {} as T;
+        const headRefOid = pushed ?? variables.head;
+        return { addPullRequestReview: { pullRequestReview: { id: "new-review", pullRequest: { headRefOid } } } } as T;
       }
       if (query.includes("pullRequests(")) {
         const nodes = pulls.map(({ number, author, latestOpinionatedReviews }) => ({
@@ -80,6 +84,7 @@ async function run(pulls: PullNode[], { live = true, conclusion = "success", fai
           data: [
             {
               author: { login: "dependabot[bot]" },
+              committer: { login: "web-flow" },
               parents: [{}],
               commit: { message: "Bumps [ws](x) from 8.23.1 to 8.23.4.\n- dependency-name: ws\n", verification: { verified: true } },
             },
@@ -143,7 +148,7 @@ describe("autoMerge", () => {
 });
 
 describe("second approval", () => {
-  const opinion = (login: string, state = "APPROVED") => ({ state, author: { login }, commit: { oid: HEAD } });
+  const opinion = (login: string, state = "APPROVED") => ({ id: `${login}-${SHA}`, state, author: { login }, commit: { oid: HEAD } });
   const rating = (level: string) => ({
     nodes: [
       {
@@ -168,6 +173,17 @@ describe("second approval", () => {
 
   it("approves a low-risk PR but leaves merging to a person", async () => {
     assert.deepEqual((await run([person()])).writes, ["addPullRequestReview PR_1"]);
+  });
+
+  it("takes its approval back at once if someone pushed meanwhile", async () => {
+    const { writes, failed } = await run([person()], { pushed: "newer" });
+    assert.deepEqual(writes, ["addPullRequestReview PR_1", "dismissPullRequestReview new-review"]);
+    assert.equal(failed.length, 1);
+  });
+
+  it("finds its own approval behind 100 newer reviews", async () => {
+    const latestOpinionatedReviews = { nodes: [opinion("ConnorYoh"), opinion("merge-bot")] };
+    assert.deepEqual((await run([person({ latestOpinionatedReviews, comments: rating("High") })])).writes, [`dismissPullRequestReview merge-bot-${SHA}`]);
   });
 
   it("leaves a PR only CodeRabbit approved alone", async () => {

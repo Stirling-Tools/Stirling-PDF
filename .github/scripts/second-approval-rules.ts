@@ -69,14 +69,14 @@ export interface RatingComment {
 
 const CODERABBIT = "coderabbitai";
 // Only its summary counts: a reply can be talked into repeating a rating.
-const SUMMARY = "<!-- This is an auto-generated comment: summarize by coderabbit.ai -->";
+const SUMMARY = /^(?:<!-- coderabbit-ai-generated:v\d+ -->\s*)?<!-- This is an auto-generated comment: summarize by coderabbit\.ai -->/;
 const RATING = /\*\*Merge Risk:\*\* \*\*(?:[^\w*]+ )?(\w+)\*\* · up to `([0-9a-f]{5,40})`/g;
 const LEVELS = ["minimal", "low", "moderate", "high", "critical"];
 
 /** CodeRabbit's merge risk for `head`, the highest if it shows several. Null if it has not rated that commit. */
 export function mergeRisk(comments: RatingComment[], head: string): string | null {
   const levels = comments
-    .filter(({ author, editor, body }) => author?.login === CODERABBIT && (editor?.login ?? CODERABBIT) === CODERABBIT && body.includes(SUMMARY))
+    .filter(({ author, editor, body }) => author?.login === CODERABBIT && (editor?.login ?? CODERABBIT) === CODERABBIT && SUMMARY.test(body))
     .flatMap(({ body }) => [...body.matchAll(RATING)])
     .filter((match) => head.startsWith(match[2]!))
     .map((match) => match[1]!.toLowerCase());

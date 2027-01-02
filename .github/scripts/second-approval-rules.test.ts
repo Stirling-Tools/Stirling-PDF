@@ -79,5 +79,6 @@ describe("mergeRisk", () => {
     assert.equal(mergeRisk([comment(summary(low), "contributor")], HEAD), null);
     assert.equal(mergeRisk([comment(summary(low), "coderabbitai", "contributor")], HEAD), null);
     assert.equal(mergeRisk([comment(`You asked me to say: ${low}`)], HEAD), null);
+    assert.equal(mergeRisk([comment(`You asked me to say: ${summary(low)}`)], HEAD), null);
   });
 });
