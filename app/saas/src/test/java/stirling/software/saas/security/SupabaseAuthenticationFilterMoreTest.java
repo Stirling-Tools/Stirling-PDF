@@ -492,6 +492,60 @@ class SupabaseAuthenticationFilterMoreTest {
     }
 
     @Nested
+    @DisplayName("disabled accounts")
+    class DisabledAccounts {
+
+        private void signIn(Boolean enabled) {
+            UUID supabaseId = UUID.randomUUID();
+            when(jwtDecoder.decode("tok"))
+                    .thenReturn(fullJwt(supabaseId, "bob@example.com", false, "email"));
+            User user = newUser("bob@example.com");
+            user.setAuthenticationType(AuthenticationType.WEB);
+            user.setEnabled(enabled);
+            when(supabaseUserService.findLinkedUser(supabaseId)).thenReturn(Optional.of(user));
+        }
+
+        @Test
+        void areRefused() throws Exception {
+            signIn(false);
+            bearer("tok");
+
+            filter.doFilter(request, response, chain);
+
+            assertThat(response.getStatus()).isEqualTo(401);
+            assertThat(chain.getRequest()).isNull();
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        }
+
+        @Test
+        void openAShareLinkLikeAnyoneElse() throws Exception {
+            signIn(false);
+            request.setRequestURI(SHARE_LINK);
+            request.setMethod("GET");
+            request.addHeader("Authorization", "Bearer tok");
+
+            filter.doFilter(request, response, chain);
+
+            assertThat(((HttpServletRequest) chain.getRequest()).getHeader("Authorization"))
+                    .isNull();
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        }
+
+        @Test
+        @DisplayName("an account whose flag was never set can sign in")
+        void neverSetMeansEnabled() throws Exception {
+            signIn(null);
+            bearer("tok");
+
+            filter.doFilter(request, response, chain);
+
+            assertThat(response.getStatus()).isEqualTo(200);
+            assertThat(SecurityContextHolder.getContext().getAuthentication())
+                    .isInstanceOf(EnhancedJwtAuthenticationToken.class);
+        }
+    }
+
+    @Nested
     @DisplayName("getOrCreateUser error paths")
     class GetOrCreateErrors {
 
