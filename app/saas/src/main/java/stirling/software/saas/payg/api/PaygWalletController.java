@@ -489,25 +489,14 @@ public class PaygWalletController {
         if (all.isEmpty()) {
             return List.of();
         }
-        LocalDateTime[] window = {periodStart, periodEnd};
+        Map<Long, Long> spendByUser = spendByUser(teamId, periodStart, periodEnd);
         List<MemberRow> out = new ArrayList<>(all.size());
         for (TeamMembership tm : all) {
             User u = tm.getUser();
             if (u == null) {
                 continue;
             }
-            // We could batch these; team sizes are small (FE design assumes ≤ ~20 members per
-            // team on the Plan page) so a per-member sum is fine. If teams grow we'd switch to
-            // a single GROUP BY actor_user_id query.
-            long spend = 0L; // sumPeriodAmountForMember stores signed debits (negative); negate.
-            try {
-                spend = -memberSpend(teamId, u.getId(), window[0], window[1]);
-            } catch (RuntimeException e) {
-                log.warn(
-                        "buildMemberRows: per-member spend lookup failed for user {}",
-                        u.getId(),
-                        e);
-            }
+            long spend = spendByUser.getOrDefault(u.getId(), 0L);
             String displayName =
                     Optional.ofNullable(u.getUsername())
                             .orElse(Optional.ofNullable(u.getEmail()).orElse(""));
@@ -521,14 +510,20 @@ public class PaygWalletController {
         return out;
     }
 
-    /**
-     * Per-member period spend in signed ledger units (debits are negative). Helper so the test
-     * slice can override without standing up a real database, and so the controller doesn't inline
-     * the negation arithmetic at every call site.
-     */
-    long memberSpend(Long teamId, Long userId, LocalDateTime start, LocalDateTime end) {
-        return ledgerRepo.sumPeriodAmountForMember(
-                teamId, userId, LedgerEntryType.DEBIT, start, end);
+    /** Units each member spent in the window; the ledger stores debits as negatives. */
+    private Map<Long, Long> spendByUser(
+            Long teamId, LocalDateTime periodStart, LocalDateTime periodEnd) {
+        Map<Long, Long> spend = new HashMap<>();
+        try {
+            for (Object[] row :
+                    ledgerRepo.sumPeriodAmountByMember(
+                            teamId, LedgerEntryType.DEBIT, periodStart, periodEnd)) {
+                spend.put(((Number) row[0]).longValue(), -((Number) row[1]).longValue());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Per-member spend lookup failed for team {}", teamId, e);
+        }
+        return spend;
     }
 
     private static LocalDateTime[] currentMonthWindow() {

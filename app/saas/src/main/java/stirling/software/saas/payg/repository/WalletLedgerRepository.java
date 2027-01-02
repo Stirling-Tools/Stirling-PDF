@@ -96,16 +96,16 @@ public interface WalletLedgerRepository extends JpaRepository<WalletLedgerEntry,
             @Param("periodStart") LocalDateTime periodStart,
             @Param("periodEnd") LocalDateTime periodEnd);
 
-    /** Per-member period spend (only when the member has a sub-cap configured). */
+    /** Period spend as {@code [actorUserId, units]} rows; members who spent nothing are absent. */
     @Query(
-            "SELECT COALESCE(SUM(e.amountUnits), 0) FROM WalletLedgerEntry e"
-                    + " WHERE e.teamId = :teamId AND e.actorUserId = :actorUserId"
+            "SELECT e.actorUserId, SUM(e.amountUnits) FROM WalletLedgerEntry e"
+                    + " WHERE e.teamId = :teamId AND e.actorUserId IS NOT NULL"
                     + " AND e.entryType = :entryType"
                     + " AND e.occurredAt >= :periodStart"
-                    + " AND e.occurredAt < :periodEnd")
-    long sumPeriodAmountForMember(
+                    + " AND e.occurredAt < :periodEnd"
+                    + " GROUP BY e.actorUserId")
+    List<Object[]> sumPeriodAmountByMember(
             @Param("teamId") Long teamId,
-            @Param("actorUserId") Long actorUserId,
             @Param("entryType") LedgerEntryType entryType,
             @Param("periodStart") LocalDateTime periodStart,
             @Param("periodEnd") LocalDateTime periodEnd);
