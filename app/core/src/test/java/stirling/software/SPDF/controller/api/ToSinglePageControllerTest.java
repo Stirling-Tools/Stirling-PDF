@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -14,7 +15,9 @@ import java.nio.file.Files;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -71,6 +74,49 @@ class ToSinglePageControllerTest {
             doc.save(baos);
             return baos.toByteArray();
         }
+    }
+
+    /** A one-page PDF whose page shows a 200x120 black rectangle at (100,200) in page space. */
+    private byte[] createPageWithRectangle(PDRectangle media, PDRectangle crop, int rotation)
+            throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(media);
+            if (crop != null) {
+                page.setCropBox(crop);
+            }
+            page.setRotation(rotation);
+            try (PDPageContentStream content = new PDPageContentStream(doc, page)) {
+                content.addRect(100, 200, 200, 120);
+                content.fill();
+            }
+            doc.addPage(page);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            doc.save(baos);
+            return baos.toByteArray();
+        }
+    }
+
+    /** The first page of a PDF as a viewer shows it: its CropBox, turned by its /Rotate. */
+    private static BufferedImage renderFirstPage(byte[] pdf) throws IOException {
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            return new PDFRenderer(doc).renderImage(0, 1f);
+        }
+    }
+
+    /** Share of pixels whose colour differs, which leaves room for edge rounding only. */
+    private static double differingPixels(BufferedImage expected, BufferedImage actual) {
+        long different = 0;
+        for (int y = 0; y < expected.getHeight(); y++) {
+            for (int x = 0; x < expected.getWidth(); x++) {
+                int a = expected.getRGB(x, y), b = actual.getRGB(x, y);
+                if (Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF)) > 32
+                        || Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF)) > 32
+                        || Math.abs((a & 0xFF) - (b & 0xFF)) > 32) {
+                    different++;
+                }
+            }
+        }
+        return (double) different / ((long) expected.getWidth() * expected.getHeight());
     }
 
     private PDFFile requestFor(String filename, byte[] pdfBytes) {
@@ -284,6 +330,60 @@ class ToSinglePageControllerTest {
             assertTrue(
                     disposition.contains("filename=\".pdf\""),
                     "disposition should carry the empty-base name: " + disposition);
+        }
+    }
+
+    @Nested
+    @DisplayName("Rotated and cropped pages")
+    class RotatedAndCroppedPages {
+
+        @Test
+        @DisplayName("A page rotated 90 degrees gets a landscape slot and stays upright")
+        void rotatedPage() throws Exception {
+            byte[] pdfBytes = createPageWithRectangle(PDRectangle.LETTER, null, 90);
+            PDFFile request = requestFor("rotated.pdf", pdfBytes);
+            setupFactory();
+
+            byte[] out = drainBody(controller.pdfToSinglePage(request));
+
+            try (PDDocument result = Loader.loadPDF(out)) {
+                PDRectangle box = result.getPage(0).getMediaBox();
+                assertEquals(792f, box.getWidth(), 0.5f, "a page rotated 90 degrees is 792 wide");
+                assertEquals(612f, box.getHeight(), 0.5f, "a page rotated 90 degrees is 612 tall");
+            }
+            BufferedImage expected = renderFirstPage(pdfBytes);
+            BufferedImage actual = renderFirstPage(out);
+            assertEquals(expected.getWidth(), actual.getWidth(), "rendered width");
+            assertEquals(expected.getHeight(), actual.getHeight(), "rendered height");
+            double differing = differingPixels(expected, actual);
+            assertTrue(
+                    differing < 0.005,
+                    "the copied page must look like the original, differing share: " + differing);
+        }
+
+        @Test
+        @DisplayName("A page whose CropBox is smaller than its MediaBox gets the CropBox's slot")
+        void croppedPage() throws Exception {
+            PDRectangle crop = new PDRectangle(50, 100, 400, 500);
+            byte[] pdfBytes = createPageWithRectangle(PDRectangle.LETTER, crop, 0);
+            PDFFile request = requestFor("cropped.pdf", pdfBytes);
+            setupFactory();
+
+            byte[] out = drainBody(controller.pdfToSinglePage(request));
+
+            try (PDDocument result = Loader.loadPDF(out)) {
+                PDRectangle box = result.getPage(0).getMediaBox();
+                assertEquals(400f, box.getWidth(), 0.5f, "the slot is as wide as the CropBox");
+                assertEquals(500f, box.getHeight(), 0.5f, "the slot is as tall as the CropBox");
+            }
+            BufferedImage expected = renderFirstPage(pdfBytes);
+            BufferedImage actual = renderFirstPage(out);
+            assertEquals(expected.getWidth(), actual.getWidth(), "rendered width");
+            assertEquals(expected.getHeight(), actual.getHeight(), "rendered height");
+            double differing = differingPixels(expected, actual);
+            assertTrue(
+                    differing < 0.005,
+                    "the copied page must look like the original, differing share: " + differing);
         }
     }
 
