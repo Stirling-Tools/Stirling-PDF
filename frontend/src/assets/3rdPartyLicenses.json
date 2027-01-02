@@ -318,49 +318,49 @@
     {
       "moduleName": "@tauri-apps/api",
       "moduleUrl": "https://github.com/tauri-apps/tauri",
-      "moduleVersion": "2.10.1",
+      "moduleVersion": "2.13.0",
       "moduleLicense": "Apache-2.0 OR MIT",
       "moduleLicenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
     },
     {
       "moduleName": "@tauri-apps/plugin-dialog",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
-      "moduleVersion": "2.7.0",
+      "moduleVersion": "2.9.0",
       "moduleLicense": "MIT OR Apache-2.0",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
       "moduleName": "@tauri-apps/plugin-fs",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
-      "moduleVersion": "2.5.0",
+      "moduleVersion": "2.8.0",
       "moduleLicense": "MIT OR Apache-2.0",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
       "moduleName": "@tauri-apps/plugin-http",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
-      "moduleVersion": "2.5.7",
+      "moduleVersion": "2.10.0",
       "moduleLicense": "MIT OR Apache-2.0",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
       "moduleName": "@tauri-apps/plugin-notification",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
-      "moduleVersion": "2.3.3",
+      "moduleVersion": "2.8.1",
       "moduleLicense": "MIT OR Apache-2.0",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
       "moduleName": "@tauri-apps/plugin-opener",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
-      "moduleVersion": "2.5.3",
+      "moduleVersion": "2.7.3",
       "moduleLicense": "MIT OR Apache-2.0",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },
     {
       "moduleName": "@tauri-apps/plugin-shell",
       "moduleUrl": "https://github.com/tauri-apps/plugins-workspace",
-      "moduleVersion": "2.3.5",
+      "moduleVersion": "2.6.0",
       "moduleLicense": "MIT OR Apache-2.0",
       "moduleLicenseUrl": "https://opensource.org/licenses/MIT"
     },

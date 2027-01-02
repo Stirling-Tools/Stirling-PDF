@@ -33,6 +33,7 @@ export interface FailedInput {
 
 export interface ApiCallsConfig<TParams = void> {
   endpoint: string | null | ((params: TParams) => string | null);
+  endpointName?: (params: TParams) => string;
   buildFormData: (params: TParams, file: File) => FormData;
   paramsPerFile?: (params: TParams, files: File[]) => Promise<TParams[]>;
   allOrNothing?: (params: TParams) => boolean;
@@ -161,6 +162,7 @@ export const useToolApiCalls = <TParams = void>() => {
                   responseType: "blob",
                   cancelToken: cancellation.token,
                   signal: sourceLifetime,
+                  endpointName: config.endpointName?.(params),
                 });
           console.debug("[processFiles] Response OK", {
             name: file.name,
