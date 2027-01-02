@@ -147,6 +147,7 @@
     "oxlint-tsgolint": "^7.0.2002",
     "postcss": "^8.5.12",
     "puppeteer": "^24.25.0",
+    "resedit": "3.1.0",
     "rollup-plugin-visualizer": "^7.0.1",
     "storybook": "^10.6.10",
     "stylelint": "^17.14.1",
