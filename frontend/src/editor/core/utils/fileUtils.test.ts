@@ -5,6 +5,7 @@ import {
   formatFileSize,
   detectNonPdfFileType,
   getFileFormats,
+  isNonPdfImage,
 } from "@editor/utils/fileUtils";
 
 describe("fileUtils", () => {
@@ -132,5 +133,20 @@ describe("fileUtils", () => {
         detectNonPdfFileType({ name: "diagram.png", type: "application/json" }),
       ).toBe("json");
     });
+  });
+});
+
+describe("isNonPdfImage", () => {
+  it("recognises an image by MIME type or, when that is empty, by extension", () => {
+    expect(isNonPdfImage({ name: "photo", type: "image/jpeg" })).toBe(true);
+    expect(isNonPdfImage({ name: "photo.jpg", type: "" })).toBe(true);
+    expect(isNonPdfImage({ name: "notes.txt", type: "" })).toBe(false);
+  });
+
+  it("never treats a file labelled as a PDF as an image", () => {
+    expect(isNonPdfImage({ name: "scan.png", type: "application/pdf" })).toBe(
+      false,
+    );
+    expect(isNonPdfImage({ name: "scan.pdf", type: "image/png" })).toBe(false);
   });
 });

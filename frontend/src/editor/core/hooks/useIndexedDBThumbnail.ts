@@ -3,6 +3,7 @@ import { StirlingFileStub } from "@editor/types/fileContext";
 import { useIndexedDB } from "@editor/contexts/IndexedDBContext";
 import { generateThumbnailForFile } from "@editor/utils/thumbnailUtils";
 import { getPdfAccess } from "@editor/services/pdfAccessService";
+import { LARGE_PDF_PARSE_LIMIT } from "@editor/utils/pdfParseLimit";
 import {
   useFileManagement,
   useFileSelectors,
@@ -20,6 +21,7 @@ export function useIndexedDBThumbnail(
 } {
   const [thumb, setThumb] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [settledId, setSettledId] = useState<string | null>(null);
   const indexedDB = useIndexedDB();
   const { updateStirlingFileStub } = useFileManagement();
   const selectors = useFileSelectors();
@@ -39,8 +41,7 @@ export function useIndexedDBThumbnail(
         return;
       }
 
-      // >=100MB files are skipped entirely — no thumbnail.
-      if (file.size >= 100 * 1024 * 1024) {
+      if (file.size >= LARGE_PDF_PARSE_LIMIT) {
         setThumb(null);
         return;
       }
@@ -90,7 +91,10 @@ export function useIndexedDBThumbnail(
         console.warn("Failed to generate thumbnail for file", file.name, error);
         if (!cancelled) setThumb(null);
       } finally {
-        if (!cancelled) setGenerating(false);
+        if (!cancelled) {
+          setGenerating(false);
+          setSettledId(file.id);
+        }
       }
     }
 
@@ -111,5 +115,12 @@ export function useIndexedDBThumbnail(
     selectors,
   ]);
 
-  return { thumbnail: thumb, isGenerating: generating };
+  // Counts the render before the effect starts, so a caller can tell "not
+  // started" from "finished with no thumbnail" and stop its spinner.
+  const awaitingGeneration =
+    !!file &&
+    !file.thumbnailUrl &&
+    file.size < LARGE_PDF_PARSE_LIMIT &&
+    settledId !== file.id;
+  return { thumbnail: thumb, isGenerating: generating || awaitingGeneration };
 }

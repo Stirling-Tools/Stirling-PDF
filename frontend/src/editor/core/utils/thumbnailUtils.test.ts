@@ -149,10 +149,12 @@ describe("generateThumbnailForFile — images", () => {
       close: () => void closed.push("closed"),
     };
     const calls: Array<Record<string, unknown>> = [];
+    const sources: unknown[] = [];
     (globalThis as Record<string, unknown>).createImageBitmap = async (
-      _blob: Blob,
+      source: unknown,
       options?: ImageBitmapOptions,
     ) => {
+      sources.push(source);
       calls.push({ ...(options as object) });
       return bitmap;
     };
@@ -182,26 +184,76 @@ describe("generateThumbnailForFile — images", () => {
         },
       };
     }) as typeof document.createElement);
-    return { bitmap, closed, draws, calls };
+    return { bitmap, closed, draws, calls, sources };
   }
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     delete (globalThis as Record<string, unknown>).createImageBitmap;
   });
 
-  it("skips the decode when the header gives no dimensions", async () => {
+  /** jsdom never loads an <img>; stand in for the browser's decode result. */
+  function stubImageElement(size: { width: number; height: number } | null) {
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = "";
+        naturalWidth = size?.width ?? 0;
+        naturalHeight = size?.height ?? 0;
+        decode() {
+          return size
+            ? Promise.resolve()
+            : Promise.reject(new Error("EncodingError"));
+        }
+      },
+    );
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static createObjectURL = () => "blob:stub";
+        static revokeObjectURL = () => {};
+      },
+    );
+  }
+
+  it("sizes the decode from an <img> when the header gives no dimensions", async () => {
     const { generateThumbnailForFile } =
       await import("@editor/utils/thumbnailUtils");
-    const { closed, draws, calls } = stubBitmapPipeline();
+    const { calls, sources } = stubBitmapPipeline();
+    stubImageElement({ width: 1, height: 100000 });
     const file = new File([pngBytes], "photo.png", { type: "image/png" });
     const thumb = await generateThumbnailForFile(file);
-    // A width-only resize would let an extreme aspect ratio ask for an
-    // arbitrarily tall bitmap, so this falls back to the data URL instead.
-    expect(calls).toEqual([]);
-    expect(draws).toEqual([]);
-    expect(closed).toEqual([]);
-    expect(thumb.startsWith("data:image/png")).toBe(true);
+    expect(sources).toEqual([expect.objectContaining({ src: "blob:stub" })]);
+    // Both axes stay bounded even for an extreme aspect ratio.
+    expect(calls[0]).toMatchObject({ resizeWidth: 1, resizeHeight: 320 });
+    expect(thumb).toBe("data:image/jpeg;base64,stub");
+  });
+
+  it("gives the page editor a thumbnail when the size probe finds nothing", async () => {
+    const { generateImageThumbnail } =
+      await import("@editor/utils/thumbnailUtils");
+    const { calls, sources } = stubBitmapPipeline();
+    stubImageElement({ width: 4000, height: 3000 });
+    // No recognisable header, as with a frame marker past the probe limit.
+    const file = new File([new Uint8Array(16)], "photo.jpg", {
+      type: "image/jpeg",
+    });
+    await expect(generateImageThumbnail(file, 1024)).resolves.toBe(
+      "data:image/jpeg;base64,stub",
+    );
+    expect(sources).toEqual([expect.objectContaining({ src: "blob:stub" })]);
+    expect(calls[0]).toMatchObject({ resizeWidth: 1024, resizeHeight: 768 });
+  });
+
+  it("thumbnails a JPEG whose File.type is empty", async () => {
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    const { calls } = stubBitmapPipeline();
+    const file = fileWithHeader(buildJpeg(600, 300), "photo.jpg", "");
+    const thumb = await generateThumbnailForFile(file);
+    expect(calls[0]).toMatchObject({ resizeWidth: 320, resizeHeight: 160 });
+    expect(thumb).toBe("data:image/jpeg;base64,stub");
   });
 
   it("passes both dimensions when the header gives the source size", async () => {
@@ -280,10 +332,48 @@ describe("generateThumbnailForFile — images", () => {
     expect(calls[0].resizeHeight).toBe(240);
   });
 
+  it("stores no thumbnail for an image the browser cannot decode", async () => {
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    const { calls } = stubBitmapPipeline();
+    stubImageElement(null);
+    const file = new File(
+      [new Uint8Array([0x49, 0x49, 0x2a, 0x00])],
+      "scan.tif",
+      {
+        type: "image/tiff",
+      },
+    );
+    expect(await generateThumbnailForFile(file)).toBe("");
+    expect(calls).toEqual([]);
+  });
+
+  it("keeps an SVG it cannot rasterise as a data URL an <img> can draw", async () => {
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    stubImageElement(null);
+    // The decode is stubbed to fail, so the markup itself is irrelevant; the
+    // name has no extension, so the MIME type alone identifies the SVG.
+    const file = new File(["svg markup"], "logo", { type: "image/svg+xml" });
+    const thumb = await generateThumbnailForFile(file);
+    expect(thumb.startsWith("data:image/svg+xml;base64,")).toBe(true);
+  });
+
   it("falls back to the data URL when decode-at-size is unavailable", async () => {
     const { generateThumbnailForFile } =
       await import("@editor/utils/thumbnailUtils");
     const file = new File([pngBytes], "photo.png", { type: "image/png" });
+    const thumb = await generateThumbnailForFile(file);
+    expect(thumb.startsWith("data:image/png;base64,")).toBe(true);
+  });
+
+  it("keeps the data URL when the browser decodes but cannot resize", async () => {
+    const { generateThumbnailForFile } =
+      await import("@editor/utils/thumbnailUtils");
+    (globalThis as Record<string, unknown>).createImageBitmap = async () => {
+      throw new TypeError("resize options unsupported");
+    };
+    const file = fileWithHeader(pngHeader(400, 300));
     const thumb = await generateThumbnailForFile(file);
     expect(thumb.startsWith("data:image/png;base64,")).toBe(true);
   });

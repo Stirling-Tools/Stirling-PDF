@@ -4,9 +4,11 @@ import { Box } from "@mantine/core";
 interface ImageViewerProps {
   file: File;
   fileName: string;
+  /** The browser could not decode the file. */
+  onError?: () => void;
 }
 
-export function ImageViewer({ file, fileName }: ImageViewerProps) {
+export function ImageViewer({ file, fileName, onError }: ImageViewerProps) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,6 +33,7 @@ export function ImageViewer({ file, fileName }: ImageViewerProps) {
           src={objectUrl}
           alt={fileName}
           draggable={false}
+          onError={onError}
           style={{
             maxWidth: "100%",
             maxHeight: "100%",
