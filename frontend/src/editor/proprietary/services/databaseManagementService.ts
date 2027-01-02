@@ -6,6 +6,7 @@ export interface DatabaseBackupFile {
   formattedCreationDate?: string;
   formattedFileSize?: string;
   creationDate?: string;
+  creationEpochMillis?: number;
   fileSize?: number;
 }
 

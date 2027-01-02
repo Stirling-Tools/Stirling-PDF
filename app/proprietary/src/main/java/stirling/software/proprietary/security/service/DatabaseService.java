@@ -211,7 +211,8 @@ public class DatabaseService implements DatabaseServiceInterface {
                                     entry.toString(),
                                     modificationDate,
                                     fileSize,
-                                    creationDate));
+                                    creationDate,
+                                    attrs.creationTime().toInstant().toEpochMilli()));
                 }
             } catch (IOException e) {
                 log.error("Error reading backup directory: {}", e.getMessage(), e);

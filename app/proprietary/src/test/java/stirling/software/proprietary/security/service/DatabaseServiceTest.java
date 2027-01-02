@@ -77,6 +77,7 @@ class DatabaseServiceTest {
 
         assertThat(backups).hasSize(1);
         assertThat(backups.get(0).getFileName()).isEqualTo(backup.getFileName().toString());
+        assertThat(backups.get(0).getCreationEpochMillis()).isNotNull();
     }
 
     @Test

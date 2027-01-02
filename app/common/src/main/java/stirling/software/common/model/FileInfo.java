@@ -5,13 +5,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-import lombok.AllArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class FileInfo {
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -20,6 +20,33 @@ public class FileInfo {
     private LocalDateTime modificationDate;
     private long fileSize;
     private LocalDateTime creationDate;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Long creationEpochMillis;
+
+    public FileInfo(
+            String fileName,
+            String filePath,
+            LocalDateTime modificationDate,
+            long fileSize,
+            LocalDateTime creationDate) {
+        this(fileName, filePath, modificationDate, fileSize, creationDate, null);
+    }
+
+    public FileInfo(
+            String fileName,
+            String filePath,
+            LocalDateTime modificationDate,
+            long fileSize,
+            LocalDateTime creationDate,
+            Long creationEpochMillis) {
+        this.fileName = fileName;
+        this.filePath = filePath;
+        this.modificationDate = modificationDate;
+        this.fileSize = fileSize;
+        this.creationDate = creationDate;
+        this.creationEpochMillis = creationEpochMillis;
+    }
 
     // Converts the file path string to a Path object.
     public Path getFilePathAsPath() {

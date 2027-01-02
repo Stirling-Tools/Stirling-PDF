@@ -316,14 +316,19 @@ const MODULE_HOMEPAGES: Record<string, string> = {
     "https://github.com/jai-imageio/jai-imageio-jpeg2000",
 };
 
-export function resolveModuleUrl(dependency: Dependency): string | undefined {
+export function resolveModuleProjectUrl(
+  dependency: Dependency,
+): string | undefined {
   return (
     dependency.moduleUrl ||
     (dependency.moduleName
       ? MODULE_HOMEPAGES[dependency.moduleName]
-      : undefined) ||
-    dependency.moduleLicenseUrl
+      : undefined)
   );
+}
+
+export function resolveModuleUrl(dependency: Dependency): string | undefined {
+  return resolveModuleProjectUrl(dependency) || dependency.moduleLicenseUrl;
 }
 
 export interface DependencyRow extends Dependency {
