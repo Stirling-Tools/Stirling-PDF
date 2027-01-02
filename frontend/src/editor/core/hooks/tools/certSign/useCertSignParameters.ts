@@ -7,6 +7,55 @@ import {
 
 export type StampGraphic = "NAME" | "IMAGE" | "NONE";
 
+/** PAdES baseline levels (ETSI EN 319 142-1); each adds to the one before. */
+export type PadesLevel = "B-B" | "B-T" | "B-LT" | "B-LTA";
+
+/** A PAdES level, or AUTO for the highest one up to B-LT the certificate and network allow. */
+export type SignatureLevel = "AUTO" | PadesLevel;
+
+/** Lowest to highest, so a level's index is its rank. */
+export const PADES_LEVELS: readonly PadesLevel[] = [
+  "B-B",
+  "B-T",
+  "B-LT",
+  "B-LTA",
+];
+
+export const SIGNATURE_LEVELS: readonly SignatureLevel[] = [
+  "AUTO",
+  ...PADES_LEVELS,
+];
+
+/**
+ * Reads a level the way the server's signing policy does: case-insensitive, `_` for `-`, and
+ * `AUTOMATIC` for `AUTO`. Blank and unknown values give null.
+ */
+export function normaliseSignatureLevel(
+  value: string | null | undefined,
+): SignatureLevel | null {
+  const level = value?.trim().toUpperCase().replaceAll("_", "-");
+  const named = level === "AUTOMATIC" ? "AUTO" : level;
+  return (SIGNATURE_LEVELS as readonly string[]).includes(named ?? "")
+    ? (named as SignatureLevel)
+    : null;
+}
+
+/** The level the server signs at when a request names none: its default, raised to its minimum. */
+export function serverSignatureLevel(
+  defaultLevel: string | null | undefined,
+  minimumLevel: string | null | undefined,
+): SignatureLevel {
+  const level = normaliseSignatureLevel(defaultLevel) ?? "B-B";
+  const minimum = normaliseSignatureLevel(minimumLevel);
+  if (level === "AUTO" || !minimum || minimum === "AUTO") return level;
+  return PADES_LEVELS.indexOf(level) < PADES_LEVELS.indexOf(minimum)
+    ? minimum
+    : level;
+}
+
+/** 0 signs; 1 to 3 certify, allowing no changes, form filling and signing, or also comments. */
+export type CertificationLevel = 0 | 1 | 2 | 3;
+
 export interface CertSignParameters extends BaseParameters {
   // Where the signing certificate comes from:
   //  MANUAL = upload a keystore file, AUTO = server certificate,
@@ -57,6 +106,12 @@ export interface CertSignParameters extends BaseParameters {
   fieldName?: string;
   /** Box on pageNumber in PDF user space; unset leaves the server's default corner. */
   stampBox?: PdfBox;
+
+  /** Unset uses the server's configured default level. */
+  signatureLevel?: SignatureLevel;
+  /** Time-stamp authority for B-T and above; unset uses the server's default. */
+  tsaUrl?: string;
+  certificationLevel: CertificationLevel;
 }
 
 export const defaultParameters: CertSignParameters = {
@@ -71,6 +126,7 @@ export const defaultParameters: CertSignParameters = {
   stampGraphic: "NAME",
   showWatermark: true,
   showCertificateDetails: false,
+  certificationLevel: 0,
 };
 
 export type CertSignParametersHook = BaseParametersHook<CertSignParameters>;

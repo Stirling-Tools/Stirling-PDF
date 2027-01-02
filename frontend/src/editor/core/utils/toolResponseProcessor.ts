@@ -1,9 +1,11 @@
 // Note: This utility should be used with useToolResources for ZIP operations
 import { getFilenameFromHeaders } from "@editor/utils/fileResponseUtils";
 
+/** `headers` are the response's lower-cased headers, when the caller has them. */
 export type ResponseHandler = (
   blob: Blob,
   originalFiles: File[],
+  headers?: Record<string, unknown>,
 ) => Promise<File[]> | File[];
 
 /**
@@ -19,9 +21,10 @@ export async function processResponse(
   filePrefix?: string,
   responseHandler?: ResponseHandler,
   responseHeaders?: Record<string, unknown>,
+  handlerHeaders?: Record<string, unknown>,
 ): Promise<File[]> {
   if (responseHandler) {
-    const out = await responseHandler(blob, originalFiles);
+    const out = await responseHandler(blob, originalFiles, handlerHeaders);
     return Array.isArray(out) ? out : [out];
   }
 

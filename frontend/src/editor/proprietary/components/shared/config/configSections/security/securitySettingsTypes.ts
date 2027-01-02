@@ -9,6 +9,14 @@ export interface SecuritySettingsData {
   loginAttemptCount?: number;
   loginResetTimeMinutes?: number;
   xFrameOptions?: string;
+  signing?: {
+    defaultLevel?: string;
+    minimumLevel?: string;
+  };
+  timestamp?: {
+    defaultTsaUrl?: string;
+    customTsaUrls?: string[];
+  };
   jwt?: {
     enableKeyCleanup?: boolean;
     tokenExpiryMinutes?: number;

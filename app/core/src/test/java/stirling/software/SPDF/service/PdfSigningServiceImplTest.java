@@ -2,21 +2,27 @@ package stirling.software.SPDF.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.MockedStatic;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -24,10 +30,15 @@ import stirling.software.SPDF.controller.api.security.CertSignController;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.SignatureLogoStore;
+import stirling.software.common.signing.PadesLevel;
+import stirling.software.common.signing.SignatureProfile;
+import stirling.software.common.util.TempFile;
+import stirling.software.common.util.TempFileManager;
 
 class PdfSigningServiceImplTest {
 
-    // Real PKCS12 fixture so CreateSignature can read aliases/key/chain; sign() itself is mocked.
+    @TempDir Path tempDir;
+
     private static KeyStore realKeystore() throws Exception {
         KeyStore ks = KeyStore.getInstance("PKCS12");
         try (InputStream is = new ClassPathResource("certs/test-cert.p12").getInputStream()) {
@@ -36,148 +47,89 @@ class PdfSigningServiceImplTest {
         return ks;
     }
 
-    @Nested
-    @DisplayName("signWithKeystore")
-    class SignWithKeystore {
+    private static byte[] blankPdf() throws Exception {
+        try (PDDocument doc = new PDDocument()) {
+            doc.addPage(new PDPage());
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
 
-        @Test
-        @DisplayName("wires arguments through to CertSignController and returns the output bytes")
-        void wiresArgsAndReturnsBytes() throws Exception {
-            CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
-            PdfSigningServiceImpl service =
-                    new PdfSigningServiceImpl(factory, mock(SignatureLogoStore.class));
-            KeyStore keystore = realKeystore();
-            byte[] pdf = "%PDF-1.4 fake".getBytes();
+    private PdfSigningServiceImpl service(PadesSignatureService pades) throws Exception {
+        CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
+        when(factory.load(any(MultipartFile.class)))
+                .thenAnswer(inv -> Loader.loadPDF(((MultipartFile) inv.getArgument(0)).getBytes()));
+        TempFileManager tempFiles = mock(TempFileManager.class);
+        when(tempFiles.createManagedTempFile(anyString()))
+                .thenAnswer(
+                        inv -> {
+                            Path file = Files.createTempFile(tempDir, "signed", ".pdf");
+                            TempFile temp = mock(TempFile.class);
+                            when(temp.getPath()).thenReturn(file);
+                            when(temp.getFile()).thenReturn(file.toFile());
+                            return temp;
+                        });
+        return new PdfSigningServiceImpl(factory, mock(SignatureLogoStore.class), pades, tempFiles);
+    }
 
-            ArgumentCaptor<MultipartFile> fileCaptor = ArgumentCaptor.forClass(MultipartFile.class);
-            ArgumentCaptor<ByteArrayOutputStream> outCaptor =
-                    ArgumentCaptor.forClass(ByteArrayOutputStream.class);
+    private static PadesSignatureService passThroughPades() throws Exception {
+        PadesSignatureService pades = mock(PadesSignatureService.class);
+        when(pades.resolve(any())).thenAnswer(inv -> inv.getArgument(0));
+        doAnswer(
+                        inv -> {
+                            Files.copy(inv.<Path>getArgument(0), inv.<OutputStream>getArgument(1));
+                            return PadesLevel.B_B;
+                        })
+                .when(pades)
+                .extend(any(), any(), any(), any());
+        return pades;
+    }
 
-            try (MockedStatic<CertSignController> signer = mockStatic(CertSignController.class)) {
-                signer.when(
-                                () ->
-                                        CertSignController.sign(
-                                                any(),
-                                                any(),
-                                                any(),
-                                                any(),
-                                                argThat(
-                                                        (PdfSigningService.Appearance a) ->
-                                                                a.showSignature()
-                                                                        && Integer.valueOf(2)
-                                                                                .equals(
-                                                                                        a
-                                                                                                .pageIndex())
-                                                                        && "Alice".equals(a.name())
-                                                                        && "London"
-                                                                                .equals(
-                                                                                        a
-                                                                                                .location())
-                                                                        && "approval"
-                                                                                .equals(a.reason())
-                                                                        && !a.showWatermark()),
-                                                any()))
-                        .thenAnswer(
-                                inv -> {
-                                    ByteArrayOutputStream out = inv.getArgument(2);
-                                    out.write("signed".getBytes());
-                                    return null;
-                                });
+    @Test
+    @DisplayName("signs as PAdES B-B with the signer's name, location and reason")
+    void signsBaseline() throws Exception {
+        PadesSignatureService pades = passThroughPades();
 
-                byte[] result =
-                        service.signWithKeystore(
-                                pdf,
-                                keystore,
+        byte[] signed =
+                service(pades)
+                        .signWithKeystore(
+                                blankPdf(),
+                                realKeystore(),
                                 "password".toCharArray(),
-                                true,
-                                2,
+                                false,
+                                null,
                                 "Alice",
                                 "London",
                                 "approval",
                                 false);
 
-                assertThat(new String(result)).isEqualTo("signed");
-
-                signer.verify(
-                        () ->
-                                CertSignController.sign(
-                                        any(),
-                                        fileCaptor.capture(),
-                                        outCaptor.capture(),
-                                        any(),
-                                        argThat(
-                                                (PdfSigningService.Appearance a) ->
-                                                        a.showSignature()
-                                                                && Integer.valueOf(2)
-                                                                        .equals(a.pageIndex())
-                                                                && "Alice".equals(a.name())
-                                                                && "London".equals(a.location())
-                                                                && "approval".equals(a.reason())
-                                                                && !a.showWatermark()),
-                                        any()));
-
-                // Exercise the private ByteArrayMultipartFile wrapper passed to sign().
-                MultipartFile wrapper = fileCaptor.getValue();
-                assertThat(wrapper.getName()).isEqualTo("file");
-                assertThat(wrapper.getOriginalFilename()).isEqualTo("document.pdf");
-                assertThat(wrapper.getContentType()).isEqualTo("application/pdf");
-                assertThat(wrapper.isEmpty()).isFalse();
-                assertThat(wrapper.getSize()).isEqualTo(pdf.length);
-                assertThat(wrapper.getBytes()).isEqualTo(pdf);
-                try (InputStream in = wrapper.getInputStream()) {
-                    assertThat(in.readAllBytes()).isEqualTo(pdf);
-                }
-
-                File dest = File.createTempFile("sign-wrapper", ".pdf");
-                dest.deleteOnExit();
-                wrapper.transferTo(dest);
-                assertThat(Files.readAllBytes(dest.toPath())).isEqualTo(pdf);
-            }
+        try (PDDocument doc = Loader.loadPDF(signed)) {
+            PDSignature signature = doc.getLastSignatureDictionary();
+            assertThat(signature.getSubFilter()).isEqualTo("ETSI.CAdES.detached");
+            assertThat(signature.getName()).isEqualTo("Alice");
+            assertThat(signature.getLocation()).isEqualTo("London");
+            assertThat(signature.getReason()).isEqualTo("approval");
         }
+        verify(pades).resolve(SignatureProfile.BASELINE);
+    }
 
-        @Test
-        @DisplayName("empty pdf bytes mark the wrapper as empty")
-        void emptyWrapper() throws Exception {
-            CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
-            PdfSigningServiceImpl service =
-                    new PdfSigningServiceImpl(factory, mock(SignatureLogoStore.class));
-            ArgumentCaptor<MultipartFile> fileCaptor = ArgumentCaptor.forClass(MultipartFile.class);
+    @Test
+    @DisplayName("resolves, applies and extends the requested profile")
+    void appliesProfile() throws Exception {
+        PadesSignatureService pades = passThroughPades();
+        SignatureProfile profile = SignatureProfile.strict(PadesLevel.B_LT, null, 0);
 
-            try (MockedStatic<CertSignController> signer = mockStatic(CertSignController.class)) {
-                signer.when(
-                                () ->
-                                        CertSignController.sign(
-                                                any(),
-                                                any(),
-                                                any(),
-                                                any(),
-                                                any(PdfSigningService.Appearance.class),
-                                                any()))
-                        .thenAnswer(inv -> null);
-
-                service.signWithKeystore(
-                        new byte[0],
+        service(pades)
+                .sign(
+                        blankPdf(),
                         realKeystore(),
                         "password".toCharArray(),
-                        false,
-                        null,
-                        null,
-                        null,
-                        null,
-                        false);
+                        PdfSigningService.Appearance.builder().name("Alice").build(),
+                        profile);
 
-                signer.verify(
-                        () ->
-                                CertSignController.sign(
-                                        any(),
-                                        fileCaptor.capture(),
-                                        any(),
-                                        any(),
-                                        any(PdfSigningService.Appearance.class),
-                                        any()));
-                assertThat(fileCaptor.getValue().isEmpty()).isTrue();
-                assertThat(fileCaptor.getValue().getSize()).isZero();
-            }
-        }
+        verify(pades).resolve(profile);
+        verify(pades).configure(any(CertSignController.CreateSignature.class), eq(profile));
+        verify(pades).extend(any(), any(), eq(profile), any());
     }
 }

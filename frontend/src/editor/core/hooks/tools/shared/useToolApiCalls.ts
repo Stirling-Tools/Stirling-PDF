@@ -176,6 +176,7 @@ export const useToolApiCalls = <TParams = void>() => {
             config.filePrefix,
             config.responseHandler,
             config.preserveBackendFilename ? response.headers : undefined,
+            response.headers ?? undefined,
           );
           if (
             endpoint === "/api/v1/security/add-password" ||

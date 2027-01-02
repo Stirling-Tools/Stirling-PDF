@@ -3,11 +3,16 @@ package stirling.software.SPDF.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
 import java.util.List;
 
@@ -21,15 +26,21 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDSignatureField;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.web.multipart.MultipartFile;
 
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService.Appearance;
 import stirling.software.common.service.SignatureLogoStore;
+import stirling.software.common.signing.PadesLevel;
+import stirling.software.common.util.TempFile;
+import stirling.software.common.util.TempFileManager;
 
 /** Real signing through the shared-signing seam: stacking, fields and up-front checks. */
 class PdfSigningServiceAppearanceTest {
+
+    @TempDir Path tempDir;
 
     private PdfSigningServiceImpl service;
     private KeyStore keystore;
@@ -39,7 +50,27 @@ class PdfSigningServiceAppearanceTest {
         CustomPDFDocumentFactory factory = mock(CustomPDFDocumentFactory.class);
         when(factory.load(any(MultipartFile.class)))
                 .thenAnswer(inv -> Loader.loadPDF(inv.<MultipartFile>getArgument(0).getBytes()));
-        service = new PdfSigningServiceImpl(factory, mock(SignatureLogoStore.class));
+        PadesSignatureService pades = mock(PadesSignatureService.class);
+        when(pades.resolve(any())).thenAnswer(inv -> inv.getArgument(0));
+        doAnswer(
+                        inv -> {
+                            Files.copy(inv.<Path>getArgument(0), inv.<OutputStream>getArgument(1));
+                            return PadesLevel.B_B;
+                        })
+                .when(pades)
+                .extend(any(), any(), any(), any());
+        TempFileManager tempFiles = mock(TempFileManager.class);
+        when(tempFiles.createManagedTempFile(anyString()))
+                .thenAnswer(
+                        inv -> {
+                            Path file = Files.createTempFile(tempDir, "signed", ".pdf");
+                            TempFile temp = mock(TempFile.class);
+                            when(temp.getPath()).thenReturn(file);
+                            return temp;
+                        });
+        service =
+                new PdfSigningServiceImpl(
+                        factory, mock(SignatureLogoStore.class), pades, tempFiles);
         keystore = KeyStore.getInstance("PKCS12");
         try (InputStream in = new ClassPathResource("certs/test-cert.p12").getInputStream()) {
             keystore.load(in, "password".toCharArray());

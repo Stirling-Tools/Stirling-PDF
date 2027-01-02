@@ -9,13 +9,21 @@ import CertificateFilesSettings from "@editor/components/tools/certSign/Certific
 import HardwareCertificateSettings from "@editor/components/tools/certSign/HardwareCertificateSettings";
 import SignatureAppearanceSettings from "@editor/components/tools/certSign/SignatureAppearanceSettings";
 import SignaturePlacementSettings from "@editor/components/tools/certSign/SignaturePlacementSettings";
-import { useCertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
+import { SignatureStandardSettings } from "@editor/components/tools/certSign/SignatureStandardSettings";
+import { SignatureLevelNotice } from "@editor/components/tools/certSign/SignatureLevelNotice";
+import { signatureLevelsFor } from "@editor/hooks/tools/certSign/signatureLevelResults";
+import {
+  serverSignatureLevel,
+  useCertSignParameters,
+} from "@editor/hooks/tools/certSign/useCertSignParameters";
 import { useCertSignOperation } from "@editor/hooks/tools/certSign/useCertSignOperation";
 import { useCertSignStampPlacement } from "@editor/hooks/tools/certSign/useCertSignStampPlacement";
 import { useCertificateTypeTips } from "@editor/components/tooltips/useCertificateTypeTips";
 import { useSignatureAppearanceTips } from "@editor/components/tooltips/useSignatureAppearanceTips";
 import { useSignModeTips } from "@editor/components/tooltips/useSignModeTips";
 import { useBaseTool } from "@editor/hooks/tools/shared/useBaseTool";
+import { usePdfAccess } from "@editor/hooks/usePdfAccess";
+import { getPdfAccess } from "@editor/services/pdfAccessService";
 import { BaseToolProps, ToolComponent } from "@editor/types/tool";
 import type { HardwareCertificateInfo } from "@editor/services/hardwareSigningService";
 import type { CertSignParameters } from "@editor/hooks/tools/certSign/useCertSignParameters";
@@ -25,7 +33,8 @@ type SettingsStep =
   | "certificate"
   | "device"
   | "appearance"
-  | "placement";
+  | "placement"
+  | "standard";
 
 function scrollingAncestor(element: HTMLElement): HTMLElement | null {
   for (let node = element.parentElement; node; node = node.parentElement) {
@@ -46,6 +55,8 @@ const CertSign = (props: BaseToolProps) => {
   );
 
   const { config } = useAppConfig();
+  const signatureLevels = signatureLevelsFor(base.operation.files);
+
   // "Upload" is always available; the source chooser is only meaningful when a
   // server certificate or a hardware token gives the user an actual alternative.
   const hasCertSourceChoice =
@@ -61,6 +72,24 @@ const CertSign = (props: BaseToolProps) => {
   }, [
     hasCertSourceChoice,
     base.params.parameters.signMode,
+    base.params.updateParameter,
+  ]);
+
+  usePdfAccess(undefined);
+  // The signed output stays selected after signing; it must not reset the choice.
+  const alreadySigned =
+    !base.hasResults &&
+    base.selectedFiles.some(
+      (file) => getPdfAccess(file.fileId)?.signed === true,
+    );
+  // Only the first signature can certify, so an already-signed PDF would 400.
+  useEffect(() => {
+    if (alreadySigned && base.params.parameters.certificationLevel !== 0) {
+      base.params.updateParameter("certificationLevel", 0);
+    }
+  }, [
+    alreadySigned,
+    base.params.parameters.certificationLevel,
     base.params.updateParameter,
   ]);
 
@@ -134,7 +163,7 @@ const CertSign = (props: BaseToolProps) => {
 
   const certificateReady = areCertFilesConfigured();
   const [closedSteps, setClosedSteps] = useState<ReadonlySet<SettingsStep>>(
-    () => new Set(["placement"]),
+    () => new Set(["placement", "standard"]),
   );
   const setStepClosed = (step: SettingsStep, closed: boolean) =>
     setClosedSteps((current) => {
@@ -297,6 +326,18 @@ const CertSign = (props: BaseToolProps) => {
           </div>
         ),
       },
+      {
+        title: t("certSign.standard.stepTitle", "Advanced"),
+        ...stepCollapse("standard", certificateReady),
+        content: (
+          <SignatureStandardSettings
+            parameters={base.params.parameters}
+            onParameterChange={base.params.updateParameter}
+            disabled={base.endpointLoading}
+            alreadySigned={alreadySigned}
+          />
+        ),
+      },
     ],
     executeButton: {
       text: t("certSign.sign.submit", "Sign PDF"),
@@ -316,6 +357,18 @@ const CertSign = (props: BaseToolProps) => {
       title: t("certSign.sign.results", "Signed PDF"),
       onFileClick: base.handleThumbnailClick,
       onUndo: base.handleUndo,
+      notice: (
+        <SignatureLevelNotice
+          results={signatureLevels}
+          automatic={
+            (base.params.parameters.signatureLevel ??
+              serverSignatureLevel(
+                config?.signingDefaultLevel,
+                config?.signingMinimumLevel,
+              )) === "AUTO"
+          }
+        />
+      ),
     },
   });
 };

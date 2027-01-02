@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,6 +40,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.annotations.api.AdminApi;
 import stirling.software.common.model.ApplicationProperties;
+import stirling.software.common.signing.PadesLevel;
+import stirling.software.common.signing.SignatureLevelPolicy;
 import stirling.software.common.util.AppArgsCapture;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.JarPathUtil;
@@ -745,11 +748,39 @@ public class AdminSettingsController {
                 if (!(value instanceof String view)) return false;
                 ui.setDefaultStartupView(view);
             }
+            case "security.signing.defaultLevel" -> {
+                if (!isSignatureLevel(value, true)) return false;
+                applicationProperties.getSecurity().getSigning().setDefaultLevel(value.toString());
+            }
+            case "security.signing.minimumLevel" -> {
+                if (!isSignatureLevel(value, false)) return false;
+                applicationProperties.getSecurity().getSigning().setMinimumLevel(value.toString());
+            }
+            case "security.timestamp.defaultTsaUrl" -> {
+                if (!(value instanceof String url)
+                        || !url.strip().toLowerCase(Locale.ROOT).matches("https?://.+")) {
+                    return false;
+                }
+                applicationProperties.getSecurity().getTimestamp().setDefaultTsaUrl(url.strip());
+            }
             default -> {
                 return false;
             }
         }
         return true;
+    }
+
+    private static boolean isSignatureLevel(Object value, boolean automaticAllowed) {
+        if (!(value instanceof String level) || level.isBlank()) return false;
+        if (automaticAllowed && SignatureLevelPolicy.AUTOMATIC.equalsIgnoreCase(level.strip())) {
+            return true;
+        }
+        try {
+            PadesLevel.parse(level);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private static Boolean parseBoolean(Object value) {

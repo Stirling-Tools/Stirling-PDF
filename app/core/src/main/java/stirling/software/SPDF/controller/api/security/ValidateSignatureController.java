@@ -64,6 +64,9 @@ public class ValidateSignatureController {
     /** PDF sub-filter identifying an RFC 3161 document timestamp (PAdES-LTV). */
     private static final String SUBFILTER_RFC3161 = "ETSI.RFC3161";
 
+    private static final String SUBFILTER_PADES =
+            PDSignature.SUBFILTER_ETSI_CADES_DETACHED.getName();
+
     @InitBinder
     public void initBinder(WebDataBinder binder) {
         binder.registerCustomEditor(
@@ -210,7 +213,9 @@ public class ValidateSignatureController {
 
                         // Determine validation time (TSA timestamp or signingTime, or current)
                         CertificateValidationService.ValidationTime validationTimeResult =
-                                certValidationService.extractValidationTime(signerInfo);
+                                claimedTime(
+                                        certValidationService.extractValidationTime(signerInfo),
+                                        sig);
                         Date validationTime;
                         if (timeStampGenTime != null) {
                             // The TSA's own asserted time is the authoritative one here, and is
@@ -377,6 +382,18 @@ public class ValidateSignatureController {
             out.write(signedContent);
         }
         return java.util.Arrays.equals(digest.getDigest(), info.getMessageImprintDigest());
+    }
+
+    // PAdES signatures have no CMS signing-time attribute: their claimed time is the /M entry.
+    static CertificateValidationService.ValidationTime claimedTime(
+            CertificateValidationService.ValidationTime fromCms, PDSignature signature) {
+        if (fromCms != null
+                || !SUBFILTER_PADES.equals(signature.getSubFilter())
+                || signature.getSignDate() == null) {
+            return fromCms;
+        }
+        return new CertificateValidationService.ValidationTime(
+                signature.getSignDate().getTime(), "signing-time");
     }
 
     // ISO 32000-1 12.8.1: /Name is only for when the certificate cannot name the signer, so most

@@ -287,6 +287,13 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
     keywords: ["pdf", "signed", "signature", "edit", "blockSignedPdfEdits"],
   },
   {
+    section: "adminSecurity",
+    anchor: "certificateSignatures",
+    labelKey: "admin.settings.security.signing.title",
+    labelFallback: "Certificate signatures",
+    keywords: ["pades", "signature", "signing", "timestamp", "tsa", "level"],
+  },
+  {
     section: "adminDatabase",
     anchor: "adminDatabase",
     labelKey: "settings.configuration.database",

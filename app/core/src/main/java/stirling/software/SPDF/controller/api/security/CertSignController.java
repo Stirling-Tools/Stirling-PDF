@@ -100,19 +100,25 @@ import stirling.software.SPDF.model.api.security.HardwareCertificateInfo;
 import stirling.software.SPDF.model.api.security.SignPDFWithCertRequest;
 import stirling.software.SPDF.pdf.signature.CreateSignatureBase;
 import stirling.software.SPDF.pdf.signature.DistinguishedNames;
+import stirling.software.SPDF.pdf.signature.DocMdpPermissions;
 import stirling.software.SPDF.pdf.signature.SignatureStampPlacement;
 import stirling.software.SPDF.pdf.signature.SignatureTextWriter;
 import stirling.software.SPDF.pdf.signature.StampLayout;
 import stirling.software.SPDF.pdf.signature.StampStyle;
 import stirling.software.SPDF.service.HardwareKeyStoreService;
+import stirling.software.SPDF.service.PadesSignatureService;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.enumeration.ResourceWeight;
+import stirling.software.common.model.ApplicationProperties;
 import stirling.software.common.model.tool.ToolFormat;
 import stirling.software.common.model.tool.ToolIO;
 import stirling.software.common.service.CustomPDFDocumentFactory;
 import stirling.software.common.service.PdfSigningService;
 import stirling.software.common.service.ServerCertificateServiceInterface;
 import stirling.software.common.service.SignatureLogoStore;
+import stirling.software.common.signing.PadesLevel;
+import stirling.software.common.signing.SignatureLevelPolicy;
+import stirling.software.common.signing.SignatureProfile;
 import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.GeneralUtils;
 import stirling.software.common.util.KeyDerivationLimits;
@@ -128,6 +134,9 @@ import stirling.software.common.util.WebResponseUtils;
 public class CertSignController {
 
     private static final int SIGNER_INFO_ALLOWANCE = 4096;
+
+    /** The PAdES level the signed PDF reached, for example {@code B-LT}. */
+    public static final String SIGNATURE_LEVEL_HEADER = "X-Stirling-Signature-Level";
 
     private static final Set<ASN1ObjectIdentifier> ALLOWED_PBKDF2_PRFS =
             Set.of(
@@ -162,18 +171,24 @@ public class CertSignController {
     private final TempFileManager tempFileManager;
     private final HardwareKeyStoreService hardwareKeyStoreService;
     private final SignatureLogoStore signatureLogoStore;
+    private final PadesSignatureService padesSignatureService;
+    private final ApplicationProperties applicationProperties;
 
     public CertSignController(
             CustomPDFDocumentFactory pdfDocumentFactory,
             @Autowired(required = false) ServerCertificateServiceInterface serverCertificateService,
             TempFileManager tempFileManager,
             HardwareKeyStoreService hardwareKeyStoreService,
-            SignatureLogoStore signatureLogoStore) {
+            SignatureLogoStore signatureLogoStore,
+            PadesSignatureService padesSignatureService,
+            ApplicationProperties applicationProperties) {
         this.pdfDocumentFactory = pdfDocumentFactory;
         this.serverCertificateService = serverCertificateService;
         this.tempFileManager = tempFileManager;
         this.hardwareKeyStoreService = hardwareKeyStoreService;
         this.signatureLogoStore = signatureLogoStore;
+        this.padesSignatureService = padesSignatureService;
+        this.applicationProperties = applicationProperties;
     }
 
     @GetMapping(value = "/cert-sign/logo", produces = MediaType.IMAGE_PNG_VALUE)
@@ -322,11 +337,51 @@ public class CertSignController {
                 pageNumber,
                 box,
                 fieldName,
+                name,
+                location,
+                reason,
+                showLogo,
+                SignatureProfile.BASELINE);
+    }
+
+    /**
+     * As above, as a PAdES signature built to {@code profile}. Only the signature itself is written
+     * here, so B-T needs the timestamper already set on {@code instance}, and B-LT and B-LTA still
+     * need {@link PadesSignatureService#extend} afterwards.
+     *
+     * @throws IllegalArgumentException when {@code profile} certifies a document that is already
+     *     signed
+     */
+    public static void sign(
+            CustomPDFDocumentFactory pdfDocumentFactory,
+            MultipartFile input,
+            OutputStream output,
+            CreateSignature instance,
+            Boolean showSignature,
+            Integer pageNumber,
+            SignatureStampPlacement.Box box,
+            String fieldName,
+            String name,
+            String location,
+            String reason,
+            Boolean showLogo,
+            SignatureProfile profile)
+            throws IOException {
+        sign(
+                pdfDocumentFactory,
+                input,
+                output,
+                instance,
+                showSignature,
+                pageNumber,
+                box,
+                fieldName,
                 0,
                 name,
                 location,
                 reason,
-                showLogo);
+                showLogo,
+                profile);
     }
 
     /** Styles {@code instance} from {@code appearance}, then signs as the overloads above do. */
@@ -337,6 +392,26 @@ public class CertSignController {
             CreateSignature instance,
             PdfSigningService.Appearance appearance,
             SignatureLogoStore signatureLogoStore)
+            throws IOException {
+        sign(
+                pdfDocumentFactory,
+                input,
+                output,
+                instance,
+                appearance,
+                signatureLogoStore,
+                SignatureProfile.BASELINE);
+    }
+
+    /** As above, built to {@code profile}, styled from {@code appearance}. */
+    public static void sign(
+            CustomPDFDocumentFactory pdfDocumentFactory,
+            MultipartFile input,
+            OutputStream output,
+            CreateSignature instance,
+            PdfSigningService.Appearance appearance,
+            SignatureLogoStore signatureLogoStore,
+            SignatureProfile profile)
             throws IOException {
         instance.setStampStyle(
                 StampStyle.from(
@@ -357,7 +432,8 @@ public class CertSignController {
                 appearance.name(),
                 appearance.location(),
                 appearance.reason(),
-                appearance.showWatermark());
+                appearance.showWatermark(),
+                profile);
     }
 
     private static void sign(
@@ -373,19 +449,32 @@ public class CertSignController {
             String name,
             String location,
             String reason,
-            Boolean showLogo)
+            Boolean showLogo,
+            SignatureProfile profile)
             throws IOException {
         try (PDDocument doc = pdfDocumentFactory.load(input)) {
             PDSignature signature = new PDSignature();
             signature.setFilter(PDSignature.FILTER_ADOBE_PPKLITE);
-            signature.setSubFilter(PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED);
+            signature.setSubFilter(PDSignature.SUBFILTER_ETSI_CADES_DETACHED);
             signature.setName(name);
             signature.setLocation(location);
             signature.setReason(reason);
             signature.setSignDate(Calendar.getInstance()); // PDFBox requires Calendar
+            if (profile.certificationLevel() > 0) {
+                if (!doc.getSignatureDictionaries().isEmpty()) {
+                    throw ExceptionUtils.createIllegalArgumentException(
+                            "error.certifyAlreadySigned",
+                            "This PDF is already signed, so it can't be certified (locked). Sign"
+                                    + " it without certifying (certificationLevel 0).");
+                }
+                DocMdpPermissions.apply(doc, signature, profile.certificationLevel());
+            }
             try (SignatureOptions signatureOptions = new SignatureOptions()) {
                 signatureOptions.setPreferredSignatureSize(
-                        signatureReservation(instance.getCertificateChain()));
+                        signatureReservation(instance.getCertificateChain())
+                                + (profile.timestamped()
+                                        ? PadesSignatureService.TIMESTAMP_ALLOWANCE
+                                        : 0));
                 if (Boolean.TRUE.equals(showSignature)) {
                     SignatureStampPlacement placement =
                             SignatureStampPlacement.resolve(
@@ -682,6 +771,7 @@ public class CertSignController {
                     "{0} options are not specified",
                     "certificate type");
         }
+        SignatureProfile profile = padesSignatureService.resolve(signatureProfile(request));
 
         KeyStore ks = null;
         // Unencrypted keys and password-less keystores arrive with no password: use an empty one.
@@ -782,6 +872,7 @@ public class CertSignController {
 
         char[] pin = keystorePassword != null ? keystorePassword.toCharArray() : null;
         TempFile signedOut;
+        PadesLevel achieved;
         try {
             String alias =
                     HardwareKeyStoreService.isHardwareSource(certType)
@@ -793,9 +884,33 @@ public class CertSignController {
                             : request.getAlias();
             CreateSignature createSignature = new CreateSignature(ks, pin, alias, signingProvider);
             requireExpectedCertificate(createSignature, request.getExpectedCertificateSha256());
+            PadesSignatureService.Attempt attempt =
+                    padesSignatureService.configure(createSignature, profile);
             signedOut = tempFileManager.createManagedTempFile(".pdf");
-            try (OutputStream os = new FileOutputStream(signedOut.getFile())) {
-                sign(pdfDocumentFactory, pdf, os, createSignature, appearance, signatureLogoStore);
+            try {
+                try (OutputStream os = new FileOutputStream(signedOut.getFile())) {
+                    sign(
+                            pdfDocumentFactory,
+                            pdf,
+                            os,
+                            createSignature,
+                            appearance,
+                            signatureLogoStore,
+                            profile);
+                }
+                if (PadesSignatureService.needsExtension(profile)) {
+                    TempFile extended = tempFileManager.createManagedTempFile(".pdf");
+                    try (TempFile signatureOnly = signedOut) {
+                        signedOut = extended;
+                        try (OutputStream os = new FileOutputStream(extended.getFile())) {
+                            achieved =
+                                    padesSignatureService.extend(
+                                            signatureOnly.getPath(), os, profile, attempt);
+                        }
+                    }
+                } else {
+                    achieved = PadesSignatureService.signedLevel(attempt);
+                }
             } catch (IOException | RuntimeException e) {
                 signedOut.close();
                 throw e;
@@ -809,9 +924,37 @@ public class CertSignController {
                 pkcs11Session.close();
             }
         }
-        // Return the signed PDF
-        return WebResponseUtils.pdfFileToWebResponse(
-                signedOut, GeneralUtils.generateFilename(pdf.getOriginalFilename(), ".pdf"));
+        ResponseEntity<Resource> response =
+                WebResponseUtils.pdfFileToWebResponse(
+                        signedOut,
+                        GeneralUtils.generateFilename(pdf.getOriginalFilename(), ".pdf"));
+        return ResponseEntity.status(response.getStatusCode())
+                .headers(response.getHeaders())
+                .header(SIGNATURE_LEVEL_HEADER, achieved.label())
+                .body(response.getBody());
+    }
+
+    private SignatureProfile signatureProfile(SignPDFWithCertRequest request) {
+        int certification =
+                request.getCertificationLevel() == null ? 0 : request.getCertificationLevel();
+        if (certification < 0 || certification > 3) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidArgument",
+                    "Invalid argument: {0}",
+                    "certificationLevel - use 0 (none), 1, 2 or 3");
+        }
+        try {
+            return SignatureLevelPolicy.profile(
+                    request.getSignatureLevel(),
+                    request.getTsaUrl(),
+                    certification,
+                    applicationProperties.getSecurity().getSigning());
+        } catch (IllegalArgumentException e) {
+            throw ExceptionUtils.createIllegalArgumentException(
+                    "error.invalidArgument",
+                    "Invalid argument: {0}",
+                    "signatureLevel - " + e.getMessage());
+        }
     }
 
     private MultipartFile validateFilePresent(
