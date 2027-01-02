@@ -336,6 +336,7 @@ class OCRControllerMoreTest {
                 List<String> command = cmd.getValue();
                 assertThat(command).contains("--deskew", "--clean", "--clean-final", "--force-ocr");
                 assertThat(command).contains("--sidecar");
+                assertThat(command).doesNotContain("--verbose");
                 assertThat(command).contains("--pdf-renderer", "sandwich");
                 assertThat(command).contains("--language", "eng+deu");
                 assertThat(command).contains("--invalidate-digital-signatures");
