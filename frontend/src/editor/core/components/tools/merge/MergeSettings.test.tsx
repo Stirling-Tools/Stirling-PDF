@@ -21,6 +21,8 @@ describe("MergeSettings", () => {
     removeDigitalSignature: false,
     generateBookmarks: false,
     generateTableOfContentsPage: false,
+    interleave: false,
+    reverseEvenFiles: false,
   };
 
   const mockOnParameterChange = vi.fn();
@@ -29,7 +31,7 @@ describe("MergeSettings", () => {
     vi.clearAllMocks();
   });
 
-  test("should render 3 merge option checkboxes", () => {
+  test("should render 5 merge option checkboxes", () => {
     render(
       <TestWrapper>
         <MergeSettings
@@ -57,17 +59,18 @@ describe("MergeSettings", () => {
 
     const checkboxes = screen.getAllByRole("checkbox");
 
-    // Both checkboxes should be unchecked initially
+    // All checkboxes should be unchecked initially, and reverseEvenFiles disabled until interleave is enabled
     checkboxes.forEach((checkbox) => {
       expect(checkbox).not.toBeChecked();
     });
+    expect(checkboxes[4]).toBeDisabled();
   });
 
   test("should call onParameterChange with correct parameters when checkboxes are clicked", () => {
     render(
       <TestWrapper>
         <MergeSettings
-          parameters={defaultParameters}
+          parameters={{ ...defaultParameters, interleave: true }}
           onParameterChange={mockOnParameterChange}
         />
       </TestWrapper>,
@@ -95,6 +98,18 @@ describe("MergeSettings", () => {
       "generateTableOfContentsPage",
       true,
     );
+
+    // Click the fourth checkbox (interleave - should toggle from true to false)
+    fireEvent.click(checkboxes[3]);
+    expect(mockOnParameterChange).toHaveBeenCalledWith("interleave", false);
+
+    // Click the fifth checkbox (reverseEvenFiles - enabled when interleave is true)
+    expect(checkboxes[4]).not.toBeDisabled();
+    fireEvent.click(checkboxes[4]);
+    expect(mockOnParameterChange).toHaveBeenCalledWith(
+      "reverseEvenFiles",
+      true,
+    );
   });
 
   test("should call translation function with correct keys", () => {
@@ -119,6 +134,14 @@ describe("MergeSettings", () => {
     expect(mockT).toHaveBeenCalledWith(
       "merge.generateTableOfContentsPage.label",
       "Add a contents page listing each file",
+    );
+    expect(mockT).toHaveBeenCalledWith(
+      "merge.interleave.label",
+      "Alternate pages between files (interleave)",
+    );
+    expect(mockT).toHaveBeenCalledWith(
+      "merge.reverseEvenFiles.label",
+      "Reverse every second file (duplex scan)",
     );
   });
 });

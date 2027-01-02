@@ -27,6 +27,8 @@ export const mergeToApiParams = (
   removeCertSign: parameters.removeDigitalSignature ?? false,
   generateBookmarks: parameters.generateBookmarks ?? false,
   generateTocPage: parameters.generateTableOfContentsPage ?? false,
+  interleave: parameters.interleave ?? false,
+  reverseEvenFiles: parameters.reverseEvenFiles ?? false,
 });
 
 // Reconstruct the tool's UI parameters from a merge-pdfs request body.
@@ -39,6 +41,9 @@ export const mergeFromApiParams = (
     apiParams.generateBookmarks ?? defaultParameters.generateBookmarks,
   generateTableOfContentsPage:
     apiParams.generateTocPage ?? defaultParameters.generateTableOfContentsPage,
+  interleave: apiParams.interleave ?? defaultParameters.interleave,
+  reverseEvenFiles:
+    apiParams.reverseEvenFiles ?? defaultParameters.reverseEvenFiles,
 });
 
 const buildFormData = (

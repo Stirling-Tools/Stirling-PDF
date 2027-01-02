@@ -699,9 +699,17 @@ export interface MergePdfsRequest {
    */
   generateTocPage?: boolean;
   /**
+   * Flag indicating whether to interleave (alternate) pages across the input PDFs instead of concatenating them sequentially (e.g., page 1 of file 1, page 1 of file 2, page 2 of file 1, ...).
+   */
+  interleave?: boolean;
+  /**
    * Flag indicating whether to remove certification signatures from the merged PDF. If true, all certification signatures will be removed from the final merged document.
    */
   removeCertSign?: boolean;
+  /**
+   * When interleave is true, reverses the page order of every second input file (2nd, 4th, ...) before interleaving. Useful for merging single-sided duplex scans where back pages were scanned in reverse order.
+   */
+  reverseEvenFiles?: boolean;
   /**
    * The type of sorting to be applied on the input files before merging.
    */

@@ -30,6 +30,8 @@ class MergePdfsRequestTest {
             assertThat(req.getSortType()).isEqualTo("orderProvided");
             assertThat(req.isGenerateBookmarks()).isFalse();
             assertThat(req.getRemoveCertSign()).isTrue();
+            assertThat(req.isInterleave()).isFalse();
+            assertThat(req.isReverseEvenFiles()).isFalse();
             assertThat(req.getClientFileIds()).isNull();
             assertThat(req.getFileInput()).isNull();
         }
@@ -48,12 +50,16 @@ class MergePdfsRequestTest {
             req.setSortType("byFileName");
             req.setRemoveCertSign(true);
             req.setGenerateBookmarks(true);
+            req.setInterleave(true);
+            req.setReverseEvenFiles(true);
             req.setClientFileIds("[\"x\",\"y\"]");
 
             assertThat(req.getFileInput()).isSameAs(f);
             assertThat(req.getSortType()).isEqualTo("byFileName");
             assertThat(req.getRemoveCertSign()).isTrue();
             assertThat(req.isGenerateBookmarks()).isTrue();
+            assertThat(req.isInterleave()).isTrue();
+            assertThat(req.isReverseEvenFiles()).isTrue();
             assertThat(req.getClientFileIds()).isEqualTo("[\"x\",\"y\"]");
         }
     }

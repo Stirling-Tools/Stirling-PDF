@@ -563,4 +563,175 @@ class MergeControllerMoreTest {
             assertThat(result.getNumberOfPages()).isEqualTo(1 + 1 + 2);
         }
     }
+
+    @Nested
+    @DisplayName("Alternating / interleaved merge")
+    class InterleaveMerge {
+
+        private MockMultipartFile labeledPdf(String name, String... pageLabels) throws IOException {
+            try (PDDocument document = new PDDocument();
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                for (String label : pageLabels) {
+                    PDPage page = new PDPage(PDRectangle.A4);
+                    document.addPage(page);
+                    try (PDPageContentStream cs = new PDPageContentStream(document, page)) {
+                        cs.beginText();
+                        cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                        cs.newLineAtOffset(72, 720);
+                        cs.showText(label);
+                        cs.endText();
+                    }
+                }
+                document.save(baos);
+                return new MockMultipartFile(
+                        "fileInput", name, MediaType.APPLICATION_PDF_VALUE, baos.toByteArray());
+            }
+        }
+
+        private List<String> extractPageTexts(PDDocument doc) throws IOException {
+            List<String> texts = new ArrayList<>();
+            PDFTextStripper stripper = new PDFTextStripper();
+            for (int page = 1; page <= doc.getNumberOfPages(); page++) {
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+                texts.add(stripper.getText(doc).trim());
+            }
+            return texts;
+        }
+
+        @Test
+        @DisplayName("alternates pages across two equal-length PDFs")
+        void interleavesTwoPdfsInOrder() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("odd.pdf", "A1", "A2", "A3"), labeledPdf("even.pdf", "B1", "B2", "B3")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, false, false);
+            req.setInterleave(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                assertThat(extractPageTexts(result))
+                        .containsExactly("A1", "B1", "A2", "B2", "A3", "B3");
+            }
+        }
+
+        @Test
+        @DisplayName("reverses the second PDF when reverseEvenFiles is enabled (duplex scan)")
+        void interleavesDuplexWithReversedSecondFile() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("fronts.pdf", "F1", "F2", "F3"),
+                labeledPdf("backs-reversed.pdf", "B3", "B2", "B1")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, false, false);
+            req.setInterleave(true);
+            req.setReverseEvenFiles(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                assertThat(extractPageTexts(result))
+                        .containsExactly("F1", "B1", "F2", "B2", "F3", "B3");
+            }
+        }
+
+        @Test
+        @DisplayName("handles unequal page counts without dropping trailing pages")
+        void interleavesUnequalPageCounts() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("fronts.pdf", "F1", "F2", "F3", "F4"),
+                labeledPdf("backs.pdf", "B2", "B1")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, false, false);
+            req.setInterleave(true);
+            req.setReverseEvenFiles(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                assertThat(extractPageTexts(result))
+                        .containsExactly("F1", "B1", "F2", "B2", "F3", "F4");
+            }
+        }
+
+        @Test
+        @DisplayName("alternates pages across three PDFs round-robin")
+        void interleavesThreePdfs() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("a.pdf", "A1", "A2"),
+                labeledPdf("b.pdf", "B1", "B2"),
+                labeledPdf("c.pdf", "C1")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, false, false);
+            req.setInterleave(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                assertThat(extractPageTexts(result)).containsExactly("A1", "B1", "C1", "A2", "B2");
+            }
+        }
+
+        @Test
+        @DisplayName("reverseEvenFiles has no effect when interleave is false")
+        void reverseEvenFilesIgnoredWithoutInterleave() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("a.pdf", "A1", "A2"), labeledPdf("b.pdf", "B1", "B2")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, false, false);
+            req.setInterleave(false);
+            req.setReverseEvenFiles(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                assertThat(extractPageTexts(result)).containsExactly("A1", "A2", "B1", "B2");
+            }
+        }
+
+        @Test
+        @DisplayName("keeps generated contents page first and prints interleaved page numbers")
+        void interleavePreservesTocPageAtFront() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("file-1.pdf", "A1", "A2"), labeledPdf("file-2.pdf", "B2", "B1")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, false, true);
+            req.setInterleave(true);
+            req.setReverseEvenFiles(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                List<String> pages = extractPageTexts(result);
+                assertThat(pages).hasSize(5);
+                assertThat(pages.get(0)).contains("Contents");
+                Matcher matcher = TOC_ENTRY.matcher(pages.get(0));
+                List<String> entries = new ArrayList<>();
+                while (matcher.find()) {
+                    entries.add(matcher.group(1) + ":" + matcher.group(2));
+                }
+                assertThat(entries).containsExactly("file-1:2", "file-2:3");
+                assertThat(pages.subList(1, 5)).containsExactly("A1", "B1", "A2", "B2");
+            }
+        }
+
+        @Test
+        @DisplayName("generated bookmarks target each file's first output page when reversed")
+        void interleaveReversedBookmarksTargetFirstOutputPage() throws Exception {
+            MockMultipartFile[] files = {
+                labeledPdf("fronts.pdf", "F1", "F2", "F3"),
+                labeledPdf("backs.pdf", "B3", "B2", "B1")
+            };
+            MergePdfsRequest req = request(files, "orderProvided", false, true, false);
+            req.setInterleave(true);
+            req.setReverseEvenFiles(true);
+
+            try (PDDocument result = readResponse(mergeController.mergePdfs(req, null))) {
+                assertThat(extractPageTexts(result))
+                        .containsExactly("F1", "B1", "F2", "B2", "F3", "B3");
+
+                PDDocumentOutline outline = result.getDocumentCatalog().getDocumentOutline();
+                assertThat(outline).isNotNull();
+                PDOutlineItem first = outline.getFirstChild();
+                assertThat(first).isNotNull();
+                assertThat(first.getTitle()).isEqualTo("fronts");
+                assertThat(result.getPages().indexOf(first.findDestinationPage(result)))
+                        .isEqualTo(0);
+
+                PDOutlineItem second = first.getNextSibling();
+                assertThat(second).isNotNull();
+                assertThat(second.getTitle()).isEqualTo("backs");
+                assertThat(result.getPages().indexOf(second.findDestinationPage(result)))
+                        .isEqualTo(1);
+            }
+        }
+    }
 }
