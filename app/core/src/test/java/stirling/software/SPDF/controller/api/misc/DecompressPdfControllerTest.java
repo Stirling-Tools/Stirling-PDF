@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.misc;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
@@ -97,7 +98,7 @@ class DecompressPdfControllerTest {
         request.setFileInput(file);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
-        when(pdfDocumentFactory.load(file)).thenReturn(doc);
+        when(pdfDocumentFactory.loadForGrowth(any(File.class))).thenReturn(doc);
 
         ResponseEntity<Resource> response = controller.decompressPdf(request);
 
@@ -116,7 +117,7 @@ class DecompressPdfControllerTest {
         request.setFileInput(file);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
-        when(pdfDocumentFactory.load(file)).thenReturn(doc);
+        when(pdfDocumentFactory.loadForGrowth(any(File.class))).thenReturn(doc);
 
         ResponseEntity<Resource> response = controller.decompressPdf(request);
 
@@ -130,7 +131,8 @@ class DecompressPdfControllerTest {
         PDFFile request = new PDFFile();
         request.setFileInput(file);
 
-        when(pdfDocumentFactory.load(file)).thenThrow(new IOException("corrupt"));
+        when(pdfDocumentFactory.loadForGrowth(any(File.class)))
+                .thenThrow(new IOException("corrupt"));
 
         assertThatThrownBy(() -> controller.decompressPdf(request)).isInstanceOf(IOException.class);
     }
@@ -147,7 +149,7 @@ class DecompressPdfControllerTest {
         request.setFileInput(file);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
-        when(pdfDocumentFactory.load(file)).thenReturn(doc);
+        when(pdfDocumentFactory.loadForGrowth(any(File.class))).thenReturn(doc);
 
         ResponseEntity<Resource> response = controller.decompressPdf(request);
 
@@ -183,7 +185,7 @@ class DecompressPdfControllerTest {
         request.setFileInput(file);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
-        when(pdfDocumentFactory.load(file)).thenReturn(doc);
+        when(pdfDocumentFactory.loadForGrowth(any(File.class))).thenReturn(doc);
 
         ResponseEntity<Resource> response = controller.decompressPdf(request);
 
@@ -200,7 +202,7 @@ class DecompressPdfControllerTest {
         request.setFileInput(file);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
-        when(pdfDocumentFactory.load(file)).thenReturn(doc);
+        when(pdfDocumentFactory.loadForGrowth(any(File.class))).thenReturn(doc);
 
         ResponseEntity<Resource> response = controller.decompressPdf(request);
 
@@ -216,7 +218,7 @@ class DecompressPdfControllerTest {
         request.setFileInput(file);
 
         PDDocument doc = Loader.loadPDF(file.getBytes());
-        when(pdfDocumentFactory.load(file)).thenReturn(doc);
+        when(pdfDocumentFactory.loadForGrowth(any(File.class))).thenReturn(doc);
 
         ResponseEntity<Resource> response = controller.decompressPdf(request);
 
