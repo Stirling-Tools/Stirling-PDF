@@ -12,9 +12,21 @@ const BOX_ESTIMATE_EM = 0.5;
 const CLEARANCE_EM = 0.1;
 const AMONG_LINES_SHARE = 0.5;
 
-const top = (run: TextRun) => run.bounds.y + run.bounds.height;
+/** A picture or drawing that something growing can come down on. */
+export interface Graphic {
+  id: string;
+  bounds: PageRect;
+  /** The editor cannot move it. */
+  fixed: boolean;
+}
 
-function overlapsSpan(run: TextRun, left: number, right: number): boolean {
+type Obstacle = TextRun | Graphic;
+
+const isGraphic = (item: Obstacle): item is Graphic => "fixed" in item;
+
+const top = (item: Obstacle) => item.bounds.y + item.bounds.height;
+
+function overlapsSpan(run: Obstacle, left: number, right: number): boolean {
   return run.bounds.x < right && run.bounds.x + run.bounds.width > left;
 }
 
@@ -28,7 +40,8 @@ function inTable(page: Page, runId: string): boolean {
   );
 }
 
-function canMove(page: Page, run: TextRun): boolean {
+function canMove(page: Page, run: Obstacle): boolean {
+  if (isGraphic(run)) return !run.fixed;
   return (
     !run.locked &&
     !rotationFromMatrix(run.matrix) &&
@@ -68,32 +81,48 @@ export function runsPushedBelow(
     Math.abs(grown - addedHeight) <= edited.fontSize * BOX_ESTIMATE_EM
       ? addedHeight
       : grown;
-  const tolerance = edited.fontSize * TOUCH_TOLERANCE_EM;
-  const left = edited.bounds.x;
-  const right = edited.bounds.x + edited.bounds.width;
-  const clearance = edited.fontSize * CLEARANCE_EM;
+  const others = page.runs.filter((r) => r.id !== edited.id);
+  const runIds = idsPushedBelow(page, edited, others, oldBottom, drop);
+  return runIds ? { runIds, dy: -drop } : none;
+}
+
+/**
+ * The ids of `others` that have to move down by `drop` now `grown` reaches
+ * from `oldBottom` down to its current bottom, chosen as runsPushedBelow
+ * describes. Null when one of them cannot move or would leave the page.
+ */
+export function idsPushedBelow(
+  page: Page,
+  grown: { bounds: PageRect; fontSize: number },
+  others: readonly Obstacle[],
+  oldBottom: number,
+  drop: number,
+): string[] | null {
+  const tolerance = grown.fontSize * TOUCH_TOLERANCE_EM;
+  const left = grown.bounds.x;
+  const right = grown.bounds.x + grown.bounds.width;
+  const clearance = grown.fontSize * CLEARANCE_EM;
   // The lowest bottom of what has moved so far, and where that bottom was before it moved.
-  let limit = edited.bounds.y;
+  let limit = grown.bounds.y;
   let limitBefore = oldBottom;
-  const below = page.runs
-    .filter((r) => r !== edited && top(r) <= oldBottom + tolerance)
-    .sort((a, b) => top(b) - top(a));
+  const startsBelow = (item: Obstacle) => top(item) <= oldBottom + tolerance;
+  const below = others.filter(startsBelow).sort((a, b) => top(b) - top(a));
   const pushed: string[] = [];
   for (const run of below) {
     if (!overlapsSpan(run, left, right)) continue;
     // Negative where the two already overlapped: that much is the document's layout, and stays.
     const gapBefore = limitBefore - top(run);
     if (top(run) <= limit - Math.min(clearance, gapBefore) + SLACK_PT) break;
-    if (!canMove(page, run) || run.bounds.y - drop < page.display.cropBottom)
-      return none;
+    if (!canMoveDown(page, run, drop)) return null;
     pushed.push(run.id);
     if (run.bounds.y - drop < limit) {
       limit = run.bounds.y - drop;
       limitBefore = run.bounds.y;
     }
   }
-  const runIds = withRunsLandedOn(page, edited, pushed, drop);
-  return runIds ? { runIds, dy: -drop } : none;
+  // A drawing that starts higher up, such as a frame round the page, surrounds what moves rather than being in its way.
+  const inTheWay = others.filter((o) => !isGraphic(o) || startsBelow(o));
+  return withLandedOn(page, inTheWay, pushed, drop);
 }
 
 // How much of their height two boxes share, where they share any width.
@@ -106,7 +135,7 @@ function overlapDepth(a: PageRect, b: PageRect): number {
   );
 }
 
-function canMoveDown(page: Page, run: TextRun, drop: number): boolean {
+function canMoveDown(page: Page, run: Obstacle, drop: number): boolean {
   return canMove(page, run) && !(run.bounds.y - drop < page.display.cropBottom);
 }
 
@@ -116,7 +145,8 @@ const BOX_DESCENT_EM = 0.25;
 const BOX_LINE_HEIGHT_EM = 1.2;
 
 // Where the overlay draws `run`'s box: a line height per line from above the first baseline, a descender deeper than the last, and never less than its ink.
-function overlayBox(run: TextRun): PageRect {
+function overlayBox(run: Obstacle): PageRect {
+  if (isGraphic(run)) return run.bounds;
   const size = run.fontSize > 0 ? run.fontSize : 12;
   const lineHeight =
     run.paragraphLineHeight > 0
@@ -146,18 +176,16 @@ const lowered = (rect: PageRect, drop: number): PageRect => ({
   height: rect.height + drop,
 });
 
-// `pushed` plus every run outside the edited width that one of them comes down on, and so on down; null when one of those cannot move. A run only the moved run's overlay box comes down on, not its ink, is taken where it can move and left where it cannot.
-function withRunsLandedOn(
+// `pushed` plus every one of `others` outside the grown width that one of them comes down on, and so on down; null when one of those cannot move. A run only the moved run's overlay box comes down on, not its ink, is taken where it can move and left where it cannot.
+function withLandedOn(
   page: Page,
-  edited: TextRun,
+  others: readonly Obstacle[],
   pushed: string[],
   drop: number,
 ): string[] | null {
   const moving = new Set(pushed);
-  const chain = page.runs.filter((r) => moving.has(r.id));
-  const unmoved = new UnmovedRuns(
-    page.runs.filter((r) => r.id !== edited.id && !moving.has(r.id)),
-  );
+  const chain = others.filter((r) => moving.has(r.id));
+  const unmoved = new Unmoved(others.filter((r) => !moving.has(r.id)));
   for (let i = 0; i < chain.length; i++) {
     const run = chain[i];
     // Everything the run passes over on its way down, not only where it stops: a drop of several lines can clear a line entirely.
@@ -201,14 +229,14 @@ function withRunsLandedOn(
 const BAND_MARGIN_PT = 1;
 
 /**
- * The runs not yet moving, in page order, indexed by height so a moving run
+ * What is not yet moving, in the order given, indexed by height so a moving run
  * only meets the runs level with what it sweeps. Every collision needs the
  * two boxes to share some height, so nothing outside that band can be landed
  * on. A run whose box cannot be ordered (a negative, infinite or missing
  * height) is offered to every query instead.
  */
-class UnmovedRuns {
-  readonly runs: readonly TextRun[];
+class Unmoved {
+  readonly runs: readonly Obstacle[];
   /** Each run's overlay box, by its index in `runs`. */
   readonly boxes: readonly PageRect[];
   private readonly byBottom: number[];
@@ -216,7 +244,7 @@ class UnmovedRuns {
   private readonly unordered: number[] = [];
   private readonly tallest: number;
 
-  constructor(runs: readonly TextRun[]) {
+  constructor(runs: readonly Obstacle[]) {
     this.runs = runs;
     this.boxes = runs.map(overlayBox);
     const ordered: number[] = [];
@@ -247,7 +275,7 @@ class UnmovedRuns {
   within(
     a: PageRect,
     b: PageRect,
-    visit: (run: TextRun, order: number) => boolean,
+    visit: (run: Obstacle, order: number) => boolean,
   ): void {
     for (const order of this.unordered) visit(this.runs[order], order);
     const edges = [a.y, a.y + a.height, b.y, b.y + b.height];

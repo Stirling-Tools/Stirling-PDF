@@ -369,7 +369,7 @@ function retaggableUnits(
  * list (`listOf`), in their order. Swept left to right, so pages of thousands
  * of paths compare each only with those still open beside it.
  */
-function touching(
+export function touching(
   shapes: readonly ShapeObjectSnapshot[],
   largeArea: number,
   listOf: (shape: ShapeObjectSnapshot) => number | null,
