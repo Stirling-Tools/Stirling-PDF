@@ -15,7 +15,7 @@ from __future__ import annotations
 from pydantic import Field
 from pydantic_ai import Agent
 
-from stirling.agents.output_mode import output_retries
+from stirling.agents.output_mode import output_retries, toolless_output
 from stirling.contracts import (
     MathAuditorToolReportArtifact,
     OrchestratorRequest,
@@ -68,7 +68,7 @@ class MathIntentClassifier:
     def __init__(self, runtime: AppRuntime) -> None:
         self._agent: Agent[object, _MathIntentDecision] = Agent(
             model=runtime.fast_model,
-            output_type=_MathIntentDecision,
+            output_type=toolless_output(_MathIntentDecision, chat_provider=runtime.settings.chat_provider),
             # Local models emit valid structured output only intermittently; extra
             # retries make this hot-path classifier reliable. No-op for real providers.
             retries=output_retries(runtime.settings.chat_provider),

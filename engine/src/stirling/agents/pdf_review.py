@@ -35,6 +35,7 @@ from stirling.agents.contradiction import ContradictionDetector, ContradictionIn
 from stirling.agents.contradiction.detector import _escape_for_tag
 from stirling.agents.contradiction.prompts import REVIEW_LOCALISER_PROMPT
 from stirling.agents.math_presentation import MathIntentClassifier, extract_math_verdict
+from stirling.agents.output_mode import output_retries, toolless_output
 from stirling.contracts import (
     AiFile,
     CommentSpec,
@@ -109,13 +110,15 @@ class PdfReviewAgent:
         self.runtime = runtime
         self._localiser_agent: Agent[object, _LocalisedVerdict] = Agent(
             model=runtime.fast_model,
-            output_type=_LocalisedVerdict,
+            output_type=toolless_output(_LocalisedVerdict, chat_provider=runtime.settings.chat_provider),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=_LOCALISER_SYSTEM_PROMPT,
             model_settings=runtime.fast_model_settings,
         )
         self._contradiction_localiser: Agent[object, _LocalisedContradictionReport] = Agent(
             model=runtime.fast_model,
-            output_type=_LocalisedContradictionReport,
+            output_type=toolless_output(_LocalisedContradictionReport, chat_provider=runtime.settings.chat_provider),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=REVIEW_LOCALISER_PROMPT,
             model_settings=runtime.fast_model_settings,
         )

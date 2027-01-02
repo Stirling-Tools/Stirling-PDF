@@ -73,6 +73,8 @@ _ROUTER_SYSTEM_PROMPT = (
     '  "Is there a table of contents?" -> pdf_question\n'
     '  "Add a table of contents" -> pdf_edit\n'
     '  "Put a note on every paragraph that needs work" -> pdf_review\n'
+    '  "Comment on every claim that looks wrong" -> pdf_review\n'
+    '  "Put a sticky note on page 2 saying Paid" -> pdf_edit\n'
     '  "Build me a purchase order from scratch" -> pdf_create\n'
     '  "Make a rule that stamps every upload" -> user_spec\n'
     '  "Which version of the app is this?" -> unsupported'
@@ -190,7 +192,7 @@ class OrchestratorAgent:
     async def _route_and_dispatch(self, request: OrchestratorRequest) -> OrchestratorResponse:
         """Local-model routing: pick a capability by name, then dispatch in Python."""
         assert self._router is not None
-        result = await self._router.run(self._build_prompt(request))
+        result = await self._router.run(self._build_routing_prompt(request))
         decision = result.output
         logger.info("[orchestrator] enum-routed -> %s", decision.capability)
         match decision.capability:
@@ -277,6 +279,20 @@ class OrchestratorAgent:
         message: str,
     ) -> UnsupportedCapabilityResponse:
         return UnsupportedCapabilityResponse(capability=capability, message=message)
+
+    def _build_routing_prompt(self, request: OrchestratorRequest) -> str:
+        """Prompt for the enum router, weighted towards the current message.
+
+        Small models copy the capability of earlier turns: one misrouted request, summarised in an assistant
+        reply, pulls every similar request after it the same way.
+        """
+        user_turns = [message for message in request.conversation_history if message.role == "user"]
+        prompt = self._build_prompt(request.model_copy(update={"conversation_history": user_turns}))
+        return (
+            f"{prompt}\n\n"
+            f"Route this request, and only this one: {request.user_message}\n"
+            'Earlier turns only explain what words like "it" or "again" refer to; do not repeat their capability.'
+        )
 
     def _build_prompt(self, request: OrchestratorRequest) -> str:
         artifact_summary = self._describe_artifacts(request)

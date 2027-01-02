@@ -15,6 +15,7 @@ from pydantic import Field
 from pydantic_ai import Agent
 
 from stirling.agents.contradiction.prompts import SECURITY_PREAMBLE
+from stirling.agents.output_mode import output_retries, toolless_output
 from stirling.models import ApiModel
 from stirling.services import AppRuntime
 
@@ -47,7 +48,8 @@ class ContradictionIntentClassifier:
     def __init__(self, runtime: AppRuntime) -> None:
         self._agent: Agent[object, _ContradictionIntentDecision] = Agent(
             model=runtime.fast_model,
-            output_type=_ContradictionIntentDecision,
+            output_type=toolless_output(_ContradictionIntentDecision, chat_provider=runtime.settings.chat_provider),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=_CONTRADICTION_INTENT_SYSTEM_PROMPT,
             model_settings=runtime.fast_model_settings,
         )

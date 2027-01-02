@@ -31,6 +31,7 @@ from stirling.agents.contradiction.prompts import (
     SUMMARY_PROMPT,
 )
 from stirling.agents.contradiction.validators import ClaimLedger
+from stirling.agents.output_mode import output_retries, toolless_output
 from stirling.agents.shared.chunked_mapper import ChunkedMapper, ChunkOutput
 from stirling.contracts import AiFile
 from stirling.contracts.contradiction import (
@@ -168,22 +169,26 @@ class ContradictionDetector:
         self._settings = runtime.settings
         fast_model = runtime.fast_model
         model_settings = runtime.fast_model_settings
+        chat_provider = runtime.settings.chat_provider
 
         self._claim_extractor: Agent[object, _ExtractedClaims] = Agent(
             model=fast_model,
-            output_type=_ExtractedClaims,
+            output_type=toolless_output(_ExtractedClaims, chat_provider=chat_provider),
+            retries=output_retries(chat_provider),
             system_prompt=CLAIM_EXTRACTOR_PROMPT,
             model_settings=model_settings,
         )
         self._subject_canonicaliser: Agent[object, _SubjectMapping] = Agent(
             model=fast_model,
-            output_type=_SubjectMapping,
+            output_type=toolless_output(_SubjectMapping, chat_provider=chat_provider),
+            retries=output_retries(chat_provider),
             system_prompt=SUBJECT_CANONICALISER_PROMPT,
             model_settings=model_settings,
         )
         self._pair_detector: Agent[object, _BucketContradictions] = Agent(
             model=fast_model,
-            output_type=_BucketContradictions,
+            output_type=toolless_output(_BucketContradictions, chat_provider=chat_provider),
+            retries=output_retries(chat_provider),
             system_prompt=CONTRADICTION_DETECTOR_PROMPT,
             model_settings=model_settings,
         )

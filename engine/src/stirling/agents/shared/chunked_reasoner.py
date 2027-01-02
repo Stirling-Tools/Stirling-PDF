@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 from pydantic_ai.output import NativeOutput
 
+from stirling.agents.output_mode import output_retries
 from stirling.agents.shared.chunked_mapper import ChunkedMapper, _ChunkExtraction
 from stirling.contracts import WholeDocCompressionRound
 from stirling.contracts.documents import Page
@@ -192,6 +193,7 @@ class ChunkedReasoner:
         self._extractor: Agent[object, _ExtractedNotes] = Agent(
             model=runtime.fast_model,
             output_type=NativeOutput(_ExtractedNotes),
+            retries=output_retries(runtime.settings.chat_provider),
             system_prompt=_EXTRACTOR_SYSTEM_PROMPT,
             model_settings=runtime.fast_model_settings,
         )
@@ -501,6 +503,7 @@ class ChunkedReasoner:
         agent: Agent[object, T] = Agent(
             model=self._runtime.smart_model,
             output_type=NativeOutput(answer_type),
+            retries=output_retries(self._runtime.settings.chat_provider),
             system_prompt=answer_prompt,
             model_settings=self._runtime.smart_model_settings,
         )
