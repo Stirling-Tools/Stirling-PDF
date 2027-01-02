@@ -8,11 +8,16 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -34,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.service.AutomationRunContext;
+import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.proprietary.security.database.repository.UserRepository;
@@ -68,6 +74,8 @@ import stirling.software.saas.util.AuthenticationUtils;
  * <p>{@code afterCompletion}: branches on HTTP status — 2xx hashes the response body for OUTPUT
  * lineage; any error (4xx or 5xx) is never charged and triggers refund-and-close (OPENED) or
  * step-quota return (JOINED). Closes all input temp files and the response wrapper at the end.
+ *
+ * <p>A background job has already answered 200 by then, so its charge is settled when it ends.
  *
  * <p>Fail-open everywhere: any unexpected {@link RuntimeException} is swallowed, logged at WARN,
  * and counted on {@code payg.filter.errors}. The customer's tool call always proceeds.
@@ -108,6 +116,9 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
     private final TempFileManager tempFileManager;
     private final PaygOutputExtractor outputExtractor;
     private final PaygFilterProperties properties;
+
+    /** How many background jobs still run on this server for each charge. */
+    private final Map<UUID, Integer> unsettled = new ConcurrentHashMap<>();
 
     private final Counter errorsCounter;
     private final Counter callsOpened;
@@ -373,15 +384,24 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
                 Optional.ofNullable((String) request.getAttribute(ATTR_TOOL_ID)).orElse("unknown");
         Long inputBytes = (Long) request.getAttribute(ATTR_INPUT_BYTES);
 
+        if (status < 400
+                && request.getAttribute(JobExecutorService.JOB_OUTCOME_ATTR)
+                        instanceof CompletableFuture<?> outcome) {
+            unsettled.merge(jobId, 1, Integer::sum);
+            outcome.whenComplete(
+                    (succeeded, e) ->
+                            settleBackgroundJob(
+                                    jobId,
+                                    disposition,
+                                    toolId,
+                                    inputBytes,
+                                    Boolean.TRUE.equals(succeeded)));
+            return;
+        }
+
         // Step audit row — appended for every disposition + every outcome class. Done first so a
         // refund-and-close still has the failure recorded against the now-CLOSED process.
-        JobStepStatus stepStatus = status < 400 ? JobStepStatus.OK : JobStepStatus.FAILED;
-        String errorCode = status >= 400 ? String.valueOf(status) : null;
-        try {
-            jobService.appendStep(jobId, toolId, stepStatus, null, inputBytes, errorCode);
-        } catch (RuntimeException e) {
-            log.debug("appendStep failed for job {}: {}", jobId, e.getMessage());
-        }
+        appendStep(jobId, toolId, inputBytes, status >= 400 ? String.valueOf(status) : null);
 
         if (status >= 500) {
             if (disposition == ChargeOutcome.Disposition.OPENED) {
@@ -411,6 +431,48 @@ public class PaygChargeInterceptor implements AsyncHandlerInterceptor {
         // idempotency key. metering is best-effort and must never break the response teardown.
         meterIfOpened(jobId, disposition);
         recordOutputs(request, response, jobId);
+    }
+
+    private void settleBackgroundJob(
+            UUID jobId,
+            ChargeOutcome.Disposition disposition,
+            String toolId,
+            Long inputBytes,
+            boolean succeeded) {
+        try {
+            appendStep(jobId, toolId, inputBytes, succeeded ? null : "background-job");
+            if (succeeded) {
+                meterIfOpened(jobId, disposition);
+            } else if (disposition != ChargeOutcome.Disposition.OPENED) {
+                chargeService.decrementStepCount(jobId);
+            } else if (chargeService.refundUnlessJoined(jobId, "background-job-failed")) {
+                refundsCounter.increment();
+            } else {
+                meterIfOpened(jobId, disposition);
+            }
+        } catch (RuntimeException e) {
+            log.warn("PAYG could not settle background job {}", jobId, e);
+            errorsCounter.increment();
+        } finally {
+            unsettled.computeIfPresent(jobId, (id, jobs) -> jobs > 1 ? jobs - 1 : null);
+        }
+    }
+
+    /** Without this, {@code StaleJobCloser} would bill a long job before it is known to succeed. */
+    @Scheduled(fixedRateString = "${payg.job.stale-close-interval-ms:60000}")
+    public void keepUnsettledOpen() {
+        if (!unsettled.isEmpty()) {
+            jobService.keepOpen(Set.copyOf(unsettled.keySet()));
+        }
+    }
+
+    private void appendStep(UUID jobId, String toolId, Long inputBytes, String errorCode) {
+        JobStepStatus status = errorCode == null ? JobStepStatus.OK : JobStepStatus.FAILED;
+        try {
+            jobService.appendStep(jobId, toolId, status, null, inputBytes, errorCode);
+        } catch (RuntimeException e) {
+            log.debug("appendStep failed for job {}: {}", jobId, e.getMessage());
+        }
     }
 
     /**

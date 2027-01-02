@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -91,7 +92,8 @@ public class JobResult {
      */
     public void failWithError(String error) {
         this.complete = true;
-        this.error = error;
+        // Without an error the job would count as a success
+        this.error = Objects.requireNonNullElse(error, "Job failed");
         this.completedAt = LocalDateTime.now();
     }
 

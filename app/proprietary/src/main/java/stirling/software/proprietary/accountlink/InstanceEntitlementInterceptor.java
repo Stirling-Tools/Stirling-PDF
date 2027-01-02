@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import stirling.software.common.annotations.AutoJobPostMapping;
 import stirling.software.common.service.AutomationRunContext;
 import stirling.software.common.service.InternalApiClient;
+import stirling.software.common.service.JobExecutorService;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 import stirling.software.jpdfium.PdfDocument;
@@ -202,7 +204,9 @@ public class InstanceEntitlementInterceptor implements HandlerInterceptor {
                     || reason == GateDecision.Reason.ENTERPRISE_LICENSE) {
                 MeteredOp op = measure(request, UnitCalcPolicy.DEFAULT);
                 if (op != null) {
-                    freeTierUsageService.accrue(category, op.units(), op.dedupKey());
+                    onSuccess(
+                            request,
+                            () -> freeTierUsageService.accrue(category, op.units(), op.dedupKey()));
                 }
                 return;
             }
@@ -217,17 +221,40 @@ public class InstanceEntitlementInterceptor implements HandlerInterceptor {
             }
             MeteredOp op = measure(request, ent.unitCalcPolicy());
             if (op != null) {
-                meter.accrue(
-                        ent.periodStart(),
-                        category,
-                        op.units(),
-                        op.dedupKey(),
-                        ent.automationStepLimit());
+                onSuccess(
+                        request,
+                        () ->
+                                meter.accrue(
+                                        ent.periodStart(),
+                                        category,
+                                        op.units(),
+                                        op.dedupKey(),
+                                        ent.automationStepLimit()));
             }
         } catch (RuntimeException e) {
             // Metering must never affect the response that already completed.
             log.debug("Usage metering failed for {}", request.getRequestURI(), e);
         }
+    }
+
+    /** A background job has answered 200 before it even starts, so it counts once it succeeds. */
+    private static void onSuccess(HttpServletRequest request, Runnable accrue) {
+        if (!(request.getAttribute(JobExecutorService.JOB_OUTCOME_ATTR)
+                instanceof CompletableFuture<?> outcome)) {
+            accrue.run();
+            return;
+        }
+        outcome.thenAccept(
+                succeeded -> {
+                    if (!Boolean.TRUE.equals(succeeded)) {
+                        return;
+                    }
+                    try {
+                        accrue.run();
+                    } catch (RuntimeException e) {
+                        log.debug("Usage metering failed for a background job", e);
+                    }
+                });
     }
 
     private record MeteredOp(long units, String dedupKey) {}

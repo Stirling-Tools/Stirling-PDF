@@ -679,6 +679,35 @@ class JobChargeServiceTest {
     }
 
     @Test
+    void refundUnlessJoined_refundsAJobNothingElseUsed() {
+        UUID jobId = UUID.randomUUID();
+        PaygShadowCharge row = chargedShadowRow(jobId, 100L, 4, BillingCategory.API);
+        when(shadowRepo.findFirstByJobIdOrderByIdAsc(jobId)).thenReturn(java.util.Optional.of(row));
+        ProcessingJob job = openJob(jobId);
+        job.setStepCount(1);
+        when(jobRepo.findById(jobId)).thenReturn(java.util.Optional.of(job));
+
+        assertThat(service.refundUnlessJoined(jobId, "background-job-failed")).isTrue();
+
+        assertThat(row.getStatus()).isEqualTo(ShadowChargeStatus.REFUNDED);
+        assertThat(job.getStatus()).isEqualTo(JobStatus.CLOSED);
+    }
+
+    @Test
+    void refundUnlessJoined_keepsTheChargeOnceOtherWorkUsedIt() {
+        UUID jobId = UUID.randomUUID();
+        ProcessingJob job = openJob(jobId);
+        job.setStepCount(2);
+        when(jobRepo.findById(jobId)).thenReturn(java.util.Optional.of(job));
+
+        assertThat(service.refundUnlessJoined(jobId, "background-job-failed")).isFalse();
+
+        assertThat(job.getStatus()).isEqualTo(JobStatus.OPEN);
+        assertThat(job.getStepCount()).isEqualTo(1);
+        verify(ledgerRepo, never()).save(any());
+    }
+
+    @Test
     void markFirstStepFailed_flipsShadowRowAndClosesProcess() {
         UUID jobId = UUID.randomUUID();
         PaygShadowCharge row = chargedShadowRow(jobId, 100L, 4, BillingCategory.API);

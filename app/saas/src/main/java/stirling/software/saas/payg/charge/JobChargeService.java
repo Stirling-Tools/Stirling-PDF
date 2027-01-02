@@ -493,6 +493,23 @@ public class JobChargeService {
     }
 
     /**
+     * Refunds a background job that failed, like {@link #markFirstStepFailed}. The charge stays if
+     * other work on the same document joined it while it ran, as that would otherwise be free.
+     *
+     * @return whether it was refunded
+     */
+    @Transactional
+    public boolean refundUnlessJoined(UUID jobId, String refundReason) {
+        ProcessingJob job = jobRepository.findById(jobId).orElse(null);
+        if (job != null && job.getStepCount() != null && job.getStepCount() > 1) {
+            decrementStepCount(jobId);
+            return false;
+        }
+        markFirstStepFailed(jobId, refundReason);
+        return true;
+    }
+
+    /**
      * Closes a process and — as a fallback — meters its usage. The primary meter trigger is the
      * charge interceptor's {@code afterCompletion} on a successful request (see {@link
      * #meterJobUsage(UUID)}); this close-time meter exists to catch processes that were never
