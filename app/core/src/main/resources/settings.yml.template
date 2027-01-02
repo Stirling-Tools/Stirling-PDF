@@ -282,8 +282,8 @@ storage:
   # storage.provider=s3, storage.provider=database, and cluster.artifactStore=s3 all
   # require a valid Pro or Enterprise license.
   # ====================================================================================
-  # Used when provider=s3 (persistent user uploads) and/or cluster.artifactStore=s3
-  # (transient cluster artifacts). The two consumers share this block.
+  # Long-term user files, used when provider=s3. Also used for temporary job files when
+  # cluster.artifactStore=s3 and cluster.s3.bucket is blank.
   # Vendor cheat sheet (set the highlighted flags to taste):
   #   AWS S3              -> endpoint='' region='<your-region>' pathStyleAccess=false
   #   Cloudflare R2       -> endpoint='https://<acct>.r2.cloudflarestorage.com' region='auto'
@@ -302,7 +302,7 @@ storage:
   #                          Note: 5GB per-object cap (regardless of multipart)
   s3:
     endpoint: "" # blank = use AWS regional default; otherwise full URL incl. https://
-    bucket: "" # required when provider=s3 or cluster.artifactStore=s3
+    bucket: "" # required when provider=s3
     region: us-east-1
     accessKey: "" # blank = fall back to AWS DefaultCredentialsProvider (env / profile / IMDS)
     secretKey: ""
@@ -520,8 +520,20 @@ cluster:
   enabled: false # Run more than one Stirling PDF node. 'false' (default) = single instance; nothing below applies.
   backplane: inprocess # How Stirling PDF nodes share state: 'inprocess' (one JVM) or 'valkey'.
   artifactStore: local # Job artifacts: 'local' (per-node disk) or 's3'. Multi-node MUST use 's3'.
+  # Where artifactStore=s3 keeps temporary job files. Separate from long-term storage: with this filled in, storage.enabled can be 'false'.
+  # Nothing else is copied from storage.s3: once a bucket is set here, set its endpoint, region and keys too.
+  # Switching buckets does not move files, so results of jobs already finished can no longer be downloaded. When upgrading, update every node before setting this.
   s3:
-    keyPrefix: transient/ # Prefix for job artifacts, so one bucket can also hold storage.s3.* uploads.
+    bucket: "" # Blank = share the storage.s3 bucket; endpoint, accessKey and secretKey must then be blank too. keyPrefix always applies.
+    endpoint: "" # Blank = AWS. Otherwise full URL; see the vendor list under 'storage'.
+    region: us-east-1
+    accessKey: "" # Blank = AWS default credentials (env / profile / instance role).
+    secretKey: ""
+    pathStyleAccess: false # true for MinIO and Supabase.
+    allowPrivateEndpoints: false # true only when the endpoint is on a private network.
+    requestChecksumCalculation: WHEN_SUPPORTED # WHEN_REQUIRED if the vendor rejects x-amz-checksum-* headers.
+    responseChecksumValidation: WHEN_SUPPORTED # WHEN_REQUIRED on false checksum-mismatch errors.
+    keyPrefix: transient/ # Prefix for temporary job files, so one bucket can also hold storage.s3 uploads.
 
   # This Stirling PDF instance's own identity.
   node:

@@ -18,7 +18,9 @@ class S3ClientsTest {
         assertThatCode(
                         () ->
                                 S3Clients.validateEndpointHost(
-                                        URI.create("https://s3.us-east-1.amazonaws.com"), false))
+                                        URI.create("https://s3.us-east-1.amazonaws.com"),
+                                        false,
+                                        "storage.s3"))
                 .doesNotThrowAnyException();
     }
 
@@ -27,7 +29,7 @@ class S3ClientsTest {
         assertThatThrownBy(
                         () ->
                                 S3Clients.validateEndpointHost(
-                                        URI.create("http://169.254.169.254/"), false))
+                                        URI.create("http://169.254.169.254/"), false, "storage.s3"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("allow-private-endpoints");
     }
@@ -37,7 +39,7 @@ class S3ClientsTest {
         assertThatThrownBy(
                         () ->
                                 S3Clients.validateEndpointHost(
-                                        URI.create("http://127.0.0.1:9000/"), false))
+                                        URI.create("http://127.0.0.1:9000/"), false, "storage.s3"))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -46,7 +48,7 @@ class S3ClientsTest {
         assertThatThrownBy(
                         () ->
                                 S3Clients.validateEndpointHost(
-                                        URI.create("http://10.0.0.5:9000/"), false))
+                                        URI.create("http://10.0.0.5:9000/"), false, "storage.s3"))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -55,12 +57,12 @@ class S3ClientsTest {
         assertThatCode(
                         () ->
                                 S3Clients.validateEndpointHost(
-                                        URI.create("http://169.254.169.254/"), true))
+                                        URI.create("http://169.254.169.254/"), true, "storage.s3"))
                 .doesNotThrowAnyException();
         assertThatCode(
                         () ->
                                 S3Clients.validateEndpointHost(
-                                        URI.create("http://127.0.0.1:9000/"), true))
+                                        URI.create("http://127.0.0.1:9000/"), true, "storage.s3"))
                 .doesNotThrowAnyException();
     }
 
@@ -69,7 +71,7 @@ class S3ClientsTest {
         assertThatThrownBy(
                         () ->
                                 S3Clients.validateEndpointHost(
-                                        URI.create("file:///etc/passwd"), false))
+                                        URI.create("file:///etc/passwd"), false, "storage.s3"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must include a host");
     }
@@ -80,7 +82,9 @@ class S3ClientsTest {
                         catchMessage(
                                 () ->
                                         S3Clients.validateEndpointHost(
-                                                URI.create("http://192.168.1.10:9000/"), false)))
+                                                URI.create("http://192.168.1.10:9000/"),
+                                                false,
+                                                "storage.s3")))
                 .contains("storage.s3.allow-private-endpoints");
     }
 
