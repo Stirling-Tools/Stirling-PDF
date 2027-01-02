@@ -51,6 +51,7 @@ export const SCRATCH = {
   partialFontName: key(),
   imageMatrix: key(),
   annotRect: key(),
+  annotPoints: key(),
   shapeDrawMode: key(),
   colourR: key(),
   colourG: key(),

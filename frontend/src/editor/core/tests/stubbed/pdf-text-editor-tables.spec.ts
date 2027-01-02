@@ -360,8 +360,7 @@ test.describe("PDF text editor - tables", () => {
       page,
       path.join(
         import.meta.dirname,
-        "../test-fixtures",
-        "table-with-content-below.pdf",
+        "../test-fixtures/table-with-content-below.pdf",
       ),
     );
     await page.waitForFunction(() => {
@@ -377,32 +376,22 @@ test.describe("PDF text editor - tables", () => {
         ).__editor_store.getState().pages[0];
         const textAt = (start: string) =>
           runs.find((run) => run.text.startsWith(start))!.bounds.y;
-        return {
-          note: textAt("All prices"),
-          boxed: textAt("Delivery"),
-          picture: images[0].bounds.y,
-          beside: textAt("Line five"),
-          farBelow: textAt("Questions"),
-        };
+        return [
+          images[0].bounds.y,
+          ...["All prices", "Delivery", "Line five", "Questions"].map(textAt),
+        ].map(Math.round);
       });
-    const before = await heights();
+    const [picture, note, boxed, beside, farBelow] = await heights();
 
     await editRecognizedTable(page);
     await page.locator('[data-testid^="pdf-editor-table-add-row-"]').click();
-
-    const rowHeight = 20;
     await expect
-      .poll(async () => before.note - (await heights()).note)
-      .toBeCloseTo(rowHeight, 1);
-    const after = await heights();
-    expect(before.boxed - after.boxed).toBeCloseTo(rowHeight, 1);
-    expect(before.picture - after.picture).toBeCloseTo(rowHeight, 1);
-    expect(after.beside).toBe(before.beside);
-    expect(after.farBelow).toBe(before.farBelow);
+      .poll(heights)
+      .toEqual([picture - 20, note - 20, boxed - 20, beside, farBelow]);
 
     await page.keyboard.press("Control+z");
     await expect
-      .poll(async () => (await heights()).note)
-      .toBeCloseTo(before.note, 3);
+      .poll(heights)
+      .toEqual([picture, note, boxed, beside, farBelow]);
   });
 });

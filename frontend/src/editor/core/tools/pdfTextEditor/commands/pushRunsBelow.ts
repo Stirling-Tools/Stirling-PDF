@@ -12,7 +12,7 @@ const BOX_ESTIMATE_EM = 0.5;
 const CLEARANCE_EM = 0.1;
 const AMONG_LINES_SHARE = 0.5;
 
-/** A picture or drawing that something growing can come down on. */
+/** A picture or drawing that something growing can come down on. Those with the same id move together. */
 export interface Graphic {
   id: string;
   bounds: PageRect;
@@ -20,7 +20,7 @@ export interface Graphic {
   fixed: boolean;
 }
 
-type Obstacle = TextRun | Graphic;
+export type Obstacle = TextRun | Graphic;
 
 const isGraphic = (item: Obstacle): item is Graphic => "fixed" in item;
 
@@ -89,7 +89,9 @@ export function runsPushedBelow(
 /**
  * The ids of `others` that have to move down by `drop` now `grown` reaches
  * from `oldBottom` down to its current bottom, chosen as runsPushedBelow
- * describes. Null when one of them cannot move or would leave the page.
+ * describes. One named in `loose` also goes along with what it is level with,
+ * unless that would block the rest. Null when one of them cannot move or would
+ * leave the page.
  */
 export function idsPushedBelow(
   page: Page,
@@ -97,6 +99,7 @@ export function idsPushedBelow(
   others: readonly Obstacle[],
   oldBottom: number,
   drop: number,
+  loose: ReadonlySet<string> = new Set(),
 ): string[] | null {
   const tolerance = grown.fontSize * TOUCH_TOLERANCE_EM;
   const left = grown.bounds.x;
@@ -122,17 +125,28 @@ export function idsPushedBelow(
   }
   // A drawing that starts higher up, such as a frame round the page, surrounds what moves rather than being in its way.
   const inTheWay = others.filter((o) => !isGraphic(o) || startsBelow(o));
-  return withLandedOn(page, inTheWay, pushed, drop);
+  return (
+    withLandedOn(page, inTheWay, pushed, drop, loose) ??
+    withLandedOn(page, inTheWay, pushed, drop, new Set())
+  );
 }
 
+const sharedHeight = (a: PageRect, b: PageRect) =>
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
 // How much of their height two boxes share, where they share any width.
-function overlapDepth(a: PageRect, b: PageRect): number {
+export function overlapDepth(a: PageRect, b: PageRect): number {
   if (a.x >= b.x + b.width - SLACK_PT || a.x + a.width <= b.x + SLACK_PT)
     return 0;
-  return Math.max(
-    0,
-    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y),
-  );
+  return sharedHeight(a, b);
+}
+
+/** True for text with a line level with `item`, and for a drawing mostly level with it. */
+export function isLevel(other: Obstacle, item: Obstacle): boolean {
+  const height = isGraphic(other)
+    ? other.bounds.height
+    : Math.min(other.bounds.height, item.bounds.height);
+  return sharedHeight(other.bounds, item.bounds) > height * AMONG_LINES_SHARE;
 }
 
 function canMoveDown(page: Page, run: Obstacle, drop: number): boolean {
@@ -182,6 +196,7 @@ function withLandedOn(
   others: readonly Obstacle[],
   pushed: string[],
   drop: number,
+  loose: ReadonlySet<string>,
 ): string[] | null {
   const moving = new Set(pushed);
   const chain = others.filter((r) => moving.has(r.id));
@@ -208,7 +223,8 @@ function withLandedOn(
           overlapDepth(sweptBox, otherBox) <=
           overlapDepth(box, otherBox) + SLACK_PT
         );
-        if (!boxHit || !canMoveDown(page, other, drop)) return false;
+        const along = loose.has(other.id) && isLevel(other, run);
+        if (!(boxHit || along) || !canMoveDown(page, other, drop)) return false;
       }
       landed.push(order);
       return true;
@@ -218,7 +234,11 @@ function withLandedOn(
       if (moving.has(other.id)) continue;
       if (!canMoveDown(page, other, drop)) return null;
       moving.add(other.id);
-      chain.push(other);
+      chain.push(
+        ...(isGraphic(other)
+          ? others.filter((o) => o.id === other.id)
+          : [other]),
+      );
     }
   }
   const seeds = new Set(pushed);
