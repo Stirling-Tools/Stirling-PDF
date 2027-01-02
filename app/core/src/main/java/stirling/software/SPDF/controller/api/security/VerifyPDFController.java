@@ -46,13 +46,12 @@ public class VerifyPDFController {
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             resourceWeight = ResourceWeight.SMALL_WEIGHT)
     public ResponseEntity<List<PDFVerificationResult>> verifyPDF(
-            @ModelAttribute PDFVerificationRequest request) {
+            @ModelAttribute PDFVerificationRequest request) throws IOException {
 
         MultipartFile file = request.getFileInput();
 
         if (file == null || file.isEmpty()) {
-            throw ExceptionUtils.createRuntimeException(
-                    "error.pdfRequired", "PDF file is required", null);
+            throw ExceptionUtils.createPdfFileRequiredException();
         }
 
         try {
@@ -70,28 +69,12 @@ public class VerifyPDFController {
 
             return ResponseEntity.ok(results);
 
-        } catch (ValidationException e) {
-            log.error("Validation exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.validationFailed", "PDF validation failed: {0}", e, e.getMessage());
-        } catch (ModelParsingException e) {
-            log.error("Model parsing exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.modelParsingFailed", "PDF model parsing failed: {0}", e, e.getMessage());
+        } catch (ValidationException | ModelParsingException e) {
+            log.error("PDF verification failed for file: {}", file.getOriginalFilename(), e);
+            throw ExceptionUtils.createPdfCorruptedException("during PDF verification", e);
         } catch (EncryptedPdfException e) {
             log.error("Encrypted PDF exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.encryptedPdf",
-                    "Cannot verify encrypted PDF. Please remove password first: {0}",
-                    e,
-                    e.getMessage());
-        } catch (IOException e) {
-            log.error("IO exception for file: {}", file.getOriginalFilename(), e);
-            throw ExceptionUtils.createRuntimeException(
-                    "error.ioException",
-                    "IO error during PDF verification: {0}",
-                    e,
-                    e.getMessage());
+            throw ExceptionUtils.createPdfEncryptionException(e);
         }
     }
 }

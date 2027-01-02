@@ -31,6 +31,7 @@ import {
 import { RawPdf, spliceValue } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
   appendRevision,
+  isAllocatableObjectNumber,
   plainObject,
   streamObject,
   type RevisionObject,
@@ -228,6 +229,7 @@ export async function preserveShadings(
 
       const raw = fromLatin1(extracted.content);
       const packed = await deflate(raw);
+      if (!isAllocatableObjectNumber(nextNum)) return null;
       const streamNum = nextNum;
       nextNum += 1;
       objects.push({

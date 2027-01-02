@@ -36,16 +36,34 @@ export function plainObject(body: string): Uint8Array {
 }
 
 /**
+ * Highest object number a revision may allocate. Leaves room for the xref
+ * stream object and the `/Size` entry a revision needs without leaving the
+ * safe-integer range.
+ */
+export const MAX_OBJECT_NUMBER = Number.MAX_SAFE_INTEGER - 2;
+
+/** Whether `num` can be used as an object number in an appended revision. */
+export function isAllocatableObjectNumber(num: number): boolean {
+  return Number.isSafeInteger(num) && num > 0 && num <= MAX_OBJECT_NUMBER;
+}
+
+/**
  * A number for a new object: above every object the file has and every one
- * in `bodies`, so passes adding objects to one revision never collide.
+ * in `bodies`, so passes adding objects to one revision never collide. Null
+ * when the file has no safe integer left to allocate.
  */
 export function unusedObjectNumber(
   pdf: RawPdf,
   bodies: ReadonlyMap<number, string>,
-): number {
+): number | null {
   let highest = pdf.highestObjectNumber;
-  for (const num of bodies.keys()) highest = Math.max(highest, num);
-  return highest + 1;
+  if (!Number.isSafeInteger(highest) || highest < 0) return null;
+  for (const num of bodies.keys()) {
+    if (!Number.isSafeInteger(num) || num <= 0) return null;
+    highest = Math.max(highest, num);
+  }
+  const next = highest + 1;
+  return isAllocatableObjectNumber(next) ? next : null;
 }
 
 /**
@@ -64,11 +82,18 @@ export function appendRevision(
 ): Uint8Array | null {
   if (objects.length === 0) return pdf.bytes;
   if (pdf.startXref < 0) return null;
+  if (!isAllocatableObjectNumber(pdf.highestObjectNumber)) return null;
+  if (!isAllocatableObjectNumber(pdf.rootNum)) return null;
 
   const sorted = [...objects].sort((a, b) => a.num - b.num);
   for (let i = 1; i < sorted.length; i += 1) {
     if (sorted[i].num === sorted[i - 1].num) return null;
   }
+  for (const obj of sorted) {
+    if (!isAllocatableObjectNumber(obj.num)) return null;
+  }
+  const infoNum = info ?? pdf.infoNum;
+  if (infoNum !== null && !isAllocatableObjectNumber(infoNum)) return null;
 
   const parts: Uint8Array[] = [pdf.bytes];
   let at = pdf.bytes.length;
@@ -104,8 +129,9 @@ export function appendRevision(
     sorted[sorted.length - 1].num + 1,
     xrefStreamNum >= 0 ? xrefStreamNum + 1 : 0,
   );
+  if (pdf.usesXrefStream && !Number.isSafeInteger(xrefStreamNum)) return null;
+  if (!Number.isSafeInteger(size) || size <= 0) return null;
   const idPart = pdf.trailerId ? ` /ID ${pdf.trailerId}` : "";
-  const infoNum = info ?? pdf.infoNum;
   const infoPart =
     infoNum === null ? "" : ` /Info ${infoNum} ${pdf.generationOf(infoNum)} R`;
   const rootRef = `${pdf.rootNum} ${pdf.generationOf(pdf.rootNum)} R`;
@@ -178,6 +204,10 @@ export function replaceObjects(
   if (trailerAt < 0 || startxrefAt < trailerAt) return null;
   const trailer = tail.slice(trailerAt, startxrefAt);
   if (/\/(Prev|XRefStm)\b/.test(trailer)) return null;
+
+  for (const { num } of objects) {
+    if (!Number.isSafeInteger(num) || num <= 0) return null;
+  }
 
   const spans: Array<{
     start: number;

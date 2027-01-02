@@ -1,6 +1,7 @@
 package stirling.software.SPDF.controller.api.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -8,10 +9,12 @@ import static org.mockito.Mockito.when;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -268,6 +271,29 @@ class GetInfoOnPDFMoreTest {
     class Errors {
 
         @Test
+        @DisplayName("malformed XMP that crashes the parser is returned raw")
+        void malformedXmpReturnedRaw() throws Exception {
+            byte[] packet;
+            try (var in =
+                    getClass()
+                            .getResourceAsStream(
+                                    "/stirling/software/SPDF/controller/api/security/xmp-malformed-end.xmp")) {
+                assertThat(in).isNotNull();
+                packet = in.readAllBytes();
+            }
+            PDDocument doc = new PDDocument();
+            doc.addPage(new PDPage(PDRectangle.A4));
+            PDMetadata metadata = new PDMetadata(doc);
+            metadata.importXMPMetadata(packet);
+            doc.getDocumentCatalog().setMetadata(metadata);
+
+            JsonNode json = run(doc);
+
+            String xmp = json.path("Other").path("XMPMetadata").asText();
+            assertThat(xmp).isEqualTo(new String(packet, StandardCharsets.UTF_8));
+        }
+
+        @Test
         @DisplayName("an XMP packet over the parse limit is returned raw")
         void oversizedXmpReturnedRaw() throws Exception {
             PDDocument doc = new PDDocument();
@@ -292,6 +318,40 @@ class GetInfoOnPDFMoreTest {
             doc.addPage(new PDPage(PDRectangle.A4));
             JsonNode json = run(doc);
             assertThat(json.isObject()).isTrue();
+        }
+
+        @Test
+        @DisplayName("cyclic /Next and /First outlines terminate without hanging")
+        void cyclicOutlinesTerminate() throws Exception {
+            try (PDDocument doc = new PDDocument()) {
+                doc.addPage(new PDPage(PDRectangle.A4));
+                PDDocumentOutline outline = new PDDocumentOutline();
+                PDOutlineItem first = new PDOutlineItem();
+                first.setTitle("Chapter 1");
+                PDOutlineItem second = new PDOutlineItem();
+                second.setTitle("Chapter 2");
+                outline.addLast(first);
+                outline.addLast(second);
+                second.getCOSObject().setItem(COSName.NEXT, first.getCOSObject());
+                first.getCOSObject().setItem(COSName.FIRST, first.getCOSObject());
+                doc.getDocumentCatalog().setDocumentOutline(outline);
+
+                MockMultipartFile mf =
+                        new MockMultipartFile(
+                                "fileInput", "cyclic.pdf", "application/pdf", new byte[1]);
+                PDFFile request = new PDFFile();
+                request.setFileInput(mf);
+                when(pdfDocumentFactory.load(any(MultipartFile.class), eq(true))).thenReturn(doc);
+
+                ResponseEntity<byte[]> resp =
+                        assertTimeoutPreemptively(
+                                Duration.ofSeconds(2), () -> getInfoOnPDF.getPdfInfo(request));
+                JsonNode json = om.readTree(resp.getBody());
+                JsonNode bookmarks = json.path("Other").path("Bookmarks/Outline/TOC");
+                assertThat(bookmarks.size()).isEqualTo(2);
+                assertThat(bookmarks.get(0).path("Title").asText()).isEqualTo("Chapter 1");
+                assertThat(bookmarks.get(1).path("Title").asText()).isEqualTo("Chapter 2");
+            }
         }
     }
 }

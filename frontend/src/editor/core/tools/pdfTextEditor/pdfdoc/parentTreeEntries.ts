@@ -105,7 +105,7 @@ export function addTreeEntries(
   rootBody: string,
   entries: readonly string[],
   bodies: Map<number, string>,
-  allocate: (body: string) => number,
+  allocate: (body: string) => number | null,
 ): string | null {
   const span = pdf.valueSpan(rootBody, "ParentTree");
   if (!span) {
@@ -132,7 +132,7 @@ function withEntries(
   pdf: RawPdf,
   node: string,
   entries: readonly string[],
-  allocate: (body: string) => number,
+  allocate: (body: string) => number | null,
 ): string | null {
   const kids = pdf.valueSpan(node, "Kids");
   if (!kids) {
@@ -148,6 +148,7 @@ function withEntries(
   const leaf = allocate(
     `<< /Limits [${keys[0]} ${keys.at(-1)}] /Nums [${entries.join(" ")}] >>`,
   );
+  if (leaf === null) return null;
   const all = [...items.map((item) => item.text), `${leaf} 0 R`];
   return setDictEntry(node, "Kids", `[${all.join(" ")}]`);
 }

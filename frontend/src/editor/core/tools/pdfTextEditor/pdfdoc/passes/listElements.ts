@@ -21,7 +21,10 @@ import {
   setDictEntry,
   type RawPdf,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
-import { unusedObjectNumber } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
+import {
+  isAllocatableObjectNumber,
+  unusedObjectNumber,
+} from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import type { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 
 export interface ListItemAt extends ContentAt {
@@ -88,6 +91,7 @@ function writeList(
     return "two list items are one element";
   }
   const top = unusedObjectNumber(pdf, bodies);
+  if (top === null) return "no object numbers left";
   const taken = takeBlocks(pdf, bodies, owners, `${top} 0 R`);
   if (typeof taken === "string") return taken;
   const { parent, updates } = taken;
@@ -98,6 +102,8 @@ function writeList(
   };
 
   let next = top + 1;
+  const allocate = (): number | null =>
+    isAllocatableObjectNumber(next) ? next++ : null;
   const lists = new Map<number, ListPlan>();
   const items = new Map<number, { list: number; kids: string[] }>();
   const blocks = new Map<number, BodyPlan>();
@@ -111,7 +117,8 @@ function writeList(
       if (open.length !== level || holder === null) {
         return "a list item is nested deeper than the item before it";
       }
-      const nested = open.length === 0 ? top : next++;
+      const nested = open.length === 0 ? top : allocate();
+      if (nested === null) return "no object numbers left";
       lists.set(nested, { parent: holder, numbering, items: [] });
       if (open.length > 0) blocks.get(holder)!.kids.push(`${nested} 0 R`);
       open.push({ list: nested, langParent: holder, last: null });
@@ -119,7 +126,8 @@ function writeList(
     const current = open.at(-1)!;
     const kids = elementKids(pdf, body(block));
     if (!kids) return "a list item's kids cannot be read";
-    const item = next++;
+    const item = allocate();
+    if (item === null) return "no object numbers left";
     const hoisted = kids.filter(isLabel);
     lists.get(current.list)!.items.push(`${item} 0 R`);
     items.set(item, {

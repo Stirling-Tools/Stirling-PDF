@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toLatin1 } from "@editor/tools/pdfTextEditor/pdfdoc/bytes";
+import { fromLatin1, toLatin1 } from "@editor/tools/pdfTextEditor/pdfdoc/bytes";
 import {
   parseOps,
   tokenize,
@@ -103,6 +103,14 @@ describe("consolidateContents", () => {
     const result = await consolidateContents(original);
     const out = result?.bytes as Uint8Array;
     expect(out.slice(0, original.length)).toEqual(original);
+  });
+
+  it("refuses to allocate an object past the safe-integer limit", async () => {
+    const base = toLatin1(splitContentPdf(["q", "Q"]));
+    const bytes = fromLatin1(
+      `${base}\n${Number.MAX_SAFE_INTEGER} 0 obj\n<< >>\nendobj\n`,
+    );
+    expect(await consolidateContents(bytes)).toBeNull();
   });
 });
 

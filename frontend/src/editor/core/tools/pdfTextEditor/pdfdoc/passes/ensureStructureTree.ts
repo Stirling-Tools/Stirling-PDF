@@ -39,8 +39,9 @@ export function ensureStructureTree(
   if (pages.length === 0) return null;
 
   const bodies = new Map<number, string>();
-  const allocate = (body: string): number => {
+  const allocate = (body: string): number | null => {
     const num = unusedObjectNumber(pdf, bodies);
+    if (num === null) return null;
     bodies.set(num, body);
     return num;
   };
@@ -51,10 +52,13 @@ export function ensureStructureTree(
       return "the file's structure tree is not an indirect object";
     }
     // Reserved, then written once the Document's number is known.
-    treeRoot = allocate("");
+    const reservedTreeRoot = allocate("");
+    if (reservedTreeRoot === null) return "no object numbers left";
+    treeRoot = reservedTreeRoot;
     const documentNum = allocate(
       `<< /Type /StructElem /S /Document /P ${treeRoot} 0 R /K [] >>`,
     );
+    if (documentNum === null) return "no object numbers left";
     bodies.set(
       treeRoot,
       `<< /Type /StructTreeRoot /K ${documentNum} 0 R /ParentTree << /Nums [] >> /ParentTreeNextKey 0 >>`,
@@ -75,7 +79,9 @@ export function ensureStructureTree(
     );
     if (!page) return "a page cannot be given /StructParents";
     bodies.set(pageNum, page);
-    entries.push(`${key} ${allocate("[]")} 0 R`);
+    const arrayNum = allocate("[]");
+    if (arrayNum === null) return "no object numbers left";
+    entries.push(`${key} ${arrayNum} 0 R`);
   }
 
   const extended = addTreeEntries(pdf, rootBody, entries, bodies, allocate);

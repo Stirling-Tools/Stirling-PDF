@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -61,13 +62,13 @@ public class EditTableOfContentsController {
             summary = "Extract PDF Bookmarks",
             description = "Extracts bookmarks/table of contents from a PDF document as JSON.")
     public ResponseEntity<List<Map<String, Object>>> extractBookmarks(
-            @RequestParam("file") MultipartFile file) throws Exception {
+            @RequestParam("file") MultipartFile file) throws IOException {
         try (PDDocument document = pdfDocumentFactory.load(file)) {
             PDDocumentOutline outline = document.getDocumentCatalog().getDocumentOutline();
 
             if (outline == null) {
                 log.info("No outline/bookmarks found in PDF");
-                return ResponseEntity.ok(new ArrayList<>());
+                return ResponseEntity.ok(List.of());
             }
 
             List<Map<String, Object>> bookmarks = extractBookmarkItems(document, outline);
@@ -76,7 +77,7 @@ public class EditTableOfContentsController {
     }
 
     private List<Map<String, Object>> extractBookmarkItems(
-            PDDocument document, PDDocumentOutline outline) throws Exception {
+            PDDocument document, PDDocumentOutline outline) {
         return processChildren(
                 document, outline, Collections.newSetFromMap(new IdentityHashMap<>()), 0);
     }
@@ -86,27 +87,42 @@ public class EditTableOfContentsController {
      * emitted once and nesting is capped.
      */
     private List<Map<String, Object>> processChildren(
-            PDDocument document, PDOutlineNode parent, Set<COSDictionary> visited, int depth)
-            throws Exception {
+            PDDocument document, PDOutlineNode parent, Set<COSDictionary> visited, int depth) {
         List<Map<String, Object>> children = new ArrayList<>();
         if (depth > MAX_OUTLINE_DEPTH) {
             return children;
         }
         for (PDOutlineItem item : parent.children()) {
+            // PDOutlineNode.children() walks /Next without cycle detection; break on a repeat so
+            // cyclic /Next links terminate instead of spinning forever.
             if (!visited.add(item.getCOSObject())) {
-                continue;
+                break;
             }
             Map<String, Object> bookmark = new HashMap<>();
-            bookmark.put("title", item.getTitle());
-
-            // 1-based for the UI
-            PDPage page = item.findDestinationPage(document);
-            bookmark.put("pageNumber", page != null ? document.getPages().indexOf(page) + 1 : 1);
-
+            String title = item.getTitle();
+            bookmark.put("title", title);
+            bookmark.put("pageNumber", resolveBookmarkPageNumber(document, item, title));
             bookmark.put("children", processChildren(document, item, visited, depth + 1));
             children.add(bookmark);
         }
         return children;
+    }
+
+    private int resolveBookmarkPageNumber(PDDocument document, PDOutlineItem item, String title) {
+        // 1-based for the UI
+        try {
+            PDPage page = item.findDestinationPage(document);
+            if (page != null) {
+                int pageIndex = document.getPages().indexOf(page);
+                if (pageIndex >= 0) {
+                    return pageIndex + 1;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            log.debug(
+                    "Skipping malformed destination for bookmark '{}': {}", title, e.getMessage());
+        }
+        return 1;
     }
 
     @AutoJobPostMapping(
@@ -118,7 +134,7 @@ public class EditTableOfContentsController {
             summary = "Edit Table of Contents",
             description = "Add or edit bookmarks/table of contents in a PDF document.")
     public ResponseEntity<Resource> editTableOfContents(
-            @ModelAttribute EditTableOfContentsRequest request) throws Exception {
+            @ModelAttribute EditTableOfContentsRequest request) throws IOException {
         MultipartFile file = request.getFileInput();
 
         try (PDDocument document = pdfDocumentFactory.load(file)) {

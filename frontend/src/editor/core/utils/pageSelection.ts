@@ -17,7 +17,7 @@ export const validatePageNumbers = (pageNumbers: string): boolean => {
       allToken.test(part) ||
       singlePageRegex.test(part) ||
       rangeRegex.test(part) ||
-      mathRegex.test(part)
+      (mathRegex.test(part) && parseNFunctionTemplate(part) !== null)
     );
   });
 };
@@ -29,13 +29,21 @@ export const validatePageNumbers = (pageNumbers: string): boolean => {
  *
  * Must stay in sync with `GeneralUtils.parsePageList` and `evaluateNFunc`: an n-function
  * is evaluated for n = 1..totalPages and truncated toward zero, and an open range
- * (`3-`) runs to the last page. Work is bounded by `totalPages`, whatever the input.
+ * (`3-`) runs to the last page. N-function and range work share one expansion budget;
+ * a selection that exceeds it is rejected as a whole, as the backend rejects it.
  */
 export function resolvePageSelection(
   selection: string,
   totalPages: number,
 ): number[] {
+  if (totalPages <= 0) return [];
   const pages = new Set<number>();
+  const seenTokens = new Set<string>();
+  let addedAll = false;
+  let remainingExpansionBudget = Math.max(
+    MAX_N_FUNCTION_PAGES,
+    totalPages * MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT,
+  );
   const addIfInDocument = (page: number) => {
     if (page >= 1 && page <= totalPages) pages.add(page);
   };
@@ -44,23 +52,48 @@ export function resolvePageSelection(
     const token = rawToken.trim();
     if (!token) continue;
     if (token.toLowerCase() === "all") {
-      for (let page = 1; page <= totalPages; page++) pages.add(page);
-    } else if (token.includes("n") && isNFunction(token)) {
-      for (let n = 1; n <= totalPages; n++) {
-        const value = evaluateNFunction(token, n);
-        if (Number.isFinite(value)) addIfInDocument(Math.trunc(value));
+      if (!addedAll) {
+        addedAll = true;
+        for (let page = 1; page <= totalPages; page++) pages.add(page);
       }
-    } else if (token.includes("-")) {
-      const [startText, endText = ""] = token.split("-");
+      continue;
+    }
+    if (seenTokens.has(token)) continue;
+    seenTokens.add(token);
+
+    if (token.includes("n")) {
+      const template = parseNFunctionTemplate(token);
+      if (template !== null) {
+        if (
+          totalPages > MAX_N_FUNCTION_PAGES ||
+          totalPages > remainingExpansionBudget
+        ) {
+          return [];
+        }
+        remainingExpansionBudget -= totalPages;
+        for (let n = 1; n <= totalPages; n++) {
+          const value = evaluateArithmetic(template.replace(/n/g, String(n)));
+          if (Number.isFinite(value)) addIfInDocument(Math.trunc(value));
+        }
+        continue;
+      }
+    }
+    if (token.includes("-")) {
+      const rangeParts = token.split("-");
+      if (rangeParts.length !== 2) continue;
+      const [startText, endText] = rangeParts;
       const start = parseJavaInt(startText.trim());
       const end = endText.trim() ? parseJavaInt(endText.trim()) : totalPages;
       if (Number.isNaN(start) || Number.isNaN(end)) continue;
-      for (
-        let page = Math.max(start, 1);
-        page <= Math.min(end, totalPages);
-        page++
-      ) {
-        pages.add(page);
+      const first = Math.max(start, 1);
+      const last = Math.min(end, totalPages);
+      if (first <= last) {
+        const count = last - first + 1;
+        if (count > remainingExpansionBudget) return [];
+        remainingExpansionBudget -= count;
+        for (let page = first; page <= last; page++) {
+          pages.add(page);
+        }
       }
     } else {
       addIfInDocument(parseJavaInt(token));
@@ -71,6 +104,13 @@ export function resolvePageSelection(
 
 const JAVA_INT_MAX = 2147483647;
 
+// Mirrors GeneralUtils complexity caps and aggregate expansion budget so previews
+// stay bounded and reject over-complex selections the same way the backend does.
+const MAX_N_FUNCTION_LENGTH = 32;
+const MAX_N_FUNCTION_OCCURRENCES = 8;
+const MAX_N_FUNCTION_PAGES = 10_000;
+const MAX_DISTINCT_N_FUNCTIONS_AT_LIMIT = 8;
+
 /** `Integer.parseInt`, with NaN where it throws. */
 function parseJavaInt(text: string): number {
   if (!/^[+-]?\d+$/.test(text)) return NaN;
@@ -78,27 +118,29 @@ function parseJavaInt(text: string): number {
   return value >= -JAVA_INT_MAX - 1 && value <= JAVA_INT_MAX ? value : NaN;
 }
 
-function isNFunction(token: string): boolean {
-  if (!/^[0-9n+\-*/() ]+$/.test(token)) return false;
-  try {
-    evaluateNFunction(token, 1);
-    return true;
-  } catch {
-    return false;
+function parseNFunctionTemplate(token: string): string | null {
+  if (!/^[0-9n+\-*/() ]+$/.test(token)) return null;
+  const compact = token.replace(/ /g, "");
+  if (compact.length > MAX_N_FUNCTION_LENGTH) return null;
+  let occurrences = 0;
+  for (const character of compact) {
+    if (character === "n" && ++occurrences > MAX_N_FUNCTION_OCCURRENCES) {
+      return null;
+    }
   }
-}
-
-/** The backend's `sanitizeNFunction` rewrite, then arithmetic. Throws on bad syntax. */
-function evaluateNFunction(token: string, n: number): number {
-  let expression = token
-    .replace(/ /g, "")
+  let template = compact
     .replace(/([0-9n)])\(/g, "$1*(")
-    .replace(/\)([0-9n)])/g, ")*$1")
+    .replace(/\)([0-9n])/g, ")*$1")
     .replace(/(\d)(?=n)/g, "$1*");
-  while (expression.includes("nn")) {
-    expression = expression.replace(/nn/g, "n*n");
+  while (template.includes("nn")) {
+    template = template.replace(/nn/g, "n*n");
   }
-  return evaluateArithmetic(expression.replace(/n/g, String(n)));
+  try {
+    evaluateArithmetic(template.replace(/n/g, "1"));
+    return template;
+  } catch {
+    return null;
+  }
 }
 
 /** `+ - * /`, parentheses and unary minus over decimal integers, as doubles. */

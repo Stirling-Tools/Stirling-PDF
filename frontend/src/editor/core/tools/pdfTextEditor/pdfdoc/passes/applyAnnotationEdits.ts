@@ -317,6 +317,7 @@ class AnnotationRevision {
     const place =
       previous === undefined ? anchored : { ...anchored, sibling: previous };
     const num = unusedObjectNumber(this.pdf, this.bodies);
+    if (num === null) throw new Refused("no object numbers left");
     const parent = this.body(place.parent);
     const joined = parent ? withKid(this.pdf, parent, place, num) : null;
     if (!joined) throw new Refused("its parent element cannot be read");
@@ -460,8 +461,9 @@ class ParentKeys {
   /** Write the new entries to `bodies`; false when the tree cannot take them. */
   write(bodies: Map<number, string>): boolean {
     if (this.entries.length === 0) return true;
-    const allocate = (written: string): number => {
+    const allocate = (written: string): number | null => {
       const num = unusedObjectNumber(this.pdf, bodies);
+      if (num === null) return null;
       bodies.set(num, written);
       return num;
     };

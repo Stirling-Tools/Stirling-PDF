@@ -92,18 +92,23 @@ public class GetInfoOnPDF {
      * Outline links come from the file and can form cycles through /Next or /First, so each item is
      * emitted once and nesting is capped.
      */
-    private static void addOutlinesToArray(
-            PDOutlineItem outline, ArrayNode arrayNode, Set<COSDictionary> visited, int depth) {
-        if (outline == null || depth > MAX_OUTLINE_DEPTH || !visited.add(outline.getCOSObject())) {
+    private static void addOutlineChildren(
+            PDOutlineNode parent, ArrayNode arrayNode, Set<COSDictionary> visited, int depth) {
+        if (parent == null || depth > MAX_OUTLINE_DEPTH) {
             return;
         }
 
-        ObjectNode outlineNode = objectMapper.createObjectNode();
-        outlineNode.put("Title", outline.getTitle());
-        arrayNode.add(outlineNode);
+        for (PDOutlineItem child : parent.children()) {
+            // PDOutlineNode.children() walks /Next without cycle detection; break on a repeat so
+            // cyclic /Next links terminate instead of spinning forever.
+            if (child == null || !visited.add(child.getCOSObject())) {
+                break;
+            }
+            ObjectNode outlineNode = objectMapper.createObjectNode();
+            outlineNode.put("Title", child.getTitle());
+            arrayNode.add(outlineNode);
 
-        for (PDOutlineItem child : outline.children()) {
-            addOutlinesToArray(child, arrayNode, visited, depth + 1);
+            addOutlineChildren(child, arrayNode, visited, depth + 1);
         }
     }
 
@@ -772,10 +777,11 @@ public class GetInfoOnPDF {
         try {
             PDOutlineNode root = document.getDocumentCatalog().getDocumentOutline();
             if (root != null) {
-                Set<COSDictionary> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-                for (PDOutlineItem child : root.children()) {
-                    addOutlinesToArray(child, bookmarksArray, visited, 0);
-                }
+                addOutlineChildren(
+                        root,
+                        bookmarksArray,
+                        Collections.newSetFromMap(new IdentityHashMap<>()),
+                        0);
             }
         } catch (Exception e) {
             log.error("Error extracting bookmarks: {}", e.getMessage());

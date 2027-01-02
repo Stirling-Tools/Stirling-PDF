@@ -13,7 +13,10 @@ import {
   setDictEntry,
   type RawPdf,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
-import { unusedObjectNumber } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
+import {
+  isAllocatableObjectNumber,
+  unusedObjectNumber,
+} from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import type { StructureNodes } from "@editor/tools/pdfTextEditor/pdfdoc/structureNodes";
 
 /** Content a block owns on a page. */
@@ -64,6 +67,10 @@ function writeGroup(
   if (typeof owners === "string") return owners;
   const blocks = [...new Set(owners)];
   const groupNum = unusedObjectNumber(pdf, bodies);
+  if (groupNum === null) return "no object numbers left";
+  if (group.item && !isAllocatableObjectNumber(groupNum + blocks.length)) {
+    return "no object numbers left";
+  }
   const taken = takeBlocks(pdf, bodies, blocks, `${groupNum} 0 R`);
   if (typeof taken === "string") return taken;
   const { parent, updates } = taken;

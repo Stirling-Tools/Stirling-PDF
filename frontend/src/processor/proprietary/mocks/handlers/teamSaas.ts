@@ -109,7 +109,20 @@ export function resetTeamSaasStore(): void {
   store = seed();
 }
 
+function expireInvitations(): void {
+  const now = Date.now();
+  for (const invitation of store.invitations) {
+    if (
+      invitation.status === "PENDING" &&
+      Date.parse(invitation.expiresAt) <= now
+    ) {
+      invitation.status = "EXPIRED";
+    }
+  }
+}
+
 function pendingCount(): number {
+  expireInvitations();
   return store.invitations.filter((i) => i.status === "PENDING").length;
 }
 
@@ -135,9 +148,10 @@ export const teamSaasHandlers = [
   http.get("/api/v1/team/:teamId/members", () =>
     HttpResponse.json(store.members),
   ),
-  http.get("/api/v1/team/:teamId/invitations", () =>
-    HttpResponse.json(store.invitations),
-  ),
+  http.get("/api/v1/team/:teamId/invitations", () => {
+    expireInvitations();
+    return HttpResponse.json(store.invitations);
+  }),
   http.post("/api/v1/team/invite", async ({ request }) => {
     const body = (await request.json()) as { teamId: number; email: string };
     const invitation: InvitationDTO = {

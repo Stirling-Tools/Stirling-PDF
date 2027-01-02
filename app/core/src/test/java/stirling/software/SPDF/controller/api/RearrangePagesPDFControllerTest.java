@@ -14,6 +14,9 @@ import java.util.HashSet;
 import java.util.List;
 
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +33,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import stirling.software.SPDF.model.api.PDFWithPageNums;
 import stirling.software.SPDF.model.api.general.RearrangePagesRequest;
 import stirling.software.common.service.CustomPDFDocumentFactory;
+import stirling.software.common.util.ExceptionUtils;
 import stirling.software.common.util.TempFile;
 import stirling.software.common.util.TempFileManager;
 
@@ -161,6 +165,89 @@ class RearrangePagesPDFControllerTest {
 
         assertThrows(IllegalArgumentException.class, () -> controller.deletePages(request));
         verify(mockDoc, never()).removePage(anyInt());
+    }
+
+    @Test
+    void testRearrangePages_rejectsCyclicPageTree() throws IOException {
+        MockMultipartFile file = createMockPdf();
+        RearrangePagesRequest request = new RearrangePagesRequest();
+        request.setFileInput(file);
+        request.setCustomMode("REVERSE_ORDER");
+
+        try (PDDocument realDoc = buildRealPdf(2)) {
+            COSDictionary root = realDoc.getPages().getCOSObject();
+            root.setItem(COSName.PARENT, root);
+            when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+            assertThrows(
+                    ExceptionUtils.PdfCorruptedException.class,
+                    () -> controller.rearrangePages(request));
+            assertEquals(2, realDoc.getNumberOfPages());
+        }
+    }
+
+    @Test
+    void rearrangeAndDelete_rejectCyclicKids() throws IOException {
+        for (boolean delete : new boolean[] {false, true}) {
+            MockMultipartFile file = createMockPdf();
+            try (PDDocument realDoc = buildRealPdf(2)) {
+                COSDictionary root = realDoc.getPages().getCOSObject();
+                COSArray kids = root.getCOSArray(COSName.KIDS);
+                kids.add(root);
+                when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+                assertThrows(
+                        ExceptionUtils.PdfCorruptedException.class, () -> runRemoval(delete, file));
+                assertEquals(3, kids.size());
+                assertEquals(2, root.getInt(COSName.COUNT));
+            }
+        }
+    }
+
+    @Test
+    void rearrangeAndDelete_rejectAlternatePParentCycle() throws IOException {
+        for (boolean delete : new boolean[] {false, true}) {
+            MockMultipartFile file = createMockPdf();
+            try (PDDocument realDoc = buildRealPdf(2)) {
+                COSDictionary root = realDoc.getPages().getCOSObject();
+                root.removeItem(COSName.PARENT);
+                root.setItem(COSName.P, root);
+                when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+                assertThrows(
+                        ExceptionUtils.PdfCorruptedException.class, () -> runRemoval(delete, file));
+                assertEquals(2, root.getInt(COSName.COUNT));
+            }
+        }
+    }
+
+    @Test
+    void rearrangeAndDelete_acceptPageListedTwice() throws IOException {
+        for (boolean delete : new boolean[] {false, true}) {
+            MockMultipartFile file = createMockPdf();
+            try (PDDocument realDoc = buildRealPdf(2)) {
+                realDoc.getPages().add(realDoc.getPage(0));
+                when(pdfDocumentFactory.load(file)).thenReturn(realDoc);
+
+                runRemoval(delete, file);
+
+                assertEquals(delete ? 2 : 3, realDoc.getNumberOfPages());
+            }
+        }
+    }
+
+    private void runRemoval(boolean delete, MockMultipartFile file) throws IOException {
+        if (delete) {
+            PDFWithPageNums request = new PDFWithPageNums();
+            request.setFileInput(file);
+            request.setPageNumbers("1");
+            controller.deletePages(request);
+        } else {
+            RearrangePagesRequest request = new RearrangePagesRequest();
+            request.setFileInput(file);
+            request.setCustomMode("REVERSE_ORDER");
+            controller.rearrangePages(request);
+        }
     }
 
     @Test

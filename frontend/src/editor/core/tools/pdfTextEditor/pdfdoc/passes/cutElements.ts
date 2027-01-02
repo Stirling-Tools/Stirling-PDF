@@ -161,6 +161,7 @@ function joinOwner(
   bodies: Map<number, string>,
 ): string | null {
   const num = cut.type === null ? null : unusedObjectNumber(pdf, bodies);
+  if (cut.type !== null && num === null) return "no object numbers left";
   const kid =
     num === null
       ? mcidKid(pdf, cut.mcid, plan.ownerPage, plan.pageNum)
@@ -226,12 +227,14 @@ function splitOwner(
   // owner's own: a heading cut from a French paragraph is still French.
   const ownerLang = pdf.resolve(ownerBody, "Lang");
   const num = unusedObjectNumber(pdf, bodies);
+  if (num === null) return "no object numbers left";
   bodies.set(num, newElement(pdf, cut, num, parent, plan.pageNum, ownerLang));
   setSlot(slots, cut.mcid, num);
   const added = [indirectRef(pdf, num)];
   let kept = after;
   if (before.length > 0 && after.length > 0) {
     const rest = unusedObjectNumber(pdf, bodies);
+    if (rest === null) return "no object numbers left";
     const reason = moveKids(pdf, after, rest, plan, bodies, parentTree);
     if (reason) return reason;
     const page =

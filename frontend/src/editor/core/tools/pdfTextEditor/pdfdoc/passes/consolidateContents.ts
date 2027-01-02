@@ -21,6 +21,7 @@ import {
 import { RawPdf, spliceValue } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
   appendRevision,
+  isAllocatableObjectNumber,
   plainObject,
   streamObject,
   type RevisionObject,
@@ -71,6 +72,7 @@ export async function consolidateContents(
 
     const raw = concatBytes(parts);
     const packed = await deflate(raw);
+    if (!isAllocatableObjectNumber(nextNum)) return null;
     const streamNum = nextNum;
     nextNum += 1;
     objects.push({

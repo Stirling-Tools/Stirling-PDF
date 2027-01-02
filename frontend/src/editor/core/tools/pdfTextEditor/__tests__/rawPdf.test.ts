@@ -12,8 +12,10 @@ import {
   spliceValue,
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
+  MAX_OBJECT_NUMBER,
   appendRevision,
   plainObject,
+  unusedObjectNumber,
 } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
 import {
   buildClassicPdf,
@@ -61,6 +63,22 @@ describe("RawPdf.parse", () => {
     expect(pdf?.objectBody(1)).toContain("/Marker true");
   });
 
+  it("indexes objects without regex backtracking on long digit runs", async () => {
+    const longDigitRun = "0".repeat(150_000);
+    const bytes = buildClassicPdf(
+      [
+        { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+        { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+        { num: 3, body: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>" },
+        { num: 4, body: streamBody("", longDigitRun) },
+      ],
+      1,
+    );
+    const pdf = await RawPdf.parse(bytes);
+    expect(pdf?.objectBody(1)).toContain("/Type /Catalog");
+    expect(pdf?.objectBody(4)).not.toBeNull();
+  });
+
   it("does not mistake a longer object number for a shorter one", async () => {
     const pdf = await RawPdf.parse(
       buildClassicPdf(
@@ -75,6 +93,84 @@ describe("RawPdf.parse", () => {
     );
     expect(pdf?.objectBody(12)).toContain("/Decoy true");
     expect(pdf?.pageNumbers()).toEqual([912]);
+  });
+
+  it("ignores unsafe integer object headers so highestObj stays a safe integer", async () => {
+    const decoy = "99999999999999999999 0 obj";
+    const bytes = buildClassicPdf(
+      [
+        { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+        { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+        { num: 3, body: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>" },
+        { num: 4, body: streamBody("", decoy) },
+      ],
+      1,
+    );
+    const pdf = await RawPdf.parse(bytes);
+    expect(pdf).not.toBeNull();
+    expect(pdf?.highestObjectNumber).toBe(4);
+  });
+
+  it("ignores headers with out-of-range generation numbers and unsafe /Info references", async () => {
+    const decoy = "99 70000 obj\n<< /Fake true >>\nendobj";
+    const base = toLatin1(
+      buildClassicPdf(
+        [
+          { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+          { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+          { num: 3, body: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>" },
+          { num: 4, body: streamBody("", decoy) },
+        ],
+        1,
+        " /Info 99999999999999999999 0 R",
+      ),
+    );
+    const pdf = await RawPdf.parse(fromLatin1(base));
+    expect(pdf).not.toBeNull();
+    expect(pdf?.hasObject(99)).toBe(false);
+    expect(pdf?.infoNum).toBeNull();
+  });
+
+  it("ignores unsafe /Size values instead of creating an unsafe high-water mark", async () => {
+    const base = toLatin1(singleContentPdf());
+    const bytes = fromLatin1(
+      base.replace("/Size 6", "/Size 99999999999999999999"),
+    );
+    const pdf = await RawPdf.parse(bytes);
+    expect(pdf?.highestObjectNumber).toBe(5);
+  });
+
+  it("refuses to allocate above a high-water mark at the safe-integer limit", async () => {
+    const high = Number.MAX_SAFE_INTEGER;
+    const base = toLatin1(singleContentPdf());
+    const bytes = fromLatin1(
+      `${base}\n${high} 0 obj\n<< /High true >>\nendobj\n`,
+    );
+    const pdf = await RawPdf.parse(bytes);
+    expect(pdf?.highestObjectNumber).toBe(high);
+    expect(unusedObjectNumber(pdf!, new Map())).toBeNull();
+    expect(
+      appendRevision(pdf!, [
+        { num: high, body: plainObject("<< /High true >>") },
+      ]),
+    ).toBeNull();
+  });
+
+  it("allocates one final safe number and refuses the next", async () => {
+    const high = MAX_OBJECT_NUMBER - 1;
+    const base = toLatin1(singleContentPdf());
+    const bytes = fromLatin1(
+      `${base}\n${high} 0 obj\n<< /High true >>\nendobj\n`,
+    );
+    const pdf = await RawPdf.parse(bytes);
+    const bodies = new Map<number, string>();
+    const first = unusedObjectNumber(pdf!, bodies);
+    expect(first).toBe(MAX_OBJECT_NUMBER);
+    bodies.set(first!, "<< >>");
+    expect(unusedObjectNumber(pdf!, bodies)).toBeNull();
+    expect(
+      appendRevision(pdf!, [{ num: first!, body: plainObject("<< >>") }]),
+    ).not.toBeNull();
   });
 });
 

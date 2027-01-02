@@ -98,6 +98,8 @@ export async function applyConformanceClaim(
   writeClaim(rdf, part);
 
   const num = existingNum ?? unusedObjectNumber(pdf, new Map());
+  if (num === null)
+    throw new ConformanceClaimError("the file cannot be extended");
   const objects: RevisionObject[] = [{ num, body: metadataStream(rdf) }];
   if (existingNum === null) {
     const updated = setDictEntry(catalog, "Metadata", indirectRef(pdf, num));

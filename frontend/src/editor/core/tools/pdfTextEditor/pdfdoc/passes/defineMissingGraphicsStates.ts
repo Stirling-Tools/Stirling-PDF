@@ -8,6 +8,7 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
   appendRevision,
+  isAllocatableObjectNumber,
   plainObject,
   type RevisionObject,
 } from "@editor/tools/pdfTextEditor/pdfdoc/revision";
@@ -67,6 +68,7 @@ export async function defineMissingGraphicsStates(
 
     const entries: Array<[string, string]> = [];
     for (const [name, matrices] of missing) {
+      if (!isAllocatableObjectNumber(next)) return bytes;
       const num = next++;
       added.push({
         num,

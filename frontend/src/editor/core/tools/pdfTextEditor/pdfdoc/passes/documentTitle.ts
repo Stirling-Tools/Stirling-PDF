@@ -11,6 +11,7 @@ import {
 } from "@editor/tools/pdfTextEditor/pdfdoc/raw";
 import {
   appendRevision,
+  isAllocatableObjectNumber,
   plainObject,
   unusedObjectNumber,
   type RevisionObject,
@@ -93,9 +94,17 @@ export async function applyDocumentTitle(
     throw new DocumentTitleError("the file's Info dictionary cannot be read");
 
   let nextNum = unusedObjectNumber(pdf, new Map());
+  const allocate = (): number => {
+    if (nextNum === null) {
+      throw new DocumentTitleError("the file cannot be extended");
+    }
+    const num = nextNum;
+    nextNum = isAllocatableObjectNumber(num + 1) ? num + 1 : null;
+    return num;
+  };
   const objects: RevisionObject[] = [];
 
-  const infoNum = info?.num ?? nextNum++;
+  const infoNum = info?.num ?? allocate();
   const infoBody = setDictEntry(
     info?.body ?? "<< >>",
     "Title",
@@ -107,7 +116,7 @@ export async function applyDocumentTitle(
 
   const rdf = metadata?.rdf ?? emptyPacket();
   writeTitle(rdf, title);
-  const metadataNum = metadata?.num ?? nextNum++;
+  const metadataNum = metadata?.num ?? allocate();
   objects.push({ num: metadataNum, body: metadataStream(rdf) });
 
   let catalog: string | null = original;

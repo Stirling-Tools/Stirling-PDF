@@ -33,6 +33,7 @@ import org.verapdf.core.ValidationException;
 import stirling.software.SPDF.model.api.security.PDFVerificationRequest;
 import stirling.software.SPDF.model.api.security.PDFVerificationResult;
 import stirling.software.SPDF.service.VeraPDFService;
+import stirling.software.common.util.ExceptionUtils;
 
 @DisplayName("VerifyPDFController Tests")
 @ExtendWith(MockitoExtension.class)
@@ -151,7 +152,9 @@ class VerifyPDFControllerTest {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(null);
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(
+                    ExceptionUtils.FileValidationException.class,
+                    () -> verifyPDFController.verifyPDF(request));
         }
 
         @Test
@@ -164,7 +167,9 @@ class VerifyPDFControllerTest {
             PDFVerificationRequest request = new PDFVerificationRequest();
             request.setFileInput(emptyFile);
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(
+                    ExceptionUtils.FileValidationException.class,
+                    () -> verifyPDFController.verifyPDF(request));
         }
     }
 
@@ -188,7 +193,9 @@ class VerifyPDFControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenThrow(new ValidationException("Validation error"));
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(
+                    ExceptionUtils.PdfCorruptedException.class,
+                    () -> verifyPDFController.verifyPDF(request));
         }
 
         @Test
@@ -207,7 +214,9 @@ class VerifyPDFControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenThrow(new ModelParsingException("Parsing error"));
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(
+                    ExceptionUtils.PdfCorruptedException.class,
+                    () -> verifyPDFController.verifyPDF(request));
         }
 
         @Test
@@ -226,11 +235,13 @@ class VerifyPDFControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenThrow(new EncryptedPdfException("Encrypted PDF"));
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(
+                    ExceptionUtils.PdfEncryptionException.class,
+                    () -> verifyPDFController.verifyPDF(request));
         }
 
         @Test
-        @DisplayName("Should throw on IOException")
+        @DisplayName("Should propagate IOException to GlobalExceptionHandler")
         void testVerifyPDF_IOException() throws Exception {
             MockMultipartFile pdfFile =
                     new MockMultipartFile(
@@ -245,7 +256,7 @@ class VerifyPDFControllerTest {
             when(veraPDFService.validatePDF(any(InputStream.class)))
                     .thenThrow(new IOException("IO error"));
 
-            assertThrows(RuntimeException.class, () -> verifyPDFController.verifyPDF(request));
+            assertThrows(IOException.class, () -> verifyPDFController.verifyPDF(request));
         }
     }
 }

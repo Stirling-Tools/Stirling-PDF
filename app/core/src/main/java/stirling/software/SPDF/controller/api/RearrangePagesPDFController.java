@@ -1,15 +1,20 @@
 package stirling.software.SPDF.controller.api;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageTree;
@@ -69,6 +74,7 @@ public class RearrangePagesPDFController {
         String pagesToDelete = request.getPageNumbers();
 
         try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
+            requireValidPageTree(document);
 
             GeneralUtils.requireValidPageSelection(pagesToDelete, document.getNumberOfPages());
             // Split the page order string into an array of page numbers or range of numbers
@@ -292,6 +298,7 @@ public class RearrangePagesPDFController {
         try {
             // Load the input PDF with proper resource management
             try (PDDocument document = pdfDocumentFactory.load(pdfFile)) {
+                requireValidPageTree(document);
 
                 // Split the page order string into an array of page numbers or range of numbers
                 String[] pageOrderArr = pageOrder != null ? pageOrder.split(",") : new String[0];
@@ -347,5 +354,76 @@ public class RearrangePagesPDFController {
             ExceptionUtils.logException("document rearrangement", e);
             throw e;
         }
+    }
+
+    /**
+     * Removing a page mutates /Count up the /Parent chain. A cyclic /Parent, /P or /Kids graph
+     * makes PDFBox's page-tree traversal loop forever, so reject such trees before any removal.
+     */
+    private static void requireValidPageTree(PDDocument document) throws IOException {
+        PDPageTree pageTree = document.getPages();
+        if (pageTree == null) {
+            return;
+        }
+        COSDictionary root = pageTree.getCOSObject();
+        if (root == null) {
+            return;
+        }
+        Set<COSDictionary> visited = newIdentitySet();
+        Set<COSDictionary> verifiedParents = newIdentitySet();
+        Deque<COSDictionary> pending = new ArrayDeque<>();
+        pending.push(root);
+        while (!pending.isEmpty()) {
+            COSDictionary node = pending.pop();
+            if (!visited.add(node)) {
+                // A page listed twice is shared, not cyclic; releases up to 2.14.0 wrote these.
+                if (!node.containsKey(COSName.KIDS)) {
+                    continue;
+                }
+                throw pageTreeCycle();
+            }
+            verifyParentChain(node, verifiedParents);
+            if (node.getDictionaryObject(COSName.KIDS) instanceof COSArray kidsArray) {
+                for (int i = 0; i < kidsArray.size(); i++) {
+                    if (kidsArray.getObject(i) instanceof COSDictionary kidDictionary) {
+                        pending.push(kidDictionary);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void verifyParentChain(COSDictionary node, Set<COSDictionary> verifiedParents)
+            throws IOException {
+        COSDictionary parent = parentOf(node);
+        if (parent == null || verifiedParents.contains(parent)) {
+            verifiedParents.add(node);
+            return;
+        }
+        Set<COSDictionary> path = newIdentitySet();
+        path.add(node);
+        COSDictionary current = parent;
+        while (current != null && !verifiedParents.contains(current)) {
+            if (!path.add(current)) {
+                throw pageTreeCycle();
+            }
+            current = parentOf(current);
+        }
+        verifiedParents.addAll(path);
+    }
+
+    private static COSDictionary parentOf(COSDictionary node) {
+        return node.getDictionaryObject(COSName.PARENT, COSName.P) instanceof COSDictionary parent
+                ? parent
+                : null;
+    }
+
+    private static Set<COSDictionary> newIdentitySet() {
+        return Collections.newSetFromMap(new IdentityHashMap<>());
+    }
+
+    private static IOException pageTreeCycle() {
+        return ExceptionUtils.createPdfCorruptedException(
+                "during page rearrangement", new IOException("Cyclic page tree"));
     }
 }

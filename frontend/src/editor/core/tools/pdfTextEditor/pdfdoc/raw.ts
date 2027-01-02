@@ -84,6 +84,56 @@ interface ObjectSource {
   body?: string;
 }
 
+function isObjectHeaderWhitespace(c: string): boolean {
+  return c === " " || c === "\t" || c === "\r" || c === "\n" || c === "\f";
+}
+
+function isAsciiDigit(c: string): boolean {
+  return c >= "0" && c <= "9";
+}
+
+/**
+ * Read the `num gen obj` header ending at `objAt` by scanning backwards.
+ * A regex with `\d+` backtracks quadratically over long digit runs (a PDF
+ * metadata value can contain tens of thousands of zeros); this scan touches
+ * each digit once.
+ */
+function parseObjectHeader(
+  src: string,
+  objAt: number,
+): { num: number; gen: number; end: number } | null {
+  const end = objAt + 3;
+  if (end < src.length) {
+    const after = src[end];
+    if (
+      (after >= "0" && after <= "9") ||
+      (after >= "A" && after <= "Z") ||
+      (after >= "a" && after <= "z") ||
+      after === "_"
+    ) {
+      return null;
+    }
+  }
+  let i = objAt - 1;
+  if (i < 0 || !isObjectHeaderWhitespace(src[i])) return null;
+  while (i >= 0 && isObjectHeaderWhitespace(src[i])) i -= 1;
+  const genEnd = i + 1;
+  while (i >= 0 && isAsciiDigit(src[i])) i -= 1;
+  const genStart = i + 1;
+  if (genStart === genEnd) return null;
+  if (i < 0 || !isObjectHeaderWhitespace(src[i])) return null;
+  while (i >= 0 && isObjectHeaderWhitespace(src[i])) i -= 1;
+  const numEnd = i + 1;
+  while (i >= 0 && isAsciiDigit(src[i])) i -= 1;
+  const numStart = i + 1;
+  if (numStart === numEnd) return null;
+  const num = parseInt(src.slice(numStart, numEnd), 10);
+  if (num <= 0 || !Number.isSafeInteger(num)) return null;
+  const gen = parseInt(src.slice(genStart, genEnd), 10);
+  if (!Number.isSafeInteger(gen) || gen < 0 || gen > 65535) return null;
+  return { num, gen, end };
+}
+
 export class RawPdf {
   readonly bytes: Uint8Array;
   readonly src: string;
@@ -142,19 +192,19 @@ export class RawPdf {
     // freezes on a large book".
     const objects = new Map<number, ObjectSource>();
     let maxObjNum = 0;
-    const objRe = /(\d+)[\t\r\n\f ]+(\d+)[\t\r\n\f ]+obj\b/g;
-    for (let m = objRe.exec(src); m !== null; m = objRe.exec(src)) {
-      const before = m.index > 0 ? src[m.index - 1] : "\n";
-      // "12 0 obj" must not match inside "912 0 obj".
-      if (before >= "0" && before <= "9") continue;
-      const num = parseInt(m[1], 10);
-      if (!Number.isFinite(num)) continue;
+    let searchFrom = 0;
+    while (true) {
+      const objAt = src.indexOf("obj", searchFrom);
+      if (objAt < 0) break;
+      searchFrom = objAt + 3;
+      const header = parseObjectHeader(src, objAt);
+      if (!header) continue;
       // Later revisions shadow earlier ones, so the last definition wins.
-      objects.set(num, {
-        gen: parseInt(m[2], 10) || 0,
-        offset: m.index + m[0].length,
+      objects.set(header.num, {
+        gen: header.gen,
+        offset: header.end,
       });
-      if (num > maxObjNum) maxObjNum = num;
+      if (header.num > maxObjNum) maxObjNum = header.num;
     }
     if (objects.size === 0) return null;
 
@@ -196,13 +246,15 @@ export class RawPdf {
       const idm = src.match(/\/ID\s*(\[[^\]]*\])/);
       if (idm) trailerId = idm[1];
     }
-    if (rootNum < 0) return null;
+    if (rootNum <= 0 || !Number.isSafeInteger(rootNum)) return null;
 
     // Appended objects must number past every revision the file has, not
     // just the newest one, so /Size takes the maximum found anywhere.
     for (const m of src.matchAll(/\/Size\s+(\d+)/g)) {
       const n = parseInt(m[1], 10);
-      if (Number.isFinite(n) && n - 1 > maxObjNum) maxObjNum = n - 1;
+      if (Number.isSafeInteger(n) && n > 0 && n - 1 > maxObjNum) {
+        maxObjNum = n - 1;
+      }
     }
 
     const pdf = new RawPdf({
@@ -248,7 +300,13 @@ export class RawPdf {
       for (let i = 0; i < n; i += 1) {
         const objNum = nums[i * 2];
         const off = nums[i * 2 + 1];
-        if (!Number.isFinite(objNum) || !Number.isFinite(off)) continue;
+        if (
+          !Number.isSafeInteger(objNum) ||
+          objNum <= 0 ||
+          !Number.isFinite(off)
+        ) {
+          continue;
+        }
         // A top-level definition usually comes from a later revision and
         // wins - unless the newest xref says this object lives in a stream,
         // in which case the top-level copy is the stale one.
@@ -738,7 +796,9 @@ function newestInfo(src: string, startXref: number): number | null {
     if (info !== undefined) return info;
     const prev = /\/Prev\s+(\d+)/.exec(dict);
     if (!prev) return null;
-    at = parseInt(prev[1], 10);
+    const nextAt = parseInt(prev[1], 10);
+    if (!Number.isSafeInteger(nextAt) || nextAt < 0) break;
+    at = nextAt;
   }
   return scannedInfo(src);
 }
@@ -768,14 +828,18 @@ function sectionDictionary(src: string, at: number): string | null {
 function infoEntry(dict: string): number | null | undefined {
   const m = /\/Info\s+(?:(\d+)\s+\d+\s+R|null\b)/.exec(dict);
   if (!m) return undefined;
-  return m[1] === undefined ? null : parseInt(m[1], 10);
+  if (m[1] === undefined) return null;
+  const num = parseInt(m[1], 10);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
 function scannedInfo(src: string): number | null {
   let at = src.lastIndexOf("trailer");
   if (at < 0) {
     const last = [...src.matchAll(/\/Info\s+(\d+)\s+\d+\s+R/g)].at(-1);
-    return last ? parseInt(last[1], 10) : null;
+    if (!last) return null;
+    const num = parseInt(last[1], 10);
+    return Number.isSafeInteger(num) && num > 0 ? num : null;
   }
   for (; at >= 0; at = at > 0 ? src.lastIndexOf("trailer", at - 1) : -1) {
     const span = src.slice(at, at + 2048);
