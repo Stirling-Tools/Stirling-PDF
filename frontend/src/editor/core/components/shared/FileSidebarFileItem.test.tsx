@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FileItem,
+  formatFileDate,
   splitFileName,
 } from "@editor/components/shared/FileSidebarFileItem";
 import type { FileId } from "@editor/types/file";
@@ -130,4 +131,69 @@ it("keeps the extension and the end of the name in the tail", () => {
     "Minutes 2024.03.14 board m",
     "eeting",
   ]);
+});
+
+describe("formatFileDate", () => {
+  const at = (
+    year: number,
+    month: number,
+    day: number,
+    hour = 10,
+    minute = 38,
+  ) => new Date(year, month, day, hour, minute).getTime();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 22, 15, 30));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("formats today's time with the locale clock", () => {
+    expect(formatFileDate(at(2026, 11, 22), "en-US")).toBe("10:38 am");
+    expect(formatFileDate(at(2026, 11, 22), "de-DE")).toBe("10:38");
+    expect(formatFileDate(at(2026, 11, 22), "fr-FR")).toBe("10:38");
+  });
+
+  it("names yesterday in the interface language", () => {
+    expect(formatFileDate(at(2026, 11, 21), "en-US")).toBe("Yesterday");
+    expect(formatFileDate(at(2026, 11, 21), "de-DE")).toBe("Gestern");
+    expect(formatFileDate(at(2026, 11, 21), "fr-FR")).toBe("Hier");
+  });
+
+  it("names a weekday from the last week in the interface language", () => {
+    expect(formatFileDate(at(2026, 11, 16), "en-US")).toBe("Wednesday");
+    expect(formatFileDate(at(2026, 11, 16), "de-DE")).toBe("Mittwoch");
+    expect(formatFileDate(at(2026, 11, 16), "fr-FR")).toBe("mercredi");
+  });
+
+  it("formats older dates in the interface language", () => {
+    expect(formatFileDate(at(2026, 10, 3), "en-US")).toBe("Nov 3");
+    expect(formatFileDate(at(2026, 10, 3), "de-DE")).toBe("3. Nov.");
+    expect(formatFileDate(at(2026, 10, 3), "fr-FR")).toBe("3 nov.");
+  });
+
+  it("accepts underscore locale codes used by i18n storage", () => {
+    expect(formatFileDate(at(2026, 11, 21), "de_DE")).toBe("Gestern");
+    expect(formatFileDate(at(2026, 11, 16), "de_DE")).toBe("Mittwoch");
+    expect(formatFileDate(at(2026, 10, 3), "fr_FR")).toBe("3 nov.");
+    expect(formatFileDate(at(2026, 11, 22), "en_US")).toBe("10:38 am");
+  });
+
+  it("falls back to US English when the locale tag is invalid", () => {
+    expect(formatFileDate(at(2026, 11, 21), "not a locale")).toBe("Yesterday");
+    expect(formatFileDate(at(2026, 11, 16), "!!!")).toBe("Wednesday");
+    expect(formatFileDate(at(2026, 10, 3), "")).toBe("Nov 3");
+  });
+
+  it("formats Tibetan from the zh-BO interface code", () => {
+    expect(formatFileDate(at(2026, 11, 16), "zh-BO")).toBe(
+      formatFileDate(at(2026, 11, 16), "bo"),
+    );
+    expect(formatFileDate(at(2026, 11, 16), "zh-BO")).not.toBe(
+      formatFileDate(at(2026, 11, 16), "zh-CN"),
+    );
+  });
 });
