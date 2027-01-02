@@ -1,4 +1,8 @@
 // @vitest-environment jsdom
+import {
+  turnPurviewOff,
+  turnPurviewOn,
+} from "@editor/tests/utils/purviewSwitch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import apiClient from "@editor/services/apiClient";
 import axios from "axios";
@@ -503,6 +507,41 @@ describe("session PDF access", () => {
       expect(post).not.toHaveBeenCalled();
     },
   );
+
+  describe("attachment tools with Purview protection on", () => {
+    beforeEach(turnPurviewOn);
+    afterEach(turnPurviewOff);
+
+    it.each([
+      [
+        "/api/v1/misc/batch-process-attachments",
+        PdfPermissionFlag.ModifyContents,
+      ],
+      ["/api/v1/misc/extract-attachments", PdfPermissionFlag.CopyContents],
+    ])(
+      "asks for the permissions password when %s needs a forbidden permission",
+      async (endpoint, forbidden) => {
+        const file = createStirlingFile(new File(["encrypted"], "locked.pdf"));
+        rememberPdfAccess(file, { ...access, permissions: -4 & ~forbidden });
+        const requestOwner = vi.fn(async () => false);
+        expect(
+          await preflightPdfOperation([file], endpoint, false, requestOwner),
+        ).toBe(false);
+        expect(requestOwner).toHaveBeenCalledWith(file);
+        await expect(prepareUnlockedFile(file, endpoint)).rejects.toThrow(
+          "permissions password",
+        );
+
+        rememberPdfAccess(file, access);
+        requestOwner.mockClear();
+        expect(
+          await preflightPdfOperation([file], endpoint, false, requestOwner),
+        ).toBe(true);
+        expect(requestOwner).not.toHaveBeenCalled();
+        expect(post).not.toHaveBeenCalled();
+      },
+    );
+  });
 
   it("rejects mixed protected inputs without admitting an output", async () => {
     const first = createStirlingFile(new File(["a"], "first.pdf"));

@@ -19,12 +19,26 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class FolderIdentitiesTest {
 
+    private static Path createTestSymlink(Path link, Path target) throws java.io.IOException {
+        try {
+            return Files.createSymbolicLink(link, target);
+        } catch (UnsupportedOperationException e) {
+            return org.junit.jupiter.api.Assumptions.abort("Symbolic links are unsupported");
+        } catch (java.nio.file.FileSystemException e) {
+            if (e.getClass() != java.nio.file.FileSystemException.class) {
+                throw e;
+            }
+            return org.junit.jupiter.api.Assumptions.abort(
+                    "Cannot create symbolic link: " + e.getMessage());
+        }
+    }
+
     @TempDir Path tempDir;
 
     @Test
     void identityAgreesAcrossASymlinkedAliasOfTheDirectory() throws IOException {
         Path real = Files.createDirectories(tempDir.resolve("real"));
-        Path alias = Files.createSymbolicLink(tempDir.resolve("alias"), real);
+        Path alias = createTestSymlink(tempDir.resolve("alias"), real);
         Files.writeString(real.resolve("doc.pdf"), "data");
 
         String viaReal =

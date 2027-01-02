@@ -44,6 +44,8 @@ import org.apache.pdfbox.pdmodel.graphics.image.CCITTFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.rendering.ImageType;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.bytedeco.leptonica.PIX;
@@ -55,6 +57,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import stirling.software.SPDF.config.EndpointConfiguration;
+import stirling.software.SPDF.utils.AutoRotateDetection.OsdResult;
 import stirling.software.common.configuration.RuntimePathConfig;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.jpdfium.PdfDocument;
@@ -631,6 +634,21 @@ class NativeTesseractServiceTest {
             assertTrue(wordRecall(out.sidecar()) >= 0.9, out.sidecar());
             try (PDDocument doc = out.reload()) {
                 assertEquals(180, doc.getPage(0).getRotation());
+            }
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {0, 90, 180, 270})
+        void reportsTheTurnThatMakesAPageUpright(int rotation) throws Exception {
+            assumeTrue(Files.exists(Path.of(tessdata, "osd.traineddata")), "no osd.traineddata");
+            try (PDDocument document = scannedPage(0, 0, fullPage())) {
+                document.getPage(0).setRotation(rotation);
+                BufferedImage page =
+                        new PDFRenderer(document).renderImageWithDPI(0, 150, ImageType.GRAY);
+
+                OsdResult verdict = service.detectOrientation(page, 150).orElseThrow();
+
+                assertEquals((360 - rotation) % 360, verdict.rotate());
             }
         }
 

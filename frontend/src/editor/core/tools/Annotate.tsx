@@ -6,10 +6,8 @@ import { createToolFlow } from "@editor/components/tools/shared/createToolFlow";
 import { useNavigation } from "@editor/contexts/NavigationContext";
 import { useViewScopedFiles } from "@editor/hooks/tools/shared/useViewScopedFiles";
 import { usePdfAccess } from "@editor/hooks/usePdfAccess";
-import {
-  getPdfAccess,
-  signedPdfEditsBlocked,
-} from "@editor/services/pdfAccessService";
+import { getPdfAccess } from "@editor/services/pdfAccessService";
+import { pdfEditingLocked } from "@editor/services/pdfPermissions";
 import { BaseToolProps } from "@editor/types/tool";
 import { useSignature } from "@editor/contexts/SignatureContext";
 import { useAnnotation as useAnnotationContext } from "@editor/contexts/AnnotationContext";
@@ -86,7 +84,7 @@ const Annotate = (_props: BaseToolProps) => {
   usePdfAccess(undefined);
   const editableFiles = scopedFiles.filter((file) => {
     const access = getPdfAccess(file);
-    return !access?.encrypted && !signedPdfEditsBlocked(access);
+    return !access || !pdfEditingLocked(access);
   });
   const {
     signatureApiRef,

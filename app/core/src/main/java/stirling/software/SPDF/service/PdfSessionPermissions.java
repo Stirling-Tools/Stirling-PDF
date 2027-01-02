@@ -3,6 +3,7 @@ package stirling.software.SPDF.service;
 import java.io.IOException;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.SecurityHandler;
 import org.apache.pdfbox.pdmodel.encryption.StandardSecurityHandler;
 import org.springframework.http.HttpStatus;
@@ -29,7 +30,11 @@ public final class PdfSessionPermissions {
      * Rejects unsupported operations and restrictions before temporary decrypted bytes are created.
      */
     public static void requireOperation(
-            PDDocument document, String endpoint, boolean honorOwnerPasswords) throws IOException {
+            PDDocument document,
+            String endpoint,
+            boolean honorOwnerPasswords,
+            boolean rightsManagementEnabled)
+            throws IOException {
         var permission = document.getCurrentAccessPermission();
         boolean assemble =
                 document.isEncrypted() && document.getEncryption().getRevision() == 2
@@ -72,10 +77,10 @@ public final class PdfSessionPermissions {
                             "/api/v1/general/multi-page-layout" ->
                             permission.canModify() && assemble && permission.canModifyAnnotations();
                     case "/api/v1/misc/remove-blanks" -> assemble && permission.canExtractContent();
-                    default ->
-                            throw new ResponseStatusException(
-                                    HttpStatus.BAD_REQUEST,
-                                    "This operation cannot preserve PDF protection");
+                    default -> {
+                        if (!rightsManagementEnabled) throw unsupportedOperation();
+                        yield attachmentOperationPermitted(permission, endpoint);
+                    }
                 };
         if (!document.isEncrypted()) return;
         if (!document.getSignatureDictionaries().isEmpty()) {
@@ -86,6 +91,26 @@ public final class PdfSessionPermissions {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "This operation requires the permissions password");
         }
+    }
+
+    private static ResponseStatusException unsupportedOperation() {
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST, "This operation cannot preserve PDF protection");
+    }
+
+    /**
+     * Attachment tools accept password-protected input only on servers with Purview protection on.
+     */
+    private static boolean attachmentOperationPermitted(
+            AccessPermission permission, String endpoint) {
+        return switch (endpoint) {
+            case "/api/v1/misc/extract-attachments", "/api/v1/misc/extract-single-attachment" ->
+                    permission.canExtractContent();
+            case "/api/v1/misc/add-attachments", "/api/v1/misc/batch-process-attachments" ->
+                    permission.canModify();
+            case "/api/v1/misc/list-attachments" -> true;
+            default -> throw unsupportedOperation();
+        };
     }
 
     /**
