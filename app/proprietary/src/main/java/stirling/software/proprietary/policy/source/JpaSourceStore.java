@@ -73,6 +73,15 @@ public class JpaSourceStore implements SourceStore {
     }
 
     @Override
+    public Optional<Source> findByWebhookId(String webhookId) {
+        return repository.findPossibleWebhooks(webhookId).stream()
+                .map(this::toSource)
+                .flatMap(Optional::stream)
+                .filter(source -> SourceStore.isWebhook(source, webhookId))
+                .findFirst();
+    }
+
+    @Override
     public boolean delete(String id) {
         if (!repository.existsById(id)) {
             return false;
