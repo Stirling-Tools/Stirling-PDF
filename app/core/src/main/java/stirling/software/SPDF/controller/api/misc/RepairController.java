@@ -129,7 +129,7 @@ public class RepairController {
                     "Office Convert repair: rewritten={}, warnings={}",
                     result.rewritten(),
                     result.warnings());
-            return result.rewritten();
+            return result.rewritten() && (result.warnings().isEmpty() || !isBlank(output));
         } catch (InterruptedIOException e) {
             throw e;
         } catch (IOException | RuntimeException e) {
@@ -166,7 +166,8 @@ public class RepairController {
     }
 
     /** Last resort only: it re-distils the file and drops form fields. */
-    private boolean repairWithGhostscript(Path input, Path output) throws InterruptedException {
+    private boolean repairWithGhostscript(Path input, Path output)
+            throws IOException, InterruptedException {
         if (!endpointConfiguration.isGroupEnabled("Ghostscript")) {
             return false;
         }
@@ -187,14 +188,31 @@ public class RepairController {
     /** Ghostscript exits 0 with one empty page when it could not read any page. */
     private static boolean isBlankPlaceholder(Path output) throws IOException {
         try (PDDocument document = Loader.loadPDF(output.toFile())) {
-            if (document.getNumberOfPages() != 1) {
-                return document.getNumberOfPages() == 0;
-            }
-            return new PDFStreamParser(document.getPage(0))
-                    .parse().stream()
-                            .filter(Operator.class::isInstance)
-                            .map(token -> ((Operator) token).getName())
-                            .allMatch(PLACEHOLDER_OPERATORS::contains);
+            return document.getNumberOfPages() <= 1 && hasNoContent(document);
         }
+    }
+
+    private static boolean isBlank(Path output) {
+        try (PDDocument document = Loader.loadPDF(output.toFile())) {
+            return hasNoContent(document);
+        } catch (IOException | RuntimeException e) {
+            log.warn("Could not inspect Office Convert output: {}", e.getMessage());
+            return true;
+        }
+    }
+
+    private static boolean hasNoContent(PDDocument document) throws IOException {
+        for (int i = 0; i < document.getNumberOfPages(); i++) {
+            boolean hasContent =
+                    new PDFStreamParser(document.getPage(i))
+                            .parse().stream()
+                                    .filter(Operator.class::isInstance)
+                                    .map(token -> ((Operator) token).getName())
+                                    .anyMatch(op -> !PLACEHOLDER_OPERATORS.contains(op));
+            if (hasContent) {
+                return false;
+            }
+        }
+        return true;
     }
 }
