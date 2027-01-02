@@ -49,8 +49,9 @@ export DBUS_SESSION_BUS_ADDRESS=/dev/null  # Avoid D-Bus overhead
 
 # Enable jemalloc to minimize native heap fragmentation in JVM and C/C++ native libraries
 # (JPDFium / Ghostscript / Python C-extensions).
+JEMALLOC_LIB=""
+JEMALLOC_PRELOAD=()
 if [ "${STIRLING_USE_JEMALLOC:-true}" = "true" ]; then
-  JEMALLOC_LIB=""
   for libpath in /usr/lib/aarch64-linux-gnu/libjemalloc.so.2 /usr/lib/x86_64-linux-gnu/libjemalloc.so.2 /usr/lib/libjemalloc.so.2; do
     if [ -f "$libpath" ]; then
       JEMALLOC_LIB="$libpath"
@@ -69,9 +70,9 @@ if [ "${STIRLING_USE_JEMALLOC:-true}" = "true" ]; then
       JEMALLOC_PRELOAD=()
     fi
     log "Configured jemalloc ($JEMALLOC_LIB) with MALLOC_CONF=${MALLOC_CONF}"
+  else
+    log "STIRLING_USE_JEMALLOC=true but libjemalloc.so.2 was not found; using the system allocator"
   fi
-else
-  JEMALLOC_PRELOAD=()
 fi
 
 # Python venv PATH + PYTHONPATH
