@@ -2144,6 +2144,7 @@ text = "ใช้เวอร์ชันที่คลังเอกสาร
 title = "เวอร์ชัน PDF/A"
 
 [attachments]
+pdfaNeedsPasswordRemoved = "ไฟล์ PDF/A-3b ไม่สามารถป้องกันด้วยรหัสผ่านได้ นำรหัสผ่านออกก่อนแล้วจึงแปลง"
 addAttachments = "เพิ่มไฟล์แนบ..."
 convertToPdfA3b = "แปลงเป็น PDF/A-3b"
 convertToPdfA3bTooltip = "PDF/A-3b เป็นรูปแบบเพื่อการเก็บถาวรที่รับรองการเก็บรักษาระยะยาว สามารถฝังไฟล์แนบได้หลายรูปแบบ การแปลงต้องใช้ Ghostscript และอาจใช้เวลานานสำหรับไฟล์ขนาดใหญ่"
@@ -5092,6 +5093,7 @@ description = "เลือกเครื่องมือแก้ไขส�
 title = "เปิดเครื่องมือเพื่อเริ่มแก้ไข"
 
 [encryptedPdfUnlock]
+changesRestricted = "การป้องกันของ PDF นี้ไม่อนุญาตให้แก้ไขนี้"
 actionIgnored = "ข้อจำกัด {{action}} ถูกละเว้น"
 actionUnlocked = "ปลดล็อก {{action}} สำหรับเซสชันนี้แล้ว"
 allowed = "อนุญาต"
@@ -6125,6 +6127,7 @@ unknown = "ผู้เขียนไม่ทราบ"
 untitled = "เอกสารที่ไม่มีชื่อ"
 
 [getPdfInfo.summary.security]
+rightsManaged = "ป้องกันโดย Microsoft Purview"
 encrypted = "PDF เข้ารหัส - มีการป้องกันด้วยรหัสผ่าน"
 unencrypted = "PDF ไม่เข้ารหัส - ไม่มีการป้องกันรหัสผ่าน"
 
@@ -7139,6 +7142,7 @@ topBar = "แถบด้านบนช่วยให้คุณสลับ�
 wrapUp = "นี่คือสิ่งใหม่ใน V2 เปิดเมนู <strong>Tours</strong> ได้ทุกเวลาเพื่อดูสิ่งนี้อีกครั้ง ทัวร์ Tools หรือทัวร์ Admin"
 
 [oneDriveSave]
+unprotected = "เวอร์ชันนี้ไม่ได้รับการป้องกันด้วย Microsoft Purview อีกแล้ว จึงไม่ได้บันทึกไปยัง OneDrive"
 chooseFolder = "เลือกโฟลเดอร์ OneDrive เพื่ออัปโหลด"
 conflict = "ไฟล์นี้มีการเปลี่ยนแปลงใน OneDrive ตั้งแต่เปิดหรือบันทึกเวอร์ชันนี้ โปรดบันทึกเวอร์ชันของคุณเป็นสำเนาแทน"
 failedTitle = "ไม่สามารถบันทึกไปยัง OneDrive ได้"
@@ -10275,6 +10279,10 @@ title = "รูปภาพใหญ่เกินไปที่จะปร�
 description = "ไฟล์ของคุณมีการป้องกันด้วยรหัสผ่าน จึงไม่สามารถอ่านได้ระหว่างการรัน"
 title = "เอกสารที่ป้องกันด้วยรหัสผ่าน"
 
+[portal.failures.kind.inputRightsManaged]
+title = "ได้รับการป้องกันด้วย Microsoft Purview"
+description = "ไฟล์ของคุณได้รับการป้องกันด้วย Microsoft Purview และการทำงานไม่สามารถประมวลผลไฟล์ภายใต้การป้องกันนั้น เหตุผลแสดงไว้ด้านล่าง"
+
 [portal.failures.kind.inputUnavailable]
 description = "ไม่สามารถเข้าถึงไฟล์เบื้องหลังการทำงานนี้ได้ จึงไม่เคยถูกประมวลผล"
 title = "ไฟล์ไม่พร้อมใช้งาน"
@@ -12179,6 +12187,22 @@ failed = "ล้มเหลว"
 title = "กำลังประมวลผลโฟลเดอร์นี้"
 waiting = "อยู่ในคิว ..."
 
+[protection]
+emailOwner = "อีเมลถึงเจ้าของ"
+expiresLabel = "การเข้าถึงหมดอายุ"
+fullAccess = "การเข้าถึงแบบเต็ม"
+limitedAccess = "การเข้าถึงแบบจำกัด"
+never = "ไม่มีวันหมดอายุ"
+owner = "เจ้าของ: {{owner}}"
+protectedWith = "ป้องกันด้วย"
+sourcePassword = "รหัสผ่าน PDF"
+sourcePurview = "Microsoft Purview"
+viewOnly = "ดูอย่างเดียว"
+
+[protection.right]
+export = "บันทึกสำเนา"
+view = "ดู"
+
 [provider.googledrive]
 name = "Google Drive"
 scope = "ไฟล์และ pipeline"
@@ -12849,6 +12873,44 @@ failed = "ไม่สามารถแสดงรายการนี้ใ�
 fileExplorer = "แสดงใน File Explorer"
 finder = "แสดงใน Finder"
 folder = "แสดงในโฟลเดอร์"
+
+[rightsManagedPdf]
+accessDenied = "Microsoft ปฏิเสธการเข้าถึง ลงชื่อเข้าใช้ใหม่ หรือขอให้ผู้ดูแลระบบตรวจสอบสิทธิ์ Microsoft Purview ของ Stirling"
+account = "บัญชี Microsoft"
+askOwner = "ขอการเข้าถึงจาก {{owner}}"
+connect = "ลงชื่อเข้าใช้ด้วย Microsoft"
+connectCancelled = "การลงชื่อเข้าใช้ Microsoft ยังไม่เสร็จสมบูรณ์"
+copyNotAllowed = "สิทธิ์ของคุณบน PDF ที่ป้องกันนี้ไม่อนุญาตให้คัดลอกเนื้อหาซึ่งเครื่องมือนี้ต้องการ"
+customPermissions = "สิทธิ์แบบกำหนดเอง"
+description = "PDF นี้ถูกเข้ารหัสด้วยป้ายความไว (sensitivity label) เปิดด้วยบัญชี Microsoft ที่ได้รับแบ่งปัน"
+editNotAllowed = "สิทธิ์ของคุณบน PDF ที่ป้องกันนี้ไม่อนุญาตให้แก้ไข"
+exportNotAllowed = "สิทธิ์ Microsoft Purview ของคุณไม่อนุญาตให้บันทึกสำเนาไฟล์แนบของ PDF นี้"
+forbidsEncryption = "PDF/A และ PDF/X ไม่อนุญาตให้เข้ารหัส ผลลัพธ์จึงไม่สามารถรักษาการป้องกัน Microsoft Purview ไว้"
+managedByLabel = "เครื่องมือนี้ไม่ได้รับอนุญาตให้ใช้กับไฟล์ที่ป้องกันด้วย Microsoft Purview เพราะจะขัดกับการป้องกันที่ป้ายความไวของไฟล์กำหนด"
+mixedProtection = "ประมวลผล PDF ที่ป้องกันด้วย Microsoft Purview ครั้งละไฟล์ ไฟล์ที่ป้องกัน: {{files}}"
+mixedWithPassword = "PDF ที่ป้องกันด้วย Microsoft Purview ไม่สามารถรวมกับ PDF ที่มีรหัสผ่านได้ เพราะผลลัพธ์รักษาการป้องกันเพียงชนิดเดียว"
+needsServer = "ลงชื่อเข้าใช้เซิร์ฟเวอร์ Stirling ขององค์กรคุณเพื่อเปิด PDF ที่ป้องกันด้วย Microsoft Purview"
+noPermissions = "บัญชี Microsoft ของคุณไม่มีสิทธิ์เปิด PDF นี้"
+open = "เปิดด้วย Microsoft"
+openFailed = "ไม่สามารถเปิด PDF ที่ป้องกันนี้ได้ ลองอีกครั้ง"
+openFirst = "เปิด PDF ที่ป้องกันด้วย Microsoft Purview นี้ในเครื่องมือดูก่อน แล้วจึงรันเครื่องมืออีกครั้ง"
+opening = "กำลังเปิดด้วยบัญชี Microsoft ของคุณ…"
+outputNotPdf = "เครื่องมือนี้ไม่ได้สร้าง PDF ผลลัพธ์จึงไม่สามารถรักษาการป้องกัน Microsoft Purview ไว้"
+printNotAllowed = "สิทธิ์ Microsoft Purview ของคุณไม่อนุญาตให้พิมพ์ PDF นี้"
+protectFailed = "ไม่สามารถใช้การป้องกัน Microsoft Purview ซ้ำ ไม่มีการบันทึกผลลัพธ์ที่ไม่ได้รับการป้องกัน"
+readsStoredFile = "เครื่องมือนี้ยังอ่านเนื้อหา PDF ที่ป้องกันด้วย Microsoft Purview ไม่ได้"
+saveNotAllowed = "สิทธิ์ Microsoft Purview ของคุณไม่อนุญาตให้บันทึกสำเนาของ PDF นี้"
+sendsToAi = "เครื่องมือนี้จะส่งเนื้อหาที่ได้รับการป้องกันไปยัง AI engine จึงไม่พร้อมใช้กับ PDF ที่ป้องกันด้วย Microsoft Purview"
+signInAgain = "ลงชื่อเข้าใช้อีกครั้ง"
+signInFirst = "ลงชื่อเข้าใช้ด้วย Microsoft ในเครื่องมือดูเพื่อเปิด PDF ที่ป้องกันด้วย Microsoft Purview นี้ แล้วจึงรันเครื่องมืออีกครั้ง"
+signingUnsupported = "Microsoft Purview ไม่สามารถป้องกัน PDF ที่มีลายเซ็นดิจิทัลได้ เครื่องมือลงชื่อจึงใช้กับไฟล์ที่ป้องกันไม่ได้"
+signInRequired = "ลงชื่อเข้าใช้บัญชี Microsoft ของคุณอีกครั้งเพื่อเปิด PDF นี้"
+signedReadOnly = "PDF ที่ป้องกันนี้มีลายเซ็นดิจิทัลซึ่งการแก้ไขใดๆ จะทำให้เสียหาย จึงดูได้เท่านั้น"
+title = "ป้องกันโดย Microsoft Purview"
+toolUnsupported = "เครื่องมือนี้ยังไม่สามารถรักษาการป้องกัน Microsoft Purview ไว้"
+tryAgain = "ลองอีกครั้ง"
+unavailable = "เซิร์ฟเวอร์นี้เปิด PDF ที่ป้องกันด้วย Microsoft Purview ไม่ได้ ขอให้ผู้ดูแลระบบเปิดใช้งาน หรือเปิดไฟล์ในแอป Microsoft 365"
+unprotectedVersionBlocked = "การแก้ไขนี้ไม่ได้รับการบันทึก เพราะจะทำให้มีการเก็บสำเนาที่ไม่ได้รับการป้องกันของ PDF ที่ป้องกันด้วย Microsoft Purview"
 
 [rotate]
 rotateLeft = "หมุนทวนเข็มนาฬิกา"
@@ -13663,6 +13725,17 @@ requiresEnterprise = "ต้องมีสิทธิ์การใช้ง�
 people = "สมาชิก"
 teams = "ทีม"
 title = "พื้นที่ทำงาน"
+
+[setup.companySso]
+company = "อีเมลงานหรือลิงก์ลงชื่อเข้าใช้ของบริษัท"
+intro = "ใช้บัญชีงานของคุณ เบราว์เซอร์จะเปิดเพื่อลงชื่อเข้าใช้ให้เสร็จ"
+link = "เชื่อมต่อบัญชีในเบราว์เซอร์"
+linkRequired = "อีเมลงานของคุณมีบัญชี Stirling อยู่แล้ว เชื่อมต่อกันในเบราว์เซอร์ของคุณ แล้วลงชื่อเข้าใช้ที่นี่อีกครั้ง"
+managed = "องค์กรของคุณจัดการการลงชื่อเข้าใช้สำหรับแอปนี้ หากต้องการความช่วยเหลือ ให้ติดต่อทีม IT"
+openFailed = "ไม่สามารถเปิดเบราว์เซอร์ของคุณเพื่อเชื่อมต่อบัญชี"
+reopen = "เปิดเบราว์เซอร์อีกครั้ง"
+replaced = "องค์กรของคุณใช้ single sign-on แล้ว คุณลงชื่อเข้าใช้เป็น {{account}} ลงชื่อเข้าใช้ด้วยบัญชีงานอีกครั้งเพื่อทำต่อ"
+waiting = "ลงชื่อเข้าใช้ให้เสร็จด้วยเบราว์เซอร์ของคุณ คุณจะกลับมาที่นี่โดยอัตโนมัติ"
 
 [setup.error]
 loginIncomplete = "เข้าสู่ระบบให้เสร็จสมบูรณ์ไม่สำเร็จ"
@@ -15244,6 +15317,7 @@ zoomLevel = "ระดับการซูม"
 zoomOut = "ซูมออก"
 
 [viewer.attachments]
+protectedContent = "ไฟล์แนบของ PDF ที่ป้องกันด้วย Microsoft Purview บันทึกหรือแก้ไขไม่ได้"
 addAttachment = "เพิ่มไฟล์แนบ"
 close = "ปิดไฟล์แนบ"
 closeSidebar = "ปิดแถบด้านข้างไฟล์แนบ"
