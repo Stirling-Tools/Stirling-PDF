@@ -1,11 +1,14 @@
 package stirling.software.proprietary.security.service;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
@@ -13,6 +16,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.SharedCounter;
 import stirling.software.common.model.ApplicationProperties;
 import stirling.software.proprietary.security.model.AttemptCounter;
 
@@ -21,7 +25,12 @@ import stirling.software.proprietary.security.model.AttemptCounter;
 @RequiredArgsConstructor
 public class LoginAttemptService {
 
+    private static final String SHARED_PREFIX = "login:";
+
     private final ApplicationProperties applicationProperties;
+
+    @Autowired(required = false)
+    private SharedCounter sharedCounter = SharedCounter.NONE;
 
     private int MAX_ATTEMPT;
 
@@ -50,6 +59,7 @@ public class LoginAttemptService {
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
         attemptsCache.remove(normalizedKey);
+        sharedCounter.reset(SHARED_PREFIX + normalizedKey);
     }
 
     public void loginFailed(String key) {
@@ -57,6 +67,9 @@ public class LoginAttemptService {
             return;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
+        sharedCounter.incrementAndExtend(
+                SHARED_PREFIX + normalizedKey, Duration.ofMillis(ATTEMPT_INCREMENT_TIME));
+        // Always counted here too, so a lock survives when Valkey stops answering
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             attemptCounter = new AttemptCounter();
@@ -74,6 +87,10 @@ public class LoginAttemptService {
             return false;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
+        Optional<Long> shared = sharedCounter.get(SHARED_PREFIX + normalizedKey);
+        if (shared.isPresent()) {
+            return isLocked(shared.get());
+        }
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             return false;
@@ -81,12 +98,19 @@ public class LoginAttemptService {
         return attemptCounter.getAttemptCount() >= MAX_ATTEMPT;
     }
 
-    public void resetAttempts(String key) {
+    /** The first failure is free, as in {@link AttemptCounter}. */
+    private boolean isLocked(long sharedFailures) {
+        return sharedFailures > MAX_ATTEMPT;
+    }
+
+    /** False when the cluster's count could not be cleared, so the user may still be locked. */
+    public boolean resetAttempts(String key) {
         if (key == null || key.trim().isEmpty()) {
-            return;
+            return true;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
         attemptsCache.remove(normalizedKey);
+        return sharedCounter.reset(SHARED_PREFIX + normalizedKey);
     }
 
     public boolean isBlockingEnabled() {
@@ -96,6 +120,13 @@ public class LoginAttemptService {
     public List<String> getAllBlockedUsers() {
         if (!isBlockedEnabled) {
             return List.of();
+        }
+        Optional<Map<String, Long>> shared = sharedCounter.withPrefix(SHARED_PREFIX);
+        if (shared.isPresent()) {
+            return shared.get().entrySet().stream()
+                    .filter(entry -> isLocked(entry.getValue()))
+                    .map(Map.Entry::getKey)
+                    .toList();
         }
         return attemptsCache.entrySet().stream()
                 .filter(entry -> entry.getValue().getAttemptCount() >= MAX_ATTEMPT)
@@ -109,6 +140,10 @@ public class LoginAttemptService {
             return Integer.MAX_VALUE;
         }
         String normalizedKey = key.toLowerCase(Locale.ROOT);
+        Optional<Long> shared = sharedCounter.get(SHARED_PREFIX + normalizedKey);
+        if (shared.isPresent()) {
+            return MAX_ATTEMPT - (int) Math.max(0, shared.get() - 1);
+        }
         AttemptCounter attemptCounter = attemptsCache.get(normalizedKey);
         if (attemptCounter == null) {
             return MAX_ATTEMPT;

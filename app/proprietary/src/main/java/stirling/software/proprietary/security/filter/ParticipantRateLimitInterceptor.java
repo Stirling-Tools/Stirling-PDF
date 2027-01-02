@@ -1,7 +1,9 @@
 package stirling.software.proprietary.security.filter;
 
+import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -12,6 +14,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.SharedCounter;
+
 /** Per-IP rate limiter for the unauthenticated participant token endpoints. */
 @Slf4j
 @Component
@@ -19,6 +23,9 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
 
     private static final int MAX_REQUESTS_PER_MINUTE = 20;
     private static final long WINDOW_MS = 60_000L;
+
+    @Autowired(required = false)
+    private SharedCounter sharedCounter = SharedCounter.NONE;
 
     // value: [requestCount, windowStartMs]
     private final ConcurrentHashMap<String, long[]> requestCounts = new ConcurrentHashMap<>();
@@ -42,7 +49,11 @@ public class ParticipantRateLimitInterceptor implements HandlerInterceptor {
                             return existing;
                         });
 
-        if (entry[0] > MAX_REQUESTS_PER_MINUTE) {
+        long sharedCount =
+                sharedCounter
+                        .increment("participant:" + ip, Duration.ofMillis(WINDOW_MS))
+                        .orElse(0L);
+        if (Math.max(entry[0], sharedCount) > MAX_REQUESTS_PER_MINUTE) {
             log.warn(
                     "Rate limit exceeded for IP {} on participant endpoint {}",
                     ip,

@@ -1,5 +1,6 @@
 package stirling.software.proprietary.security.service;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.extern.slf4j.Slf4j;
 
+import stirling.software.common.cluster.SharedCounter;
 import stirling.software.common.constants.JwtConstants;
 import stirling.software.common.model.ApplicationProperties;
 
@@ -25,6 +27,9 @@ import stirling.software.common.model.ApplicationProperties;
 public class RefreshRateLimitService {
 
     private final ApplicationProperties.Security.Jwt jwtProperties;
+
+    @Autowired(required = false)
+    private SharedCounter sharedCounter = SharedCounter.NONE;
 
     @Autowired
     public RefreshRateLimitService(ApplicationProperties applicationProperties) {
@@ -53,7 +58,11 @@ public class RefreshRateLimitService {
     public boolean isRefreshAllowed(String tokenHash, long graceWindowMillis) {
         RefreshAttempt attempt = attempts.computeIfAbsent(tokenHash, k -> new RefreshAttempt());
 
-        int attemptCount = attempt.incrementAndGet();
+        long sharedCount =
+                sharedCounter
+                        .increment("refresh:" + tokenHash, Duration.ofMillis(graceWindowMillis))
+                        .orElse(0L);
+        long attemptCount = Math.max(attempt.incrementAndGet(), sharedCount);
 
         if (attemptCount > JwtConstants.MAX_REFRESH_ATTEMPTS_IN_GRACE) {
             log.warn(
