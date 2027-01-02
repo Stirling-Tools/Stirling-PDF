@@ -53,7 +53,7 @@ class PricingPolicyServiceTest {
 
     @Test
     void noOverride_returnsDefault() {
-        when(extensionsRepo.findById(42L)).thenReturn(Optional.empty());
+        when(extensionsRepo.findPricingPolicyId(42L)).thenReturn(Optional.empty());
 
         PricingPolicy result = service.getEffectivePolicy(42L);
 
@@ -62,10 +62,7 @@ class PricingPolicyServiceTest {
 
     @Test
     void overrideSet_returnsOverride() {
-        PaygTeamExtensions ext = new PaygTeamExtensions();
-        ext.setTeamId(42L);
-        ext.setPricingPolicyId(2L);
-        when(extensionsRepo.findById(42L)).thenReturn(Optional.of(ext));
+        when(extensionsRepo.findPricingPolicyId(42L)).thenReturn(Optional.of(2L));
 
         PricingPolicy result = service.getEffectivePolicy(42L);
 
@@ -77,10 +74,7 @@ class PricingPolicyServiceTest {
         // Race condition: team's override row references a policy that has since been deleted.
         // Service should log + fall back rather than throw, so the team still gets billed
         // correctly under the default.
-        PaygTeamExtensions ext = new PaygTeamExtensions();
-        ext.setTeamId(42L);
-        ext.setPricingPolicyId(999L);
-        when(extensionsRepo.findById(42L)).thenReturn(Optional.of(ext));
+        when(extensionsRepo.findPricingPolicyId(42L)).thenReturn(Optional.of(999L));
         when(policyRepo.findById(999L)).thenReturn(Optional.empty());
 
         PricingPolicy result = service.getEffectivePolicy(42L);
@@ -90,7 +84,7 @@ class PricingPolicyServiceTest {
 
     @Test
     void noDefaultExists_throws() {
-        when(extensionsRepo.findById(42L)).thenReturn(Optional.empty());
+        when(extensionsRepo.findPricingPolicyId(42L)).thenReturn(Optional.empty());
         when(policyRepo.findFirstByIsDefaultTrue()).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getEffectivePolicy(42L))
@@ -103,7 +97,7 @@ class PricingPolicyServiceTest {
         PricingPolicy result = service.getEffectivePolicy(null);
 
         assertThat(result).isEqualTo(defaultPolicy);
-        verify(extensionsRepo, never()).findById(any());
+        verify(extensionsRepo, never()).findPricingPolicyId(any());
         // Team-less users go straight to the default — no cache pollution either.
         assertThat(service.cacheSize()).isZero();
     }
@@ -113,7 +107,7 @@ class PricingPolicyServiceTest {
         PricingPolicy result = service.getEffectivePolicyUncached(null);
 
         assertThat(result).isEqualTo(defaultPolicy);
-        verify(extensionsRepo, never()).findById(any());
+        verify(extensionsRepo, never()).findPricingPolicyId(any());
     }
 
     @Test
@@ -127,7 +121,7 @@ class PricingPolicyServiceTest {
 
     @Test
     void secondCallHitsCache_noRepoLookup() {
-        when(extensionsRepo.findById(42L)).thenReturn(Optional.empty());
+        when(extensionsRepo.findPricingPolicyId(42L)).thenReturn(Optional.empty());
 
         service.getEffectivePolicy(42L);
         service.getEffectivePolicy(42L);
@@ -135,12 +129,12 @@ class PricingPolicyServiceTest {
 
         // Three calls, one DB lookup — the cache holds the result.
         verify(policyRepo, times(1)).findFirstByIsDefaultTrue();
-        verify(extensionsRepo, times(1)).findById(42L);
+        verify(extensionsRepo, times(1)).findPricingPolicyId(42L);
     }
 
     @Test
     void uncachedRead_alwaysHitsRepo() {
-        when(extensionsRepo.findById(42L)).thenReturn(Optional.empty());
+        when(extensionsRepo.findPricingPolicyId(42L)).thenReturn(Optional.empty());
 
         service.getEffectivePolicyUncached(42L);
         service.getEffectivePolicyUncached(42L);
@@ -150,7 +144,7 @@ class PricingPolicyServiceTest {
 
     @Test
     void policyChangedEvent_invalidatesCache() {
-        when(extensionsRepo.findById(42L)).thenReturn(Optional.empty());
+        when(extensionsRepo.findPricingPolicyId(42L)).thenReturn(Optional.empty());
 
         service.getEffectivePolicy(42L);
         assertThat(service.cacheSize()).isEqualTo(1);

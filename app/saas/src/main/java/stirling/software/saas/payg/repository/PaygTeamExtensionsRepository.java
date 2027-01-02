@@ -15,6 +15,10 @@ public interface PaygTeamExtensionsRepository extends JpaRepository<PaygTeamExte
 
     Optional<PaygTeamExtensions> findByStripeCustomerId(String stripeCustomerId);
 
+    /** Reads only the override: an entity loaded before a charge locks its row could be stale. */
+    @Query("SELECT e.pricingPolicyId FROM PaygTeamExtensions e WHERE e.teamId = :teamId")
+    Optional<Long> findPricingPolicyId(@Param("teamId") Long teamId);
+
     /**
      * Serialises concurrent charges for one team so the per-job {@code free_units_consumed} split
      * is exact: without the lock two simultaneous jobs both draw the same remaining free unit.
