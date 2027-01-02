@@ -1,8 +1,19 @@
 name: Publish to AUR
 
 on:
-  release:
-    types: [released]
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to publish (e.g. 2.9.2 — no v prefix)"
+        required: true
+        type: string
+      dry_run:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      AUR_SSH_PRIVATE_KEY:
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -17,6 +28,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: aur-publish
+  cancel-in-progress: false
+
 jobs:
   get-release-info:
     runs-on: ubuntu-latest
@@ -30,18 +45,12 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Extract version from tag or manual input
+      - name: Extract version from input
         id: info
         env:
-          DISPATCH_VERSION: ${{ inputs.version }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="$DISPATCH_VERSION"
-          else
-            VERSION="$RELEASE_TAG"
-          fi
-          VERSION="${VERSION#v}"
+          VERSION="${INPUT_VERSION#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Download release assets and compute SHA256
@@ -78,6 +87,23 @@ jobs:
       - name: Checkout repository (for PKGBUILD templates)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Refuse stale AUR update
+        env:
+          VERSION: ${{ needs.get-release-info.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          response=$(curl -fsSL --retry 3 --retry-delay 2 \
+            'https://aur.archlinux.org/rpc/v5/info?arg[]=stirling-pdf-desktop')
+          current=$(jq -r '.results[0].Version // empty' <<< "$response")
+          current="${current%-*}"
+
+          if [ -n "$current" ] && [ "$current" != "$VERSION" ] && \
+             [ "$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n1)" = "$current" ]; then
+            echo "::error::Refusing stale AUR update to $VERSION: AUR is already at newer version $current"
+            exit 1
+          fi
+
       - name: Update stirling-pdf-desktop PKGBUILD
         env:
           VERSION: ${{ needs.get-release-info.outputs.version }}
@@ -106,7 +132,7 @@ jobs:
           cat .github/aur/stirling-pdf-desktop/PKGBUILD
 
       - name: Publish stirling-pdf-desktop to AUR
-        if: ${{ github.event_name == 'release' || inputs.dry_run == false }}
+        if: ${{ inputs.dry_run == false }}
         uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         with:
           pkgname: stirling-pdf-desktop

@@ -73,7 +73,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      security-events: write
       pull-requests: write
     uses: ./.github/workflows/backend-build.yml
     secrets: inherit
@@ -169,9 +168,7 @@ jobs:
       contains(fromJSON('["success", "skipped"]'), needs.gradle-cache-prime.result)
     needs: [files-changed, gradle-cache-prime]
     permissions:
-      actions: write
       contents: read
-      checks: write
     uses: ./.github/workflows/docker-compose-tests.yml
     secrets: inherit
     with:

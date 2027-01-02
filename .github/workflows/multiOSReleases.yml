@@ -31,7 +31,7 @@ on:
           - "true"
           - "false"
   release:
-    types: [created]
+    types: [created, released]
 
 permissions:
   contents: read
@@ -41,7 +41,11 @@ jobs:
     environment:
       name: ci-unsigned
       deployment: false
-    if: ${{ vars.CI_PROFILE != 'lite' }}
+    # The release upload publishes with the StirlingBot token, which emits a
+    # release event; skip that self-trigger so the version is not rebuilt.
+    # Direct stable publication emits both created and released; build once on
+    # released. Prereleases only emit created, so they keep running on created.
+    if: ${{ vars.CI_PROFILE != 'lite' && !(github.event_name == 'release' && github.actor == 'stirlingbot[bot]') && !(github.event_name == 'release' && github.event.action == 'created' && !github.event.release.prerelease) }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
@@ -747,9 +751,8 @@ jobs:
 
   collect-and-release:
     needs: [determine-matrix, build, build-jars]
+    environment: ci-bot
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -923,16 +926,79 @@ jobs:
           uv run --project engine --locked --only-group updater-signatures python .github/scripts/verify-updater-signatures.py \
             ./artifacts/tauri frontend/src-tauri/tauri.conf.json
 
+      - name: Generate GitHub App Token
+        id: generate-token
+        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.GH_APP_ID }}
+          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-metadata: read
+
+      - name: Detect existing release assets
+        id: existing
+        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+        env:
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          VERSION: ${{ needs.determine-matrix.outputs.version }}
+        run: |
+          set -euo pipefail
+          expected=$(find ./artifacts -type f \
+            \( -name '*.jar' -o -name '*.msi' -o -name '*-setup.exe' \
+              -o -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.deb' \
+              -o -name '*.rpm' -o -name '*.AppImage' -o -name 'latest.json' \) \
+            -printf '%f\n' | LC_ALL=C sort -u)
+          release_json=$(gh release view "v${VERSION}" --json isDraft,assets 2>/dev/null || true)
+          existing=""
+          if [ -n "$release_json" ]; then
+            existing=$(printf '%s\n' "$release_json" \
+              | jq -r '.assets[] | select(.name | endswith(".asc") | not) | .name' \
+              | LC_ALL=C sort -u)
+          fi
+          if [ -n "$expected" ] && [ "$existing" = "$expected" ]; then
+            echo "has_assets=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "has_assets=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$release_json" ]; then
+            exit 0
+          fi
+          asset_count=$(printf '%s\n' "$release_json" | jq -r '.assets | length')
+          if [ "$asset_count" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$(printf '%s\n' "$release_json" | jq -r '.isDraft')" != "true" ]; then
+            echo "::error::Release v${VERSION} is already published but its assets do not match this build. Delete the release assets manually before retrying."
+            exit 1
+          fi
+          echo "Deleting ${asset_count} existing asset(s) from incomplete draft release v${VERSION}"
+          while IFS= read -r asset_id; do
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" --silent
+          done < <(printf '%s\n' "$release_json" | jq -r '.assets[].apiUrl | split("/")[-1]')
+
       # workflow_dispatch path requires platform=='all' so a single-platform
       # dispatch can't overwrite an existing release's full latest.json with a
       # partial one (action-gh-release defaults overwrite_files:true).
       # release event / release branch always build the full matrix so no extra guard needed.
       # fail_on_unmatched_files makes a missing latest.json or installer fail loudly
       # instead of silently shipping a broken auto-update.
+      - name: Publish existing release metadata
+        if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && steps.existing.outputs.has_assets == 'true'
+        env:
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          VERSION: ${{ needs.determine-matrix.outputs.version }}
+        run: |
+          set -euo pipefail
+          release_id=$(gh release view "v${VERSION}" --json databaseId --jq '.databaseId')
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
+            -F draft=false -F prerelease=false -f make_latest=false --silent
+
       - name: Upload binaries to Release
-        if: (github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release'
+        if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && steps.existing.outputs.has_assets != 'true'
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
+          token: ${{ steps.generate-token.outputs.token }}
           tag_name: v${{ needs.determine-matrix.outputs.version }}
           # Don't regenerate/append notes on re-runs, and don't force this into the
           # "Latest" slot - leave the release body and latest marker as they are.
@@ -940,6 +1006,9 @@ jobs:
           append_body: false
           make_latest: false
           fail_on_unmatched_files: true
+          # Package managers hash these URLs after signing; replacing an asset
+          # would invalidate the signed digest. Refuse to overwrite a release.
+          overwrite_files: false
           # Installers + updater payloads + manifest. .sig contents are embedded
           # in latest.json so the .sig files themselves are not uploaded.
           files: |
@@ -966,3 +1035,23 @@ jobs:
     secrets:
       RELEASE_GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
       RELEASE_GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
+
+  update-package-managers:
+    needs: [determine-matrix, sign-release]
+    if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && !(github.event_name == 'release' && github.event.release.prerelease)
+    uses: ./.github/workflows/package-managers.yml
+    with:
+      version: ${{ needs.determine-matrix.outputs.version }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'true' }}
+    secrets:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+  publish-aur:
+    needs: [determine-matrix, sign-release]
+    if: ((github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode != 'true' && github.event.inputs.platform == 'all') || github.event_name == 'release' || github.ref == 'refs/heads/release') && !(github.event_name == 'release' && github.event.release.prerelease)
+    uses: ./.github/workflows/aur-publish.yml
+    with:
+      version: ${{ needs.determine-matrix.outputs.version }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_mode == 'true' }}
+    secrets:
+      AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}

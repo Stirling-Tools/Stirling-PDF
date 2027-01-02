@@ -15,7 +15,6 @@ on:
 permissions:
   contents: read
   actions: read
-  security-events: write
   pull-requests: write
 
 jobs:

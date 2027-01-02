@@ -31,7 +31,3 @@ reason = "extract-zip: puppeteer browser download, dev only, trusted archives"
 [[IgnoredVulns]]
 id = "GHSA-mrhx-c7xc-m3w5"
 reason = "zod 3: chromium-bidi under puppeteer, dev only"
-
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-reason = "minimatch: Storybook docgen tooling, dev only, patterns are ours"
