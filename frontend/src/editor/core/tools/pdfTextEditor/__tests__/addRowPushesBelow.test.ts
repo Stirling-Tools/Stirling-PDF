@@ -39,17 +39,18 @@ function drawnTable(
   top: number,
   colWidth = COL_WIDTH,
   rowHeight = ROW,
+  cells = CELLS,
 ): string {
-  const width = CELLS[0].length * colWidth;
-  const height = CELLS.length * rowHeight;
+  const width = cells[0].length * colWidth;
+  const height = cells.length * rowHeight;
   return [
     ...[0, 1, 2, 3, 4].map(
       (r) => `${x} ${top - r * rowHeight} ${width} 0.5 re f`,
     ),
-    ...[0, 1, 2, 3].map(
-      (c) => `${x + c * colWidth} ${top - height} 0.5 ${height} re f`,
+    ...[...cells[0], ""].map(
+      (_, c) => `${x + c * colWidth} ${top - height} 0.5 ${height} re f`,
     ),
-    ...CELLS.flatMap((row, r) =>
+    ...cells.flatMap((row, r) =>
       row.map((words, c) =>
         text(
           x + c * colWidth + 5,
@@ -275,6 +276,51 @@ test("a box drawn against the table's bottom line moves, whether or not the last
     }
 });
 
+test("the table's own shading and lines stay when a row is added after another was deleted", async () => {
+  const words = ["Item Colour", "Nut Red", "Bolt Blue", "Pin Green"];
+  // The first table is recognised whole. The second loses its last column, so some of its lines stay among the page's shapes.
+  for (const cells of [words.map((row) => row.split(" ")), CELLS]) {
+    const doc = await open(
+      pagePdf([
+        box(LEFT, TABLE_BOTTOM, cells[0].length * 70, ROW),
+        drawnTable(LEFT, TOP, 70, ROW, cells),
+        text(LEFT, 604, "Note"),
+      ]),
+    );
+    const model = editDrawnTable(doc);
+    expect(model.rowFills).toHaveLength(1);
+    new ModifyTableCommand({
+      tableId: model.id,
+      op: "delete-row",
+      index: 1,
+    }).apply(doc);
+    expect(doc.page(0).shapes.length > 1).toBe(cells === CELLS);
+    const before = heights(doc);
+
+    // The first row added takes the space of the deleted one; the second needs room.
+    addRow(doc, model);
+    expect(drops(before, doc)).toEqual(new Map());
+    addRow(doc, model);
+    expect(drops(before, doc)).toEqual(
+      new Map([[runWith(doc, "Note").id, ROW]]),
+    );
+  }
+});
+
+test("a line drawn just under the table moves with what is below", async () => {
+  const doc = await open(
+    pagePdf([`72 ${TABLE_BOTTOM - 1.5} 300 0.5 re f`, text(LEFT, 600, "Note")]),
+  );
+  const before = heights(doc);
+  const { runs, shapes } = doc.page(0);
+
+  addRow(doc, insertTable(doc));
+
+  expect(drops(before, doc)).toEqual(
+    new Map([...runs, ...shapes].map(({ id }) => [id, ROW])),
+  );
+});
+
 test("a wider table below moves whole, lines and text together", async () => {
   const doc = await open(pagePdf([drawnTable(30, 606, 180, 60)]));
   const page = doc.page(0);
@@ -322,6 +368,27 @@ test("a column beside the table, what is above it and a frame round the page sta
   const before = heights(doc);
 
   addRow(doc, insertTable(doc));
+
+  expect(drops(before, doc)).toEqual(new Map([[runWith(doc, "Note").id, ROW]]));
+});
+
+test("a frame round the page stays whole when its sides are drawn in two parts that meet beside the table's bottom", async () => {
+  const doc = await open(
+    pagePdf([
+      drawnTable(LEFT, TOP),
+      text(LEFT, 600, "Note under the table"),
+      "40 40 532 0.5 re f",
+      "40 750 532 0.5 re f",
+      ...[40, 572].flatMap((x) => [
+        `${x} ${TABLE_BOTTOM} 0.5 ${750 - TABLE_BOTTOM} re f`,
+        `${x} 40 0.5 ${TABLE_BOTTOM - 40} re f`,
+      ]),
+    ]),
+  );
+  const model = editDrawnTable(doc);
+  const before = heights(doc);
+
+  addRow(doc, model);
 
   expect(drops(before, doc)).toEqual(new Map([[runWith(doc, "Note").id, ROW]]));
 });

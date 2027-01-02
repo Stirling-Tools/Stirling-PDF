@@ -47,7 +47,7 @@ export function movesBelowTable(
   const ownRuns = new Set(cells.flatMap((cell) => cell.runIds));
   const graphics: MovableGraphic[] = [
     ...imagesOn(page),
-    ...drawingsOn(page, oldBottom),
+    ...drawingsOn(page, model, oldBottom),
     ...page.tables
       .filter((other) => other !== model)
       .map((other) => ({
@@ -113,15 +113,33 @@ function imagesOn(page: Page): MovableGraphic[] {
   }));
 }
 
-// What ends at the table's bottom edge or higher is grouped apart from the rest: a box drawn right under the table touches its lines and shading, and would otherwise count as part of them and stay.
-function drawingsOn(page: Page, oldBottom: number): MovableGraphic[] {
-  const shapes = page.shapes.map((shape) => shape.snapshot());
-  const endsAbove = ({ bounds }: ShapeObjectSnapshot) =>
-    bounds.y >= oldBottom - EDGE_SLACK_PT;
+function drawingsOn(
+  page: Page,
+  model: TableModel,
+  oldBottom: number,
+): MovableGraphic[] {
   const largeArea = (page.width * page.height) / 4;
-  return [shapes.filter(endsAbove), shapes.filter((shape) => !endsAbove(shape))]
-    .flatMap((group) => touching(group, largeArea, () => null))
-    .map((parts) => ({
+  const grouped = (shapes: readonly ShapeObjectSnapshot[]) =>
+    touching(shapes, largeArea, () => null);
+  // Row shading follows its row, but keeps its first position in the page's list of shapes.
+  const fills = new Set(model.rowFills.map((fill) => fill.ptr));
+  const shapes = page.shapes
+    .filter((shape) => !fills.has(shape.pdfiumObjPtr))
+    .map((shape) => shape.snapshot());
+  // Lines and shading that recognition left out of the table stay with it. A box drawn right under the table touches them, so they are set aside before grouping.
+  const { bounds } = model.snapshot();
+  const table = {
+    ...bounds,
+    y: oldBottom,
+    height: bounds.y + bounds.height - oldBottom,
+  };
+  const ofTable = new Set(
+    grouped(shapes.filter((shape) => endsAt(shape.bounds, oldBottom)))
+      .filter((parts) => parts.some((part) => meets(part.bounds, table)))
+      .flat(),
+  );
+  return grouped(shapes.filter((shape) => !ofTable.has(shape))).map(
+    (parts) => ({
       id: parts[0].id,
       bounds: atLeast(
         parts.map((part) => part.bounds).reduce(unionRect),
@@ -138,7 +156,24 @@ function drawingsOn(page: Page, oldBottom: number): MovableGraphic[] {
               dy,
             }),
         ),
-    }));
+    }),
+  );
+}
+
+// True for what reaches down to `bottom` or ends above it, but not for a second line drawn just under the table.
+function endsAt(rect: PageRect, bottom: number): boolean {
+  return (
+    rect.y >= bottom - EDGE_SLACK_PT && rect.y + rect.height >= bottom - 0.01
+  );
+}
+
+function meets(a: PageRect, b: PageRect): boolean {
+  return (
+    a.x <= b.x + b.width + EDGE_SLACK_PT &&
+    b.x <= a.x + a.width + EDGE_SLACK_PT &&
+    a.y <= b.y + b.height + EDGE_SLACK_PT &&
+    b.y <= a.y + a.height + EDGE_SLACK_PT
+  );
 }
 
 function atLeast(rect: PageRect, extent: number): PageRect {
