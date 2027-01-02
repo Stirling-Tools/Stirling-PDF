@@ -63,6 +63,14 @@ if [ -f /etc/ssl/openssl.cnf ]; then
   cp -a /etc/ssl/openssl.cnf "$STAGING/etc/ssl/openssl.cnf"
 fi
 cp -a /usr/lib/ssl "$STAGING/usr/lib/"
+# jemalloc is preloaded by entrypoint.py, not linked by any binary, so the ldd
+# closure below never discovers it. Include it when the base image ships it.
+for jemalloc in /usr/lib/*-linux-gnu/libjemalloc.so.2 /usr/lib/libjemalloc.so.2; do
+  [ -f "$jemalloc" ] || continue
+  mkdir -p "$STAGING$(dirname "$jemalloc")"
+  cp -L "$jemalloc" "$STAGING$jemalloc"
+  break
+done
 cp -a /etc/ld.so.conf /etc/ld.so.conf.d /etc/ld.so.cache "$STAGING/etc/"
 cp -a /etc/nsswitch.conf "$STAGING/etc/nsswitch.conf"
 cp -a /etc/localtime "$STAGING/etc/localtime"

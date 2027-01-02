@@ -30,6 +30,13 @@ PRIVATE_SHARED_DIRS = {
     "/opt",
 }
 WRITABLE_MOUNTS = ("/configs", "/logs", "/customFiles", "/pipeline", "/storage")
+FONT_CLASSPATH_ROOT = "/usr/share/fonts/truetype/stirling"
+JEMALLOC_DEFAULT_CONF = "narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0"
+JEMALLOC_LIB_PATHS = (
+    "/usr/lib/aarch64-linux-gnu/libjemalloc.so.2",
+    "/usr/lib/x86_64-linux-gnu/libjemalloc.so.2",
+    "/usr/lib/libjemalloc.so.2",
+)
 DEFAULT_JVM_OPTS = (
     "-XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError "
     "-XX:HeapDumpPath=/tmp/stirling-pdf/heap_dumps -XX:+UnlockExperimentalVMOptions "
@@ -325,6 +332,22 @@ def setup_tessdata():
     log(f"[init][warn] Using TESSDATA_PREFIX={prefix}")
 
 
+def setup_jemalloc():
+    if os.environ.get("STIRLING_USE_JEMALLOC", "true") != "true":
+        return
+    lib = next((path for path in JEMALLOC_LIB_PATHS if os.path.isfile(path)), None)
+    if not lib:
+        log(
+            "STIRLING_USE_JEMALLOC=true but libjemalloc.so.2 was not found; "
+            "using the system allocator"
+        )
+        return
+    os.environ.setdefault("MALLOC_CONF", JEMALLOC_DEFAULT_CONF)
+    preload = os.environ.get("LD_PRELOAD", "")
+    os.environ["LD_PRELOAD"] = f"{lib}:{preload}" if preload else lib
+    log(f"Configured jemalloc ({lib}) with MALLOC_CONF={os.environ['MALLOC_CONF']}")
+
+
 def setup_environment():
     machine = os.uname().machine
     lib_dirs = sorted(glob.glob("/usr/lib/*-linux-gnu"))
@@ -338,6 +361,7 @@ def setup_environment():
 
     os.environ["MALLOC_ARENA_MAX"] = "2"
     os.environ["DBUS_SESSION_BUS_ADDRESS"] = "/dev/null"
+    setup_jemalloc()
 
     path_entries = os.environ.get("PATH", "").split(":")
     if os.path.isdir("/opt/venv/bin") and "/opt/venv/bin" not in path_entries:
@@ -428,7 +452,10 @@ def java_command():
     if os.path.isfile("/app.jar"):
         cmd += ["-jar", "/app.jar"]
     elif os.path.isfile("/app/app.jar"):
-        cmd += ["-cp", "/app/app.jar:/app/lib/*", "stirling.software.SPDF.SPDFApplication"]
+        classpath = "/app/app.jar:/app/lib/*"
+        if os.path.isdir(FONT_CLASSPATH_ROOT):
+            classpath = f"{classpath}:{FONT_CLASSPATH_ROOT}"
+        cmd += ["-cp", classpath, "stirling.software.SPDF.SPDFApplication"]
     else:
         os.environ["JAVA_MAIN_CLASS"] = (
             "org.springframework.boot.loader.launch.JarLauncher"
