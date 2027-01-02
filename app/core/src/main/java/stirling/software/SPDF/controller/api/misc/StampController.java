@@ -336,7 +336,14 @@ public class StampController {
                         .replaceAll("\n");
         String[] lines = NEWLINE_PATTERN.split(normalizedText);
 
-        PDRectangle pageSize = page.getMediaBox();
+        // The page as the reader sees it: the crop box, turned by /Rotate. Anchors are
+        // laid out on it and mapped back to the page's own space for drawing.
+        PDRectangle cropBox = page.getCropBox();
+        int pageRotation = page.getRotation();
+        PDRectangle pageSize =
+                pageRotation == 90 || pageRotation == 270
+                        ? new PDRectangle(cropBox.getHeight(), cropBox.getWidth())
+                        : new PDRectangle(cropBox.getWidth(), cropBox.getHeight());
 
         // Use fontSize directly (default 40 if not specified)
         float effectiveFontSize = fontSize > 0 ? fontSize : 40f;
@@ -368,12 +375,30 @@ public class StampController {
             y = calculatePositionY(pageSize, position, totalTextHeight, margin);
         }
 
+        // /Rotate turns the page clockwise for display, so the stamp is turned back by the
+        // same angle to read upright, and each line's anchor moves from the displayed page
+        // into the page's own coordinates.
+        double textAngle = Math.toRadians(rotation + pageRotation);
         contentStream.beginText();
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            // Set the text matrix for each line with rotation
-            contentStream.setTextMatrix(
-                    Matrix.getRotateInstance(Math.toRadians(rotation), x, y - (i * lineHeight)));
+            float lineX = x;
+            float lineY = y - (i * lineHeight);
+            float originX =
+                    switch (pageRotation) {
+                        case 90 -> cropBox.getUpperRightX() - lineY;
+                        case 180 -> cropBox.getUpperRightX() - lineX;
+                        case 270 -> cropBox.getLowerLeftX() + lineY;
+                        default -> cropBox.getLowerLeftX() + lineX;
+                    };
+            float originY =
+                    switch (pageRotation) {
+                        case 90 -> cropBox.getLowerLeftY() + lineX;
+                        case 180 -> cropBox.getUpperRightY() - lineY;
+                        case 270 -> cropBox.getUpperRightY() - lineX;
+                        default -> cropBox.getLowerLeftY() + lineY;
+                    };
+            contentStream.setTextMatrix(Matrix.getRotateInstance(textAngle, originX, originY));
             contentStream.showText(line);
         }
         contentStream.endText();

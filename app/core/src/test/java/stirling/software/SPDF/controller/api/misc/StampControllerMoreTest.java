@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 import javax.imageio.ImageIO;
 
@@ -20,6 +21,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -206,6 +208,116 @@ class StampControllerMoreTest {
             AddStampRequest req = baseRequest(pdfFile(1));
             req.setCustomMargin(margin);
             assertValidPdf(stampController.addStamp(req), 1);
+        }
+    }
+
+    private static byte[] bytesOf(ResponseEntity<Resource> response) throws IOException {
+        try (InputStream is = response.getBody().getInputStream()) {
+            return is.readAllBytes();
+        }
+    }
+
+    /** Every glyph the stripper sees on page 1, with its position. */
+    private static List<TextPosition> textPositions(byte[] pdf) throws IOException {
+        List<TextPosition> out = new java.util.ArrayList<>();
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            PDFTextStripper stripper =
+                    new PDFTextStripper() {
+                        @Override
+                        protected void writeString(String text, List<TextPosition> positions)
+                                throws IOException {
+                            out.addAll(positions);
+                        }
+                    };
+            stripper.setStartPage(1);
+            stripper.setEndPage(1);
+            stripper.getText(doc);
+        }
+        return out;
+    }
+
+    /** One page with an explicit media box, crop box and /Rotate. */
+    private static MockMultipartFile pdfWithCropAndRotation(
+            PDRectangle media, PDRectangle crop, int rotation) throws IOException {
+        try (PDDocument document = new PDDocument();
+                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(media);
+            page.setCropBox(crop);
+            page.setRotation(rotation);
+            document.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(document, page)) {
+                cs.beginText();
+                cs.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
+                cs.newLineAtOffset(media.getLowerLeftX() + 40, media.getLowerLeftY() + 40);
+                cs.showText("Body");
+                cs.endText();
+            }
+            document.save(baos);
+            return new MockMultipartFile(
+                    "fileInput", "input.pdf", MediaType.APPLICATION_PDF_VALUE, baos.toByteArray());
+        }
+    }
+
+    @Nested
+    @DisplayName("Crop box and rotation")
+    class CropAndRotation {
+
+        @Test
+        @DisplayName("a stamp on a cropped page lands inside the crop box")
+        void stampInsideCropBox() throws Exception {
+            PDRectangle media = new PDRectangle(612, 792);
+            PDRectangle crop = new PDRectangle(100, 150, 350, 550);
+            AddStampRequest req = baseRequest(pdfWithCropAndRotation(media, crop, 0));
+            req.setPosition(8);
+            req.setStampText("APPROVED");
+            req.setFontSize(30f);
+            req.setCustomMargin("medium");
+            byte[] out = bytesOf(stampController.addStamp(req));
+
+            List<TextPosition> positions = textPositions(out);
+            TextPosition stamp =
+                    positions.stream()
+                            .filter(p -> p.getUnicode() != null && !p.getUnicode().isBlank())
+                            .filter(p -> p.getFontSizeInPt() > 20f)
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("stamp glyph not found"));
+            // Positions come back relative to the crop box, which is the page the reader
+            // sees. A stamp laid out on the media box lands outside it and is never shown.
+            assertThat(stamp.getX())
+                    .as("stamp x inside the crop box")
+                    .isBetween(0f, crop.getWidth());
+            assertThat(stamp.getY())
+                    .as("stamp y inside the crop box")
+                    .isBetween(0f, crop.getHeight());
+        }
+
+        @Test
+        @DisplayName("a stamp on a rotated page is upright")
+        void stampUprightOnRotatedPage() throws Exception {
+            PDRectangle media = new PDRectangle(612, 792);
+            PDRectangle crop = new PDRectangle(0, 0, 612, 792);
+            AddStampRequest req = baseRequest(pdfWithCropAndRotation(media, crop, 90));
+            req.setPosition(8);
+            req.setStampText("APPROVED");
+            req.setFontSize(30f);
+            req.setCustomMargin("medium");
+            byte[] out = bytesOf(stampController.addStamp(req));
+
+            List<TextPosition> positions = textPositions(out);
+            TextPosition stamp =
+                    positions.stream()
+                            .filter(p -> p.getUnicode() != null && !p.getUnicode().isBlank())
+                            .filter(p -> p.getFontSizeInPt() > 20f)
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("stamp glyph not found"));
+            // The page is stored portrait and displayed rotated, so the stamp must be turned
+            // by the page rotation to read upright. Before the fix it was drawn flat (dir 0),
+            // the same as the page content, and appeared sideways.
+            assertThat(Math.abs(stamp.getDir()) % 180)
+                    .as("stamp is turned against the page rotation, dir=%s", stamp.getDir())
+                    .isEqualTo(90);
+            assertThat(stamp.getX()).isBetween(0f, 792f);
+            assertThat(stamp.getY()).isBetween(0f, 612f);
         }
     }
 
