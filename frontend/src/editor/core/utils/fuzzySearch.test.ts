@@ -21,6 +21,17 @@ describe("scoreMatch", () => {
     expect(isFuzzyMatch("watermrk", "Add Watermark")).toBe(true);
   });
 
+  it("matches multi-word queries in any word order", () => {
+    expect(isFuzzyMatch("numbers page", "Add Page Numbers")).toBe(true);
+    expect(isFuzzyMatch("add numbers", "Add Page Numbers")).toBe(true);
+    expect(isFuzzyMatch("watermrk add", "Add Watermark")).toBe(true);
+    // A typo in one word still matches via the whole-query typo check.
+    expect(isFuzzyMatch("add pgae numbers", "Add Page Numbers")).toBe(true);
+    // Every word must match: one unmatched word sinks the query.
+    expect(isFuzzyMatch("page rotate", "Add Page Numbers")).toBe(false);
+    expect(isFuzzyMatch("rotate update", "Rotate")).toBe(false);
+  });
+
   it("rejects unrelated words that share half their letters", () => {
     // Unrelated words can share many letters (rotate vs update is edit
     // distance 3 of 6) but must not be treated as a fuzzy match.
