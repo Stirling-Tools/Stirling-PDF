@@ -351,4 +351,47 @@ test.describe("PDF text editor - tables", () => {
       page.locator('[data-testid^="pdf-editor-recognized-table-select-"]'),
     ).toHaveCount(1);
   });
+
+  test("adding a row moves the content below the table down", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openInTextEditor(
+      page,
+      path.join(
+        import.meta.dirname,
+        "../test-fixtures/table-with-content-below.pdf",
+      ),
+    );
+    await page.waitForFunction(() => {
+      const state = (
+        window as unknown as { __editor_store: EditorStore }
+      ).__editor_store.getState();
+      return state.firstPageRendered && !state.loading;
+    });
+    const heights = () =>
+      page.evaluate(() => {
+        const { runs, images } = (
+          window as unknown as { __editor_store: EditorStore }
+        ).__editor_store.getState().pages[0];
+        const textAt = (start: string) =>
+          runs.find((run) => run.text.startsWith(start))!.bounds.y;
+        return [
+          images[0].bounds.y,
+          ...["All prices", "Delivery", "Line five", "Questions"].map(textAt),
+        ].map(Math.round);
+      });
+    const [picture, note, boxed, beside, farBelow] = await heights();
+
+    await editRecognizedTable(page);
+    await page.locator('[data-testid^="pdf-editor-table-add-row-"]').click();
+    await expect
+      .poll(heights)
+      .toEqual([picture - 20, note - 20, boxed - 20, beside, farBelow]);
+
+    await page.keyboard.press("Control+z");
+    await expect
+      .poll(heights)
+      .toEqual([picture, note, boxed, beside, farBelow]);
+  });
 });

@@ -118,6 +118,7 @@ function makeDoc(): { doc: FakeDoc; page: Page } {
     FPDFPageObj_GetType: (ptr: number) =>
       objs.get(ptr)?.kind === "text" ? 1 : 2,
     FPDFPage_CountObjects: () => order.length,
+    FPDFPage_GetAnnotCount: () => 0,
     FPDFPage_GetObject: (_p: number, i: number) => order[i] ?? 0,
     FPDFPage_InsertObjectAtIndex: (_p: number, ptr: number, i: number) => {
       onPage.add(ptr);

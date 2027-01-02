@@ -5,6 +5,11 @@ import type { EditorDocument } from "@editor/tools/pdfTextEditor/model/EditorDoc
 import type { Page } from "@editor/tools/pdfTextEditor/model/Page";
 import type { TableModel } from "@editor/tools/pdfTextEditor/model/TableModel";
 import type { TableCellStyle } from "@editor/tools/pdfTextEditor/types";
+import {
+  contentPlaces,
+  moveMarks,
+} from "@editor/tools/pdfTextEditor/commands/moveMarks";
+import { movesBelowTable } from "@editor/tools/pdfTextEditor/commands/pushBelowTable";
 import { DeleteObjectCommand } from "@editor/tools/pdfTextEditor/commands/DeleteObjectCommand";
 import { defaultCellStyle } from "@editor/tools/pdfTextEditor/model/TableModel";
 import {
@@ -28,7 +33,9 @@ export type TableOp = "add-row" | "delete-row" | "add-col" | "delete-col";
 
 // Structural edit of a session table: add or remove a row or column. Moves the
 // runs that live in the affected tracks, redraws the ruling lines, and keeps
-// the cell->run map in step. Deletes retain the original objects for undo.
+// the cell->run map in step. An added row also moves what it would cover below
+// the table, and links and comments go with the text they are on. Deletes
+// retain the original objects for undo.
 export class ModifyTableCommand implements Command {
   readonly type = "modify-table";
   private readonly tableId: string;
@@ -49,6 +56,9 @@ export class ModifyTableCommand implements Command {
   private paintedFill: RowFill | null = null;
   /** Background of a deleted row, so undo can put it back. */
   private removedFill: RowFill | null = null;
+  /** Settled by the first apply, so a redo repeats it. */
+  private pushes: Command[] | null = null;
+  private putMarksBack: (() => void) | null = null;
 
   constructor(opts: { tableId: string; op: TableOp; index: number }) {
     this.tableId = opts.tableId;
@@ -90,6 +100,8 @@ export class ModifyTableCommand implements Command {
         return run ? [{ id, e: run.matrix.e, f: run.matrix.f }] : [];
       }),
     };
+    const oldBottom = model.rowEdges[model.rows];
+    const places = contentPlaces(page);
     switch (this.op) {
       case "add-row":
         this.addRow(doc, page, model);
@@ -109,6 +121,11 @@ export class ModifyTableCommand implements Command {
     // reference moves with it.
     renormaliseFontBase(model);
     redrawGrid(doc, page, model);
+    if (this.op === "add-row") {
+      this.pushes ??= movesBelowTable(doc, page, model, oldBottom);
+      for (const push of this.pushes) push.apply(doc);
+    }
+    this.putMarksBack = moveMarks(doc, page, places);
     page.markDirty();
     page.markNeedsGenerate();
   }
@@ -117,6 +134,8 @@ export class ModifyTableCommand implements Command {
     const found = locateTable(doc, this.tableId);
     if (!found || !this.before) return;
     const { page, model } = found;
+    this.putMarksBack?.();
+    for (const push of [...(this.pushes ?? [])].reverse()) push.revert(doc);
     switch (this.op) {
       case "add-row":
         if (this.paintedFill) {
