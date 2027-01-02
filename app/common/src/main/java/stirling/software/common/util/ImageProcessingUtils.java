@@ -18,7 +18,7 @@ import com.drew.imaging.ImageMetadataReader;
 import com.drew.imaging.ImageProcessingException;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.MetadataException;
-import com.drew.metadata.exif.ExifSubIFDDirectory;
+import com.drew.metadata.exif.ExifIFD0Directory;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -76,41 +76,60 @@ public class ImageProcessingUtils {
         }
     }
 
-    public static double extractImageOrientation(InputStream is) throws IOException {
+    /**
+     * Returns the EXIF orientation (1-8), or 1 when it is absent, invalid or unreadable. Cameras
+     * write the tag to IFD0, the main image's directory, not the Exif sub-IFD.
+     */
+    public static int extractImageOrientation(InputStream is) throws IOException {
         try {
             Metadata metadata = ImageMetadataReader.readMetadata(is);
-            ExifSubIFDDirectory directory =
-                    metadata.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
-            if (directory == null) {
-                return 0;
+            ExifIFD0Directory directory = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
+            if (directory == null || !directory.containsTag(ExifIFD0Directory.TAG_ORIENTATION)) {
+                return 1;
             }
-            int orientationTag = directory.getInt(ExifSubIFDDirectory.TAG_ORIENTATION);
-            return switch (orientationTag) {
-                case 1 -> 0;
-                case 6 -> 90;
-                case 3 -> 180;
-                case 8 -> 270;
-                default -> {
-                    log.warn("Unknown orientation tag: {}", orientationTag);
-                    yield 0;
-                }
-            };
+            int orientation = directory.getInt(ExifIFD0Directory.TAG_ORIENTATION);
+            if (orientation < 1 || orientation > 8) {
+                log.warn("Unknown orientation tag: {}", orientation);
+                return 1;
+            }
+            return orientation;
         } catch (ImageProcessingException | MetadataException e) {
-            return 0;
+            return 1;
         }
     }
 
-    public static BufferedImage applyOrientation(BufferedImage image, double orientation) {
-        if (orientation == 0) {
+    /**
+     * Returns {@code image} itself for orientation 1 or an unknown value; otherwise a new upright
+     * image, with width and height swapped for orientations 5-8. Rasters the transform cannot
+     * handle (floating-point samples) are returned unrotated rather than failing the conversion.
+     */
+    public static BufferedImage applyOrientation(BufferedImage image, int exifOrientation) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        // Each matrix maps a stored pixel to its upright position with the result's origin at 0,0.
+        AffineTransform transform =
+                switch (exifOrientation) {
+                    case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
+                    case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
+                    case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
+                    case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
+                    case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
+                    case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
+                    case 8 -> new AffineTransform(0, -1, 1, 0, 0, w);
+                    default -> null;
+                };
+        if (transform == null) {
             return image;
         }
-        AffineTransform transform =
-                AffineTransform.getRotateInstance(
-                        Math.toRadians(orientation),
-                        image.getWidth() / 2.0,
-                        image.getHeight() / 2.0);
-        AffineTransformOp op = new AffineTransformOp(transform, AffineTransformOp.TYPE_BILINEAR);
-        return op.filter(image, null);
+        // Nearest neighbour keeps quarter turns and flips lossless.
+        AffineTransformOp op =
+                new AffineTransformOp(transform, AffineTransformOp.TYPE_NEAREST_NEIGHBOR);
+        try {
+            return op.filter(image, null);
+        } catch (ImagingOpException e) {
+            log.warn("Cannot apply EXIF orientation {}: {}", exifOrientation, e.getMessage());
+            return image;
+        }
     }
 
     public static BufferedImage loadImageWithExifOrientation(MultipartFile file)
@@ -123,7 +142,8 @@ public class ImageProcessingUtils {
             Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("PSD");
             if (readers.hasNext()) {
                 ImageReader reader = readers.next();
-                try (ImageInputStream iis = ImageIO.createImageInputStream(file.getInputStream())) {
+                try (InputStream in = file.getInputStream();
+                        ImageInputStream iis = ImageIO.createImageInputStream(in)) {
                     reader.setInput(iis);
                     image = reader.read(0);
                 } finally {
@@ -139,14 +159,17 @@ public class ImageProcessingUtils {
             }
         } else {
             // For non-PSD files, use standard ImageIO
-            image = ImageIO.read(file.getInputStream());
+            try (InputStream in = file.getInputStream()) {
+                image = ImageIO.read(in);
+            }
         }
 
         if (image == null) {
             throw ExceptionUtils.createImageReadException(filename);
         }
 
-        double orientation = extractImageOrientation(file.getInputStream());
-        return applyOrientation(image, orientation);
+        try (InputStream in = file.getInputStream()) {
+            return applyOrientation(image, extractImageOrientation(in));
+        }
     }
 }
