@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 
-import autoMerge, { type AutoMergeClient, codeRabbitReview, MAX_PER_RUN, type PullNode } from "./auto-merge.ts";
+import autoMerge, { type AutoMergeClient, codeRabbitReview, MAX_FILES, MAX_PER_RUN, type PullNode } from "./auto-merge.ts";
 import type { Core } from "./github.ts";
 
 const HEAD = "head";
@@ -53,11 +53,14 @@ interface Options {
   checkApp?: string;
   /** The head by the time an approval lands, if someone pushed meanwhile. */
   pushed?: string;
+  files?: number;
+  commits?: number;
 }
 
-async function run(pulls: PullNode[], { live = true, conclusion = "success", failOn, checkApp = "github-actions", pushed }: Options = {}) {
+async function run(pulls: PullNode[], { live = true, conclusion = "success", failOn, checkApp = "github-actions", pushed, files = 1, commits = 1 }: Options = {}) {
   const writes: string[] = [];
   const failed: string[] = [];
+  const compared: string[] = [];
   const github: AutoMergeClient = {
     async graphql<T>(query: string, variables: Record<string, unknown>) {
       if (query.startsWith("mutation")) {
@@ -79,26 +82,32 @@ async function run(pulls: PullNode[], { live = true, conclusion = "success", fai
     },
     rest: {
       checks: { listForRef: async () => ({ data: { check_runs: [{ status: "completed", conclusion, app: { slug: checkApp } }] } }) },
-      pulls: {
-        listCommits: async () => ({
-          data: [
-            {
-              author: { login: "dependabot[bot]" },
-              committer: { login: "web-flow" },
-              parents: [{}],
-              commit: { message: "Bumps [ws](x) from 8.23.1 to 8.23.4.\n- dependency-name: ws\n", verification: { verified: true } },
+      repos: {
+        getContent: async () => ({ data: "" }),
+        compareCommitsWithBasehead: async ({ basehead }) => {
+          compared.push(basehead);
+          return {
+            data: {
+              total_commits: commits,
+              commits: [
+                {
+                  author: { login: "dependabot[bot]" },
+                  committer: { login: "web-flow" },
+                  parents: [{}],
+                  commit: { message: "Bumps [ws](x) from 8.23.1 to 8.23.4.\n- dependency-name: ws\n", verification: { verified: true } },
+                },
+              ],
+              files: Array.from({ length: files }, () => ({ filename: "package-lock.json" })),
             },
-          ],
-        }),
-        listFiles: async () => ({ data: [{ filename: "package-lock.json" }] }),
+          };
+        },
       },
-      repos: { getContent: async () => ({ data: "" }) },
     },
   };
   const summary: Core["summary"] = { addHeading: () => summary, addRaw: () => summary, addTable: () => summary, write: async () => summary };
   const core: Core = { info() {}, warning() {}, error() {}, setFailed: (message) => failed.push(message), summary };
   await autoMerge({ github, context: { repo: { owner: "o", repo: "r" } }, core, live, root });
-  return { writes, failed };
+  return { writes, failed, compared };
 }
 
 describe("autoMerge", () => {
@@ -140,6 +149,15 @@ describe("autoMerge", () => {
     assert.deepEqual((await run([pull(1)], { checkApp: "someone-else" })).writes, []);
   });
 
+  it("reads the changes of the commit it approves", async () => {
+    assert.deepEqual((await run([pull(1)])).compared, [`main...${HEAD}`]);
+  });
+
+  it("holds a PR whose changes GitHub lists only in part", async () => {
+    assert.deepEqual((await run([pull(1)], { files: MAX_FILES })).writes, []);
+    assert.deepEqual((await run([pull(1)], { commits: 2 })).writes, []);
+  });
+
   it("carries on after one PR fails, and fails the run", async () => {
     const { writes, failed } = await run([pull(1), pull(2)], { failOn: "enqueuePullRequest" });
     assert.ok(writes.includes("enqueuePullRequest PR_2"));
@@ -179,6 +197,10 @@ describe("second approval", () => {
     const { writes, failed } = await run([person()], { pushed: "newer" });
     assert.deepEqual(writes, ["addPullRequestReview PR_1", "dismissPullRequestReview new-review"]);
     assert.equal(failed.length, 1);
+  });
+
+  it("leaves a PR too large to check to people", async () => {
+    assert.deepEqual((await run([person()], { files: MAX_FILES })).writes, []);
   });
 
   it("finds its own approval behind 100 newer reviews", async () => {

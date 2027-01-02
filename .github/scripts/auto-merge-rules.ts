@@ -285,10 +285,11 @@ export function decide(pr: AutomatedPullRequest, main: MainBranch): Decision {
 
 const USES = /^\s*(?:-\s+)?uses:\s*["']?([^\s"'#]+)/gm;
 // A step that only runs on main proves nothing in a PR's CI.
+const MAIN_ONLY = /^\s*(?:-\s+)?if:.*github\.ref == 'refs\/heads\/main'/m;
 const usesIn = (text: string) =>
   text
     .split(/^(?=\s*- )/m)
-    .filter((step) => !step.includes("github.ref == 'refs/heads/main'"))
+    .filter((step) => !MAIN_ONLY.test(step))
     .flatMap((step) => [...step.matchAll(USES)].map((match) => match[1]!));
 
 /** Workflows PR CI never runs whose breakage only delays a report or a label. */

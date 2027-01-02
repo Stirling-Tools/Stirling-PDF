@@ -16,7 +16,7 @@ import {
   type ReviewState,
   safeActions,
 } from "./auto-merge-rules.ts";
-import { allPages, type Core, isNotFound, PER_PAGE, type Repo } from "./github.ts";
+import { type Core, isNotFound, type Repo } from "./github.ts";
 import { approvedByTeam, decideSecondApproval, mergeRisk } from "./second-approval-rules.ts";
 
 const CODERABBIT = "coderabbitai";
@@ -34,11 +34,6 @@ interface BotDecision {
 /** Limits for one run: a bad rule stays small, and CodeRabbit's hourly allowance is left for people. */
 export const MAX_PER_RUN: Partial<Record<BotAction, number>> = { merge: 5, close: 5, recreate: 5, "request-review": 3 };
 
-interface Paged {
-  per_page: number;
-  page: number;
-}
-
 /** The parts of github-script's `github` client this script calls. */
 export interface AutoMergeClient {
   graphql<T>(query: string, variables: Record<string, unknown>): Promise<T>;
@@ -48,20 +43,19 @@ export interface AutoMergeClient {
         data: { check_runs: { status: string; conclusion: string | null; app: { slug?: string } | null }[] };
       }>;
     };
-    pulls: {
-      listCommits(params: Repo & { pull_number: number } & Paged): Promise<{
-        data: {
-          author: { login?: string } | null;
-          committer: { login?: string } | null;
-          parents: unknown[];
-          commit: { message: string; verification?: { verified: boolean } };
-        }[];
-      }>;
-      listFiles(params: Repo & { pull_number: number } & Paged): Promise<{
-        data: { filename: string; previous_filename?: string; patch?: string }[];
-      }>;
-    };
     repos: {
+      compareCommitsWithBasehead(params: Repo & { basehead: string }): Promise<{
+        data: {
+          total_commits: number;
+          commits: {
+            author: { login?: string } | null;
+            committer: { login?: string } | null;
+            parents: unknown[];
+            commit: { message: string; verification?: { verified: boolean } };
+          }[];
+          files?: { filename: string; previous_filename?: string; patch?: string }[];
+        };
+      }>;
       getContent(params: Repo & { path: string; ref: string; mediaType: { format: "raw" } }): Promise<{ data: unknown }>;
     };
   };
@@ -200,7 +194,9 @@ export function codeRabbitReview(reviews: ReviewNode[], head: string): ReviewSta
   return latest.state === "APPROVED" ? "approved" : "commented";
 }
 
-const asCommit = ({ author, committer, parents, commit }: Awaited<ReturnType<AutoMergeClient["rest"]["pulls"]["listCommits"]>>["data"][number]): Commit => ({
+type Comparison = Awaited<ReturnType<AutoMergeClient["rest"]["repos"]["compareCommitsWithBasehead"]>>["data"];
+
+const asCommit = ({ author, committer, parents, commit }: Comparison["commits"][number]): Commit => ({
   author: author?.login ?? null,
   committer: committer?.login ?? null,
   verified: commit.verification?.verified ?? false,
@@ -221,15 +217,20 @@ async function fetchPull(github: AutoMergeClient, repo: Repo, number: number) {
   return { node, me, approvals };
 }
 
-const changedFiles = (github: AutoMergeClient, repo: Repo, number: number) =>
-  allPages((page) => github.rest.pulls.listFiles({ ...repo, pull_number: number, per_page: PER_PAGE, page }));
+/** GitHub's limit on the files of one comparison. */
+export const MAX_FILES = 300;
+const TOO_LARGE: BotDecision = { action: "hold", reason: "too large to check" };
+
+/** What `head` changes, or null if GitHub cut the list short. By commit, as a PR's own lists move with a push. */
+async function changesAt(github: AutoMergeClient, repo: Repo, head: string) {
+  const { data } = await github.rest.repos.compareCommitsWithBasehead({ ...repo, basehead: `main...${head}` });
+  const files = data.files ?? [];
+  return files.length >= MAX_FILES || data.commits.length < data.total_commits ? null : { commits: data.commits, files };
+}
 
 async function decideAutomated(github: AutoMergeClient, repo: Repo, node: PullNode, me: string, main: Omit<MainBranch, "files">) {
-  const [commits, files, ci] = await Promise.all([
-    allPages((page) => github.rest.pulls.listCommits({ ...repo, pull_number: node.number, per_page: PER_PAGE, page })),
-    changedFiles(github, repo, node.number),
-    requiredCheck(github, repo, node.headRefOid),
-  ]);
+  const [changes, ci] = await Promise.all([changesAt(github, repo, node.headRefOid), requiredCheck(github, repo, node.headRefOid)]);
+  if (changes === null) return TOO_LARGE;
   const headTime = Date.parse(node.commits.nodes[0]?.commit.committedDate ?? "");
   const asked = (command: string) =>
     node.comments.nodes.some(({ author, body, createdAt }) => author?.login === me && body.trim() === command && Date.parse(createdAt) > headTime);
@@ -244,8 +245,8 @@ async function decideAutomated(github: AutoMergeClient, repo: Repo, node: PullNo
     mergeable: node.mergeable,
     labels: node.labels.nodes.map(({ name }) => name),
     body: node.body,
-    commits: commits.map(asCommit),
-    files: files.map(({ filename, previous_filename, patch }) => ({ filename, previousFilename: previous_filename, patch })),
+    commits: changes.commits.map(asCommit),
+    files: changes.files.map(({ filename, previous_filename, patch }) => ({ filename, previousFilename: previous_filename, patch })),
     ci,
     codeRabbit: codeRabbitReview(node.reviews.nodes, node.headRefOid),
     askedForReview: asked(REVIEW_COMMAND),
@@ -256,13 +257,14 @@ async function decideAutomated(github: AutoMergeClient, repo: Repo, node: PullNo
 }
 
 async function decidePeoples(github: AutoMergeClient, repo: Repo, node: PullNode) {
-  const [files, ci] = await Promise.all([changedFiles(github, repo, node.number), requiredCheck(github, repo, node.headRefOid)]);
+  const [changes, ci] = await Promise.all([changesAt(github, repo, node.headRefOid), requiredCheck(github, repo, node.headRefOid)]);
+  if (changes === null) return TOO_LARGE;
   return decideSecondApproval({
     author: node.author?.login ?? "",
     baseRefName: node.baseRefName,
     isDraft: node.isDraft,
     labels: node.labels.nodes.map(({ name }) => name),
-    paths: files.flatMap(({ filename, previous_filename }) => [filename, previous_filename ?? filename]),
+    paths: changes.files.flatMap(({ filename, previous_filename }) => [filename, previous_filename ?? filename]),
     ci,
     opinions: node.latestOpinionatedReviews.nodes.map(({ author, state, commit }) => ({
       login: author?.login ?? "",

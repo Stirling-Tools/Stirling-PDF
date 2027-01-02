@@ -148,7 +148,7 @@ describe("GitHub Actions updates", () => {
   const actions = safeActions(
     new Map([
       [BUILD, "jobs:\n  a:\n    uses: ./.github/workflows/tests.yml\n"],
-      [".github/workflows/tests.yml", "      - uses: ./.github/actions/java\n      - name: x\n        uses: actions/checkout@abc # v1\n      - if: ${{ github.ref == 'refs/heads/main' }}\n        uses: digicert/ssm-code-signing@abc\n      - run: x\n"],
+      [".github/workflows/tests.yml", "      - uses: ./.github/actions/java\n      - name: x\n        uses: actions/checkout@abc # v1\n      - if: ${{ github.ref == 'refs/heads/main' }}\n        uses: digicert/ssm-code-signing@abc\n      - uses: Swatinem/rust-cache@abc\n        with:\n          save-if: ${{ github.ref == 'refs/heads/main' }}\n"],
       [".github/actions/java/action.yml", "    - uses: actions/setup-java@abc\n"],
       [".github/workflows/scorecards.yml", "      - uses: ossf/scorecard-action@abc\n"],
       [".github/workflows/multiOSReleases.yml", "      - uses: softprops/action-gh-release@abc\n"],
@@ -156,7 +156,7 @@ describe("GitHub Actions updates", () => {
   );
 
   it("counts what build.yml reaches, and harmless workflows", () => {
-    assert.deepEqual([...actions].sort(), ["actions/checkout", "actions/setup-java", "ossf/scorecard-action"]);
+    assert.deepEqual([...actions].sort(), ["Swatinem/rust-cache", "actions/checkout", "actions/setup-java", "ossf/scorecard-action"]);
   });
   it("holds an action only a release runs", () => {
     assert.equal(decide(pullRequest(update("actions/checkout")), { safeActions: actions, files: new Map() }).action, "merge");
