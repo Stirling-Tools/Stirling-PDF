@@ -244,6 +244,7 @@ out/
 
 # Allow test fixture certificates (synthetic, no real credentials)
 !frontend/src/editor/core/tests/test-fixtures/certs/**
+!testing/compose/keycloak-oauth-idtoken-enc.key
 
 # SSH Keys
 *.pub

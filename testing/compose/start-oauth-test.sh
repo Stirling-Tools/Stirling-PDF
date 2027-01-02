@@ -30,6 +30,12 @@ while [[ $# -gt 0 ]]; do
             COMPOSE_UP_ARGS=(-d)
             shift
             ;;
+        --jwe)
+            export OAUTH_CLIENT_ID=stirling-pdf-client-jwe
+            export OAUTH_CLIENT_SECRET=test-client-secret-jwe-change-in-production
+            export OAUTH_IDTOKEN_DECRYPTION_KEY=/app/keycloak-oauth-idtoken-enc.key
+            shift
+            ;;
         --license-key)
             if [[ -z "${2:-}" ]]; then
                 echo -e "${RED}Missing value for --license-key${NC}"
@@ -51,11 +57,12 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -h|--help)
-            echo "Usage: $0 [--auto] [--all] [--nobuild] [--license-key <KEY>]"
+            echo "Usage: $0 [--auto] [--all] [--nobuild] [--jwe] [--license-key <KEY>]"
             echo ""
             echo "  --auto                Enable SSO auto-login and force OAuth-only login method"
             echo "  --all                 Force login method to allow all providers (overrides --auto)"
             echo "  --nobuild             Skip building images (use existing images)"
+            echo "  --jwe                 Use the client whose ID tokens Keycloak encrypts (JWE)"
             echo "  --license-key <KEY>   Premium license key (skips the interactive prompt)"
             echo "                        Equivalent to setting PREMIUM_KEY in the environment."
             exit 0

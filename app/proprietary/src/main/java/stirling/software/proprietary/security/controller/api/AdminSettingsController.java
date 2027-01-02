@@ -91,7 +91,8 @@ public class AdminSettingsController {
                             // Specific secret keys (not all keys, and excluding premium.key)
                             "key", // automaticallyGenerated.key
                             "enterprisekey",
-                            "licensekey"));
+                            "licensekey",
+                            "idtokendecryptionkey"));
 
     @GetMapping
     @Operation(
@@ -145,7 +146,9 @@ public class AdminSettingsController {
     public ResponseEntity<?> getSettingsDelta() {
         Map<String, Object> response = new HashMap<>();
         // Mask sensitive fields in pending changes
-        response.put("pendingChanges", maskSensitiveFields(new HashMap<>(pendingChanges)));
+        Map<String, Object> masked = new HashMap<>();
+        pendingChanges.forEach((key, value) -> masked.put(key, maskValue(key, value)));
+        response.put("pendingChanges", masked);
         response.put("hasPendingChanges", !pendingChanges.isEmpty());
         response.put("count", pendingChanges.size());
 
@@ -182,19 +185,8 @@ public class AdminSettingsController {
             // Mutable copy so we can drop masked "********" values: a UI round-trip must not
             // overwrite a real secret (e.g. an API key) with the placeholder from the GET.
             settings = new LinkedHashMap<>(settings);
-            settings.entrySet()
-                    .removeIf(
-                            e -> {
-                                if (!"********".equals(e.getValue())) {
-                                    return false;
-                                }
-                                String key = e.getKey();
-                                String leaf =
-                                        key.contains(".")
-                                                ? key.substring(key.lastIndexOf('.') + 1)
-                                                : key;
-                                return isSensitiveFieldWithPath(leaf, key);
-                            });
+            settings.entrySet().removeIf(this::isMaskedSecret);
+            settings.replaceAll(this::stripMaskedSecrets);
             if (settings.isEmpty()) {
                 return ResponseEntity.ok(Map.of("message", "No changed settings to update."));
             }
@@ -370,6 +362,11 @@ public class AdminSettingsController {
 
             Map<String, Object> flattened = new LinkedHashMap<>();
             flattenSectionData(sectionName, sectionData, flattened, 1);
+            // Same as updateSettings: a masked secret from the GET must not overwrite the real one
+            flattened.entrySet().removeIf(this::isMaskedSecret);
+            if (flattened.isEmpty()) {
+                return ResponseEntity.ok(Map.of("message", "No changed settings to update."));
+            }
 
             // Validate every key before writing, so an invalid one cannot half-update the file.
             for (String fullKey : flattened.keySet()) {
@@ -452,10 +449,7 @@ public class AdminSettingsController {
             }
 
             // Mask sensitive values before returning
-            String keyName = key.contains(".") ? key.substring(key.lastIndexOf(".") + 1) : key;
-            if (isSensitiveFieldWithPath(keyName, key)) {
-                value = createMaskedValue(value);
-            }
+            value = maskValue(key, value);
 
             log.debug("Admin requested setting: {}", key);
             return ResponseEntity.ok(new SettingValueResponse(key, value));
@@ -508,6 +502,7 @@ public class AdminSettingsController {
                 }
             }
 
+            value = stripMaskedSecrets(key, value);
             log.info("Admin updating single setting: {} = {}", key, logSafeValue(key, value));
             GeneralUtils.saveKeyToSettings(key, value);
 
@@ -1051,10 +1046,44 @@ public class AdminSettingsController {
      * #isSensitiveFieldWithPath}.
      */
     private Object logSafeValue(String key, Object value) {
+        return "premium.key".equalsIgnoreCase(key) || isSensitiveKey(key) ? "<redacted>" : value;
+    }
+
+    /** Sensitive check for a dotted settings key, matching on its leaf name. */
+    private boolean isSensitiveKey(String key) {
         String leaf = key.contains(".") ? key.substring(key.lastIndexOf('.') + 1) : key;
-        return "premium.key".equalsIgnoreCase(key) || isSensitiveFieldWithPath(leaf, key)
-                ? "<redacted>"
-                : value;
+        return isSensitiveFieldWithPath(leaf, key);
+    }
+
+    private boolean isMaskedSecret(Map.Entry<String, Object> entry) {
+        return "********".equals(entry.getValue()) && isSensitiveKey(entry.getKey());
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object maskValue(String key, Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return maskSensitiveFieldsWithPath((Map<String, Object>) map, key);
+        }
+        return isSensitiveKey(key) ? createMaskedValue(value) : value;
+    }
+
+    /** Drops masked secrets nested in a map value, so saving a masked parent keeps them. */
+    @SuppressWarnings("unchecked")
+    private Object stripMaskedSecrets(String key, Object value) {
+        if (!(value instanceof Map<?, ?> map)) {
+            return value;
+        }
+        Map<String, Object> kept = new LinkedHashMap<>();
+        ((Map<String, Object>) map)
+                .forEach(
+                        (child, childValue) -> {
+                            String path = key + "." + child;
+                            if (!isMaskedSecret(
+                                    Map.entry(path, childValue == null ? "" : childValue))) {
+                                kept.put(child, stripMaskedSecrets(path, childValue));
+                            }
+                        });
+        return kept;
     }
 
     /** Check if a field name indicates sensitive data with full path context */

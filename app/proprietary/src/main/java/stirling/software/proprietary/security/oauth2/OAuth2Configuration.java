@@ -4,6 +4,7 @@ import static org.springframework.security.oauth2.core.AuthorizationGrantType.AU
 import static stirling.software.common.util.ProviderUtils.validateProvider;
 import static stirling.software.common.util.ValidationUtils.isStringEmpty;
 
+import java.security.PrivateKey;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -15,14 +16,17 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.core.io.Resource;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.authority.mapping.GrantedAuthoritiesMapper;
+import org.springframework.security.oauth2.client.oidc.authentication.OidcIdTokenDecoderFactory;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.registration.ClientRegistrations;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.core.user.OAuth2UserAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,6 +41,7 @@ import stirling.software.common.model.oauth2.Provider;
 import stirling.software.proprietary.security.model.Authority;
 import stirling.software.proprietary.security.model.User;
 import stirling.software.proprietary.security.model.exception.NoProviderFoundException;
+import stirling.software.proprietary.security.saml2.CertificateUtils;
 import stirling.software.proprietary.security.service.UserService;
 import stirling.software.proprietary.security.util.RedirectBaseUrl;
 
@@ -280,6 +285,41 @@ public class OAuth2Configuration {
     private boolean isClientInitialised(OAUTH2 oauth2) {
         Client client = oauth2.getClient();
         return client == null;
+    }
+
+    @Bean
+    JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory() {
+        Resource keyResource =
+                applicationProperties.getSecurity().getOauth2().getIdTokenDecryptionKey();
+        return new EncryptedIdTokenDecoderFactory(
+                new OidcIdTokenDecoderFactory(),
+                loadIdTokenDecryptionKey(keyResource),
+                keyResource != null);
+    }
+
+    // A bad key must not block boot (local login still works); JWE logins then fail clearly.
+    private static PrivateKey loadIdTokenDecryptionKey(Resource keyResource) {
+        if (keyResource == null) {
+            return null;
+        }
+        // A missing "path" may be pasted key material, so never echo it.
+        if (!keyResource.exists()) {
+            log.error(
+                    "Could not load security.oauth2.idTokenDecryptionKey: not inline PEM or a"
+                            + " readable file or classpath resource");
+            return null;
+        }
+        try {
+            PrivateKey key = CertificateUtils.readAnyPrivateKey(keyResource);
+            log.info("Loaded OIDC ID token decryption key ({})", key.getAlgorithm());
+            return key;
+        } catch (Exception e) {
+            log.error(
+                    "Could not load security.oauth2.idTokenDecryptionKey from {}: {}",
+                    keyResource.getDescription(),
+                    e.getMessage());
+            return null;
+        }
     }
 
     /*

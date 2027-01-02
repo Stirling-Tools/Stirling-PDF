@@ -52,6 +52,7 @@ security:
     scopes: openid, profile, email # specify the scopes for which the application will request permissions
     provider: google # set this to your OAuth Provider's name, e.g., 'google' or 'keycloak'
     redirectBaseUrl: "" # optional public URL users open Stirling-PDF at, e.g. 'https://pdf.example.com' (include any context path). Set it when a reverse proxy (e.g. Azure App Proxy) hides https or the public host, so OAuth callbacks become <redirectBaseUrl>/login/oauth2/code/<provider>. Leave blank to build them from each request
+    idTokenDecryptionKey: "" # optional PEM private key (inline PEM, file path or 'classpath:...') used to decrypt ID tokens when your provider encrypts them (JWE), e.g. authentik's 'Encryption Key'. Leave blank if ID tokens are not encrypted
   saml2:
     enabled: false # Only enabled for paid enterprise clients (enterpriseEdition.enabled must be true)
     provider: "" # The name of your Provider
