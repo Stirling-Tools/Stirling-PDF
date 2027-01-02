@@ -491,9 +491,11 @@ jobs:
 
       - name: Commit changes (push only)
         if: github.event_name == 'push' && env.LICENSE_WARNINGS_EXIST == 'false'
+        env:
+          BOT_SLUG: ${{ steps.setup-bot.outputs.app-slug }}
         run: |
-          git config user.name "${{ steps.setup-bot.outputs.committer }}"
-          git config user.email "${{ steps.setup-bot.outputs.committer-email || 'bot@github.com' }}"
+          git config user.name "${BOT_SLUG}[bot]"
+          git config user.email "${BOT_SLUG}[bot]@users.noreply.github.com"
           git add app/core/src/main/resources/static/3rdPartyLicenses.json
           git diff --staged --quiet || echo "CHANGES_DETECTED=true" >> $GITHUB_ENV
 
