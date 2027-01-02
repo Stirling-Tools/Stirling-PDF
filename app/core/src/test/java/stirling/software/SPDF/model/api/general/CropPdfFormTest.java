@@ -34,12 +34,15 @@ class CropPdfFormTest {
     class Defaults {
 
         @Test
-        @DisplayName("removeDataOutsideCrop=true, autoCrop=false and coords null")
+        @DisplayName(
+                "removeDataOutsideCrop=true, autoCrop=false, overwriteExistingCrops=true and"
+                        + " coords null")
         void defaultValues() {
             CropPdfForm form = new CropPdfForm();
 
             assertThat(form.isRemoveDataOutsideCrop()).isTrue();
             assertThat(form.isAutoCrop()).isFalse();
+            assertThat(form.isOverwriteExistingCrops()).isTrue();
             assertThat(form.getX()).isNull();
             assertThat(form.getY()).isNull();
             assertThat(form.getWidth()).isNull();

@@ -16,6 +16,8 @@ import {
   type ColumnCount,
 } from "@editor/components/pageTracks/WrapPagesMenu";
 import { DownloadSelectedPagesMenu } from "@editor/components/pageTracks/DownloadSelectedPagesMenu";
+import { AutoCropMenu } from "@editor/components/pageTracks/AutoCropMenu";
+import type { AutoCropOptions } from "@editor/services/autoCropService";
 import {
   SelectByNumberPopover,
   SelectByNumberPopoverProps,
@@ -47,6 +49,10 @@ export interface PageTracksBarParams {
   onInsertBlankAfter: () => void;
   onSplitAfter: () => void;
   onDuplicate: () => void;
+  onAutoCrop: () => void;
+  autoCropping: boolean;
+  autoCropOptions: AutoCropOptions;
+  onAutoCropOptionsChange: (options: AutoCropOptions) => void;
   downloadingSelection: boolean;
   /** Downloads the selected pages without saving the edits. */
   onDownloadSelected: (layout: SelectedPagesLayout) => void;
@@ -77,6 +83,10 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
     onInsertBlankAfter,
     onSplitAfter,
     onDuplicate,
+    onAutoCrop,
+    autoCropping,
+    autoCropOptions,
+    onAutoCropOptionsChange,
     downloadingSelection,
     onDownloadSelected,
     onUndo,
@@ -115,6 +125,7 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       "pageTracks.splitAfterSelected",
       "Split after selected pages",
     ),
+    autoCrop: t("pageTracks.autoCrop.title", "Auto crop"),
     undo: t("pageTracks.undo", "Undo"),
     redo: t("pageTracks.redo", "Redo"),
     save: t("pageTracks.saveChanges", "Save changes to all files"),
@@ -194,6 +205,25 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
             iconSize="1.5rem"
             className="workbench-bar-action-icon"
             {...numberSelection}
+          />
+        ),
+      },
+      {
+        id: "tracks-auto-crop",
+        tooltip: labels.autoCrop,
+        ariaLabel: labels.autoCrop,
+        section: "top" as const,
+        order: 20,
+        visible: hasPages,
+        // The menu carries its own trigger and opens on hover, so the bar's
+        // click action and tooltip wrapper are bypassed.
+        render: () => (
+          <AutoCropMenu
+            options={autoCropOptions}
+            onOptionsChange={onAutoCropOptionsChange}
+            selectedCount={selectedCount}
+            running={autoCropping}
+            onRun={onAutoCrop}
           />
         ),
       },
@@ -346,6 +376,12 @@ export function usePageTracksWorkbenchBarButtons(params: PageTracksBarParams) {
       labels.zoomOut,
       selectAllLabel,
       allSelected,
+      labels.autoCrop,
+      autoCropping,
+      autoCropOptions,
+      onAutoCropOptionsChange,
+      selectedCount,
+      onAutoCrop,
       labels.selectByNumber,
       labels.rotateLeft,
       labels.rotateRight,

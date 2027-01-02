@@ -19,14 +19,21 @@ import { validatePageNumbers } from "@editor/utils/pageSelection";
 export interface CropParameters extends BaseParameters {
   cropArea: Rectangle;
   autoCrop: boolean;
-  /** Pages to crop, e.g. "3", "1,3,5-8" or "all" */
+  /** Crop every page; when false only `pageNumbers` are cropped. */
+  applyToAll: boolean;
+  /** Pages to crop when not applying to all, e.g. "3" or "1,3,5-8". Kept while
+   * applying to all, so switching back restores it. */
   pageNumbers: string;
+  /** Crop pages that already have a crop box; otherwise they are left as they are. */
+  overwriteExistingCrops: boolean;
 }
 
 export const defaultParameters: CropParameters = {
   cropArea: DEFAULT_CROP_AREA,
   autoCrop: false,
-  pageNumbers: "all",
+  applyToAll: true,
+  pageNumbers: "",
+  overwriteExistingCrops: false,
 };
 
 export type CropParametersHook = BaseParametersHook<CropParameters> & {
@@ -59,7 +66,7 @@ export function validateCropParameters(params: CropParameters): boolean {
     rect.y >= 0 &&
     rect.width > 0 &&
     rect.height > 0 &&
-    validatePageNumbers(params.pageNumbers)
+    (params.applyToAll || validatePageNumbers(params.pageNumbers))
   );
 }
 

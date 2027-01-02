@@ -39,6 +39,11 @@ import {
 } from "@editor/types/workbenchBar";
 import { useWorkbenchViewFileActions } from "@editor/hooks/useWorkbenchViewFileActions";
 import { CloseFilesConfirmModal } from "@editor/components/shared/CloseFilesConfirmModal";
+import {
+  useAutoCropPages,
+  useSaveOutsideAutoCrop,
+  type PageCropChange,
+} from "@editor/components/pageTracks/hooks/useAutoCropPages";
 import { alert } from "@editor/components/toast";
 import { downloadFileWithPolicy } from "@editor/services/exportWithPolicy";
 import {
@@ -249,7 +254,11 @@ export default function PageTracks() {
     { fileId: FileId; afterFileId: FileId | null }[]
   >([]);
 
-  const { saving, progress, save } = useTrackSave(workspace, changedFileIds, {
+  const {
+    saving,
+    progress,
+    save: saveTracks,
+  } = useTrackSave(workspace, changedFileIds, {
     onVersioned: handleVersioned,
     onMaterialized: ({ dropTrackIds, order, placements }) => {
       dispatch({ type: "reconcileAfterSave", dropTrackIds, order });
@@ -571,6 +580,24 @@ export default function PageTracks() {
     [dispatch],
   );
   const [cropPreview] = useState(createCropPreviewStore);
+
+  const applyAutoCrops = useCallback(
+    (crops: PageCropChange[]) => dispatch({ type: "crop", crops }),
+    [dispatch],
+  );
+  const autoCrop = useAutoCropPages({
+    workspace,
+    selectedIds: selection.selectedIds,
+    getFile: fileSelectors.getFile,
+    onCrops: applyAutoCrops,
+  });
+  const runAutoCrop = autoCrop.run;
+  const startAutoCrop = useCallback(() => {
+    if (!saving) void runAutoCrop();
+  }, [runAutoCrop, saving]);
+
+  const autoCropRunning = autoCrop.running;
+  const save = useSaveOutsideAutoCrop(autoCropRunning, saveTracks);
 
   const duplicateSelection = useCallback(
     () => duplicatePages(Array.from(selection.selectedIds)),
@@ -1181,7 +1208,7 @@ export default function PageTracks() {
     canUndo,
     canRedo,
     isDirty,
-    saving,
+    saving: saving || autoCropRunning,
     wrap,
     onToggleWrap: toggleWrap,
     columns: columnCount,
@@ -1196,6 +1223,10 @@ export default function PageTracks() {
     onInsertBlankAfter: insertBlankAfterSelection,
     onSplitAfter: splitAfterSelection,
     onDuplicate: duplicateSelection,
+    onAutoCrop: startAutoCrop,
+    autoCropping: autoCrop.running,
+    autoCropOptions: autoCrop.options,
+    onAutoCropOptionsChange: autoCrop.setOptions,
     downloadingSelection,
     onDownloadSelected: downloadSelectionNow,
     onUndo: undo,

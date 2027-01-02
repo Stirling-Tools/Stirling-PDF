@@ -108,6 +108,11 @@ class CropControllerTest {
             return this;
         }
 
+        CropRequestBuilder withOverwriteExistingCrops(boolean overwrite) {
+            form.setOverwriteExistingCrops(overwrite);
+            return this;
+        }
+
         CropPdfForm build() {
             return form;
         }
@@ -844,6 +849,78 @@ class CropControllerTest {
                                 .isCloseTo(400f, within(0.01f));
                     }
                 }
+            }
+        }
+
+        @Test
+        @DisplayName("Without overwrite, a page that already has a crop box is left as it is")
+        void shouldSkipAlreadyCroppedPagesWithoutOverwrite() throws IOException {
+            MockMultipartFile testFile = pdfWithSecondPageCropped();
+            CropPdfForm request =
+                    new CropRequestBuilder()
+                            .withFile(testFile)
+                            .withCoordinates(50f, 50f, 300f, 400f)
+                            .withRemoveDataOutsideCrop(false)
+                            .withAutoCrop(false)
+                            .withOverwriteExistingCrops(false)
+                            .build();
+
+            try (PDDocument result = Loader.loadPDF(drainBody(crop(testFile, request)))) {
+                assertThat(result.getPage(0).getMediaBox().getWidth())
+                        .isCloseTo(300f, within(0.01f));
+                assertThat(result.getPage(1).getMediaBox().getWidth())
+                        .isEqualTo(PDRectangle.LETTER.getWidth());
+                assertThat(result.getPage(1).getCropBox().getWidth())
+                        .isCloseTo(200f, within(0.01f));
+                assertThat(result.getPage(2).getMediaBox().getWidth())
+                        .isCloseTo(300f, within(0.01f));
+            }
+        }
+
+        @Test
+        @DisplayName("With overwrite, a page that already has a crop box is cropped again")
+        void shouldCropAlreadyCroppedPagesWithOverwrite() throws IOException {
+            MockMultipartFile testFile = pdfWithSecondPageCropped();
+            CropPdfForm request =
+                    new CropRequestBuilder()
+                            .withFile(testFile)
+                            .withCoordinates(50f, 50f, 300f, 400f)
+                            .withRemoveDataOutsideCrop(false)
+                            .withAutoCrop(false)
+                            .withOverwriteExistingCrops(true)
+                            .build();
+
+            try (PDDocument result = Loader.loadPDF(drainBody(crop(testFile, request)))) {
+                for (int i = 0; i < result.getNumberOfPages(); i++) {
+                    assertThat(result.getPage(i).getMediaBox().getWidth())
+                            .isCloseTo(300f, within(0.01f));
+                }
+            }
+        }
+
+        private ResponseEntity<Resource> crop(MockMultipartFile file, CropPdfForm request)
+                throws IOException {
+            PDDocument sourceDoc = Loader.loadPDF(file.getBytes());
+            PDDocument newDoc = new PDDocument();
+            when(pdfDocumentFactory.load(request)).thenReturn(sourceDoc);
+            when(pdfDocumentFactory.createNewDocumentBasedOnOldDocument(sourceDoc))
+                    .thenReturn(newDoc);
+            ResponseEntity<Resource> response = cropController.cropPdf(request);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            return response;
+        }
+
+        private MockMultipartFile pdfWithSecondPageCropped() throws IOException {
+            MockMultipartFile source = pdfFactory.createMultiPagePdf("cropped.pdf", 3);
+            try (PDDocument doc = Loader.loadPDF(source.getBytes())) {
+                doc.getPage(1).setCropBox(new PDRectangle(100f, 100f, 200f, 300f));
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                doc.save(out);
+                return new MockMultipartFile(
+                        "fileInput",
+                        "cropped.pdf",
+                        MediaType.APPLICATION_PDF_VALUE,
+                        out.toByteArray());
             }
         }
     }

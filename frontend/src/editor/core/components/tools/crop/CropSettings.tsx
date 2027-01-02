@@ -66,6 +66,14 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
     readable && pageCount?.file === readable.file ? pageCount.count : 0;
   const [overlayAllPages, setOverlayAllPages] = useState(false);
 
+  // The server's whitespace auto crop is still a valid stored step (a saved
+  // automation, an AI plan), but these settings show only the manual area, so
+  // Apply would otherwise run a crop the panel does not show.
+  const serverAutoCrop = parameters.parameters.autoCrop;
+  useEffect(() => {
+    if (serverAutoCrop) parameters.updateParameter("autoCrop", false);
+  }, [serverAutoCrop, parameters]);
+
   useEffect(() => {
     // A later run (another file, or a crop edit) supersedes this one.
     let cancelled = false;
@@ -161,7 +169,10 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
       window.removeEventListener("tour:setCropArea", handleSetCropArea);
   }, [parameters, pdfBounds]);
 
-  const pageSelection = parameters.parameters.pageNumbers;
+  // The page numbers outlast a switch to "all", so they only count when in use.
+  const pageSelection = parameters.parameters.applyToAll
+    ? "all"
+    : parameters.parameters.pageNumbers;
   const overlayPages = useMemo(
     () =>
       overlayAllPages ? selectOverlayPages(pageSelection, totalPages) : [],
@@ -223,106 +234,90 @@ const CropSettings = ({ parameters, disabled = false }: CropSettingsProps) => {
   return (
     <Stack gap="md" data-tour="crop-settings">
       <CropPageSelection
-        value={parameters.parameters.pageNumbers}
-        onChange={(value) => parameters.updateParameter("pageNumbers", value)}
+        parameters={parameters.parameters}
+        onParameterChange={parameters.updateParameter}
         disabled={disabled}
       />
 
-      {/* Auto-Crop Checkbox */}
-      <Checkbox
-        label={t("crop.autoCrop", "Auto-crop whitespace")}
-        checked={parameters.parameters.autoCrop}
-        onChange={(e) =>
-          parameters.updateParameter("autoCrop", e.currentTarget.checked)
-        }
-        disabled={disabled}
-      />
+      <Stack gap="xs">
+        <Group justify="space-between" align="center">
+          <Text size="sm" fw={500}>
+            {t("crop.preview.title", "Crop Area Selection")}
+          </Text>
+          <ActionIcon
+            variant="secondary"
+            onClick={handleReset}
+            disabled={disabled || isFullCrop}
+            title={t("crop.reset", "Reset to full PDF")}
+            aria-label={t("crop.reset", "Reset to full PDF")}
+          >
+            <Icon name="rotate-ccw" size={"1rem"} />
+          </ActionIcon>
+        </Group>
 
-      {/* PDF Preview with Crop Selector - Only show when autoCrop is false */}
-      {!parameters.parameters.autoCrop && (
-        <Stack gap="xs">
-          <Group justify="space-between" align="center">
-            <Text size="sm" fw={500}>
-              {t("crop.preview.title", "Crop Area Selection")}
-            </Text>
-            <ActionIcon
-              variant="secondary"
-              onClick={handleReset}
-              disabled={disabled || isFullCrop}
-              title={t("crop.reset", "Reset to full PDF")}
-              aria-label={t("crop.reset", "Reset to full PDF")}
-            >
-              <Icon name="rotate-ccw" size={"1rem"} />
-            </ActionIcon>
-          </Group>
+        {totalPages > 1 && (
+          <Checkbox
+            {...infoLabelProps(
+              t("crop.overlayPages.label", "Overlay all pages"),
+              t(
+                "crop.overlayPages.description",
+                "Draws the pages chosen in Pages to Crop on top of each other, so you can check that the crop area keeps what matters on every page. Up to {{max}} pages; longer documents are sampled evenly.",
+                { max: MAX_OVERLAY_PAGES },
+              ),
+            )}
+            checked={overlayAllPages}
+            onChange={(e) => setOverlayAllPages(e.currentTarget.checked)}
+            disabled={disabled}
+          />
+        )}
 
-          {totalPages > 1 && (
-            <Checkbox
-              {...infoLabelProps(
-                t("crop.overlayPages.label", "Overlay all pages"),
-                t(
-                  "crop.overlayPages.description",
-                  "Draws the pages chosen in Pages to Crop on top of each other, so you can check that the crop area keeps what matters on every page. Up to {{max}} pages; longer documents are sampled evenly.",
-                  { max: MAX_OVERLAY_PAGES },
-                ),
-              )}
-              checked={overlayAllPages}
-              onChange={(e) => setOverlayAllPages(e.currentTarget.checked)}
+        <Center>
+          <Box
+            style={{
+              width: CONTAINER_SIZE,
+              height: CONTAINER_SIZE,
+              border: "1px solid var(--mantine-color-gray-3)",
+              borderRadius: "8px",
+              backgroundColor: "var(--mantine-color-gray-0)",
+              overflow: "hidden",
+              position: "relative",
+            }}
+          >
+            <CropAreaSelector
+              pdfBounds={pdfBounds}
+              cropArea={cropArea}
+              onCropAreaChange={handleCropAreaChange}
               disabled={disabled}
-            />
-          )}
-
-          <Center>
-            <Box
-              style={{
-                width: CONTAINER_SIZE,
-                height: CONTAINER_SIZE,
-                border: "1px solid var(--mantine-color-gray-3)",
-                borderRadius: "8px",
-                backgroundColor: "var(--mantine-color-gray-0)",
-                overflow: "hidden",
-                position: "relative",
-              }}
             >
-              <CropAreaSelector
-                pdfBounds={pdfBounds}
-                cropArea={cropArea}
-                onCropAreaChange={handleCropAreaChange}
-                disabled={disabled}
-              >
-                {showOverlay && readable ? (
-                  <CropPageOverlay
-                    file={readable.file}
-                    password={readable.password}
-                    pageNumbers={overlayPages}
-                    pdfBounds={pdfBounds}
-                    style={thumbnailStyle}
-                  />
-                ) : (
-                  <DocumentThumbnail
-                    file={selectedStub}
-                    thumbnail={
-                      decryptedThumbnail ?? selectedStub?.thumbnailUrl ?? null
-                    }
-                    style={thumbnailStyle}
-                  />
-                )}
-              </CropAreaSelector>
-            </Box>
-          </Center>
-        </Stack>
-      )}
+              {showOverlay && readable ? (
+                <CropPageOverlay
+                  file={readable.file}
+                  password={readable.password}
+                  pageNumbers={overlayPages}
+                  pdfBounds={pdfBounds}
+                  style={thumbnailStyle}
+                />
+              ) : (
+                <DocumentThumbnail
+                  file={selectedStub}
+                  thumbnail={
+                    decryptedThumbnail ?? selectedStub?.thumbnailUrl ?? null
+                  }
+                  style={thumbnailStyle}
+                />
+              )}
+            </CropAreaSelector>
+          </Box>
+        </Center>
+      </Stack>
 
-      {/* Manual Coordinate Input - Only show when autoCrop is false */}
-      {!parameters.parameters.autoCrop && (
-        <CropCoordinateInputs
-          cropArea={cropArea}
-          onCoordinateChange={handleCoordinateChange}
-          disabled={disabled}
-          pdfBounds={pdfBounds}
-          showAutomationInfo={false}
-        />
-      )}
+      <CropCoordinateInputs
+        cropArea={cropArea}
+        onCoordinateChange={handleCoordinateChange}
+        disabled={disabled}
+        pdfBounds={pdfBounds}
+        showAutomationInfo={false}
+      />
     </Stack>
   );
 };

@@ -92,6 +92,11 @@ const Harness = () => {
   );
 };
 
+const showPageInput = () => {
+  fireEvent.click(screen.getByText("Apply to selected"));
+  return screen.getByRole("textbox", { name: /Pages to Crop/ });
+};
+
 describe("CropSettings page overlay", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -140,18 +145,27 @@ describe("CropSettings page overlay", () => {
     render(<Harness />);
     fireEvent.click(await screen.findByLabelText("Overlay all pages"));
 
-    fireEvent.change(screen.getByPlaceholderText("e.g. 1, 3, 5-8 or all"), {
-      target: { value: "3" },
-    });
+    fireEvent.change(showPageInput(), { target: { value: "3" } });
 
     expect(screen.getByTestId("page-overlay").textContent).toBe("3");
+  });
+
+  test("blends every page again once the crop applies to all", async () => {
+    pdfWorker.numPages = 3;
+    render(<Harness />);
+    fireEvent.click(await screen.findByLabelText("Overlay all pages"));
+    fireEvent.change(showPageInput(), { target: { value: "3" } });
+
+    fireEvent.click(screen.getByText("Apply to all"));
+
+    expect(screen.getByTestId("page-overlay").textContent).toBe("1,2,3");
   });
 
   test("blends the pages the crop request will change", async () => {
     pdfWorker.numPages = 10;
     render(<Harness />);
     fireEvent.click(await screen.findByLabelText("Overlay all pages"));
-    const pageInput = screen.getByPlaceholderText("e.g. 1, 3, 5-8 or all");
+    const pageInput = showPageInput();
 
     fireEvent.change(pageInput, { target: { value: "3n+1" } });
     expect(screen.getByTestId("page-overlay").textContent).toBe("4,7,10");
