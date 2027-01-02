@@ -256,8 +256,8 @@ export function LayerSidebar({
           // A layer's own control is its checkbox, so only a group row, which
           // has none, is a button: one control may not sit inside another.
           role={hasChildren ? "button" : undefined}
-          tabIndex={hasChildren ? 0 : undefined}
           aria-expanded={hasChildren ? isExpanded : undefined}
+          tabIndex={hasChildren ? 0 : undefined}
           onKeyDown={
             hasChildren
               ? (e) => {
