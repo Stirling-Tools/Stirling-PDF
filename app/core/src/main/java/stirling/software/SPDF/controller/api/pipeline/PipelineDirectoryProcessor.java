@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -53,6 +54,7 @@ import tools.jackson.databind.ObjectMapper;
 public class PipelineDirectoryProcessor {
 
     private static final int MAX_DIRECTORY_DEPTH = 50; // Prevent excessive recursion
+    private static final Pattern WATCHED_FOLDERS_PATTERN = Pattern.compile("\\\\?watchedFolders");
 
     private final ObjectMapper objectMapper;
     private final ApiDocService apiDocService;
@@ -473,9 +475,12 @@ public class PipelineDirectoryProcessor {
             return outputRoot;
         }
         String outputDir =
-                configured
-                        .replace("{outputFolder}", finishedFoldersDir)
-                        .replace("{folderName}", relativeWatchedFolder(dir).toString());
+                WATCHED_FOLDERS_PATTERN
+                        .matcher(
+                                configured
+                                        .replace("{outputFolder}", finishedFoldersDir)
+                                        .replace("{folderName}", dir.toString()))
+                        .replaceAll("");
         Path resolved;
         try {
             resolved = Path.of(outputDir).toAbsolutePath().normalize();
@@ -492,17 +497,6 @@ public class PipelineDirectoryProcessor {
             return outputRoot;
         }
         return resolved;
-    }
-
-    private Path relativeWatchedFolder(Path dir) {
-        Path absoluteDir = dir.toAbsolutePath().normalize();
-        for (String watchedFolder : watchedFoldersDirs) {
-            Path root = Path.of(watchedFolder).toAbsolutePath().normalize();
-            if (absoluteDir.startsWith(root)) {
-                return root.relativize(absoluteDir);
-            }
-        }
-        return absoluteDir.getFileName();
     }
 
     private void deleteOriginalFiles(List<File> filesToProcess, Path processingDir)

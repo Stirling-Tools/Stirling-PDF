@@ -163,10 +163,6 @@ public class FontEmbeddingService {
     }
 
     private static boolean hasFormFields(PDDocument document) throws IOException {
-        var form = document.getDocumentCatalog().getAcroForm();
-        if (form != null && !form.getFields().isEmpty()) {
-            return true;
-        }
         for (PDPage page : document.getPages()) {
             for (PDAnnotation annotation : page.getAnnotations()) {
                 if (annotation instanceof PDAnnotationWidget) {
