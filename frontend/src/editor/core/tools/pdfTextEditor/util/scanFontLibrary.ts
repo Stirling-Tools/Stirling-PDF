@@ -202,7 +202,7 @@ const SCRIPTS: ScriptFonts[] = [
   {
     script: "hangul",
     chars: /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/,
-    server: /\b(KR|Korean)\b/i,
+    server: /\b(KR|Korean|Droid)\b/i,
     device: [
       "Malgun Gothic",
       "AppleGothic",
@@ -211,13 +211,14 @@ const SCRIPTS: ScriptFonts[] = [
       "Batang",
       "NanumGothic",
       "Noto Sans KR",
+      "Droid Sans Fallback Full",
       "UnDotum",
     ],
   },
   {
     script: "kana",
     chars: /[\u3040-\u30ff]/,
-    server: /\b(JP|Japanese)\b/i,
+    server: /\b(JP|Japanese|Droid)\b/i,
     device: [
       "Yu Gothic",
       "Meiryo",
@@ -226,13 +227,14 @@ const SCRIPTS: ScriptFonts[] = [
       "MS Mincho",
       "Osaka",
       "Noto Sans JP",
+      "Droid Sans Fallback Full",
       "TakaoGothic",
     ],
   },
   {
     script: "han",
     chars: /[\u3400-\u4dbf\u4e00-\u9fff]/,
-    server: /\b(SC|TC|HK|JP|Chinese)\b/i,
+    server: /\b(SC|TC|HK|JP|Chinese|Droid)\b/i,
     servedBy: "kana",
     device: [
       "Microsoft YaHei",
@@ -246,6 +248,7 @@ const SCRIPTS: ScriptFonts[] = [
       "STHeiti",
       "Noto Sans SC",
       "Noto Sans TC",
+      "Droid Sans Fallback Full",
       "WenQuanYi Micro Hei",
       "AR PL UMing CN",
     ],
@@ -369,7 +372,7 @@ let bundled: Face[] = [];
 let scriptFaces: Face[] = [];
 const neededScripts = new Set<Script>();
 const scriptJobs = new Map<Script, Promise<void>>();
-const serverFamiliesTaken = new Set<string>();
+const serverFamilyJobs = new Map<string, Promise<boolean>>();
 let serverFontsSeen = serverFontsGeneration();
 let device: Face[] = [];
 let deviceRead = false;
@@ -540,7 +543,7 @@ function forgetFacesOfResetServer(): void {
   serverFontsSeen = serverFontsGeneration();
   bundledJob = null;
   scriptJobs.clear();
-  serverFamiliesTaken.clear();
+  serverFamilyJobs.clear();
   if (scriptFaces.length === 0) return;
   scriptFaces = [];
   notify();
@@ -593,29 +596,48 @@ async function loadServerScript(script: ScriptFonts): Promise<boolean> {
       continue;
     }
     const key = normaliseName(family);
-    if (serverFamiliesTaken.has(key)) continue;
-    serverFamiliesTaken.add(key);
-    const clone = script.clones?.[family];
-    const face = await loadFace(
-      {
-        label: clone?.label ?? family,
-        family,
-        bold: `${family} Bold`,
-        source: "bundled",
-        twin: clone?.twin,
-      },
-      loadServerFontBytes,
-      fonts.some((f) => f.family === family && faceStyleFlags(f).bold),
-    );
-    if (started !== serverFontsGeneration()) return false;
-    if (face === null) {
-      serverFamiliesTaken.delete(key);
-      return false;
+    let job = serverFamilyJobs.get(key);
+    if (!job) {
+      const clone = script.clones?.[family];
+      let startedJob: Promise<boolean> | null = null;
+      startedJob = (async () => {
+        try {
+          const face = await loadFace(
+            {
+              label: clone?.label ?? family,
+              family,
+              bold: `${family} Bold`,
+              source: "bundled",
+              twin: clone?.twin,
+            },
+            loadServerFontBytes,
+            fonts.some((f) => f.family === family && faceStyleFlags(f).bold),
+          );
+          if (started !== serverFontsGeneration()) return false;
+          if (face === null) {
+            if (serverFamilyJobs.get(key) === startedJob) {
+              serverFamilyJobs.delete(key);
+            }
+            return false;
+          }
+          if (face !== "unusable") {
+            scriptFaces = [...scriptFaces, face];
+            notify();
+          }
+          return true;
+        } catch {
+          if (serverFamilyJobs.get(key) === startedJob) {
+            serverFamilyJobs.delete(key);
+          }
+          return false;
+        }
+      })();
+      job = startedJob;
+      serverFamilyJobs.set(key, job);
     }
-    if (face === "unusable") continue;
-    scriptFaces = [...scriptFaces, face];
-    notify();
-    if (!script.clones) break;
+    const ok = await job;
+    if (!ok || started !== serverFontsGeneration()) return false;
+    if (hasFaceFor(family) && !script.clones) break;
   }
   return true;
 }
@@ -662,7 +684,7 @@ export function _resetScanFacesForTests(): void {
   scriptFaces = [];
   neededScripts.clear();
   scriptJobs.clear();
-  serverFamiliesTaken.clear();
+  serverFamilyJobs.clear();
   serverFontsSeen = serverFontsGeneration();
   device = [];
   deviceRead = false;
@@ -701,7 +723,7 @@ async function readDeviceFaces(
 ): Promise<Face[]> {
   const faces = [...known];
   for (const family of families) {
-    if (serverFamiliesTaken.has(normaliseName(family)) || hasFaceFor(family)) {
+    if (serverFamilyJobs.has(normaliseName(family)) || hasFaceFor(family)) {
       deviceFamiliesRead.add(family);
       continue;
     }

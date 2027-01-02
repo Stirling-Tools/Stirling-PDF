@@ -62,6 +62,17 @@ export const FONT_DIR = path.join(
   "../../../../../../../app/core/src/main/resources/static/fonts",
 );
 
+export const FIXTURE_FONT_DIR = path.join(
+  import.meta.dirname,
+  "../../../../../../../app/core/src/test/resources/fonts",
+);
+
+const CJK_FIXTURE = /^NotoSans(?:SC|TC|JP|KR)-Regular\.ttf$/i;
+
+export function fontPath(file: string): string {
+  return path.join(CJK_FIXTURE.test(file) ? FIXTURE_FONT_DIR : FONT_DIR, file);
+}
+
 export async function readBundledFaces(): Promise<Face[]> {
   const faces: Face[] = [];
   for (const spec of BUNDLED_SCAN_FONTS) {

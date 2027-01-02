@@ -71,7 +71,8 @@ class SignatureTextWriterTest {
         assertEquals("Signed by 山田 太郎", rendered.text());
         assertTrue(rendered.faces().contains("NotoSans-Regular"), rendered.faces().toString());
         assertTrue(
-                rendered.faces().stream().anyMatch(face -> face.startsWith("NotoSansSC")),
+                rendered.faces().stream()
+                        .anyMatch(face -> face.startsWith("DroidSansFallbackFull")),
                 rendered.faces().toString());
         assertTrue(rendered.pdf().length < 500_000, "length " + rendered.pdf().length);
     }
@@ -80,7 +81,8 @@ class SignatureTextWriterTest {
     void hangulAndArabicUseTheirScriptFaces() throws Exception {
         Rendered rendered = render("홍길동 محمد");
         assertTrue(
-                rendered.faces().stream().anyMatch(face -> face.startsWith("NotoSansKR")),
+                rendered.faces().stream()
+                        .anyMatch(face -> face.startsWith("DroidSansFallbackFull")),
                 rendered.faces().toString());
         assertTrue(
                 rendered.faces().stream().anyMatch(face -> face.startsWith("NotoSansArabic")),

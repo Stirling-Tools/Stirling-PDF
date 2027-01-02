@@ -24,8 +24,8 @@ import org.springframework.core.io.ClassPathResource;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Bundled Noto faces, loaded per document on demand and embedded as subsets; tried Noto Sans, then
- * script faces, then CJK. Not thread-safe; use one instance per document.
+ * Bundled text faces, loaded per document on demand and embedded as subsets; tried Noto Sans, then
+ * script faces, then the pan-CJK Droid fallback. Not thread-safe; use one instance per document.
  */
 @Slf4j
 public final class UnicodeFonts {
@@ -39,10 +39,7 @@ public final class UnicodeFonts {
                     "static/fonts/NotoSansDevanagari-Regular.ttf",
                     "static/fonts/NotoSansMalayalam-Regular.ttf",
                     "static/fonts/NotoSerifTibetan-Regular.ttf",
-                    "static/fonts/NotoSansSC-Regular.ttf",
-                    "static/fonts/NotoSansTC-Regular.ttf",
-                    "static/fonts/NotoSansJP-Regular.ttf",
-                    "static/fonts/NotoSansKR-Regular.ttf");
+                    "static/fonts/DroidSansFallbackFull.ttf");
 
     private final PDDocument document;
     private final CmapLookup[] cmaps = new CmapLookup[FACES.size()];

@@ -101,13 +101,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       # ffmpeg \
       poppler-utils \
       unpaper pngquant \
-      # Fonts: full coverage for standard + fat variants
-      fonts-dejavu \
-      fonts-liberation2 \
+      # Fonts: the app layer supplies the shared 39-face set (DejaVu, Liberation,
+      # Carlito/Caladea, Noto scripts and compact CJK Droid fallback). Keep only the
+      # crosextra italics here; fat adds exotic Noto scripts in its own stage.
       fonts-crosextra-caladea fonts-crosextra-carlito \
-      fonts-noto-core fonts-noto-mono fonts-noto-extra \
-      fonts-noto-cjk poppler-data \
-      fonts-freefont-ttf fonts-terminus \
+      poppler-data \
       # Python runtime
       python3 python3-packaging \
       libxml2 libxslt1.1 \
@@ -212,16 +210,14 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     # Tesseract training configs (not needed for OCR, but keep configs/ for hocr/txt output)
     rm -rf /usr/share/tesseract-ocr/*/tessdata/tessconfigs; \
     \
-    # Noto fonts: keep Regular weight only (~370MB savings)
-    find /usr/share/fonts/truetype/noto -type f \
-        ! -name '*Regular*' -delete 2>/dev/null || true; \
-    find /usr/share/fonts/opentype -type f \
-        ! -name '*Regular*' -delete 2>/dev/null || true; \
-    # DejaVu: keep Regular and Bold only
-    find /usr/share/fonts/truetype -name '*DejaVu*' \
-        ! -name '*-Regular*' ! -name '*-Bold*' ! -name '*Bold.ttf' \
-        ! -name 'DejaVuSans.ttf' ! -name 'DejaVuSerif.ttf' ! -name 'DejaVuSansMono.ttf' \
-        -type f -delete 2>/dev/null || true; \
+    # Fontconfig pulls fonts-dejavu-core/mono as a dependency; the app font
+    # layer owns the full DejaVu set, so drop the package copies. Carlito and
+    # Caladea Regular/Bold also ship in the app layer; keep only their italics.
+    rm -f /usr/share/fonts/truetype/dejavu/*.ttf \
+          /usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf \
+          /usr/share/fonts/truetype/crosextra/Carlito-Bold.ttf \
+          /usr/share/fonts/truetype/crosextra/Caladea-Regular.ttf \
+          /usr/share/fonts/truetype/crosextra/Caladea-Bold.ttf; \
     # Remove empty font directories after cleanup
     find /usr/share/fonts -type d -empty -delete 2>/dev/null || true; \
     \
@@ -245,6 +241,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     \
     # Misc caches
     rm -rf /var/cache/fontconfig/* /tmp/*
+
+# Map the removed Noto CJK families and common CJK aliases to the app layer's
+# compact DroidSansFallbackFull.ttf; final images run fc-cache after adding it.
+COPY fontconfig/99-stirling-cjk.conf /etc/fonts/conf.d/
 
 # External tool layers, all use --link for independent layer caching and parallel pulls.
 COPY --link --from=pdf-tools-build /usr/local/bin/qpdf    /usr/bin/qpdf

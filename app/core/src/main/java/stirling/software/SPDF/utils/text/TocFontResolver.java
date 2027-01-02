@@ -16,8 +16,7 @@ import org.springframework.core.io.ClassPathResource;
 
 public class TocFontResolver {
     private static final String FONT_DEFAULT = "static/fonts/NotoSans-Regular.ttf";
-    private static final String FONT_CJK = "static/fonts/NotoSansSC-Regular.ttf";
-    private static final String FONT_KOREAN = "static/fonts/NotoSansKR-Regular.ttf";
+    private static final String FONT_CJK = "static/fonts/DroidSansFallbackFull.ttf";
     private static final String FONT_THAI = "static/fonts/NotoSansThai-Regular.ttf";
     private static final String FONT_HEBREW = "static/fonts/NotoSansHebrew-Regular.ttf";
     private static final String FONT_ARABIC = "static/fonts/NotoSansArabic-Regular.ttf";
@@ -169,8 +168,7 @@ public class TocFontResolver {
             return FONT_CJK;
         }
         return switch (script) {
-            case HAN, HIRAGANA, KATAKANA -> FONT_CJK;
-            case HANGUL -> FONT_KOREAN;
+            case HAN, HIRAGANA, KATAKANA, HANGUL -> FONT_CJK;
             case THAI -> FONT_THAI;
             case HEBREW -> FONT_HEBREW;
             case ARABIC -> FONT_ARABIC;

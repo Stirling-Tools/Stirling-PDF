@@ -25,10 +25,11 @@ import {
 } from "@editor/services/reportPdf/harfbuzz";
 
 /**
- * The fonts a generated report is set in: Noto Sans for Latin, Greek and Cyrillic, and the Noto face
- * of every other script the report needs, shaped with HarfBuzz so each script's letters join, stack
- * and reorder as its font's rules say. Fonts come from the server's editor font list, which bundles
- * these Noto faces; Noto Sans Regular also ships with the frontend, so a report always has Latin.
+ * The fonts a generated report is set in: Noto Sans for Latin, Greek and Cyrillic, Droid Sans
+ * Fallback Full for CJK, and the Noto face of every other script the report needs, shaped with
+ * HarfBuzz so each script's letters join, stack and reorder as its font's rules say. Fonts come
+ * from the server's editor font list, which bundles these faces; Noto Sans Regular also ships with
+ * the frontend, so a report always has Latin.
  *
  * Marked for deletion once the app is on Embed PDF V3, which shapes, embeds and subsets fonts
  * itself. Goes with harfbuzz.ts, reportFonts.test.ts and the glyph path in pdfiumDocBuilder.ts.
@@ -39,8 +40,9 @@ interface ScriptFace {
   /**
    * Characters that need this face. Alphabetic scripts match their Script_Extensions and their
    * whole Unicode block, so punctuation and symbols Noto Sans lacks (Arabic ؟, the danda, ฿) load
-   * the face even in a report with no letters of that script. CJK faces match letters only: their
-   * punctuation is shared by all four, and one "。" is not worth fetching every one of them.
+   * the face even in a report with no letters of that script. Droid also matches CJK punctuation
+   * and common symbols, because Noto Sans has no glyphs for them and Droid is the only bundled
+   * face that does.
    */
   script: RegExp;
   /**
@@ -51,7 +53,6 @@ interface ScriptFace {
   languages: readonly string[];
 }
 
-// JP is listed before SC so Japanese text keeps Japanese kanji forms when both are loaded.
 const SCRIPT_FACES: readonly ScriptFace[] = [
   {
     family: "Noto Sans Arabic",
@@ -64,12 +65,11 @@ const SCRIPT_FACES: readonly ScriptFace[] = [
     languages: ["he", "yi"],
   },
   {
-    family: "Noto Sans JP",
-    script: /[\p{Script=Hiragana}\p{Script=Katakana}]/u,
-    languages: ["ja"],
+    family: "Droid Sans Fallback Full",
+    script:
+      /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Han}\p{Script=Bopomofo}\u2E80-\u2EFF\u3000-\u303F\u2190-\u21FF\u2460-\u24FF\u2600-\u27BF\uFE30-\uFE4F\uFF00-\uFFEF]/u,
+    languages: ["ja", "ko", "zh"],
   },
-  { family: "Noto Sans KR", script: /\p{Script=Hangul}/u, languages: ["ko"] },
-  { family: "Noto Sans SC", script: /\p{Script=Han}/u, languages: ["zh"] },
   {
     family: "Noto Sans Thai",
     script: /[\p{scx=Thai}\u0E00-\u0E7F]/u,

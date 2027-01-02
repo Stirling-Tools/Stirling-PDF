@@ -420,6 +420,9 @@ compute_aot_fingerprint() {
   # App identity: size+mtime is fast (avoids hashing 200MB JARs)
   if [ -f /app/app.jar ]; then
     fp+="app:$(stat -c '%s-%Y' /app/app.jar 2>/dev/null || echo unknown);"
+    if [ -d /usr/share/fonts/truetype/stirling ]; then
+      fp+="fonts:$(ls -la /usr/share/fonts/truetype/stirling/static/fonts 2>/dev/null | md5sum 2>/dev/null | cut -c1-16 || echo unknown);"
+    fi
   elif [ -f /app.jar ]; then
     fp+="app:$(stat -c '%s-%Y' /app.jar 2>/dev/null || echo unknown);"
   elif [ -d /app/lib ]; then
@@ -667,7 +670,6 @@ fi
 # Ensure required directories exist and set correct permissions.
 mkdir -p /tmp/stirling-pdf /tmp/stirling-pdf/heap_dumps /logs /configs /configs/heap_dumps /configs/cache /customFiles /pipeline /storage || true
 CHOWN_PATHS=("$HOME" "/logs" "/scripts" "/configs" "/customFiles" "/pipeline" "/storage" "/tmp/stirling-pdf" "/app.jar")
-[ -d /usr/share/fonts/truetype ] && CHOWN_PATHS+=("/usr/share/fonts/truetype")
 # Chowned here rather than at build time so it follows PUID/PGID remapping.
 if [ -d "${STIRLING_ENGINE_HOME:-/opt/stirling-engine}" ]; then
   mkdir -p "${STIRLING_ENGINE_HOME:-/opt/stirling-engine}/data" || true
@@ -722,12 +724,19 @@ JAVA_CMD=(
   -Djava.io.tmpdir=/tmp/stirling-pdf
 )
 
+APP_CLASSPATH="/app/app.jar:/app/lib/*"
+# Docker images mount the shared font set once here instead of copying it into
+# app.jar; Spring resolves classpath:/static/fonts/ across both roots.
+if [ -d "/usr/share/fonts/truetype/stirling" ]; then
+  APP_CLASSPATH="${APP_CLASSPATH}:/usr/share/fonts/truetype/stirling"
+fi
+
 if [ -f "/app.jar" ]; then
   JAVA_CMD+=("-jar" "/app.jar")
 elif [ -f "/app/app.jar" ]; then
   # Spring Boot 4 layered JAR structure (exploded via extract --layers).
   # Use -cp (not -jar) so the classpath matches the AOT cache exactly.
-  JAVA_CMD+=("-cp" "/app/app.jar:/app/lib/*" "stirling.software.SPDF.SPDFApplication")
+  JAVA_CMD+=("-cp" "$APP_CLASSPATH" "stirling.software.SPDF.SPDFApplication")
 else
   # Legacy fallback for Spring Boot 3 layered layout
   export JAVA_MAIN_CLASS=org.springframework.boot.loader.launch.JarLauncher
@@ -838,7 +847,7 @@ if [ "$AOT_GENERATE_BACKGROUND" = true ]; then
         _gen_rc=0
         if [ -f /app/app.jar ] && [ -d /app/lib ]; then
           generate_aot_cache "$AOT_CACHE" \
-            -cp "/app/app.jar:/app/lib/*" stirling.software.SPDF.SPDFApplication || _gen_rc=$?
+            -cp "$APP_CLASSPATH" stirling.software.SPDF.SPDFApplication || _gen_rc=$?
         elif [ -f /app.jar ]; then
           generate_aot_cache "$AOT_CACHE" -jar /app.jar || _gen_rc=$?
         elif [ -d /app/BOOT-INF ]; then

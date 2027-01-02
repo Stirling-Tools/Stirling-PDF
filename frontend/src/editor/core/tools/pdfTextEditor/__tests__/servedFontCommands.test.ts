@@ -48,7 +48,7 @@ import {
   forgetServerFontList,
   loadServerFonts,
 } from "@editor/tools/pdfTextEditor/util/serverFonts";
-import { FONT_DIR } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
+import { fontPath } from "@editor/tools/pdfTextEditor/__tests__/scanFixtures";
 
 const FIXTURES = path.join(import.meta.dirname, "../../../tests/test-fixtures");
 const SERVED = [
@@ -84,9 +84,7 @@ function serveFonts(): void {
     const index = served.findIndex((_, i) => url.endsWith(faceId(i)));
     if (index >= 0)
       return {
-        data: new Uint8Array(
-          readFileSync(path.join(FONT_DIR, served[index][1])),
-        ).buffer,
+        data: new Uint8Array(readFileSync(fontPath(served[index][1]))).buffer,
       };
     throw new Error("unavailable");
   });

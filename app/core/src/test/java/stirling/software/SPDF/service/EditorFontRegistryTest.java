@@ -247,12 +247,7 @@ class EditorFontRegistryTest {
         assertThat(families)
                 .extracting(EditorFontFamily::family)
                 .contains(
-                        "Liberation Sans",
-                        "DejaVu Serif",
-                        "Noto Sans",
-                        "Noto Sans JP",
-                        "Noto Sans KR",
-                        "Noto Sans SC")
+                        "Liberation Sans", "DejaVu Serif", "Noto Sans", "Droid Sans Fallback Full")
                 .doesNotContain("Tangerine", "Noto Sans TC");
         EditorFontFace regular = family(families, "Liberation Sans").faces().get(0);
         assertThat(family(families, "Liberation Sans").faces()).hasSize(4);

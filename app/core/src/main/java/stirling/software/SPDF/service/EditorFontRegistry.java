@@ -46,7 +46,9 @@ import stirling.software.common.configuration.InstallationPathConfig;
 @Service
 public class EditorFontRegistry {
 
-    static final String BUNDLED_FONTS = "classpath:static/fonts/*";
+    // Multiple classpath roots can hold the shared folder: Docker mounts the
+    // font binaries beside the JAR's classpath copy.
+    static final String BUNDLED_FONTS = "classpath*:static/fonts/*";
     static final long MAX_FONT_BYTES = 64L * 1024 * 1024;
     static final Duration RESCAN_INTERVAL = Duration.ofSeconds(30);
     private static final int MAX_FONT_FOLDER_DEPTH = 4;

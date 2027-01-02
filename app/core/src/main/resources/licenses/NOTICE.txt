@@ -1,0 +1,51 @@
+1. DejaVu Fonts (Sans, Serif, Sans Mono)
+   - Copyright (c) 2003 Bitstream, Inc. All Rights Reserved. DejaVu changes are in public domain; Arev glyphs (c) 2006 Tavmjong Bah.
+   - License: Bitstream Vera Fonts license and Arev Fonts license (see FONT-DejaVu-LICENSE.txt)
+
+2. Liberation Mono and Liberation Serif
+   - Copyright (c) 2010 Google Corporation; Copyright (c) 2012 Red Hat, Inc.
+   - License: SIL Open Font License 1.1 (see FONT-Liberation-OFL.txt)
+
+3. Liberation Sans
+   - Copyright (c) 2007 Red Hat, Inc. All rights reserved. LIBERATION is a trademark of Red Hat, Inc.
+   - License: GNU General Public License v2 with Liberation font exception (see FONT-LiberationSans-LICENSE.txt); GNU General Public License v2 (see FONT-LiberationSans-GPL-2.0.txt)
+
+4. Noto Sans (Latin, Greek, Cyrillic)
+   - Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+   - License: SIL Open Font License 1.1 (see FONT-OFL-1.1.txt)
+
+5. Noto Sans Arabic
+   - Copyright 2015-2020 Google LLC. All Rights Reserved.
+   - License: SIL Open Font License 1.1 (see FONT-OFL-1.1.txt)
+
+6. Noto Sans Devanagari
+   - Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)
+   - License: SIL Open Font License 1.1 (see FONT-OFL-1.1.txt)
+
+7. Noto Sans Hebrew
+   - Copyright 2012 Google Inc. All Rights Reserved.
+   - License: Apache License 2.0 (see FONT-Apache-2.0.txt)
+
+8. Noto Sans Malayalam
+   - Copyright 2022 The Noto Project Authors (https://github.com/notofonts/malayalam)
+   - License: SIL Open Font License 1.1 (see FONT-OFL-1.1.txt)
+
+9. Noto Sans Thai
+   - Copyright 2011 Google Inc. All Rights Reserved.
+   - License: SIL Open Font License 1.1 (see FONT-OFL-1.1.txt)
+
+10. Noto Serif Tibetan
+   - Copyright 2022 The Noto Project Authors (https://github.com/notofonts/tibetan)
+   - License: SIL Open Font License 1.1 (see FONT-OFL-1.1.txt)
+
+11. Caladea
+   - Copyright (c) 2012 Huerta Tipografia
+   - License: Apache License 2.0 (see FONT-Apache-2.0.txt)
+
+12. Carlito
+   - Copyright (c) 2010-2013 tyPoland Lukasz Dziedzic (http://www.typoland.com/), with Reserved Font Name "Carlito"
+   - License: SIL Open Font License 1.1 (see FONT-OFL-1.1.txt)
+
+13. Droid Sans Fallback Full
+   - Copyright (C) 2008 The Android Open Source Project; includes glyphs from Noto Sans CJK and Noto Serif CJK (c) 2014-2023 Adobe. The merged derivative is distributed under SIL Open Font License 1.1.
+   - License: SIL Open Font License 1.1 (see FONT-NotoSansCJK-OFL.txt); original Droid portions Apache License 2.0 (see FONT-DroidSansFallbackFull-LICENSE.txt)

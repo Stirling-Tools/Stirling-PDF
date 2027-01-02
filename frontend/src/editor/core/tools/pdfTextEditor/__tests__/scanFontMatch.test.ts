@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import path from "node:path";
 import {
   afterAll,
   beforeAll,
@@ -73,8 +72,8 @@ import {
   streamBody,
 } from "@editor/tools/pdfTextEditor/__tests__/pdfFixtures";
 import {
-  FONT_DIR,
   buildScan,
+  fontPath,
   readBundledFaces,
   type ScanLineSpec,
   type ScanOptions,
@@ -480,7 +479,7 @@ function likeness(
 }
 
 async function staticFace(family: string, file: string): Promise<Face | null> {
-  const bytes = new Uint8Array(await readFile(path.join(FONT_DIR, file)));
+  const bytes = new Uint8Array(await readFile(fontPath(file)));
   registerFontBytes(family, bytes);
   return faceFromBytes(
     { label: family, family, bold: `${family} Bold`, source: "bundled" },
@@ -961,9 +960,7 @@ describe("matching scanned text in other scripts", () => {
     { timeout: 120_000 },
     async () => {
       const id = "a".repeat(64);
-      const bytes = await readFile(
-        path.join(FONT_DIR, "NotoSansJP-Regular.ttf"),
-      );
+      const bytes = await readFile(fontPath("NotoSansJP-Regular.ttf"));
       get.mockImplementation(async (url: string) =>
         url === SERVER_FONTS_URL
           ? {

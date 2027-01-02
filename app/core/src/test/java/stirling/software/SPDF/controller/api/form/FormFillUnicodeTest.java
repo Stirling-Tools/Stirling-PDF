@@ -23,26 +23,25 @@ import org.apache.pdfbox.pdmodel.interactive.form.PDAcroForm;
 import org.apache.pdfbox.pdmodel.interactive.form.PDTextField;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import stirling.software.common.util.FormUtils;
 
 class FormFillUnicodeTest {
 
     @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "นนท์",
-                "Иван",
-                "中文",
-                "こんにちは",
-                "서울",
-                "שלום",
-                "مرحبا",
-                "नमस्ते",
-                "Ivan Иван 中文"
-            })
-    void fillsHelveticaFieldWithNonLatinText(String value) throws IOException {
+    @CsvSource({
+        "นนท์, Noto",
+        "Иван, Noto",
+        "中文, DroidSansFallbackFull",
+        "こんにちは, DroidSansFallbackFull",
+        "서울, DroidSansFallbackFull",
+        "שלום, Noto",
+        "مرحبا, Noto",
+        "नमस्ते, Noto",
+        "Ivan Иван 中文, DroidSansFallbackFull"
+    })
+    void fillsHelveticaFieldWithNonLatinText(String value, String expectedFont) throws IOException {
         byte[] filled = fill(Map.of("name", value, "city", "London"));
 
         try (PDDocument reopened = Loader.loadPDF(filled)) {
@@ -50,7 +49,7 @@ class FormFillUnicodeTest {
             PDTextField name = (PDTextField) acroForm.getField("name");
             assertThat(name.getValueAsString()).isEqualTo(value);
             assertThat(fieldFont(acroForm, name)).isInstanceOf(PDType0Font.class);
-            assertThat(fieldFont(acroForm, name).getName()).contains("Noto");
+            assertThat(fieldFont(acroForm, name).getName()).contains(expectedFont);
             assertThat(fieldFont(acroForm, name).isEmbedded()).isTrue();
             assertThat(name.getDefaultAppearance()).endsWith(" 12 Tf 0 g");
 
